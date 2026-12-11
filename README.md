@@ -3,8 +3,8 @@
 **Open an archive like a folder. Pull a file out of a disk image. Give another
 app access to a folder inside a ZIP.**
 
-PocketZip is an independent file and archive manager for Windows, macOS and
-Linux, based on 7-Zip. Keep the source and destination side by side, whether
+PocketZip is a file and archive manager for Windows, macOS and Linux.
+Keep the source and destination side by side, whether
 you’re unpacking a download, creating a backup archive or looking for a file
 on an old drive.
 
@@ -80,9 +80,9 @@ its folders and libraries together.
 
 | Platform | Open |
 | --- | --- |
-| Windows x64 | `bin/7zFM.exe` |
+| Windows x64 | `bin/pocketzip.exe` |
 | macOS arm64 (14.4 or later) | `PocketZip.app` |
-| Linux x64 | `bin/7zFM` |
+| Linux x64 | `bin/pocketzip` |
 
 Release checksums are published in `SHA256SUMS.txt`. Windows packages are unsigned.
 macOS packages use ad-hoc signing and are distributed without Apple notarization.

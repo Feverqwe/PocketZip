@@ -50,6 +50,10 @@ selected sources, Expert options and the Metadata and time dialog. It starts
 collapsed. Its summary exposes
 the selected level/volumes and marks changed expert options; collapsing does not
 reset them. An invalid volume specification reveals the field.
+Expert options expose Create SFX archive under File settings. The checkbox
+requires an official module for the platform and a compatible 7z method.
+Windows uses an .exe suffix. Unix creates an executable with no default suffix.
+The dialog checks the actual SFX path before confirming creation.
 
 The separate Expert editor groups sources, method/resources, files, metadata/time
 and method properties in disclosures, with a fixed Apply/Cancel footer. Sources

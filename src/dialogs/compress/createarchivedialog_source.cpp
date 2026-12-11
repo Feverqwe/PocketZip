@@ -91,6 +91,8 @@ void CreateArchiveDialog::initializeSourceControls(const NCompressDialog::CInfo 
         password_->setText(info.Password);
         passwordConfirmation_->setText(info.Password);
     }
+    if (info.SFXMode && sfx_->isEnabled())
+        sfx_->setChecked(true);
 }
 
 QString CreateArchiveDialog::archivePath() const {
@@ -116,10 +118,11 @@ QString CreateArchiveDialog::validateDestination(bool singleVolume) {
         relativeName && (FindInvalidWindowsPathCharacter(nativeFolder) >= 0 ||
                          HasEmptyWindowsPathComponent(nativeFolder, nativeResolved));
     CArchivePath archive;
-    archive.VolExtension = archiveNameState_.Get_ArcInfoEx().GetMainExt();
-    if (!codecs_ && archive.VolExtension.IsEmpty())
-        archive.VolExtension = format_->currentText().toStdWString().c_str();
-    archive.BaseExtension = archive.VolExtension;
+    UString extension = archiveNameState_.Get_ArcInfoEx().GetMainExt();
+    if (!codecs_ && extension.IsEmpty())
+        extension = format_->currentText().toStdWString().c_str();
+    const bool sfx = archiveNameState_.Info.SFXMode;
+    archive.SetExtensions(extension, sfx);
     archive.ParseFromPath(ToUString(resolved), k_ArcNameMode_Smart);
     const QString output = ToQString(archive.GetFinalPath());
     const QFileInfo target(output);
@@ -156,7 +159,8 @@ QString CreateArchiveDialog::validateDestination(bool singleVolume) {
 #endif
     }
     if (pathError.isEmpty() && !singleVolume) {
-        const UString first = archive.GetFinalVolPath() + L".001";
+        const UString volumePath = archive.GetFinalVolPath(sfx);
+        const UString first = volumePath + L".001";
         QString occupied;
         for (const UString &candidate : {archive.GetFinalPath(), first}) {
             if (NWindows::NFile::NFind::DoesFileOrDirExist(us2fs(candidate))) {
@@ -165,7 +169,7 @@ QString CreateArchiveDialog::validateDestination(bool singleVolume) {
             }
         }
         if (occupied.isEmpty())
-            occupied = ExistingVolume(archive.GetFinalVolPath());
+            occupied = ExistingVolume(volumePath);
         if (!occupied.isEmpty()) {
             occupiedName = true;
             pathError =
@@ -314,6 +318,9 @@ CompressionOptions CreateArchiveDialog::compressionOptions() const {
     if (accepted_)
         return accepted_->Options;
     CompressionOptions options;
+    options.SFXMode = sfx_ && sfx_->isEnabled() && sfx_->isChecked();
+    if (options.SFXMode)
+        options.SfxModule = sfxModule_.path();
     options.format = format_->currentText();
     CCompressDialog metadata;
     prepareMetadataSource(metadata);

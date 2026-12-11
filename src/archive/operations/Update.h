@@ -25,6 +25,7 @@ struct CArchivePath {
 
     CArchivePath() : Temp(false) {}
 
+    void SetExtensions(const UString &formatExtension, bool sfxMode);
     void ParseFromPath(const UString &path, EArcNameMode mode);
     UString GetPathWithoutExt() const { return Prefix + Name; }
     UString GetFinalPath() const;

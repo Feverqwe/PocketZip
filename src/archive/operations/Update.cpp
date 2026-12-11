@@ -351,6 +351,13 @@ bool CUpdateOptions::InitFormatIndex(const CCodecs *codecs, const CObjectVector<
     return true;
 }
 
+void CArchivePath::SetExtensions(const UString &formatExtension, bool sfxMode) {
+    VolExtension = formatExtension;
+    BaseExtension = formatExtension;
+    if (sfxMode)
+        BaseExtension = kSFXExtension;
+}
+
 bool CUpdateOptions::SetArcPath(const CCodecs *codecs, const UString &arcPath) {
     UString typeExt;
     int formatIndex = MethodMode.Type.FormatIndex;
@@ -362,16 +369,11 @@ bool CUpdateOptions::SetArcPath(const CCodecs *codecs, const UString &arcPath) {
             return false;
         typeExt = arcInfo.GetMainExt();
     }
-    UString ext = typeExt;
-    if (SfxMode)
-        ext = kSFXExtension;
-    ArchivePath.BaseExtension = ext;
-    ArchivePath.VolExtension = typeExt;
+    ArchivePath.SetExtensions(typeExt, SfxMode);
     ArchivePath.ParseFromPath(arcPath, ArcNameMode);
     FOR_VECTOR(i, Commands) {
         CUpdateArchiveCommand &uc = Commands[i];
-        uc.ArchivePath.BaseExtension = ext;
-        uc.ArchivePath.VolExtension = typeExt;
+        uc.ArchivePath.SetExtensions(typeExt, SfxMode);
         uc.ArchivePath.ParseFromPath(uc.UserArchivePath, ArcNameMode);
     }
     return true;
