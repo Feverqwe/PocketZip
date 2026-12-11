@@ -7,7 +7,7 @@ if(CMAKE_HOST_APPLE AND NOT CMAKE_OSX_SYSROOT)
     set(CMAKE_OSX_SYSROOT "${sevenzip_macos_sdk}" CACHE PATH "macOS SDK" FORCE)
 endif()
 
-project(pocketzip VERSION 0.1.20 LANGUAGES C CXX)
+project(pocketzip VERSION 0.1.21 LANGUAGES C CXX)
 
 include(cmake/CxxStandard.cmake)
 include(cmake/SourceDependencies.cmake)
