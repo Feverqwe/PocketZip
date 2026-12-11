@@ -1,0 +1,13 @@
+/build/
+/vcpkg_installed/
+/dist/
+/ui-reports/
+/cmake-build-*/
+/.idea/
+/.vscode/
+/.codex/
+/.worktrees/
+/scripts/config/*.local.json
+.DS_Store
+__pycache__/
+*.pyc

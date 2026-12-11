@@ -1,0 +1,23 @@
+{
+  "repository": "https://github.com/ip7z/7zip",
+  "release": "26.05",
+  "archive": "https://github.com/ip7z/7zip/releases/download/26.05/7z2605-x64.exe",
+  "archive_sha256": "fd99e86f57d8f429ef5ed045bf98315af962e2309b0f1ba87a147a44c71647d0",
+  "archive_size": 1663506,
+  "files": [
+    {
+      "path": "License.txt",
+      "sha256": "519ac0a4bded9c18ea02e0afb71f663d8c47373bd9facd3ac96a79f51d77765d"
+    }
+  ],
+  "translation_import": [
+    {
+      "archive_path": "Lang/en.ttt",
+      "sha256": "c218145bb039e1fd042fb1f5425b634a4bdc1f40b13801e33ed36cfdbda063ed"
+    },
+    {
+      "archive_path": "Lang/ru.txt",
+      "sha256": "3e76bc88db5cb108cf8750b01bdabbb3772dbf2bf14592c6ab18b7339817d6ee"
+    }
+  ]
+}

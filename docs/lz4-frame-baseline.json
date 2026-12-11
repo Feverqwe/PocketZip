@@ -1,0 +1,81 @@
+{
+  "repository": "https://github.com/lz4/lz4.git",
+  "revision": "ebb370ca83af193212df4dcbadcc5d87bc0de2f0",
+  "files": {
+    "lib/lz4.c": "9396f7de527bc8435de9c7569fb7998e56545a84b4f3c2d808c0235c01774539",
+    "lib/lz4.h": "26b82efc53d1570f3b54eef02e9c4764c1ad374ff03cac04e2ced5ea4d4c552f",
+    "lib/lz4hc.c": "126cafafdb91767e6e55238298a910903851b35b2cee27ce80ae2280469ee232",
+    "lib/lz4hc.h": "e43824e8a9ba16f54100c4ccbccfa5782a858ca9ab83c48aac303fea3e76e21e",
+    "lib/lz4frame.c": "44f421bea199c7f11da263c717f063228cd2c8c05a8384d327b49cc81ccfbac4",
+    "lib/lz4frame.h": "b845db4b7ee1bfa64b8f641a94f62e7f636a8b5d673cc61766413782283aaad1",
+    "lib/xxhash.c": "b667033dc735fb5ea5648e0a61a2e065e5ef5bbda53669730063bd856c643c48",
+    "lib/xxhash.h": "aefdd236f35130495c18764cabed3f7b216906855fc5e6a9025cd2040bc84444",
+    "lib/LICENSE": "8b58c446121a109ccf32edc094bba3010a3d85e4ee3702950db55e4d3e87736c",
+    "programs/lz4io.c": "a9eb8e230cc3f80df64be6447ae3d425723313a37eb48dec3fc38d25c4c74575",
+    "lib/lz4file.c": "9c920fb21890bdce47d753bcd4a4dd3699ae75ac81ae7a999397c64fef012bec",
+    "doc/lz4_Frame_format.md": "8c2a10c4b99be177b874020cf4839d374d7a895b3c4d5292623edf948a13cc8f"
+  },
+  "adapted": {
+    "lib/lz4.c": "third_party/lz4/lib/lz4.c",
+    "lib/lz4.h": "third_party/lz4/lib/lz4.h",
+    "lib/lz4hc.c": "third_party/lz4/lib/lz4hc.c",
+    "lib/lz4hc.h": "third_party/lz4/lib/lz4hc.h",
+    "lib/lz4frame.c": "third_party/lz4/lib/lz4frame.c",
+    "lib/lz4frame.h": "third_party/lz4/lib/lz4frame.h",
+    "lib/LICENSE": "third_party/lz4/lib/LICENSE",
+    "programs/lz4io.c": "src/formats/lz4/lz4frameio.c"
+  },
+  "integration": {
+    "src/formats/lz4/Lz4FrameHandler.cpp": {
+      "reference": "existing LinuxFrameHandler.cpp and BrotliHandler.cpp",
+      "scope": "native read-only single-item handler; inherited provenance in linux-frames.md and brotli.md",
+      "upstream_baseline": "third_party/brotli/upstream.json",
+      "upstream_symbols": [
+        "NArchive::NBROTLI::CHandler::Open",
+        "CHandler::Close",
+        "CHandler::Extract",
+        "CHandler::GetProperty",
+        "CHandler::GetArchiveProperty"
+      ]
+    },
+    "src/formats/lz4/lz4frameio.c": {
+      "reference": "programs/lz4io.c",
+      "symbols": [
+        "LZ4IO_decompressLZ4F (single-threaded)"
+      ],
+      "scope": "bounded C native stream adaptation of LZ4IO_decompressLZ4F; all framing/decoding stays in LZ4F_decompress"
+    }
+  },
+  "unchanged_dependencies": {
+    "lib/lz4.c": "third_party/lz4/lib/lz4.c",
+    "lib/lz4.h": "third_party/lz4/lib/lz4.h",
+    "lib/lz4hc.c": "third_party/lz4/lib/lz4hc.c",
+    "lib/lz4hc.h": "third_party/lz4/lib/lz4hc.h",
+    "lib/lz4frame.c": "third_party/lz4/lib/lz4frame.c",
+    "lib/lz4frame.h": "third_party/lz4/lib/lz4frame.h",
+    "lib/LICENSE": "third_party/lz4/lib/LICENSE"
+  },
+  "local_integration": [
+    "src/dependencies/lz4/lz4.h",
+    "src/dependencies/lz4/lz4.cppm",
+    "src/dependencies/streams/stream_callbacks.h",
+    "cmake/DependencyModules.cmake",
+    "src/formats/lz4/lz4frameio.h",
+    "src/formats/lz4/lz4framestream.cpp",
+    "src/formats/lz4/lz4framestream.h",
+    "src/dependencies/lz4/module.cmake",
+    "src/formats/lz4/module.cmake"
+  ],
+  "scope": "Official LZ4 Frame uses the existing libzstd XXH32 implementation via its header include path; bundled lib/xxhash.c and .h are inventory-only references and are omitted locally. No decoder/framing algorithms changed.",
+  "owners": {
+    "lib/xxhash.c": "src/compat/linux/core/xxhash.c",
+    "lib/lz4.c": "third_party/lz4/lib/lz4.c",
+    "lib/lz4.h": "third_party/lz4/lib/lz4.h",
+    "lib/lz4hc.c": "third_party/lz4/lib/lz4hc.c",
+    "lib/lz4hc.h": "third_party/lz4/lib/lz4hc.h",
+    "lib/lz4frame.c": "third_party/lz4/lib/lz4frame.c",
+    "lib/lz4frame.h": "third_party/lz4/lib/lz4frame.h",
+    "lib/LICENSE": "third_party/lz4/lib/LICENSE",
+    "programs/lz4io.c": "src/formats/lz4/lz4frameio.c"
+  }
+}

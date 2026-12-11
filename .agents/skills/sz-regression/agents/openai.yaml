@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Sevenzip regression checks'
+  short_description: 'Select focused checks for observable behavior'
+  default_prompt: 'Use $sz-regression to select existing checks for the affected behavior, add coverage only for an uncovered concrete risk, and run focused validation under AGENTS.md.'

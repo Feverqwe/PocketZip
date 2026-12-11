@@ -1,0 +1,337 @@
+{
+  "schema": 1,
+  "upstreamCommit": "0766b733fe3e06dd2a7f9a3cfbf2108ac73abd17",
+  "dialog": "IDD_PROGRESS",
+  "dependencies": {
+    "CPP/7zip/UI/FileManager/ProgressDialog2.rc": "fab7aa68a2061d84d6acf28914b1c9f4d585512e1f75e8168170d9256508b3f0",
+    "CPP/7zip/UI/FileManager/ProgressDialog2Res.h": "b3f045bed1642029e2f02d28b5b655f850a65c9adae4dc0c27ac3511782e3655",
+    "CPP/7zip/GuiCommon.rc": "d464f9e17b65a25db12f915fdf0a36c46134a80e70cd2d0efbe7c85c64b939db",
+    "CPP/7zip/UI/FileManager/ProgressDialog2a.rc": "e72a5064d4f46c063c2b002b46129c935bb14dc573c5d388f391c162850f3d1b",
+    "CPP/7zip/UI/FileManager/ProgressDialog2.cpp": "eb3c583acf055af5ae75b75c92d8fec93ee591779a67ca9dca526c2cd1596a8c"
+  },
+  "controls": {
+    "IDB_PROGRESS_BACKGROUND": {
+      "omit": "User instruction 2026-10-23: remove Background/Foreground and all operation priority switching."
+    },
+    "IDB_PAUSE": {
+      "selector": {
+        "name": "IDB_PAUSE"
+      },
+      "textAdaptation": "Fixed Russian Pause/Continue captions; source pause transition."
+    },
+    "IDCANCEL": {
+      "selector": {
+        "name": "IDCANCEL"
+      },
+      "textAdaptation": "Named Stop, Stopping and Close states; two-choice confirmation defaults to Continue working."
+    },
+    "IDT_PROGRESS_ELAPSED": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_REMAINING": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_FILES": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_ERRORS": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_TOTAL": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_SPEED": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_PROCESSED": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_PACKED": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_RATIO": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_ELAPSED_VAL": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_REMAINING_VAL": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_FILES_VAL": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_FILES_TOTAL": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_ERRORS_VAL": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_TOTAL_VAL": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_SPEED_VAL": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_PROCESSED_VAL": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_PACKED_VAL": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_RATIO_VAL": {
+      "omit": "Agreed simplified operation design, 2026-11-05: no time, size, speed, ratio or count statistics in the UI; source counters remain with the operation."
+    },
+    "IDT_PROGRESS_STATUS": {
+      "selector": {
+        "name": "IDT_PROGRESS_STATUS"
+      }
+    },
+    "IDT_PROGRESS_FILE_NAME": {
+      "selector": {
+        "name": "IDT_PROGRESS_FILE_NAME"
+      },
+      "qtClass": "QLabel",
+      "classAdaptation": "Static SS_LEFTNOWORDWRAP becomes a wrapping plain-text label. Show the current filename (directory during scanning); retain the full raw path in tooltip/accessibility and source middle truncation."
+    },
+    "IDC_PROGRESS1": {
+      "selector": {
+        "name": "IDC_PROGRESS1"
+      },
+      "qtClass": "QProgressBar",
+      "classAdaptation": "Native progress control becomes QProgressBar with source integer converter/range/cache.",
+      "textAdaptation": "Bar text hidden; separate percentage above it. Unknown totals use indeterminate progress; final results hide the bar."
+    },
+    "IDL_PROGRESS_MESSAGES": {
+      "selector": {
+        "name": "IDL_PROGRESS_MESSAGES"
+      },
+      "qtClass": "QTreeWidget",
+      "classAdaptation": "CListView Qt service in the shared diagnostics disclosure. The ordinal column is hidden; raw message order and copy selection/all remain intact.",
+      "textAdaptation": "Resource List1 is a control identifier; message text comes from CProgressSync."
+    }
+  },
+  "relations": [],
+  "states": [
+    {
+      "name": "finished-transport-errors",
+      "reports": [
+        "archive-progress-760-controls-close.json",
+        "archive-progress-640-controls-close.json"
+      ],
+      "evidence": [
+        {
+          "source": "CPP/7zip/UI/FileManager/ProgressDialog2.cpp",
+          "symbol": "CProgressDialog::OnExternalCloseMessage",
+          "requirement": "Retain native transport errors for review; hide running progress and Pause."
+        }
+      ],
+      "assert": [
+        {
+          "id": "IDCANCEL",
+          "property": "enabled",
+          "equals": true
+        },
+        {
+          "id": "IDCANCEL",
+          "property": "fullyVisible",
+          "equals": true
+        },
+        {
+          "id": "IDB_PAUSE",
+          "property": "visible",
+          "equals": false
+        },
+        {
+          "id": "IDC_PROGRESS1",
+          "property": "visible",
+          "equals": false
+        }
+      ]
+    },
+    {
+      "name": "finished-worker-errors",
+      "reports": [
+        "progress-worker-760-errors-close.json",
+        "progress-worker-640-errors-close.json"
+      ],
+      "evidence": [
+        {
+          "source": "CPP/7zip/UI/FileManager/ProgressDialog2.cpp",
+          "symbol": "CProgressDialog::OnExternalCloseMessage",
+          "requirement": "Keep source worker diagnostics and default Close until acknowledged; the agreed design collapses diagnostics initially."
+        }
+      ],
+      "assert": [
+        {
+          "id": "IDCANCEL",
+          "property": "enabled",
+          "equals": true
+        },
+        {
+          "id": "IDCANCEL",
+          "property": "fullyVisible",
+          "equals": true
+        },
+        {
+          "id": "IDB_PAUSE",
+          "property": "visible",
+          "equals": false
+        },
+        {
+          "id": "IDC_PROGRESS1",
+          "property": "visible",
+          "equals": false
+        }
+      ]
+    },
+    {
+      "name": "running-without-messages",
+      "reports": [
+        "progress-dialog-560-0.json",
+        "progress-dialog-360-0.json"
+      ],
+      "evidence": [
+        {
+          "source": "CPP/7zip/UI/FileManager/ProgressDialog2.cpp",
+          "symbol": "CProgressDialog::OnInit",
+          "requirement": "Agreed simplified presentation keeps current file above progress and footer outside scrolling."
+        }
+      ],
+      "assert": [
+        {
+          "id": "IDCANCEL",
+          "property": "enabled",
+          "equals": true
+        },
+        {
+          "id": "IDCANCEL",
+          "property": "fullyVisible",
+          "equals": true
+        },
+        {
+          "id": "IDB_PAUSE",
+          "property": "visible",
+          "equals": true
+        },
+        {
+          "id": "IDL_PROGRESS_MESSAGES",
+          "property": "visible",
+          "equals": false
+        }
+      ]
+    },
+    {
+      "name": "running-with-expanded-messages",
+      "reports": [
+        "progress-dialog-560-1.json",
+        "progress-dialog-360-1.json"
+      ],
+      "evidence": [
+        {
+          "source": "CPP/7zip/UI/FileManager/ProgressDialog2.cpp",
+          "symbol": "CProgressDialog::UpdateStatInfo",
+          "requirement": "Preserve source diagnostics and order in an independently expandable section."
+        }
+      ],
+      "assert": [
+        {
+          "id": "IDCANCEL",
+          "property": "enabled",
+          "equals": true
+        },
+        {
+          "id": "IDCANCEL",
+          "property": "fullyVisible",
+          "equals": true
+        },
+        {
+          "id": "IDL_PROGRESS_MESSAGES",
+          "property": "visible",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "name": "paused",
+      "reports": [
+        "progress-dialog-560-0-paused.json",
+        "progress-dialog-560-1-paused.json",
+        "progress-dialog-360-0-paused.json",
+        "progress-dialog-360-1-paused.json"
+      ],
+      "evidence": [
+        {
+          "source": "CPP/7zip/UI/FileManager/ProgressDialog2.cpp",
+          "symbol": "CProgressDialog::OnPauseButton",
+          "requirement": "Retain source pause/continue transition while the native transport supports it."
+        }
+      ],
+      "assert": [
+        {
+          "id": "IDB_PAUSE",
+          "property": "fullyVisible",
+          "equals": true
+        },
+        {
+          "id": "IDCANCEL",
+          "property": "enabled",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "name": "reviewable-final-outcomes",
+      "reports": [
+        "progress-final-message-error-560.json",
+        "progress-final-message-error-360.json",
+        "progress-final-message-cancelled-560.json",
+        "progress-final-message-cancelled-360.json",
+        "progress-final-message-skipped-560.json",
+        "progress-final-message-skipped-360.json",
+        "progress-final-message-callback-error-560.json",
+        "progress-final-message-callback-error-360.json",
+        "progress-final-message-success-with-report-560.json",
+        "progress-final-message-success-with-report-360.json"
+      ],
+      "evidence": [
+        {
+          "source": "CPP/7zip/UI/FileManager/ProgressDialog2.cpp",
+          "symbol": "CProgressDialog::OnExternalCloseMessage",
+          "requirement": "Result presentation retains explicit reports, failures, cancellation and skipped-item outcomes without a filled progress bar."
+        }
+      ],
+      "assert": [
+        {
+          "id": "IDCANCEL",
+          "property": "enabled",
+          "equals": true
+        },
+        {
+          "id": "IDCANCEL",
+          "property": "fullyVisible",
+          "equals": true
+        },
+        {
+          "id": "IDB_PAUSE",
+          "property": "visible",
+          "equals": false
+        },
+        {
+          "id": "IDC_PROGRESS1",
+          "property": "visible",
+          "equals": false
+        }
+      ]
+    }
+  ],
+  "behavioralTests": {
+    "ctest": "^(progress_dialog|progress_worker|progress_cancel|update_callback|archive_progress)$",
+    "progress": "Unknown/known phase transitions, Unicode current file, count or byte progress, 64-bit ranges and backward reset; no invented byte totals.",
+    "pause": "Supported native pause freezes rendering and restores prior state after refusing Stop; unsupported callback Pause is hidden.",
+    "stop": "Continue/Stop with safe default and Escape; repeated Stop disabled while awaiting actual completion. Completion retires an obsolete Stop question without user input.",
+    "result": "Native HRESULT and partial facts select retained failure/cancel/skipped results. An explicit report remains visible after success. Other successes close automatically. Worker join, source exception composition and default Close remain covered.",
+    "messages": "Source message splitting, ordering, append and selection/all clipboard; ordinal column omitted from the UI.",
+    "scope": "Reviewed Qt adaptations to the pinned source component. This contract does not prove independent task lifetime, rendered Windows parity or whole-catalog acceptance."
+  }
+}

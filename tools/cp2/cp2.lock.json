@@ -1,0 +1,52 @@
+{
+  "repository": "https://github.com/elemeng/cp2.git",
+  "revision": "528e846f5c0d823ed41e045e1ff66a7d7456c9cb",
+  "banner": "cp2 0.3.0 (build 8202301dff8f1159)",
+  "archive": {
+    "url": "https://codeload.github.com/elemeng/cp2/tar.gz/528e846f5c0d823ed41e045e1ff66a7d7456c9cb",
+    "sha256": "ee063c52e1c1fc7660d19aeb983c19b7ad1837c87add09ea39fa4dc80f83076e"
+  },
+  "rust": "1.93.0",
+  "rustup": {
+    "url": "https://static.rust-lang.org/rustup/archive/1.28.2/{triple}/rustup-init{suffix}",
+    "sha256": {
+      "aarch64-apple-darwin": "20ef5516c31b1ac2290084199ba77dbbcaa1406c45c1d978ca68558ef5964ef5",
+      "x86_64-unknown-linux-gnu": "20a06e644b0d9bd2fbdbfd52d42540bdde820ea7df86e92e533c073da0cdd43c",
+      "x86_64-pc-windows-msvc": "88d8258dcf6ae4f7a80c7d1088e1f36fa7025a1cfd1343731b4ee6f385121fc0"
+    }
+  },
+  "edits": [
+    {
+      "path": "tools/cp2/cp2-destination-filter.json",
+      "sha256": "4213a171adb4562f2ebd8d790b1a2b32dab7af43adfa0e007f9f8a914409a43d"
+    },
+    {
+      "path": "tools/cp2/cp2-signature-cache.json",
+      "sha256": "c98d69fd4b34036ad7eb256bbfae7ecf55f5b7cfdba97fcb205eda6c5c7c0884"
+    },
+    {
+      "path": "tools/cp2/cp2-timestamp-setup-main.json",
+      "sha256": "9cf09f5809fc5f09f485bb2c210f22b7a07bd62719b689c348f8c3d76a228d8f"
+    },
+    {
+      "path": "tools/cp2/cp2-timestamp-src-cli.json",
+      "sha256": "879c533adf7495b1a8b3a191b78e5b618c93612e722ae5c15bb85f786cd9ba5f"
+    },
+    {
+      "path": "tools/cp2/cp2-timestamp-src-commands-mod.json",
+      "sha256": "70113ca698c3924bd9780754f1d8218c0fe81a03d695d7dc390202f95c4b00d9"
+    },
+    {
+      "path": "tools/cp2/cp2-timestamp-src-commands-sync.json",
+      "sha256": "44bfa4a57fcb212a5072ee4000587eeaba3ef78362b63f82c2146201b36d429f"
+    },
+    {
+      "path": "tools/cp2/cp2-timestamp-src-sync-planner.json",
+      "sha256": "c084f71b9b1ec6f5150718c58f5643759525ca7c63e4966c41ad41533a0cfc53"
+    },
+    {
+      "path": "tools/cp2/cp2-timestamp-src-sync-sender.json",
+      "sha256": "d08ebff74242a89c0858e3dbab531225b797ee14dd62109d67e8aa8e88bb8989"
+    }
+  ]
+}

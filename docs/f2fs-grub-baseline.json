@@ -1,0 +1,52 @@
+{
+  "repository": "https://git.savannah.gnu.org/git/grub.git",
+  "revision": "b07cc37ca64fe99260884e7325abc333374e098b",
+  "files": {
+    "COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+    "grub-core/fs/f2fs.c": "6b0d88504c0e5dca2f7c074ab5bcff65432583668e5971f412548678ac6947f3",
+    "grub-core/fs/fshelp.c": "cc2b24faf3e7fc5412074975dce644a50c068aa36706d5e71667e1b038531a5b",
+    "include/grub/fshelp.h": "48074fe5dd525f7f210fb26cf46ebaf6399866feeccfaf6bb483d470ba0f4688",
+    "include/grub/disk.h": "890e40fbad665448226d9372516791472cfcda8b6ca7fbff19099c7eedfbbbf0",
+    "include/grub/types.h": "469a72a47b12fa2f32c7439fb9ab732822f2839e717baf7a008fa6f38389a2a4",
+    "include/grub/err.h": "21806e25bd992ed066d0f5867aee59209844b1ead89546f12fce847ca065cbc4",
+    "include/grub/safemath.h": "ceb20344dab94bff2a6e13b5991e417e03913c5dfeae30f9f5882e31ba774d8f"
+  },
+  "adapted": {
+    "grub-core/fs/f2fs.c": "src/formats/f2fs/f2fs.c",
+    "grub-core/fs/fshelp.c": "src/formats/f2fs/f2fs.c",
+    "include/grub/fshelp.h": "src/formats/f2fs/grub_compat.h"
+  },
+  "selected_symbols": {
+    "grub-core/fs/f2fs.c": "disk structures, checkpoint/NAT/node mapping, read_file and directory iteration; excludes GRUB registration, path lookup, labels and UUID presentation",
+    "grub-core/fs/fshelp.c": [
+      "grub_fshelp_read_file"
+    ],
+    "include/grub/fshelp.h": [
+      "grub_fshelp_node_t",
+      "grub_fshelp_filetype",
+      "grub_fshelp_iterate_dir_hook_t"
+    ]
+  },
+  "local": [
+    "src/formats/f2fs/f2fsreader.h",
+    "src/formats/f2fs/f2fshandler.cpp",
+    "src/formats/f2fs/module.cmake",
+    "src/formats/f2fs/f2fsarchivereader.cpp",
+    "src/formats/f2fs/f2fsarchivereader.h"
+  ],
+  "unchanged": {
+    "COPYING": "third_party/grub/COPYING"
+  },
+  "reference_only": [
+    "include/grub/disk.h",
+    "include/grub/err.h",
+    "include/grub/safemath.h",
+    "include/grub/types.h"
+  ],
+  "owners": {
+    "COPYING": "third_party/grub/COPYING",
+    "grub-core/fs/f2fs.c": "src/formats/f2fs/f2fs.c",
+    "grub-core/fs/fshelp.c": "src/formats/f2fs/f2fs.c",
+    "include/grub/fshelp.h": "src/formats/f2fs/grub_compat.h"
+  }
+}

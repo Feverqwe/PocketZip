@@ -1,0 +1,13 @@
+{
+  "name": "pocketzip",
+  "version-string": "0.1.7",
+  "dependencies": [
+    "fmt",
+    "onnxruntime",
+    "qtbase",
+    "qtremoteobjects",
+    "qtsvg",
+    "qttools",
+    "qttranslations"
+  ]
+}
