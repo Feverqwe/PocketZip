@@ -109,6 +109,9 @@ HRESULT ArchiveNativeOpen::Open(const QString &path, const QString &type, IOpenC
         RINOK(link_.Close())
         link_.Release();
     }
+    if (directoryReadRequested_ && (type.isEmpty() || type == QStringLiteral("*:r"))) {
+        RINOK(OpenTarZip(path))
+    }
     // A handler can initially scan its own SFX prefix, leaving Offset positive
     // and ArcStreamOffset zero. The source ReOpen establishes a tail stream
     // and retains the physical input for ArchiveFolderOut's prefix publisher.
@@ -167,6 +170,7 @@ HRESULT ArchiveNativeOpen::Open_FscryptKeys(BSTR *keys) {
 HRESULT ArchiveNativeOpen::Close() {
     const HRESULT result = link_.IsOpen ? link_.Close() : S_OK;
     link_.Release();
+    tarZipFile_.reset();
     input_.Release();
     return result;
 }

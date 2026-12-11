@@ -20,7 +20,7 @@ constexpr int Restore = 9;
 constexpr int Default = 10;
 constexpr int ForceMinimize = 11;
 } // namespace NShowCommand
-constexpr int WindowUseDefault = std::numeric_limits<int>::min();
+constexpr int WindowUseDefault = (std::numeric_limits<int>::min)();
 } // namespace NQtFileManager
 
 struct QtFileManagerPlacement {

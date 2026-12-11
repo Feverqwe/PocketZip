@@ -393,6 +393,54 @@ class NestedArchiveTests : public QObject {
         QTRY_COMPARE(table->model()->index(0, 0).data().toString(), QStringLiteral("sample.tar"));
     }
 
+    void opensSingleTarZipAsOneArchive() {
+        QTemporaryDir fixture;
+        QVERIFY(fixture.isValid());
+        const QString name = QStringLiteral("данные с пробелом.txt");
+        const QByteArray payload(64 * 1024, 'x');
+        const QString tar = fixture.filePath("payload.tar");
+        NativeArchiveFixture::Item item;
+        item.Path = name;
+        item.Bytes = payload;
+        QVERIFY(NativeArchiveFixture::Write(tar, {item}, "tar"));
+        const QString wrapper = fixture.filePath("bundle.tar.zip");
+        QVERIFY(NativeArchiveFixture::WriteFiles(wrapper, {tar}, "zip"));
+        const QString other = fixture.filePath("extra.txt");
+        QFile additional(other);
+        QVERIFY(additional.open(QIODevice::WriteOnly));
+        QCOMPARE(additional.write("extra"), qint64(5));
+        additional.close();
+        const QString multi = fixture.filePath("multiple.tar.zip");
+        QVERIFY(NativeArchiveFixture::WriteFiles(multi, {tar, other}, "zip"));
+
+        ArchiveBackend backend;
+        QCOMPARE(NativeArchiveFixture::Attach(backend), S_OK);
+        MainWindow window(&backend);
+        window.show();
+        auto *table = window.findChild<FileTable *>("archiveTable");
+        auto *parent = window.findChild<QAction *>("upAction");
+        auto *address = window.findChild<QLineEdit *>("archivePath");
+        QVERIFY(table && parent && address);
+        window.openArchive(wrapper);
+        QTRY_COMPARE(table->rowCount(), 1);
+        QCOMPARE(
+            table->model()->index(0, 0).data().toString().normalized(QString::NormalizationForm_C),
+            name);
+        const QString destination = fixture.filePath("output");
+        QVERIFY(QDir().mkdir(destination));
+        window.extractTo(destination);
+        QFile extracted(QDir(destination).filePath(name));
+        QVERIFY(extracted.open(QIODevice::ReadOnly));
+        QCOMPARE(extracted.readAll(), payload);
+        QVERIFY(parent->isEnabled());
+        parent->trigger();
+        QTRY_COMPARE(QDir::cleanPath(address->text()),
+                     QFileInfo(fixture.path()).canonicalFilePath());
+
+        window.openArchive(multi);
+        QTRY_COMPARE(table->rowCount(), 2);
+    }
+
     void opensRealNestedArchive() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());

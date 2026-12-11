@@ -4,6 +4,7 @@
 #include "archive/opening/OpenArchive.h"
 #include "archive/resources/archiveinputlayer.h"
 #include "crypto/fscrypt/fscryptkeyrequest.h"
+#include "fileops/native/FileDir.h"
 #include <QString>
 #include <memory>
 #include <mutex>
@@ -18,6 +19,7 @@ class ArchiveNativeOpen final : public IOpenCallbackUI, public IFscryptKeyUI {
     std::shared_ptr<const ArchiveCodecCatalog> catalog_;
     IOpenCallbackUI *callback_ = nullptr;
     QString transportType_;
+    std::unique_ptr<NWindows::NFile::NDir::CTempFile> tarZipFile_;
     CArchiveLink link_;
     CMyComPtr<IInStream> input_;
     struct SourceFile {
@@ -32,6 +34,7 @@ class ArchiveNativeOpen final : public IOpenCallbackUI, public IFscryptKeyUI {
     bool sourceStable_ = false;
     bool directoryReadRequested_ = false;
     std::mutex itemStreamMutex_;
+    HRESULT OpenTarZip(const QString &path);
     HRESULT Open_CheckBreak() override;
     HRESULT Open_SetTotal(const UInt64 *files, const UInt64 *bytes) override;
     HRESULT Open_SetCompleted(const UInt64 *files, const UInt64 *bytes) override;
