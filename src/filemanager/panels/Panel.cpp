@@ -17,7 +17,6 @@
 #include "localization/LangUtils.h"
 #include "operations/CompressCall.h"
 #include "ui/progress/ProgressDialog2.h"
-#include <QComboBox>
 #include <QCoreApplication>
 #include <QEvent>
 #include <QMessageBox>
@@ -286,8 +285,6 @@ void CPanel::GetFilePaths(const CRecordVector<UInt32> &operatedIndices,
 }
 
 void CPanel::SetFocusToList() {
-    if (auto *combo = qobject_cast<QComboBox *>(_headerComboBox.data()))
-        combo->hidePopup();
     if (_listView)
         _listView->setFocus();
 }
@@ -297,8 +294,8 @@ void CPanel::SetFocusToLastRememberedItem() {
         SetFocusToList();
     else if (_addressFocusPresentation)
         _addressFocusPresentation();
-    else if (_headerComboBox)
-        _headerComboBox->setFocus();
+    else if (_addressEdit)
+        _addressEdit->setFocus();
 }
 
 // Presentation binding replaces the two Win32 control handles. Switching the
@@ -306,15 +303,15 @@ void CPanel::SetFocusToLastRememberedItem() {
 void CPanel::AttachPresentation(QWidget *list, QWidget *address) {
     if (_listView)
         _listView->removeEventFilter(this);
-    if (_headerComboBox)
-        _headerComboBox->removeEventFilter(this);
+    if (_addressEdit)
+        _addressEdit->removeEventFilter(this);
     _listView = list;
     _selectionList.SetPresentationView(qobject_cast<QAbstractItemView *>(list));
-    _headerComboBox = address;
+    _addressEdit = address;
     if (_listView)
         _listView->installEventFilter(this);
-    if (_headerComboBox)
-        _headerComboBox->installEventFilter(this);
+    if (_addressEdit)
+        _addressEdit->installEventFilter(this);
 }
 
 // function from ContextMenu.cpp
@@ -394,11 +391,11 @@ void CPanel::TestArchives(IQtCompressCallServices *services) {
 }
 
 bool CPanel::eventFilter(QObject *watched, QEvent *event) {
-    // CMyListView WM_SETFOCUS and OnNotifyComboBox CBEN_BEGINEDIT.
+    // Remember whether the user last focused the list or the address field.
     if (event->type() == QEvent::FocusIn) {
         if (watched == _listView)
             _lastFocusedIsList = true;
-        else if (watched == _headerComboBox)
+        else if (watched == _addressEdit)
             _lastFocusedIsList = false;
         if (_panelCallback && _processNotify)
             _panelCallback->PanelWasFocused();

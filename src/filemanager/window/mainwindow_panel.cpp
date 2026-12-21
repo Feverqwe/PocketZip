@@ -1,7 +1,7 @@
 #include "7zip/PropID.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "filemanager/PropertyName.h"
-#include "filemanager/panels/qtpaneladdresscombo.h"
+#include "filemanager/panels/qtpaneladdressedit.h"
 #include "filemanager/panels/qtpanelcontextmenu.h"
 #include "filemanager/qtfilemanagercommands.h"
 #include "filemanager/qtfilemanagerdrag.h"
@@ -77,7 +77,7 @@ void MainWindow::createFilePanel(QMenu *editMenu, unsigned index) {
         connect(button, &QPushButton::clicked, this, [this, index, button] {
             const auto &ui = panelUi_[index];
             auto *focused = focusWidget();
-            if (focused != ui.path && focused != ui.pathCombo)
+            if (focused != ui.path)
                 button->setFocus(Qt::OtherFocusReason);
             workspace_->CancelListFocus();
             activatePanelUi(index);
@@ -89,74 +89,66 @@ void MainWindow::createFilePanel(QMenu *editMenu, unsigned index) {
         button->setObjectName(QString("panelParentButton%1").arg(index));
         navigation->addWidget(button);
     }
-    projectedUi().pathCombo = new QtPanelAddressCombo(
+    projectedUi().path = new QtPanelAddressEdit(
         app_.Panels[index],
-        [this, index](const QString &path, bool sourcePath) {
+        [this, index](const QString &path) {
             if (app_.QtOperations().closed())
                 return E_ABORT;
             auto &ui = panelUi_[index];
             const QtAddressDraft draft(*ui.path);
-            const auto editRevision =
-                static_cast<QtPanelAddressCombo *>(ui.pathCombo)->UserEditRevision();
+            const auto editRevision = ui.path->UserEditRevision();
             activatePanelUi(index);
             if (projectedPanel_ != index)
                 return E_ABORT;
-            if (!sourcePath && draft.text.contains(QChar::Null)) {
+            if (draft.text.contains(QChar::Null)) {
                 showStatusMessage(ToQString(HResultToMessage(E_INVALIDARG)));
                 return E_INVALIDARG;
             }
             clearStatusMessage();
             // A repeated submission must not replace a scan of the same directory.
-            if (!sourcePath && ui.scanningDisk &&
+            if (ui.scanningDisk &&
                 QFileInfo(resolveFilesystemAddress(path)).canonicalFilePath() == ui.directory) {
                 ui.path->setText(ui.directory);
                 return S_OK;
             }
             const auto interaction = workspace_->InteractionRevision();
             return workspace_->Navigate(
-                [&] { return navigateToImpl(path, sourcePath); },
-                [this, index, draft, editRevision, interaction, sourcePath](HRESULT result) {
+                [&] { return navigateToImpl(path, false); },
+                [this, index, draft, editRevision, interaction](HRESULT result) {
                     if (app_.QtOperations().closed())
                         return;
                     if (result == S_OK) {
-                        if (!sourcePath && panelUi_[index].state == State::Viewing)
+                        if (panelUi_[index].state == State::Viewing)
                             workspace_->FocusListAfterLocationOpen(index, interaction);
                         return;
                     }
                     auto &owner = panelUi_[index];
-                    auto *combo = static_cast<QtPanelAddressCombo *>(owner.pathCombo);
-                    const auto restored = combo->UserEditRevision() == editRevision
+                    auto *address = owner.path;
+                    const auto restored = address->UserEditRevision() == editRevision
                                               ? std::optional(draft)
-                                              : combo->LastUserDraft();
+                                              : address->LastUserDraft();
                     if (!restored)
                         return;
                     restored->Restore(*owner.path);
                     if (projectedPanel_ == index &&
                         workspace_->InteractionRevision() == interaction) {
-                        combo->CancelPendingListFocus();
+                        address->CancelPendingListFocus();
                         workspace_->RestoreAddressFocus(index, *restored);
                     }
                 });
         },
         central, [this, index] { workspace_->RequestListFocus(index); });
-    projectedUi().pathCombo->setObjectName("pathCombo");
-    projectedUi().pathCombo->setEditable(true);
-    projectedUi().pathCombo->setInsertPolicy(QComboBox::NoInsert);
-    projectedUi().pathCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    projectedUi().pathCombo->setMinimumContentsLength(16);
-    projectedUi().path = projectedUi().pathCombo->lineEdit();
     projectedUi().path->setObjectName("archivePath");
     projectedUi().path->installEventFilter(this);
-    projectedUi().pathCombo->installEventFilter(this);
     projectedUi().path->setProperty("languagePlaceholder", true);
     QtBindLocalText(projectedUi().path, "mainwindow_panel",
                     QT_TRANSLATE_NOOP("mainwindow_panel", "Path to folder or archive"), true);
     projectedUi().navigation = new QtNavigationBar(
-        *projectedUi().pathCombo,
+        *projectedUi().path,
         [this, index](const QString &path) { workspace_->NavigateBreadcrumb(index, path); },
         navigationRow,
         [this, index] {
-            static_cast<QtPanelAddressCombo *>(panelUi_[index].pathCombo)->CancelPendingListFocus();
+            panelUi_[index].path->CancelPendingListFocus();
             workspace_->CancelListFocus();
             activatePanelUi(index);
         });

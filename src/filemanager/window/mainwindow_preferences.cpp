@@ -78,7 +78,7 @@ void MainWindow::setViewMode(int mode) {
                                                     panelProjectionDepth_ + 1);
     auto &panel = app_.GetFocusedPanel();
     auto *stack = projectedUi().viewStack;
-    auto *address = projectedUi().pathCombo;
+    auto *address = projectedUi().path;
     auto *icons = static_cast<FileIconList *>(projectedUi().iconList);
     auto *table = projectedUi().table;
     auto *horizontal = table->horizontalScrollBar();

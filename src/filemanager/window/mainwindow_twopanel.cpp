@@ -82,7 +82,7 @@ void MainWindow::togglePanels() {
     const unsigned peer = 1 - app_.LastFocusedPanel;
     const bool showingExistingPeer = app_.NumPanels == 1 && app_.Panels[peer].PanelCreated;
     const bool editingAddress =
-        focused && (focused == projectedUi().path || focused == projectedUi().pathCombo);
+        focused && focused == projectedUi().path;
     if (app_.NumPanels == 2 && panelSplitter_)
         panelSplitter_->RememberPosition();
     if (app_.NumPanels == 1 && !workspace_->PreparePanelForShow(1 - app_.LastFocusedPanel))

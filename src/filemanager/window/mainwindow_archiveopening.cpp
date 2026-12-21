@@ -7,7 +7,7 @@
 #include "archive/resources/archiveinputpath.h"
 #include "archive/resources/qtarchivefileresource.h"
 #include "filemanager/FormatUtils.h"
-#include "filemanager/panels/qtpaneladdresscombo.h"
+#include "filemanager/panels/qtpaneladdressedit.h"
 #include "filemanager/panels/qtpanellocationtransaction.h"
 #include "filemanager/window/mainwindow.h"
 #include "filemanager/window/qtapppresentation.h"

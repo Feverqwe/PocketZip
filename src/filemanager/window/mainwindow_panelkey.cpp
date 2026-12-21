@@ -1,5 +1,5 @@
 #include "filemanager/panels/qtnativepanelkeys.h"
-#include "filemanager/panels/qtpaneladdresscombo.h"
+#include "filemanager/panels/qtpaneladdressedit.h"
 #include "filemanager/window/mainwindow.h"
 #include "filemanager/window/qtfileclipboard.h"
 #include "filemanager/window/qtnavigationbar.h"
@@ -25,7 +25,7 @@ static bool IsAddressEditKey(const QKeyEvent &key) {
 
 MainWindow::PanelInputTarget MainWindow::panelInputTarget(QObject *object, unsigned panel) const {
     const auto &ui = panelUi_[panel];
-    if (object == ui.path || object == ui.pathCombo)
+    if (object == ui.path)
         return PanelInputTarget::Address;
     if (object == ui.table || object == ui.iconList)
         return PanelInputTarget::List;
@@ -139,15 +139,12 @@ bool MainWindow::handlePanelKey(PanelInputTarget target, QKeyEvent *key) {
         return false;
     if (target == PanelInputTarget::Address) {
         if (IsAddressEditKey(*key)) {
-            if (auto *header = dynamic_cast<IQtPanelAddressCombo *>(projectedUi().pathCombo)) {
-                const bool completed = app_.GetFocusedPanel().OnNotifyComboBoxEndEdit(
-                    key->key() == Qt::Key_Escape ? QtAddressEditReason::Escape
-                                                 : QtAddressEditReason::Return,
-                    *header);
-                if (!completed)
-                    projectedUi().navigation->ResumeEditing();
-                return true;
-            }
+            auto *address = projectedUi().path;
+            if (key->key() == Qt::Key_Escape)
+                address->Cancel();
+            else if (!address->Submit())
+                projectedUi().navigation->ResumeEditing();
+            return true;
         }
         // The source address command focuses its own list. Qt may need to
         // wait for publication or use the unavailable-location control.

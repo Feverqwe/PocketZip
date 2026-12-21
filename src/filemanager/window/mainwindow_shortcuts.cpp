@@ -69,7 +69,6 @@ void MainWindow::configureShortcuts() {
     connect(focusPath, &QAction::triggered, this, [this] {
         if (!app_.QtOperations().closed() && !app_.QtOperations().blocking() &&
             !QApplication::activeModalWidget()) {
-            projectedUi().pathCombo->hidePopup();
             projectedUi().navigation->Edit();
         }
     });

@@ -1,6 +1,6 @@
 #include "7zip/PropID.h"
 #include "Windows/PropVariant.h"
-#include "filemanager/panels/qtpaneladdresscombo.h"
+#include "filemanager/panels/qtpaneladdressedit.h"
 #include "filemanager/window/mainwindow.h"
 #include "filemanager/window/qtwindowworkspace.h"
 #include "localization/qtlanguageservices.h"
@@ -30,7 +30,7 @@ HRESULT MainWindow::renderRootFolder(bool updateAddress) {
     const QString folderPath =
         drives || network || streams ? ToQString(GetFolderPath(folder)) : QString();
     if (updateAddress)
-        static_cast<QtPanelAddressCombo *>(projectedUi().pathCombo)->ShowCurrentPath(folderPath);
+        projectedUi().path->ShowCurrentPath(folderPath);
     const auto finish = [&](HRESULT result) {
         if (result != S_OK)
             projectedUi().table->clearRows();

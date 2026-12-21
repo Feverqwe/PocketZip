@@ -1,5 +1,5 @@
 #include "filemanager/window/qtwindowworkspace.h"
-#include "filemanager/panels/qtpaneladdresscombo.h"
+#include "filemanager/panels/qtpaneladdressedit.h"
 #include "filemanager/qtfilemanagerdrag.h"
 #include "filemanager/window/mainwindow.h"
 #include "filemanager/window/qtapppresentation.h"
@@ -58,7 +58,7 @@ void QtWindowWorkspace::Capture(unsigned panel, bool retainView) {
         locationState.nativePlaceIdentity = QtNativePlaces::RootIdentity(source);
         if (source.IsArcFolder())
             locationState.archiveLocation = QtArchiveLocation::Capture(
-                source, static_cast<QtPanelAddressCombo *>(window_.panelUi_[panel].pathCombo)
+                source, window_.panelUi_[panel].path
                             ->LocationSegments());
         else
             locationState.archiveLocation = {};
@@ -88,7 +88,7 @@ void QtWindowWorkspace::Refresh() {
         if (locationState.unavailable)
             ui.navigation->SetLocation(locationState.path);
         else if (window_.app_.Panels[panel].ShouldProcessNotifications()) {
-            auto *address = static_cast<QtPanelAddressCombo *>(ui.pathCombo);
+            auto *address = ui.path;
             ui.navigation->SetLocation(locationState.path, address->LocationSegments());
         }
     }

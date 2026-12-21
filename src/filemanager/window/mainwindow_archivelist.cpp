@@ -5,7 +5,7 @@
 #include "archive/resources/qtarchivedirectoryread.h"
 #include "filemanager/FormatUtils.h"
 #include "filemanager/SysIconUtils.h"
-#include "filemanager/panels/qtpaneladdresscombo.h"
+#include "filemanager/panels/qtpaneladdressedit.h"
 #include "filemanager/providers/qtlocationfolder.h"
 #include "filemanager/window/mainwindow.h"
 #include "filemanager/window/qtwindowworkspace.h"
@@ -39,7 +39,7 @@ HRESULT MainWindow::renderArchiveFolder(bool updateAddress) {
     panel.LoadFullPath();
     projectedUi().table->setSortingEnabled(false);
     if (updateAddress)
-        static_cast<QtPanelAddressCombo *>(projectedUi().pathCombo)
+        projectedUi().path
             ->ShowCurrentPath(archiveDisplayPath());
     configureColumns();
     if (archiveFolder->GetNumberOfItems() > 256) {

@@ -1,6 +1,6 @@
 #include "archive/resources/archivenativeopen.h"
 #include "archive/resources/qtarchivefileresource.h"
-#include "filemanager/panels/qtpaneladdresscombo.h"
+#include "filemanager/panels/qtpaneladdressedit.h"
 #include "filemanager/window/mainwindow.h"
 #include "filemanager/window/qtwindowworkspace.h"
 #include "localization/qtlangcontrols.h"
@@ -150,7 +150,7 @@ bool QtWindowWorkspace::RefreshPublishedArchive(unsigned panel, bool interactive
     locationState.archiveAttempted = revision;
     const QtArchiveLocation location = QtArchiveLocation::Capture(
         source,
-        static_cast<QtPanelAddressCombo *>(window_.panelUi_[panel].pathCombo)->LocationSegments());
+        window_.panelUi_[panel].path->LocationSegments());
     std::vector<ReopenLayer> layers;
     for (unsigned level = 0; level < source.GetParentFolders().Size(); ++level) {
         auto *resource = LayerResource(source, level);
@@ -169,7 +169,7 @@ bool QtWindowWorkspace::RefreshPublishedArchive(unsigned panel, bool interactive
     }
     locationState.archiveLocation = location;
     auto &ui = window_.panelUi_[panel];
-    auto *address = static_cast<QtPanelAddressCombo *>(ui.pathCombo);
+    auto *address = ui.path;
     const auto editRevision = address->UserEditRevision();
     const auto draft =
         ui.path->isModified() ? std::optional(QtAddressDraft(*ui.path)) : std::nullopt;

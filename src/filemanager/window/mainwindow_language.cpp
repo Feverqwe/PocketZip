@@ -2,7 +2,7 @@
 #include "Windows/PropVariant.h"
 #include "filemanager/FormatUtils.h"
 #include "filemanager/MyLoadMenu.h"
-#include "filemanager/panels/qtpaneladdresscombo.h"
+#include "filemanager/panels/qtpaneladdressedit.h"
 #include "filemanager/providers/RootFolder.h"
 #include "filemanager/qtprogramfilemenu.h"
 #include "filemanager/views/filetable.h"
@@ -50,7 +50,7 @@ void MainWindow::reloadLangItems() {
         auto &panel = app_.Panels[i];
         if (!app_.QtOperations().blocking() && !sourceArchiveProgress_ &&
             panel.ShouldProcessNotifications() && panel.GetFolder() && panel.IsFSDrivesFolder())
-            if (auto *address = dynamic_cast<QtPanelAddressCombo *>(panelUi_[i].pathCombo))
+            if (auto *address = panelUi_[i].path)
                 address->ReloadCurrentPath();
         if (panelUi_[i].container)
             app_.Panels[i].Refresh_StatusBar();

@@ -14,6 +14,7 @@ class QtWindowStatusBar;
 #include "filemanager/qtfilemanagersplitter.h"
 #include "filemanager/views/filetable.h"
 #include "filemanager/window/qtguioutputrefresh.h"
+#include "filemanager/panels/qtpaneladdressedit.h"
 #include "fileops/scanner/filesystemscanner.h"
 #include "fileops/transfer/filetransferoperation.h"
 #include "settings/dialog_alias.h"
@@ -43,7 +44,6 @@ class QtWindowStatusBar;
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QLabel>
-#include <QLineEdit>
 #include <QListView>
 #include <QListWidget>
 #include <QMainWindow>
@@ -336,8 +336,7 @@ class MainWindow : public QMainWindow {
     };
     struct PanelUiState {
         QWidget *container = nullptr;
-        QLineEdit *path = nullptr;
-        QComboBox *pathCombo = nullptr;
+        QtPanelAddressEdit *path = nullptr;
         QtNavigationBar *navigation = nullptr;
         QWidget *navigationNotice = nullptr;
         QLabel *navigationError = nullptr;

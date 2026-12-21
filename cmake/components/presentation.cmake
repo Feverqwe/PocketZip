@@ -249,8 +249,8 @@ add_library(pocketzip_panel
     src/ui/theme/qtcommandicons.h
     src/filemanager/window/qtmainwindowchrome.cpp
     src/filemanager/window/qtmainwindowchrome.h
-    src/filemanager/panels/qtpaneladdresscombo.cpp
-    src/filemanager/panels/qtpaneladdresscombo.h
+    src/filemanager/panels/qtpaneladdressedit.cpp
+    src/filemanager/panels/qtpaneladdressedit.h
     src/filemanager/panels/qtaddresssegment.h
     src/filemanager/panels/qtpanellocationtransaction.cpp
     src/filemanager/panels/qtpanellocationtransaction.h

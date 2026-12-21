@@ -2,7 +2,7 @@
 #include "7zip/UI/FileManager/resource.h"
 #include "Common/StringConvert.h"
 #include "Windows/PropVariant.h"
-#include "filemanager/panels/qtpaneladdresscombo.h"
+#include "filemanager/panels/qtpaneladdressedit.h"
 #include "filemanager/providers/FSFolder.h"
 #include "filemanager/providers/qtlocationfolder.h"
 #include "filemanager/window/mainwindow.h"
@@ -24,7 +24,7 @@ HRESULT MainWindow::startFilesystemListing(bool sourceAlreadyBound, bool updateA
     if (!panel.IsFSFolder())
         return renderBoundFolder(updateAddress);
     if (updateAddress)
-        static_cast<QtPanelAddressCombo *>(projectedUi().pathCombo)
+        projectedUi().path
             ->ShowCurrentPath(projectedUi().directory);
     auto *spec = static_cast<NFsFolder::CFSFolder *>((IFolderFolder *)folder);
     bool defer = false;

@@ -8,7 +8,7 @@
 #include <optional>
 #include <vector>
 
-class QComboBox;
+class QLineEdit;
 class QAction;
 class QHBoxLayout;
 class QStackedWidget;
@@ -36,11 +36,11 @@ class QtNavigationRow final : public QWidget {
 };
 
 // Presentation of the existing source address control. Native binding and
-// address validation remain with CPanel and QtPanelAddressCombo.
+// address validation remain with CPanel and QtPanelAddressEdit.
 class QtNavigationBar final : public QWidget {
     Q_DECLARE_TR_FUNCTIONS(QtNavigationBar)
   public:
-    QtNavigationBar(QComboBox &address, std::function<void(const QString &)> navigate,
+    QtNavigationBar(QLineEdit &address, std::function<void(const QString &)> navigate,
                     QWidget *parent = nullptr, std::function<void()> beginEdit = {});
     void SetFolderBrowser(std::function<QtNavigationFolders(const QString &, bool)> browse);
     void Edit();
@@ -64,7 +64,7 @@ class QtNavigationBar final : public QWidget {
         QToolButton *arrow;
         QAction *ancestor;
     };
-    QComboBox &address_;
+    QLineEdit &address_;
     QStackedWidget *stack_;
     QWidget *crumbs_;
     QWidget *editArea_ = nullptr;

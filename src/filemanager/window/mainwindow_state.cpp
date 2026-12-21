@@ -1,5 +1,5 @@
 #include "archive/resources/qtarchivefileresource.h"
-#include "filemanager/panels/qtpaneladdresscombo.h"
+#include "filemanager/panels/qtpaneladdressedit.h"
 #include "filemanager/qtfilemanagercommands.h"
 #include "filemanager/window/mainwindow.h"
 #include "filemanager/window/qtapppresentation.h"
@@ -28,7 +28,7 @@ void MainWindow::setState(State state) {
     const auto &input = panelUi_[inputPanel];
     const auto *focused = focusWidget();
     const auto draft = startingOperation && focused && input.path &&
-                               (focused == input.path || focused == input.pathCombo)
+                               focused == input.path
                            ? std::optional(QtAddressDraft(*input.path))
                            : std::nullopt;
     refreshActions();
@@ -80,7 +80,7 @@ void MainWindow::refreshActions() {
             // its lists during the operation; disable the address controls too so
             // focus cannot move to an inactive pane while its source guards block
             // the corresponding focus notification.
-            ui.pathCombo->setEnabled(navigating);
+            ui.path->setEnabled(navigating);
             ui.path->setReadOnly(!navigating);
         }
         const bool dragAvailable =

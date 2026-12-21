@@ -7,7 +7,6 @@
 #include "ui/theme/qtcommandicons.h"
 #include <QAbstractItemView>
 #include <QApplication>
-#include <QComboBox>
 #include <QCompleter>
 #include <QDir>
 #include <QEvent>
@@ -93,7 +92,7 @@ void QtNavigationRow::paintEvent(QPaintEvent *) {
     }
 }
 
-QtNavigationBar::QtNavigationBar(QComboBox &address, std::function<void(const QString &)> navigate,
+QtNavigationBar::QtNavigationBar(QLineEdit &address, std::function<void(const QString &)> navigate,
                                  QWidget *parent, std::function<void()> beginEdit)
     : QWidget(parent), address_(address), stack_(new QStackedWidget(this)),
       crumbs_(new QWidget(stack_)), layout_(new QHBoxLayout(crumbs_)),
@@ -110,7 +109,7 @@ QtNavigationBar::QtNavigationBar(QComboBox &address, std::function<void(const QS
     stack_->addWidget(&address_);
     stack_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     outer->addWidget(stack_);
-    address_.lineEdit()->installEventFilter(this);
+    address_.installEventFilter(this);
     SetLocation({});
 }
 
@@ -119,32 +118,30 @@ void QtNavigationBar::SetFolderBrowser(
     browse_ = std::move(browse);
     suggestions_ = new QStringListModel(this);
     completion_ = new QCompleter(suggestions_, this);
-    completion_->setWidget(address_.lineEdit());
+    completion_->setWidget(&address_);
     completion_->setCompletionMode(QCompleter::UnfilteredPopupCompletion);
     completionDelay_ = new QTimer(this);
     completionDelay_->setSingleShot(true);
     completionDelay_->setInterval(120);
     connect(completionDelay_, &QTimer::timeout, this, &QtNavigationBar::CompletePath);
-    connect(address_.lineEdit(), &QLineEdit::textEdited, this, [this] {
+    connect(&address_, &QLineEdit::textEdited, this, [this] {
         completion_->popup()->hide();
         completionDelay_->start();
     });
     connect(completion_, qOverload<const QString &>(&QCompleter::activated), this,
             [this](const QString &path) {
-                auto *line = address_.lineEdit();
-                line->selectAll();
-                line->insert(path);
+                address_.selectAll();
+                address_.insert(path);
                 completionDelay_->stop();
             });
     Rebuild();
 }
 
 void QtNavigationBar::CompletePath() {
-    auto *line = address_.lineEdit();
-    if (stack_->currentWidget() != &address_ || !line->hasFocus() || line->hasSelectedText() ||
-        line->cursorPosition() != line->text().size() || address_.view()->isVisible())
+    if (stack_->currentWidget() != &address_ || !address_.hasFocus() ||
+        address_.hasSelectedText() || address_.cursorPosition() != address_.text().size())
         return;
-    const QString text = QDir::fromNativeSeparators(line->text());
+    const QString text = QDir::fromNativeSeparators(address_.text());
     if (text.isEmpty() || text.contains(QChar::Null))
         return;
     const auto slash = text.lastIndexOf(u'/');
@@ -156,7 +153,7 @@ void QtNavigationBar::CompletePath() {
         return;
     QStringList matches;
     for (const auto &folder : *folders) {
-        if (folder.label.startsWith(prefix, Qt::CaseInsensitive) && folder.target != line->text())
+        if (folder.label.startsWith(prefix, Qt::CaseInsensitive) && folder.target != address_.text())
             matches.append(folder.target);
         if (matches.size() == 50)
             break;
@@ -171,7 +168,7 @@ void QtNavigationBar::paintEvent(QPaintEvent *) {
     const auto c = QtWorkspaceTheme::colors();
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(c.stroke);
+    painter.setPen(address_.hasFocus() ? c.accent : c.stroke);
     painter.setBrush(c.surface);
     painter.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 4, 4);
 }
@@ -366,15 +363,19 @@ void QtNavigationBar::resizeEvent(QResizeEvent *event) {
 void QtNavigationBar::Edit() {
     if (beginEdit_)
         beginEdit_();
+    if (completion_) {
+        completionDelay_->stop();
+        completion_->popup()->hide();
+    }
     ResumeEditing();
-    address_.lineEdit()->setFocus();
-    address_.lineEdit()->selectAll();
+    address_.setFocus();
+    address_.selectAll();
 }
 
 void QtNavigationBar::ResumeEditing() {
     stack_->setCurrentWidget(&address_);
     if (window()->isActiveWindow())
-        address_.lineEdit()->setFocus();
+        address_.setFocus();
 }
 
 void QtNavigationBar::FinishEditing() {
@@ -391,15 +392,17 @@ bool QtNavigationBar::eventFilter(QObject *object, QEvent *event) {
         Edit();
         return true;
     }
-    if (object == address_.lineEdit() && event->type() == QEvent::FocusIn)
+    if (object == &address_ && event->type() == QEvent::FocusIn) {
         stack_->setCurrentWidget(&address_);
-    if (object == address_.lineEdit() && event->type() == QEvent::FocusOut)
+        update();
+    }
+    if (object == &address_ && event->type() == QEvent::FocusOut) {
+        update();
         QTimer::singleShot(0, this, [this] {
             if (window()->isActiveWindow() && !QApplication::activeModalWidget() &&
-                !address_.hasFocus() && !address_.lineEdit()->hasFocus() &&
-                !address_.view()->isVisible() &&
-                (!completion_ || !completion_->popup()->isVisible()))
+                !address_.hasFocus() && (!completion_ || !completion_->popup()->isVisible()))
                 FinishEditing();
         });
+    }
     return QWidget::eventFilter(object, event);
 }

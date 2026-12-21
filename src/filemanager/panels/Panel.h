@@ -59,10 +59,7 @@ class QWidget;
 class CVirtFileSystem;
 class CZipContextMenu;
 class IQtContextMenuServices;
-class IQtPanelAddressCombo;
 struct QtAddressSegment;
-enum class QtAddressCommand;
-enum class QtAddressEditReason;
 #ifdef _WIN32
 struct IContextMenu;
 #endif
@@ -516,15 +513,7 @@ class CPanel : public QObject {
     bool CloseOneLevel(bool allowCancel = false);
     void CloseOpenFolders();
     void LoadFullPath();
-    void LoadFullPathAndShow(IQtPanelAddressCombo &header,
-                             const std::optional<UString> &displayPath);
-    bool OnComboBoxCommand(QtAddressCommand code, IQtPanelAddressCombo &header);
-    bool OnNotifyComboBoxEnter(const UString &text, IQtPanelAddressCombo &header);
-    std::vector<QtAddressSegment> AddressAncestors(IQtPanelAddressCombo &header,
-                                                   bool includeCurrentNamespace = true);
-    bool OnNotifyComboBoxEndEdit(QtAddressEditReason reason, IQtPanelAddressCombo &header);
-    void AddComboBoxItem(IQtPanelAddressCombo &header, const UString &name, int iconIndex,
-                         unsigned indent, bool addToList, UInt32 namespaceID = 0);
+    std::vector<QtAddressSegment> AddressAncestors() const;
     void SetToRootFolder();
     HRESULT BindToPath(const UString &fullPath, const UString &arcFormat, COpenResult &openRes);
     HRESULT BindToPathAndRefresh(const UString &path);
@@ -738,8 +727,7 @@ class CPanel : public QObject {
     bool _dontShowMode = false;
     bool eventFilter(QObject *watched, QEvent *event) override;
     QPointer<QWidget> _listView;
-    QPointer<QWidget> _headerComboBox;
-    UStringVector ComboBoxPaths;
+    QPointer<QWidget> _addressEdit;
     QtPanelList _selectionList;
     QMetaObject::Connection _itemChangedConnection;
     CRecordVector<bool> _selectedStatusVector;

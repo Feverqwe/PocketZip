@@ -1,8 +1,9 @@
-#include "filemanager/panels/qtpaneladdresscombo.h"
+#include "filemanager/panels/qtpaneladdressedit.h"
 #include "filemanager/window/mainwindow.h"
 #include "filemanager/window/qtnativeplaces.h"
 #include "filemanager/window/qtnavigationbar.h"
 #include "filemanager/window/qtwindowworkspace.h"
+#include "fileops/volumes/qtvolumemounts.h"
 #include "ui/controls/qtwindowstatusbar.h"
 #include <QDir>
 #include <QFileInfo>
@@ -44,12 +45,15 @@ QtNavigationFolders QtWindowWorkspace::BrowseNavigationFolders(unsigned index, c
     }
     if (menu && QtNativePlaces::RootIdentity(source) == QStringLiteral("computer") &&
         target == QDir::fromNativeSeparators(ToQString(source.GetCurrentFolderPrefix()))) {
-        FStringVector volumes;
-        static_cast<QtPanelAddressCombo *>(ui.pathCombo)->GetLogicalDriveStrings(volumes);
-        for (unsigned i = 0; i < volumes.Size(); ++i) {
-            const QString address = ToQString(fs2us(volumes[i]));
-            folders.append({QDir::toNativeSeparators(address), address});
+#ifdef Q_OS_WIN
+        for (const auto &volume : QDir::drives()) {
+            const auto address = QDir::toNativeSeparators(volume.absoluteFilePath());
+            folders.append({address, address});
         }
+#else
+        for (const auto &volume : QtSystemVolumeMounts())
+            folders.append({volume.path, volume.path});
+#endif
         return folders;
     }
     if (QDir::isRelativePath(target)) {
@@ -86,7 +90,7 @@ void QtWindowWorkspace::NavigateBreadcrumb(unsigned index, const QString &path) 
     if (!ui.locationUnavailable && ui.state == MainWindow::State::Viewing) {
         if (!ui.archiveFolder.isEmpty()) {
             const auto &segments =
-                static_cast<QtPanelAddressCombo *>(ui.pathCombo)->LocationSegments();
+                ui.path->LocationSegments();
             for (size_t i = segments.size(); i > 1; --i) {
                 if (segments[i - 1].kind == QtAddressSegmentKind::Archive)
                     break;
@@ -186,7 +190,7 @@ HRESULT QtWindowWorkspace::OpenFolderInPeer(unsigned source, std::optional<UInt3
     HRESULT outcome = E_ABORT;
     window_.withPanelProjection(peer, [&] {
         auto &destination = window_.panelUi_[peer];
-        auto *address = static_cast<QtPanelAddressCombo *>(destination.pathCombo);
+        auto *address = destination.path;
         const auto revision = address->UserEditRevision();
         const auto draft = destination.path->isModified()
                                ? std::optional(QtAddressDraft(*destination.path))
@@ -209,9 +213,9 @@ HRESULT QtWindowWorkspace::OpenFolderInPeer(unsigned source, std::optional<UInt3
                     FocusListAfterLocationOpen(source, interaction);
                 if (result != S_OK) {
                     auto &owner = window_.panelUi_[peer];
-                    auto *combo = static_cast<QtPanelAddressCombo *>(owner.pathCombo);
+                    auto *address = owner.path;
                     const auto restored =
-                        combo->UserEditRevision() == revision ? draft : combo->LastUserDraft();
+                        address->UserEditRevision() == revision ? draft : address->LastUserDraft();
                     if (restored) {
                         restored->Restore(*owner.path);
                         owner.path->setModified(true);

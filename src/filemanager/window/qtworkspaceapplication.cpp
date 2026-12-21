@@ -1,6 +1,6 @@
 #include "filemanager/window/qtworkspaceapplication.h"
 
-#include "filemanager/panels/qtpaneladdresscombo.h"
+#include "filemanager/panels/qtpaneladdressedit.h"
 #include "filemanager/qtfilemanagerstartup.h"
 #include "filemanager/rename/qtrenamecontroller.h"
 #include "filemanager/window/mainwindow.h"
@@ -160,7 +160,7 @@ void QtWorkspaceApplication::NewWindowFrom(MainWindow &source) {
             panel["path"] = panelUi.directory;
         } else if (panelUi.scanningArchive) {
             const auto &sourcePanel = source.app_.Panels[index];
-            auto *address = static_cast<QtPanelAddressCombo *>(panelUi.pathCombo);
+            auto *address = panelUi.path;
             archives[index] = QtArchiveLocation::Capture(sourcePanel, address->LocationSegments());
             if (!archives[index].physicalPath.isEmpty())
                 panel["path"] = ToQString(sourcePanel.GetCurrentFolderPrefix());

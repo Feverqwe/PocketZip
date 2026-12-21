@@ -1,4 +1,4 @@
-#include "filemanager/panels/qtpaneladdresscombo.h"
+#include "filemanager/panels/qtpaneladdressedit.h"
 #include "filemanager/qtfilemanagercommands.h"
 #include "filemanager/window/mainwindow.h"
 #include "filemanager/window/qtnativeplaces.h"
@@ -359,7 +359,7 @@ void QtWindowWorkspace::TravelTo(int destination) {
     const auto &locationState = panels_[panel].location;
     const Visit target = locationState.visits[destination];
     auto &ui = window_.panelUi_[panel];
-    const auto *address = static_cast<QtPanelAddressCombo *>(ui.pathCombo);
+    const auto *address = ui.path;
     const auto revision = address->UserEditRevision();
     const auto interaction = interactionRevision_;
     const auto draft =
@@ -415,9 +415,9 @@ void QtWindowWorkspace::TravelTo(int destination) {
             return;
         }
         auto &owner = window_.panelUi_[panel];
-        const auto *combo = static_cast<QtPanelAddressCombo *>(owner.pathCombo);
+        const auto *address = owner.path;
         const auto restored =
-            combo->UserEditRevision() == revision ? draft : combo->LastUserDraft();
+            address->UserEditRevision() == revision ? draft : address->LastUserDraft();
         if (restored)
             restored->Restore(*owner.path);
     });
