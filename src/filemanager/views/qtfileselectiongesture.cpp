@@ -38,7 +38,7 @@ class SelectionFrame final : public QWidget {
         QPainter painter(this);
         const QColor accent = QtUiTheme::colors().accent;
         QColor fill = accent;
-        fill.setAlphaF(.12);
+        fill.setAlphaF(0.12f);
         painter.setPen(accent);
         painter.setBrush(fill);
         painter.drawRect(QRectF(rectangle_).adjusted(.5, .5, -.5, -.5));

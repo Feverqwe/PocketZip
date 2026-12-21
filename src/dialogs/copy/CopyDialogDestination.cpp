@@ -305,8 +305,8 @@ bool CCopyDialog::UpdateDestination(bool checkBatch, QLineEdit **correctionField
     }
     if (error.isEmpty() && checkBatch && _destinationContext &&
         _destinationContext->LocalFileTransfer) {
-        for (const QString &path : _sources) {
-            const QFileInfo source(path);
+        for (const QString &sourcePath : _sources) {
+            const QFileInfo source(sourcePath);
             error = QtTransferSourceError(source, _move && filesystemDestination,
                                           QFileInfo(targetPath(source)), existingDirectory);
             if (!error.isEmpty()) {

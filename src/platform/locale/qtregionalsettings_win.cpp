@@ -29,10 +29,12 @@ QString NativeDigits(const QString &text) {
     result.reserve(text.size());
     for (const QChar character : text) {
         const auto code = character.unicode();
-        if (code >= u'0' && code <= u'9')
-            result += QString::fromUcs4(&digits[code - u'0'], 1);
-        else
+        if (code >= u'0' && code <= u'9') {
+            const auto digit = char32_t(digits[code - u'0']);
+            result += QString::fromUcs4(&digit, 1);
+        } else {
             result += character;
+        }
     }
     return result;
 }

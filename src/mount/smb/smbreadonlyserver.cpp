@@ -32,8 +32,11 @@ SmbReadOnlyServer::State::State(QList<SmbTreeEntry> entries, QString user, QStri
     handlers = &Handlers;
     signing_enabled = 1;
     // A virtual server has its own identity, independent of the OS account host.
-    std::strncpy(hostname, kPocketZipSmbServerName, sizeof(hostname) - 1);
-    std::strncpy(domain, "PocketZip", sizeof(domain) - 1);
+    constexpr char serverDomain[] = "PocketZip";
+    static_assert(sizeof(kPocketZipSmbServerName) <= sizeof(hostname));
+    static_assert(sizeof(serverDomain) <= sizeof(domain));
+    std::memcpy(hostname, kPocketZipSmbServerName, sizeof(kPocketZipSmbServerName));
+    std::memcpy(domain, serverDomain, sizeof(serverDomain));
     const auto uuid = QUuid::createUuid().toRfc4122();
     std::memcpy(guid, uuid.constData(), sizeof(guid));
     Handlers.authorize_user = [](smb2_server *server, smb2_context *context, const char *name,
@@ -396,16 +399,16 @@ int SmbReadOnlyServer::State::create(smb2_context *context, smb2_create_request 
     }
     if (DirectoryAsync && !Paths.contains(Key(path))) {
         quint64 parent = 1;
-        QString prefix;
+        QString parentPath;
         for (const auto &part : path.split(u'/', Qt::SkipEmptyParts)) {
             if (!Nodes[parent].Entry.Directory)
                 break;
             if (!Nodes[parent].Entry.ChildrenLoaded)
                 return deferDirectory(context, parent, request, nullptr, message);
-            if (!prefix.isEmpty())
-                prefix += u'/';
-            prefix += part;
-            const auto next = Paths.constFind(Key(prefix));
+            if (!parentPath.isEmpty())
+                parentPath += u'/';
+            parentPath += part;
+            const auto next = Paths.constFind(Key(parentPath));
             if (next == Paths.cend())
                 break;
             parent = *next;

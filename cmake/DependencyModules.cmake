@@ -28,6 +28,10 @@ pocketzip_add_dependency_facade(smb2 smb2)
 pocketzip_add_dependency_facade(grub_xfs pocketzip_xfs_core)
 pocketzip_add_dependency_facade(linux_erofs pocketzip_erofs_core)
 if(POCKETZIP_ENABLE_DEPENDENCY_MODULES)
+    if(MSVC)
+        # Match the UTF-8 execution character set used by the Qt consumers.
+        target_compile_options(pocketzip_smb2_facade PRIVATE /utf-8)
+    endif()
     # Qt disables automatic scanning on qt_add_executable targets. This shared
     # source imports the facade in both the plugin and its Qt test executable.
     set_source_files_properties(src/formats/squashfs/squashfszlib.cpp

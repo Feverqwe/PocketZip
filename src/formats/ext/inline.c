@@ -43,22 +43,19 @@ int ext4_find_inline_data_nolock(struct inode *inode)
 
 	error = ext4_xattr_ibody_find(inode, &i, &is);
 	if (error)
-		goto out;
+		return error;
 
 	if (!is.s.not_found) {
 		if (is.s.here->e_value_inum) {
 			EXT4_ERROR_INODE(inode, "inline data xattr refers "
 					 "to an external xattr inode");
-			error = -EFSCORRUPTED;
-			goto out;
+			return -EFSCORRUPTED;
 		}
 		EXT4_I(inode)->i_inline_off = (u16)((char *)is.s.here -
 					(char *)ext4_raw_inode(&is.iloc));
 		EXT4_I(inode)->i_inline_size = EXT4_MIN_INLINE_DATA_SIZE +
 				le32_to_cpu(is.s.here->e_value_size);
 	}
-out:
-	brelse(is.iloc.bh);
 	return error;
 }
 
@@ -245,7 +242,6 @@ int ext4_read_inline_dir(struct file *file,
 	}
 out:
 	kfree(dir_buf);
-	brelse(iloc.bh);
 	return ret;
 }
 
@@ -274,6 +270,5 @@ void *ext4_read_inline_link(struct inode *inode)
 out:
 	if (ret < 0)
 		link = ERR_PTR(ret);
-	brelse(iloc.bh);
 	return link;
 }

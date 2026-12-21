@@ -77,7 +77,7 @@ struct CInArchive::CVatBuilder {
             location.Location.PartitionRef = partition;
             location.Location.Pos = block;
             result = archive.ReadItem(builder.volume, builder.metadata ? -3 : -2, location, false,
-                                      0, &builder.fatal);
+                                      &builder.fatal);
             if (result == S_OK && archive.Items.Back().IsInline &&
                 !archive.Items.Back().CheckChunkSizes())
                 result = S_FALSE;

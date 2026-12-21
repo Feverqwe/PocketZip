@@ -294,9 +294,11 @@ def runtime_header_dependencies(snapshot, members, overlays, extra_c=(), format_
                 lines.append(f'!include "{original}"' if windows else f'include {original}')
             lines.append("# Toolchain: " + os.environ.get("POCKETZIP_RUNTIME_TOOLCHAIN", "direct"))
             if windows:
+                # Recipes with an explicit object path must omit the upstream output directory.
+                lines.append("POCKETZIP_RUNTIME_OBJECT_FLAGS = $(subst -Fo$(O)/,,$(CFLAGS_O2))")
                 lines.append("$(O)\\DllSecur.obj: ../../../../C/DllSecur.c pocketzip-runtime.mak")
                 if os.environ.get("POCKETZIP_RUNTIME_SANITIZERS") == "1":
-                    lines.append('\t$(CC) $(CFLAGS_O2) -DPOCKETZIP_RUNTIME_SANITIZERS -Fo"$(O)\\DllSecur.obj" "../../../../C/DllSecur.c"')
+                    lines.append('\t$(CC) $(POCKETZIP_RUNTIME_OBJECT_FLAGS) -DPOCKETZIP_RUNTIME_SANITIZERS -Fo"$(O)\\DllSecur.obj" "../../../../C/DllSecur.c"')
             if not windows:
                 lines.append("CXX_STD_FLAGS = -std=c++23 -D_GLIBCXX_ASSERTIONS=1 "
                              "-D_LIBCPP_ENABLE_HARDENING=1 "
@@ -343,9 +345,10 @@ def runtime_header_dependencies(snapshot, members, overlays, extra_c=(), format_
                 cpp = name.endswith(".cpp")
                 # Keep unchanged third-party C at CMake/MSVC's normal warning
                 # level rather than the 7-Zip-specific /Wall pragma contract.
-                flags = '$(CFLAGS_O2:-Wall=-W3) -DZSTD_DISABLE_ASM' if name.startswith("zstd/") else '$(CFLAGS_O2)'
+                flags = ('$(POCKETZIP_RUNTIME_OBJECT_FLAGS:-Wall=-W3) -DZSTD_DISABLE_ASM'
+                         if name.startswith("zstd/") else '$(POCKETZIP_RUNTIME_OBJECT_FLAGS)')
                 if name.startswith("zlib/"):
-                    flags = '$(subst -Gr,-Gd,$(CFLAGS_O2:-Wall=-W3)) -DZ_PREFIX'
+                    flags = '$(subst -Gr,-Gd,$(POCKETZIP_RUNTIME_OBJECT_FLAGS:-Wall=-W3)) -DZ_PREFIX'
                 xz_flags = ''
                 if name.startswith("xz/"):
                     includes = ("xz/src/liblzma/api", "xz/src/common", "xz/src/liblzma/common")
@@ -353,7 +356,7 @@ def runtime_header_dependencies(snapshot, members, overlays, extra_c=(), format_
                     xz_flags += ' -DLZMA_API_STATIC -DHAVE_STDBOOL_H -DHAVE__BOOL -DHAVE_STDINT_H -DHAVE_INTTYPES_H'
                     if sys.byteorder == 'big':
                         xz_flags += ' -DWORDS_BIGENDIAN'
-                    flags = '$(subst -Gr,-Gd,$(CFLAGS_O2:-Wall=-W3)) -std:c11 ' + xz_flags
+                    flags = '$(subst -Gr,-Gd,$(POCKETZIP_RUNTIME_OBJECT_FLAGS:-Wall=-W3)) -std:c11 ' + xz_flags
                 lines.append(('\t$(CC) ' + flags + ' ' + ('$(POCKETZIP_RUNTIME_CXXFLAGS) -TP' if cpp else '-TC') + ' -Fo"' + target + '" "' + source + '"')
                              if windows else ('\t$(CXX) $(CXXFLAGS) ' if cpp else
                                               '\t$(CC) $(CFLAGS) ' + ('-DZSTD_DISABLE_ASM ' if name.startswith("zstd/") else

@@ -92,7 +92,7 @@ class MainChromeStyle final : public QProxyStyle {
         }
         painter->save();
         QColor line = option->palette.color(QPalette::WindowText);
-        line.setAlphaF(0.22);
+        line.setAlphaF(0.22f);
         painter->setPen(line);
         const QPoint center = option->rect.center();
         const int halfHeight = qMin(10, option->rect.height() / 2);

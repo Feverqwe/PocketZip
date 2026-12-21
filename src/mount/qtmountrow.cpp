@@ -69,30 +69,30 @@ QtMountRow::QtMountRow(const QIcon &icon, QWidget *parent) : QWidget(parent) {
     SetData({});
 }
 
-void QtMountRow::SetData(const QtMountRowData &data) {
+void QtMountRow::SetData(const QtMountRowData &row) {
     auto *focused = QApplication::focusWidget();
     const bool ownedFocus = focused && (focused == this || isAncestorOf(focused));
-    source_->SetSource(data.name, data.sourcePath);
-    source_->SetDescription(data.status);
-    error_->setText(data.error);
-    error_->setVisible(!data.error.isEmpty());
-    if (report_->toPlainText() != data.report)
-        report_->setPlainText(data.report);
-    details_->setVisible(!data.report.isEmpty());
-    open_->setEnabled(data.canOpen);
-    open_->setToolTip(data.mountPath);
-    copy_->setEnabled(data.canOpen);
-    copy_->setToolTip(data.mountPath);
-    unmount_->setEnabled(data.canUnmount);
+    source_->SetSource(row.name, row.sourcePath);
+    source_->SetDescription(row.status);
+    error_->setText(row.error);
+    error_->setVisible(!row.error.isEmpty());
+    if (report_->toPlainText() != row.report)
+        report_->setPlainText(row.report);
+    details_->setVisible(!row.report.isEmpty());
+    open_->setEnabled(row.canOpen);
+    open_->setToolTip(row.mountPath);
+    copy_->setEnabled(row.canOpen);
+    copy_->setToolTip(row.mountPath);
+    unmount_->setEnabled(row.canUnmount);
     QtBindLocalText(unmount_, "QtArchiveMountManager",
-                    data.preparing ? QT_TRANSLATE_NOOP("QtArchiveMountManager", "Cancel")
-                                   : QT_TRANSLATE_NOOP("QtArchiveMountManager", "Unmount"));
-    force_->setVisible(data.canForce);
-    remove_->setVisible(data.canRemove);
-    removeAction_->setEnabled(data.canRemove);
+                    row.preparing ? QT_TRANSLATE_NOOP("QtArchiveMountManager", "Cancel")
+                                  : QT_TRANSLATE_NOOP("QtArchiveMountManager", "Unmount"));
+    force_->setVisible(row.canForce);
+    remove_->setVisible(row.canRemove);
+    removeAction_->setEnabled(row.canRemove);
     if (ownedFocus && (!focused->isEnabled() || !focused->isVisible()))
         FocusPrimaryAction();
-    setAccessibleName(data.name);
+    setAccessibleName(row.name);
     updateGeometry();
 }
 

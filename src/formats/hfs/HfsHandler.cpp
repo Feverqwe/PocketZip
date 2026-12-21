@@ -1466,8 +1466,6 @@ static const unsigned kHfsHeaderSize = kHeaderPadSize + kMainHeaderSize;
 static const unsigned k_Signature_LE16_HFS_BD = 'B' + ((unsigned)'D' << 8);
 static const unsigned k_Signature_LE16_HPLUS = 'H' + ((unsigned)'+' << 8);
 static const unsigned k_Signature_LE16_HFSX = 'H' + ((unsigned)'X' << 8);
-static const UInt32 k_Signature_LE32_HFSP_VER4 = 'H' + ((UInt32)'+' << 8) + ((UInt32)4 << 24);
-static const UInt32 k_Signature_LE32_HFSX_VER5 = 'H' + ((UInt32)'X' << 8) + ((UInt32)5 << 24);
 
 API_FUNC_static_IsArc IsArc_HFS(const Byte *p, size_t size) {
     if (size < kHfsHeaderSize)

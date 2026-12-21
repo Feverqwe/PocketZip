@@ -283,7 +283,7 @@ HRESULT CreateArchivePropertyTransport(IFolderFolder *properties, IInArchive **a
 
 HRESULT CreateArchiveLinkTransport(CArchiveLink &link, IFolderFolder *properties,
                                    IUnknown *engineResource, const CCodecs *codecs) {
-    const auto *resource = dynamic_cast<QtArchiveFileResource *>(engineResource);
+    auto *resource = dynamic_cast<QtArchiveFileResource *>(engineResource);
     if (!properties && (!resource || !resource->MatchNativeItemOrder(nullptr)))
         return E_INVALIDARG;
     if (!link.Arcs.IsEmpty())
@@ -303,7 +303,7 @@ HRESULT CreateArchiveLinkTransport(CArchiveLink &link, IFolderFolder *properties
     arc.PhySize = 0;
     arc.PhySize_Defined = false;
     arc.Archive.QueryInterface(IID_IArchiveGetRawProps, &arc.GetRawProps);
-    if (auto *resource = dynamic_cast<QtArchiveFileResource *>(engineResource)) {
+    if (resource) {
         RINOK(resource->ConfigureArc(arc, codecs))
         resource->CopyNativeVolumeMetadata(link);
     }

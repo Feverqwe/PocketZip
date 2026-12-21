@@ -76,9 +76,9 @@ int QtPanelVirtualKey(const QKeyEvent &key) {
         return logical >= Qt::Key_0 && logical <= Qt::Key_9 ? Qt::Key_unknown : logical;
 #ifdef Q_OS_WIN
     // NMLVKEYDOWN retains virtual digits when Shift translates them to symbols.
-    const auto native = key.nativeVirtualKey();
-    if (native >= '0' && native <= '9')
-        return static_cast<int>(native);
+    const auto virtualKey = key.nativeVirtualKey();
+    if (virtualKey >= '0' && virtualKey <= '9')
+        return static_cast<int>(virtualKey);
 #endif
     if (!(key.modifiers() & (Qt::ControlModifier | Qt::AltModifier)) ||
         (!key.nativeScanCode() && !key.nativeVirtualKey() && !key.nativeModifiers()))

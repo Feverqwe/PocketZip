@@ -99,14 +99,6 @@ static UInt32 Crc32C_Calc(Byte const *data, size_t size)
 }
 */
 
-#define CRC16_INIT_VAL 0xFFFF
-
-#define Crc16Update(value, data, size) crc16((UInt16)(value), (const Byte *)(data), size)
-
-static UInt32 Crc16Calc(Byte const *data, size_t size) {
-    return Crc16Update(CRC16_INIT_VAL, data, size);
-}
-
 #define EXT4_GOOD_OLD_INODE_SIZE 128
 #define EXT_NODE_SIZE_MIN 128
 
@@ -805,7 +797,7 @@ HRESULT CHandler::ParseDir(const Byte *p, size_t size, unsigned iNodeDir, CDirPa
 
         item.Clear();
 
-        item.Type = ext_linux_directory_type(_volume.get(), type) ? type : k_Type_UNKNOWN;
+        item.Type = ext_linux_directory_type(_volume.get(), type) ? type : Byte(k_Type_UNKNOWN);
 
         item.ParentNode = (int)iNodeDir;
         item.Node = iNode;

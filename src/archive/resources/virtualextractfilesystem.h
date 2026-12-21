@@ -103,7 +103,9 @@ bool _newVirtFileStream_IsReadyToWrite; // it can non real file (if can't open a
 bool _needWriteToRealFile;              // we need real writing to open file.
 bool _wasSwitchedToFsMode;
 bool _altStream_NeedRestore_Attrib_bool;
+#ifdef _WIN32
 DWORD _altStream_NeedRestore_AttribVal;
+#endif
 
 CMyComPtr2<ISequentialOutStream, COutFileStream> _outFileStream;
 

@@ -9,6 +9,13 @@ endif()
 
 project(pocketzip VERSION 0.1.27 LANGUAGES C CXX)
 
+if(APPLE AND POLICY CMP0156)
+    cmake_policy(SET CMP0156 NEW)
+    if(POLICY CMP0179)
+        cmake_policy(SET CMP0179 NEW)
+    endif()
+endif()
+
 include(cmake/CxxStandard.cmake)
 include(cmake/SourceDependencies.cmake)
 

@@ -19,27 +19,27 @@ void SetExtractErrorMessage(Int32 opRes, Int32 encrypted, const wchar_t *fileNam
     if (opRes == NArchive::NExtract::NOperationResult::kOK)
         return;
 
-#ifndef Z7_SFX
+#if !defined(Z7_SFX) && defined(Z7_LANG)
     UINT messageID = 0;
 #endif
     UINT id = 0;
 
     switch (opRes) {
     case NArchive::NExtract::NOperationResult::kUnsupportedMethod:
-#ifndef Z7_SFX
+#if !defined(Z7_SFX) && defined(Z7_LANG)
         messageID = IDS_EXTRACT_MESSAGE_UNSUPPORTED_METHOD;
 #endif
         id = IDS_EXTRACT_MSG_UNSUPPORTED_METHOD;
         break;
     case NArchive::NExtract::NOperationResult::kDataError:
-#ifndef Z7_SFX
+#if !defined(Z7_SFX) && defined(Z7_LANG)
         messageID =
             encrypted ? IDS_EXTRACT_MESSAGE_DATA_ERROR_ENCRYPTED : IDS_EXTRACT_MESSAGE_DATA_ERROR;
 #endif
         id = IDS_EXTRACT_MSG_DATA_ERROR;
         break;
     case NArchive::NExtract::NOperationResult::kCRCError:
-#ifndef Z7_SFX
+#if !defined(Z7_SFX) && defined(Z7_LANG)
         messageID =
             encrypted ? IDS_EXTRACT_MESSAGE_CRC_ERROR_ENCRYPTED : IDS_EXTRACT_MESSAGE_CRC_ERROR;
 #endif

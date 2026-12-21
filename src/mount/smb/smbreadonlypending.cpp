@@ -21,8 +21,8 @@ void SmbReadOnlyServer::State::completeReads() {
             const quint32 status = quint32(readReply(std::move(*result), pending->Maximum, &reply));
             smb2_pdu *pdu;
             if (status) {
-                smb2_error_reply error{};
-                pdu = smb2_cmd_error_reply_async(client->Context, &error, SMB2_READ, status,
+                smb2_error_reply errorReply{};
+                pdu = smb2_cmd_error_reply_async(client->Context, &errorReply, SMB2_READ, status,
                                                  nullptr, nullptr);
             } else {
                 pdu = smb2_cmd_read_reply_async(client->Context, &reply, nullptr, nullptr);

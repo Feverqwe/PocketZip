@@ -163,8 +163,8 @@ void CMenuPage::ReloadLangItems() {
         _listView->item(int(i))->setText(QString::fromWCharArray(GetMenuItemText(kMenuItems[i])));
     for (int i = 0; i < _zoneCombo->count(); i++) {
         const unsigned val = _zoneCombo->itemData(i).toUInt();
-        const UString s = GetZoneItemText(val);
-        _zoneCombo->setItemText(i, QString::fromWCharArray(s));
+        const UString zoneText = GetZoneItemText(val);
+        _zoneCombo->setItemText(i, QString::fromWCharArray(zoneText));
     }
 }
 

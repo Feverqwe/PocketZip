@@ -3977,14 +3977,14 @@ HRESULT CDatabase::Open() {
                 if (blockResult != S_OK) {
                     // Keep the original bulk scan, isolating an I/O failure to
                     // complete fixed-size records in the already validated map.
-                    HRESULT result = InStream_SeekSet(mftStream, blockStart + (p - ByteBuf));
-                    if (result == S_OK)
-                        result = ReadStream_FALSE(mftStream, p, recSize);
-                    if (result == E_ABORT || result == E_OUTOFMEMORY)
-                        return result;
+                    HRESULT recordResult = InStream_SeekSet(mftStream, blockStart + (p - ByteBuf));
+                    if (recordResult == S_OK)
+                        recordResult = ReadStream_FALSE(mftStream, p, recSize);
+                    if (recordResult == E_ABORT || recordResult == E_OUTOFMEMORY)
+                        return recordResult;
                     if (OpenCallback)
                         RINOK(OpenCallback->SetCompleted(nullptr, nullptr))
-                    if (result != S_OK) {
+                    if (recordResult != S_OK) {
                         rec.MakeUnavailable();
                         Recs.Add(rec);
                         MftLimitations = true;

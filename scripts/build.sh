@@ -77,7 +77,6 @@ configure() {
     esac
   done
   set -- "-DCMAKE_INSTALL_PREFIX=$POCKETZIP_ARTIFACT_ROOT/install/$preset" "$@"
-  set -- "-DPOCKETZIP_TEST_SCRATCH_DIR=$POCKETZIP_TEST_SCRATCH_ROOT/$preset" "$@"
   if [[ "$preset" == vcpkg-* ]]; then
     # The pinned vcpkg toolchain caches its root independently of its file path.
     set -- "-DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
@@ -109,12 +108,16 @@ configure() {
   local managed_runtime
   managed_runtime="$(python3 scripts/lib/runtime_layout.py --root "$project_root" --preset "$preset")"
   set -- "-DPOCKETZIP_CODEC_RUNTIME_DIR=$managed_runtime" "$@"
-  local runtime_directory="${POCKETZIP_CODEC_MODULE_DIR:-$managed_runtime}"
-  local runtime_module="$runtime_directory/pocketzip-codecs.so"
-  if [[ "${OS:-}" == Windows_NT ]]; then
-    runtime_module="$runtime_directory/pocketzip-codecs.dll"
+  if [[ "$preset" != release && "$preset" != vcpkg-release &&
+        -f "$project_root/cmake/tests/integration.cmake" ]]; then
+    local runtime_directory="${POCKETZIP_CODEC_MODULE_DIR:-$managed_runtime}"
+    local runtime_module="$runtime_directory/pocketzip-codecs.so"
+    if [[ "${OS:-}" == Windows_NT ]]; then
+      runtime_module="$runtime_directory/pocketzip-codecs.dll"
+    fi
+    set -- "-DPOCKETZIP_CODEC_MODULE=$runtime_module" \
+      "-DPOCKETZIP_TEST_SCRATCH_DIR=$POCKETZIP_TEST_SCRATCH_ROOT/$preset" "$@"
   fi
-  set -- "-DPOCKETZIP_CODEC_MODULE=$runtime_module" "$@"
   if [[ -n "$compiler_cache" ]]; then
     set -- \
       "-DCMAKE_C_COMPILER_LAUNCHER=$compiler_cache" \

@@ -26,6 +26,7 @@ using namespace NWindows;
 namespace NArchive {
 namespace NLzma {
 
+#ifndef POCKETZIP_INITRAMFS_FRAME_ONLY
 static bool CheckDicSize(const Byte *p) {
     UInt32 dicSize = GetUi32(p);
     if (dicSize == 1)
@@ -35,10 +36,7 @@ static bool CheckDicSize(const Byte *p) {
             return true;
     return (dicSize == 0xFFFFFFFF);
 }
-
-static const Byte kProps[] = {kpidSize, kpidPackSize, kpidMethod};
-
-static const Byte kArcProps[] = {kpidNumStreams, kpidMethod};
+#endif
 
 struct CHeader {
     UInt64 Size;

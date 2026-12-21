@@ -244,9 +244,8 @@ struct CDirItemsCallback_AgentOut Z7_final : public IDirItemsCallback {
 };
 
 Z7_COM7F_IMF(CAgent::DoOperation(FStringVector *requestedPaths, FStringVector *processedPaths,
-                                 CCodecs *codecs, int formatIndex,
-                                 ISequentialOutStream *outArchiveStream, const Byte *stateActions,
-                                 const wchar_t *sfxModule,
+                                 CCodecs *, int, ISequentialOutStream *outArchiveStream,
+                                 const Byte *stateActions, const wchar_t *sfxModule,
                                  IFolderArchiveUpdateCallback *updateCallback100)) {
     if (sfxModule || !CanUpdate())
         return E_NOTIMPL;
@@ -396,7 +395,7 @@ Z7_COM7F_IMF(CAgent::DoOperation(FStringVector *requestedPaths, FStringVector *p
     updateCallback->UpdatePairs = &updatePairs2;
     // UpdateGUI's lifecycle projection must also reach the original source
     // streams used to stage input, before the external engine reads that stage.
-    if (auto *resource = dynamic_cast<QtArchiveFileResource *>(GetEngineResource())) {
+    if (resource) {
         if (resource->CompressionSettings()) {
             const auto &options = *resource->CompressionSettings();
             updateCallback->ShareForWrite = options.OpenShareForWrite;
@@ -460,7 +459,7 @@ Z7_COM7F_IMF(CAgent::DoOperation(FStringVector *requestedPaths, FStringVector *p
                 ft = updateCallback->LatestMTime;
             ft_Defined = true;
         }
-        if (auto *resource = dynamic_cast<QtArchiveFileResource *>(GetEngineResource()))
+        if (resource)
             resource->CaptureOutputMTime(ft, ft_Defined);
     }
     if (res == S_OK && processedPaths) {
@@ -480,7 +479,7 @@ Z7_COM7F_IMF(CAgent::DoOperation(FStringVector *requestedPaths, FStringVector *p
         FOR_VECTOR(i, dirItems.Items)
         if (processedItems[i] != 0)
             processedPaths->Add(dirItems.GetPhyPath(i));
-        if (auto *resource = dynamic_cast<QtArchiveFileResource *>(GetEngineResource()))
+        if (resource)
             resource->CaptureDeleteInputs(dirItems, processedItems);
     }
     return res;

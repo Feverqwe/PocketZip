@@ -245,6 +245,7 @@ static inline bool ext4_has_unknown_ext4_incompat_features(struct super_block *s
     ((struct ext4_dir_entry_tail *)((char *)(block) + (size) - sizeof(struct ext4_dir_entry_tail)))
 #define ext4_raw_inode(iloc) ((struct ext4_inode *)((iloc)->bh->b_data + (iloc)->offset))
 static inline int ext4_get_inode_loc(struct inode *inode, struct ext4_iloc *iloc) {
+    /* The inode owns this buffer. Only buffers allocated for blocks use brelse(). */
     iloc->bh = &inode->raw;
     iloc->offset = 0;
     return 0;

@@ -61,9 +61,10 @@ void CArchiveFolderManager::LoadFormats() {
     // LoadGlobalCodecs is replaced by the already validated retained catalog.
     CodecIconsVector.Clear();
     FOR_VECTOR(i, _codecs->Libs) {
-        CCodecIcons &ci = CodecIconsVector.AddNew();
 #ifdef _WIN32
-        ci.LoadIcons(_codecs->Libs[i].Lib.Get_HMODULE());
+        CodecIconsVector.AddNew().LoadIcons(_codecs->Libs[i].Lib.Get_HMODULE());
+#else
+        CodecIconsVector.AddNew();
 #endif
     }
 #ifdef _WIN32

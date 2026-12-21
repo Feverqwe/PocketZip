@@ -121,7 +121,8 @@ CPropColumns FileTable::sourceColumnLayout() const {
 }
 
 PROPID FileTable::propertyId(int column) const {
-    return column >= 0 && column < columns_.size() ? columns_[column].property : kpidNoProperty;
+    return column >= 0 && column < columns_.size() ? columns_[column].property
+                                                   : PROPID(kpidNoProperty);
 }
 
 bool FileTable::isRawProperty(int column) const {

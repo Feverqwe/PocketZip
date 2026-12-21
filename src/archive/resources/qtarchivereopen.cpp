@@ -164,9 +164,9 @@ HRESULT QtArchiveFileResource::ReOpenArchive(const QPointer<ArchiveBackend> &bac
         if (defined)
             password = ArchivePassword(value, SysStringLen(*&value));
     } else if (auto *open = dynamic_cast<COpenCallbackImp *>(callback)) {
-        if (auto *ui = dynamic_cast<COpenArchiveCallback *>(open->Callback);
-            ui && ui->PasswordIsDefined)
-            password = ArchivePassword(ui->Password);
+        if (auto *openUi = dynamic_cast<COpenArchiveCallback *>(open->Callback);
+            openUi && openUi->PasswordIsDefined)
+            password = ArchivePassword(openUi->Password);
     }
     ArchiveInfo info;
     QList<ArchiveEntry> entries;

@@ -361,7 +361,6 @@ int ext4_xattr_visit(struct inode *inode, ext_xattr_emit emit, void *context)
         ext4_get_inode_loc(inode, &iloc);
         result = ext4_xattr_list_entries(inode, IFIRST(IHDR(inode, ext4_raw_inode(&iloc))),
                                          emit, context, false);
-        brelse(iloc.bh);
         if (result) return result;
     }
     return ext4_xattr_visit_block(inode, emit, context, false);
@@ -690,33 +689,28 @@ ext4_xattr_ibody_get(struct inode *inode, int name_index, const char *name,
 	entry = IFIRST(header);
 	error = xattr_find_entry(inode, &entry, end, name_index, name, 0);
 	if (error)
-		goto cleanup;
+		return error;
 	size = le32_to_cpu(entry->e_value_size);
-	error = -ERANGE;
 	if (unlikely(size > EXT4_XATTR_SIZE_MAX))
-		goto cleanup;
+		return -ERANGE;
 	if (buffer) {
 		if (size > buffer_size)
-			goto cleanup;
+			return -ERANGE;
 		if (entry->e_value_inum) {
 			error = ext4_xattr_inode_get(inode, entry, buffer,
 						     size);
 			if (error)
-				goto cleanup;
+				return error;
 		} else {
 			u16 offset = le16_to_cpu(entry->e_value_offs);
 			void *p = (char *)IFIRST(header) + offset;
 
 			if (unlikely((char *)p + size > (char *)end))
-				goto cleanup;
+				return -ERANGE;
 			memcpy(buffer, p, size);
 		}
 	}
-	error = size;
-
-cleanup:
-	brelse(iloc.bh);
-	return error;
+	return size;
 }
 
 /*

@@ -118,9 +118,9 @@ void SmbReadOnlyServer::State::completeMetadata() {
                                                                  &listed, nullptr, nullptr);
             }
             if (code) {
-                smb2_error_reply error{};
-                reply = smb2_cmd_error_reply_async(session->Context, &error, command, code, nullptr,
-                                                   nullptr);
+                smb2_error_reply errorReply{};
+                reply = smb2_cmd_error_reply_async(session->Context, &errorReply, command, code,
+                                                   nullptr, nullptr);
             }
             if (!reply) {
                 smb2_close_context(session->Context);

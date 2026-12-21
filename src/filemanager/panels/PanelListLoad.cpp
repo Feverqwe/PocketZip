@@ -9,8 +9,6 @@
 #include "filemanager/panels/Panel.h"
 #include <QScopedValueRollback>
 
-static const UInt32 kParentIndex = (UInt32)-1;
-
 HRESULT CPanel::LoadListItems(bool itemsLoaded, HRESULT loadedResult) {
     return _listLoadResult = LoadListItemsImpl(itemsLoaded, loadedResult);
 }

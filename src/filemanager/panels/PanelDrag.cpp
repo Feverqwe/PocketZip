@@ -316,7 +316,7 @@ HRESULT CDropTarget::Drop(CDataObject *dataObject, DWORD keyState, int x, int y,
             }
             const UInt32 cmd32 = presentation_
                                      ? presentation_->Drag_OnContextMenu(x, y, flagsMask, *effect)
-                                     : NDragMenu::k_Cancel;
+                                     : UInt32(NDragMenu::k_Cancel);
             cmd = cmd32 & NDragMenu::k_MenuFlags_CmdMask;
             if (cmd32 & NDragMenu::k_MenuFlag_Copy)
                 cmdEffect = DROPEFFECT_COPY;

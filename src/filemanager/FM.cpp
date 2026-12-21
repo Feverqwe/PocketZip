@@ -279,16 +279,8 @@ bool CloseFileManager(CApp &app, IQtFileManagerWindowServices &services,
 bool g_SymLink_Supported = false;
 
 static void Set_SymLink_Supported() {
-    // g_SymLink_Supported = false;
-    const DWORD v = GetVersion();
-    // low byte is major version:
-    if ((Byte)v < 6)
-        return;
     g_SymLink_Supported = true;
-    // if (g_SymLink_Supported)
-    {
-        NWindows::NSecurity::EnablePrivilege_SymLink();
-    }
+    NWindows::NSecurity::EnablePrivilege_SymLink();
 }
 
 void QtInitializeLinkPlatform() {

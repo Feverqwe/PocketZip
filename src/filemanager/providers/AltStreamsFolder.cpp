@@ -33,12 +33,6 @@ using namespace NFind;
 using namespace NDir;
 using namespace NName;
 
-static int CompareFileNames_ForFolderList(const wchar_t *s1, const wchar_t *s2) {
-    const QString name1 = QString::fromWCharArray(s1);
-    const QString name2 = QString::fromWCharArray(s2);
-    return CompareFileNames_ForFolderList(QStringView(name1), QStringView(name2));
-}
-
 #ifndef UNDER_CE
 
 namespace NFsFolder {

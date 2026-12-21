@@ -69,7 +69,7 @@ void QtNativeProcessServices::GetSnapshot(CObjectVector<CSnapshotProcess> &items
 }
 
 void QtNativeProcessServices::GetSnapshot(CObjectVector<CSnapshotProcess> &items,
-                                          const CRecordVector<UInt32> &roots) {
+                                          const CRecordVector<UInt32> &) {
     items.Clear();
     const HANDLE snapshotHandle = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snapshotHandle == INVALID_HANDLE_VALUE)

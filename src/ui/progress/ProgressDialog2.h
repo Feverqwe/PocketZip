@@ -191,7 +191,7 @@ class CProgressDialog : public CQtProgressDialog {
         HRESULT result = S_OK;
         QStringList diagnostics;
         QString source;
-        QString destination;
+        QString destination = {};
         bool partial = false;
     };
     static void PresentResult(QWidget *parent, const ResultPresentation &request);

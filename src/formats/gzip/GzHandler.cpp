@@ -53,10 +53,12 @@ const Byte kComment = 1 << 4;
 const Byte kReserved = 0xE0;
 }
 
+#ifndef POCKETZIP_INITRAMFS_FRAME_ONLY
 namespace NExtraFlags {
 const Byte kMaximum = 2;
 const Byte kFastest = 4;
 }
+#endif
 
 namespace NHostOS {
 enum EEnum {
@@ -83,10 +85,12 @@ enum EEnum {
 };
 }
 
+#ifndef POCKETZIP_INITRAMFS_FRAME_ONLY
 static const char *const kHostOSes[] = {"FAT",     "AMIGA", "VMS",       "Unix",     "VM/CMS",
                                         "Atari",   "HPFS",  "Macintosh", "Z-System", "CP/M",
                                         "TOPS-20", "NTFS",  "SMS/QDOS",  "Acorn",    "VFAT",
                                         "MVS",     "BeOS",  "Tandem",    "OS/400",   "OS/X"};
+#endif
 
 class CItem {
     bool TestFlag(Byte flag) const { return (Flags & flag) != 0; }
@@ -189,6 +193,7 @@ static HRESULT ReadString(NDecoder::CCOMCoder *stream, AString &s,
     }
 }
 
+#ifndef POCKETZIP_INITRAMFS_FRAME_ONLY
 static UInt32 Is_Deflate(const Byte *p, size_t size) {
     if (size < 1)
         return k_IsArc_Res_NEED_MORE;
@@ -286,6 +291,7 @@ API_FUNC_static_IsArc IsArc_Gz(const Byte *p, size_t size) {
     return Is_Deflate(p, size);
 }
 }
+#endif
 
 HRESULT CItem::ReadHeader(NDecoder::CCOMCoder *stream, ICompressProgressInfo *progress) {
     Clear();

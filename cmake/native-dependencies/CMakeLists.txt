@@ -19,8 +19,11 @@ if(POCKETZIP_ENABLE_DEPENDENCY_MODULES)
     set_target_properties(pocketzip_qemu_facade PROPERTIES POSITION_INDEPENDENT_CODE ON)
     if(MSVC)
         set_property(TARGET pocketzip_qemu_facade PROPERTY MSVC_RUNTIME_LIBRARY MultiThreaded)
+        # Match the native NMake build, which keeps assertions enabled.
+        string(REGEX REPLACE "(^|[ \t])[/-]D[ \t]*NDEBUG([ \t]|$)" " "
+            CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE}")
         target_compile_options(pocketzip_qemu_facade PRIVATE
-            /GR- /UNDEBUG /W4 /permissive- /Zc:__cplusplus)
+            /GR- /W4 /permissive- /Zc:__cplusplus)
         if(NOT "$ENV{VSCMD_ARG_TGT_ARCH}" MATCHES "^(arm|arm64)$")
             target_compile_options(pocketzip_qemu_facade PRIVATE /Gr)
         endif()

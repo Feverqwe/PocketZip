@@ -38,8 +38,10 @@ void CPanel::MessageBox_Error_UnsupportOperation() const {
     MessageBox_Error(LangString(IDS_OPERATION_IS_NOT_SUPPORTED));
 }
 
+#ifdef _WIN32
 static const char *const kExeExtensions = " exe bat ps1 com lnk"
                                           " ";
+#endif
 
 static const char *const kStartExtensions =
 #ifdef UNDER_CE

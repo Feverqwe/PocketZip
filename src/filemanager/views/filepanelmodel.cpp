@@ -70,7 +70,7 @@ QVariant FilePanelModel::data(const QModelIndex &index, int role) const {
         if (column == 5 && !parent)
             return LiteralToolTip(view_.typeLabel(row.name, row.directory));
         if (readable && !parent && !view_.isRawProperty(column)) {
-            const auto id = column == 0 ? kpidSize : view_.propertyId(column);
+            const auto id = column == 0 ? PROPID(kpidSize) : view_.propertyId(column);
             if (IsByteSizeProp(id)) {
                 NWindows::NCOM::CPropVariant value;
                 try {

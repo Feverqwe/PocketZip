@@ -121,9 +121,9 @@ HRESULT CPanel::MoveItemsToTrash(IQtTrashService &trash, CSelectedState &state,
     if (movedCount && state.FocusedItem > 0) {
         // When the focused name disappears, keep its position among surviving rows.
         const auto *first = roots.ConstData();
-        const QSet<UInt32> moved(first, first + movedCount);
+        const QSet<UInt32> movedRows(first, first + movedCount);
         FOR_VECTOR(i, precedingRows) {
-            if (moved.contains(precedingRows[i]))
+            if (movedRows.contains(precedingRows[i]))
                 --state.FocusedItem;
         }
     }

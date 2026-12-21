@@ -1706,6 +1706,7 @@
     "src/dependencies/qemu/qemu.cppm",
     "src/dependencies/qemu/qemu.h",
     "src/dependencies/smb2/facade.h",
+    "src/dependencies/smb2/facadeincludes.h",
     "src/dependencies/smb2/smb2.cppm",
     "src/dependencies/streams/stream_callbacks.h",
     "src/dependencies/zlib/zlib.cppm",

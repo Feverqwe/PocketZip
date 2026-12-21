@@ -95,7 +95,7 @@ bool ArchiveCodecImage::prepare(const QString &module, const std::optional<QStri
         }
         return true;
     }
-    for (const QString &folder : {"Codecs", "Formats"}) {
+    for (const QString &folder : {QStringLiteral("Codecs"), QStringLiteral("Formats")}) {
         const QDir plugins(source.filePath(folder));
         if (!plugins.exists())
             continue;

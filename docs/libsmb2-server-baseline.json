@@ -254,6 +254,7 @@
   },
   "local_integration": [
     "src/dependencies/smb2/facade.h",
+    "src/dependencies/smb2/facadeincludes.h",
     "src/dependencies/smb2/smb2.cppm",
     "tests/support/libsmb2_directory_probe.c",
     "tests/support/libsmb2_read_reply_probe.c",

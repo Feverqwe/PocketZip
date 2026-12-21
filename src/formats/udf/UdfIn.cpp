@@ -37,7 +37,6 @@
 namespace NArchive {
 namespace NUdf {
 
-static const unsigned kNumPartitionsMax = 64;
 static const unsigned kNumLogVolumesMax = 64;
 static const unsigned kNumRecursionLevelsMax = 1 << 10;
 static const unsigned kNumItemsMax = 1 << 27;
@@ -574,7 +573,7 @@ HRESULT CInArchive::ReadFileItem(unsigned volIndex, unsigned fsIndex, const CLon
         file.ItemIndex = (int)(Int32)value;
         if (inodeMap.Set(key, kRecursedErrorValue))
             return S_FALSE;
-        RINOK(ReadItem(volIndex, (int)fsIndex, lad, isDir, numRecurseAllowed, nullptr, &key))
+        RINOK(ReadItem(volIndex, (int)fsIndex, lad, isDir, nullptr, &key))
         CItem &item = Items[value];
         if (item.IcbTag.IsDir()) {
             RINOK(ReadLinuxDirectory(volIndex, fsIndex, item, item.LinuxAllocData,
@@ -594,8 +593,7 @@ HRESULT CInArchive::ReadFileItem(unsigned volIndex, unsigned fsIndex, const CLon
 // -3 raw hidden metadata allocation list for the Linux mapper.
 
 HRESULT CInArchive::ReadItem(unsigned volIndex, int fsIndex, const CLongAllocDesc &lad, bool isDir,
-                             int numRecurseAllowed, HRESULT *progressResult,
-                             const UInt32 *inodeKey) {
+                             HRESULT *progressResult, const UInt32 *inodeKey) {
     (void)progressResult;
     (void)inodeKey;
     if (Items.Size() >= kNumItemsMax)

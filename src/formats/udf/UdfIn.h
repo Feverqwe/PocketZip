@@ -494,8 +494,7 @@ class CInArchive {
     HRESULT ReadFileItem(unsigned volIndex, unsigned fsIndex, const CLongAllocDesc &lad, bool isDir,
                          int numRecurseAllowed);
     HRESULT ReadItem(unsigned volIndex, int fsIndex, const CLongAllocDesc &lad, bool isDir,
-                     int numRecurseAllowed, HRESULT *progressResult = nullptr,
-                     const UInt32 *inodeKey = nullptr);
+                     HRESULT *progressResult = nullptr, const UInt32 *inodeKey = nullptr);
 
     HRESULT Open2();
     HRESULT ParseVolumeDescriptor(const Byte *data, size_t size, UInt16 id,

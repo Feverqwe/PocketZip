@@ -176,7 +176,6 @@ HRESULT CalcChecksum(const UStringVector &paths, const UString &methodName,
                      IQtCompressCallServices &services) {
     MY_TRY_BEGIN
 
-    CCodecs *codecs = &services.Codecs();
     CExternalCodecs _externalCodecs;
     ThrowException_if_Error(services.LoadHashProviders(_externalCodecs));
 

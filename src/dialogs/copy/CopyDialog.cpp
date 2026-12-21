@@ -67,12 +67,12 @@ CCopyDialog::CCopyDialog(bool move, const QString &initialPath, const QStringLis
         names->setResizeMode(QListView::Adjust);
         names->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         for (const auto &path : _sources) {
-            auto name = QFileInfo(path).fileName();
-            if (name.isEmpty())
-                name = path;
-            auto *item = new QListWidgetItem(name, names);
+            auto itemName = QFileInfo(path).fileName();
+            if (itemName.isEmpty())
+                itemName = path;
+            auto *item = new QListWidgetItem(itemName, names);
             item->setToolTip(Qt::convertFromPlainText(path, Qt::WhiteSpacePre));
-            item->setData(Qt::AccessibleTextRole, name + '\n' + path);
+            item->setData(Qt::AccessibleTextRole, itemName + '\n' + path);
         }
         names->setMinimumHeight(fontMetrics().lineSpacing() * 3);
         names->setMaximumHeight(fontMetrics().lineSpacing() * 6);

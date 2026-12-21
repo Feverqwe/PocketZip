@@ -106,52 +106,52 @@ QtMountRowData QtArchiveMountManager::rowData(const Session &entry) const {
     using Status = QtArchiveMountSession::Status;
     const auto &session = *entry.instance;
     const auto status = session.status();
-    QtMountRowData data;
-    data.sourcePath = session.label();
-    data.name = QFileInfo(QDir::cleanPath(data.sourcePath)).fileName();
-    if (data.name.isEmpty())
-        data.name = data.sourcePath;
-    data.mountPath = session.path();
-    data.error = session.error();
+    QtMountRowData row;
+    row.sourcePath = session.label();
+    row.name = QFileInfo(QDir::cleanPath(row.sourcePath)).fileName();
+    if (row.name.isEmpty())
+        row.name = row.sourcePath;
+    row.mountPath = session.path();
+    row.error = session.error();
     switch (status) {
     case Status::Preparing:
-        data.status = tr("Preparing");
+        row.status = tr("Preparing");
         break;
     case Status::Mounting:
-        data.status = tr("Mounting");
+        row.status = tr("Mounting");
         break;
     case Status::Mounted:
-        data.status =
-            data.mountPath.isEmpty() ? tr("Connection needs recovery") : tr("Mounted read-only");
+        row.status =
+            row.mountPath.isEmpty() ? tr("Connection needs recovery") : tr("Mounted read-only");
         break;
     case Status::Unmounting:
-        data.status = tr("Unmounting");
+        row.status = tr("Unmounting");
         break;
     case Status::Stopping:
-        data.status = tr("Stopping");
+        row.status = tr("Stopping");
         break;
     case Status::Stopped:
-        data.status = tr("Disconnected");
+        row.status = tr("Disconnected");
         break;
     }
-    data.canOpen = status == Status::Mounted && !data.mountPath.isEmpty();
-    data.preparing = status == Status::Preparing || status == Status::Mounting;
-    data.canUnmount = status == Status::Mounted || data.preparing;
-    data.canForce = status == Status::Mounted && !data.error.isEmpty();
-    data.canRemove = status == Status::Stopped;
+    row.canOpen = status == Status::Mounted && !row.mountPath.isEmpty();
+    row.preparing = status == Status::Preparing || status == Status::Mounting;
+    row.canUnmount = status == Status::Mounted || row.preparing;
+    row.canForce = status == Status::Mounted && !row.error.isEmpty();
+    row.canRemove = status == Status::Stopped;
     QStringList details;
     if (!session.limitations().isEmpty())
         details << session.limitations();
-    if (!data.error.isEmpty())
-        details << data.error;
+    if (!row.error.isEmpty())
+        details << row.error;
     details << session.skippedEntries() << entry.issues;
     if (!details.isEmpty()) {
         details.prepend(tr("Read-only access"));
-        details.prepend(data.mountPath);
-        details.prepend(data.sourcePath);
-        data.report = details.join('\n');
+        details.prepend(row.mountPath);
+        details.prepend(row.sourcePath);
+        row.report = details.join('\n');
     }
-    return data;
+    return row;
 }
 
 void QtArchiveMountManager::requestAction(QtArchiveMountSession &session,
@@ -159,26 +159,26 @@ void QtArchiveMountManager::requestAction(QtArchiveMountSession &session,
     const auto entry = std::ranges::find(sessions_, &session, &Session::instance);
     if (entry == sessions_.end())
         return;
-    const auto data = rowData(*entry);
+    const auto row = rowData(*entry);
     switch (action) {
     case QtMountRow::Action::Open:
-        if (data.canOpen)
-            QDesktopServices::openUrl(QUrl::fromLocalFile(data.mountPath));
+        if (row.canOpen)
+            QDesktopServices::openUrl(QUrl::fromLocalFile(row.mountPath));
         break;
     case QtMountRow::Action::CopyPath:
-        if (data.canOpen)
-            QApplication::clipboard()->setText(data.mountPath);
+        if (row.canOpen)
+            QApplication::clipboard()->setText(row.mountPath);
         break;
     case QtMountRow::Action::Unmount:
-        if (data.canUnmount)
+        if (row.canUnmount)
             unmountSession(session, false);
         break;
     case QtMountRow::Action::ForceUnmount:
-        if (data.canForce)
+        if (row.canForce)
             unmountSession(session, true);
         break;
     case QtMountRow::Action::Remove:
-        if (data.canRemove)
+        if (row.canRemove)
             removeSession(session);
         break;
     }
