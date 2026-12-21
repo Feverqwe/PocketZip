@@ -5,6 +5,7 @@
 #include <QLineEdit>
 #include <QPointer>
 #include <QPushButton>
+#include <QToolTip>
 
 QtPropertiesChecksums::QtPropertiesChecksums(const QStringList &methods, Calculate calculate,
                                              QWidget *parent)
@@ -21,30 +22,40 @@ QtPropertiesChecksums::QtPropertiesChecksums(const QStringList &methods, Calcula
         value->setAccessibleName(method);
         value->setReadOnly(true);
         value->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+        value->hide();
         auto *button = new QPushButton(this);
         button->setObjectName("calculateChecksum-" + method);
         button->setAccessibleDescription(method);
         button->setAutoDefault(false);
         QtBindLocalText(button, "PropertiesWindow",
                         QT_TRANSLATE_NOOP("PropertiesWindow", "Calculate"));
-        connect(button, &QPushButton::clicked, this, [this, value, method, calculate] {
+        connect(button, &QPushButton::clicked, this, [this, button, value, method, calculate] {
             const QPointer<QtPropertiesChecksums> owner(this);
             setEnabled(false);
             const auto result = calculate(method, window());
             if (!owner)
                 return;
             setEnabled(true);
-            if (result) {
-                value->setText(*result);
-                value->setPlaceholderText(
-                    result->isEmpty()
-                        ? QCoreApplication::translate("PropertiesWindow", "Calculation failed")
-                        : QString());
+            if (!result) {
+                button->setFocus();
+                return;
             }
+            if (result->isEmpty()) {
+                QToolTip::showText(
+                    button->mapToGlobal(button->rect().bottomLeft()),
+                    QCoreApplication::translate("PropertiesWindow", "Calculation failed"), button);
+                button->setFocus();
+                return;
+            }
+            value->setText(*result);
+            button->hide();
+            value->show();
+            value->setCursorPosition(0);
+            value->setFocus();
         });
         layout->addWidget(label, row, 0);
         layout->addWidget(value, row, 1);
-        layout->addWidget(button, row, 2);
+        layout->addWidget(button, row, 1, Qt::AlignLeft);
         values_.append({method, value});
     }
 }

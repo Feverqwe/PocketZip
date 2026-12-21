@@ -1,5 +1,4 @@
 #include "Common/StringConvert.h"
-#include "dialogs/copy/CopyDialog.h"
 #include "filemanager/window/qtexternalfiletask_p.h"
 #include "filemanager/window/qtlocalfiletask.h"
 #include "localization/qtlangbuttonbox.h"
@@ -12,6 +11,7 @@
 #include "ui/dialogs/qtdialoglayout.h"
 #include <QApplication>
 #include <QDir>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QStyle>
 #include <QToolButton>
@@ -190,16 +190,11 @@ void QtExternalFileTask::SaveCopy(QWidget *parent, bool fromUpdate) {
         if (folder.isDir() && folder.isReadable())
             destination = folder.absoluteFilePath();
     }
-    CCopyDialog dialog(false, destination, {source}, parent);
-    const QFileInfo sourceInfo(source);
-    dialog.SetSourceDetails(sourceInfo.absolutePath(),
-                            sourceInfo.exists() && sourceInfo.size() >= 0
-                                ? std::optional<quint64>(sourceInfo.size())
-                                : std::nullopt);
-    dialog.ConfigureDestination(
-        {sourceInfo.absolutePath(), sourceInfo.fileName(), {}, false, [](const QString &) {
-             return true;
-         }});
+    QFileDialog dialog(parent, tr("Save copy"), destination);
+    dialog.setAcceptMode(QFileDialog::AcceptSave);
+    dialog.setFileMode(QFileDialog::AnyFile);
+    dialog.setOption(QFileDialog::DontConfirmOverwrite);
+    dialog.selectFile(QFileInfo(source).fileName());
     const bool alreadyStopped = state_->launcher.Exiting();
     state_->question = &dialog;
     const int answer = dialog.exec();
@@ -212,13 +207,11 @@ void QtExternalFileTask::SaveCopy(QWidget *parent, bool fromUpdate) {
         Refresh();
         return;
     }
-    destination = dialog.destination();
-    const bool direct = dialog.usesDestinationName() ||
-                        (!destination.endsWith('/') && !QFileInfo(destination).isDir());
-    auto *worker = new FileTransferOperation(
-        {ToQString(fs2us(state_->file.FilePath))}, destination, false, nullptr, {},
-        direct ? FileTransferOperation::DestinationKind::DirectPath
-               : FileTransferOperation::DestinationKind::Directory);
+    destination = dialog.selectedFiles().value(0);
+    if (destination.isEmpty())
+        return;
+    auto *worker = new FileTransferOperation({source}, destination, false, nullptr, {},
+                                             FileTransferOperation::DestinationKind::DirectPath);
     auto *task = new QtLocalFileTask(*worker, tr("Save copy"), destination);
     ++state_->exports;
     Refresh();

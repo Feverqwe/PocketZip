@@ -2,7 +2,7 @@
 #include <QStringList>
 #include <optional>
 
-enum class QtArchiveExtractPurpose { Copy, Move, ArchiveStaging };
+enum class QtArchiveExtractPurpose { Copy, ArchiveStaging };
 
 struct QtArchiveTransferInputs {
     bool SymLinks = false;

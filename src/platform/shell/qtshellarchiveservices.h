@@ -14,7 +14,6 @@ class QWidget;
 class QtShellArchiveServices final : public IQtCompressCallServices, public IQtUpdateGUIServices {
   public:
     using ErrorSink = std::function<void(HRESULT, const UString &)>;
-    using OpenSink = std::function<HRESULT(const UString &, const UString &)>;
     using CompressSink = std::function<HRESULT(const UString &, const UString &, const UString &,
                                                bool, const UStringVector &, bool, bool, bool)>;
     using ModalSink = std::function<HRESULT(
@@ -23,16 +22,13 @@ class QtShellArchiveServices final : public IQtCompressCallServices, public IQtU
     using ExtractSink =
         std::function<HRESULT(const UStringVector &, const UString &, bool, bool, UInt32)>;
     using OutputSink = QtGUIOutputSink;
-    using HashSink = std::function<HRESULT(const UStringVector &, const UString &)>;
     struct Routes {
-        OpenSink Open{};
         CompressSink Compress{};
         ErrorSink Error{};
         ModalSink Modal{};
         TestSink Test{};
         ExtractSink Extract{};
         OutputSink OutputReady{};
-        HashSink Hash{};
     };
     QtShellArchiveServices(ArchiveBackend &backend, QWidget *parent);
     QtShellArchiveServices(ArchiveBackend &backend, QWidget *parent, Routes routes,

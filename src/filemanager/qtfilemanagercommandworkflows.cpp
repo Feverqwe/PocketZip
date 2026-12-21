@@ -96,12 +96,6 @@ void QtFileManagerCommands::EditItem(bool editor) {
     panel.EditItem(editor);
 }
 void QtFileManagerCommands::Rename() { window_.app_.GetFocusedPanel().RenameFile(); }
-void QtFileManagerCommands::CopyTo() {
-    window_.app_.OnCopy(false, false, window_.app_.GetFocusedPanelIndex());
-}
-void QtFileManagerCommands::MoveTo() {
-    window_.app_.OnCopy(true, false, window_.app_.GetFocusedPanelIndex());
-}
 void QtFileManagerCommands::MoveToTrash() {
     const unsigned index = window_.app_.GetFocusedPanelIndex();
     auto &panel = window_.app_.Panels[index];
@@ -332,9 +326,8 @@ bool QtFileManagerCommands::ExecuteExtensionCommand(unsigned id) {
     case OpenSelectedFolderInOtherPanel:
         window_.app_.OnSetSubFolder(window_.app_.GetFocusedPanelIndex());
         break;
-    case CopyInSameFolder:
-    case MoveInSameFolder:
-        window_.app_.OnCopy(id == MoveInSameFolder, true, window_.app_.GetFocusedPanelIndex());
+    case CopyToPeer:
+        window_.app_.CopyToPeer(window_.app_.GetFocusedPanelIndex());
         break;
     case PreviewFocusedFile:
         window_.app_.GetFocusedPanel().PreviewFocusedFile();

@@ -2,15 +2,12 @@
 #include "dialogs/compress/createarchivedialog.h"
 #include "filemanager/App.h"
 #include "filemanager/panels/panelmenuids.h"
-#include "filemanager/qtfilemanagerstartup.h"
 #include "filemanager/window/mainwindow.h"
 #include "localization/qtlanguageservices.h"
 #include "operations/CompressCall.h"
 #include "platform/shell/qtnativeshellmenu.h"
-#include <QFileInfo>
 #include <QMenu>
 #include <QMessageBox>
-#include <QPointer>
 #include <QScopedValueRollback>
 
 QtFileManagerShellMenu::QtFileManagerShellMenu(MainWindow &window, QMenu &menu,
@@ -18,8 +15,7 @@ QtFileManagerShellMenu::QtFileManagerShellMenu(MainWindow &window, QMenu &menu,
     : _window(window), _menu(menu),
       _services(
           *window.backend_, &window,
-          {.Open = [this](const UString &path, const UString &type) { return Open(path, type); },
-           .Compress =
+          {.Compress =
                [this](const UString &folder, const UString &name, const UString &type,
                       bool addExtension, const UStringVector &paths, bool email, bool showDialog,
                       bool waitFinish) {
@@ -49,20 +45,6 @@ QtFileManagerShellMenu::QtFileManagerShellMenu(MainWindow &window, QMenu &menu,
                                                               writeZone);
                    return ::ExtractArchives(paths, folder, showDialog, elimDup, writeZone,
                                             _services);
-               },
-           .Hash =
-               [this](const UStringVector &paths, const UString &method) {
-                   const auto indices = _window.sourceOperatedIndices();
-                   const auto &panel = _window.app_.GetFocusedPanel();
-                   if (paths.Size() == 1 && indices.Size() == 1 && panel.IsFSFolder() &&
-                       !panel.IsItem_Folder(indices[0]) &&
-                       panel.GetItemFullPath(indices[0]) == paths[0]) {
-                       _window.calculateHash(ToQString(method));
-                       return S_OK;
-                   }
-                   if (_window.canLaunchGuiFilesystemOperation())
-                       return _window.launchGuiHash(paths, method);
-                   return ::CalcChecksum(paths, method, _services);
                }},
           MainWindow::toolbarSettingsPath()),
       _dispatch(std::move(dispatch)) {
@@ -79,31 +61,6 @@ void QtFileManagerShellMenu::Dispatch(unsigned id, quint64 generation) {
     if (generation != _generation || !CanInvoke(id))
         return;
     _dispatch(id);
-}
-
-HRESULT QtFileManagerShellMenu::Open(const UString &path, const UString &type) {
-    // The original kOpen starts another 7zFM, preserving the caller's folder.
-    // Qt supplies an independent window/backend instead of an OS command.
-    auto backend = std::unique_ptr<ArchiveBackend>(_window.backend_->createIndependentBackend());
-    const QString archivePath = ToQString(path);
-    QtFileManagerStartup startup;
-    startup.FullPath = ToUString(QFileInfo(archivePath).absolutePath());
-    startup.InitialPanelLoad = QtFileManagerStartup::PanelLoad::DeferFocused;
-    auto *receiver = new MainWindow(backend.get(), {}, nullptr, &startup);
-    backend->setParent(receiver);
-    backend.release();
-    receiver->setObjectName("shellArchiveWindow");
-    receiver->setAttribute(Qt::WA_DeleteOnClose);
-    const QPointer<MainWindow> alive(receiver);
-    const HRESULT result = receiver->openArchiveAs(archivePath, ToQString(type));
-    if (alive && result == S_OK) {
-        alive->show();
-    } else if (alive) {
-        if (result == E_INVALIDARG)
-            _window.showStatusMessage(alive->statusBar()->currentMessage());
-        alive->close();
-    }
-    return result;
 }
 
 bool QtFileManagerShellMenu::HasContextMenu(bool system) const {

@@ -307,17 +307,8 @@ void QtPanelContextMenu::Populate(unsigned owner) {
         case IDM_PROPERTIES:
             properties = CopyCommand(root, *source);
             break;
-        case IDM_COPY_TO:
-            if (items && window.app_.NumPanels == 2 &&
-                window.appPresentation_->IsCopyDestinationAvailable(1 - owner)) {
-                const auto &peer = window.app_.Panels[1 - owner];
-                if (!peer.IsThereReadOnlyFolder() && !peer.IsRootFolder() &&
-                    !peer.IsFSDrivesFolder() && peer.DoesItSupportOperations()) {
-                    copyTo = CopyCommand(root, *source);
-                    copyTo->setText(
-                        QCoreApplication::translate("CommandMenus", "Copy to other panel…"));
-                }
-            }
+        case QtFileManagerCommands::CopyToPeer:
+            copyTo = CopyCommand(root, *source);
             break;
         case IDM_FILE_VIEW:
             if (indices.Size() == 1 && !archiveCandidates && !panel.IsItem_Folder(indices[0])) {

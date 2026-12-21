@@ -51,7 +51,6 @@ void QtFileManagerCommands::AttachActions() {
 
 void QtFileManagerCommands::AttachFileActions() {
     auto &w = window_;
-    Bind(w.infoAction_, IDM_PROPERTIES);
     Bind(w.back_, Back, true);
     Bind(w.forward_, Forward, true);
     Bind(w.toolbarAdd_, kMenuCmdID_Toolbar_Add);
@@ -64,12 +63,8 @@ void QtFileManagerCommands::AttachFileActions() {
     Bind(w.openOutside_, IDM_OPEN_OUTSIDE);
     Bind(w.viewFile_, IDM_FILE_VIEW);
     Bind(w.findChild<QAction *>("previewFocusedFileAction"), PreviewFocusedFile);
-    Bind(w.editFile_, IDM_FILE_EDIT);
     Bind(w.rename_, IDM_RENAME);
-    Bind(w.copy_, IDM_COPY_TO);
-    Bind(w.move_, IDM_MOVE_TO);
-    Bind(w.findChild<QAction *>("copyInSameFolderAction"), CopyInSameFolder);
-    Bind(w.findChild<QAction *>("moveInSameFolderAction"), MoveInSameFolder);
+    Bind(w.copyToPeer_, CopyToPeer);
     Bind(w.remove_, IDM_DELETE);
     Bind(w.properties_, IDM_PROPERTIES);
     Bind(w.createFolder_, IDM_CREATE_FOLDER);

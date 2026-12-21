@@ -54,14 +54,14 @@ void MainWindow::connectBackend() {
     connect(backend_, &ArchiveBackend::finished, this, [this](bool ok, const QString &message) {
         const QString output = progress_ ? progress_->filesystemOutput : QString();
         backendFinished(ok, message, backend_->lastResult(), false, backend_->lastExtractStatus(),
-                        {}, output);
+                        output);
     });
 }
 
 void MainWindow::backendFinished(bool ok, const QString &message, HRESULT result,
                                  bool messageDisplayed,
                                  std::optional<QtArchiveExtractStatus> extraction,
-                                 const QStringList &diagnostics, const QString &filesystemOutput) {
+                                 const QString &filesystemOutput) {
     if (app_.QtOperations().closed())
         return;
     QtAppOperationState::CallScope call(app_.QtOperations());
@@ -74,64 +74,9 @@ void MainWindow::backendFinished(bool ok, const QString &message, HRESULT result
             guiOutputRefresh_->Enqueue({filesystemOutput}, {});
     }
     QString resultMessage = message;
-    QStringList terminalDiagnostics = diagnostics;
-    bool reviewAfterPublication = false;
-    const auto move = std::move(archiveMove_);
-    if (!move && ok && extraction && !extraction->Complete)
+    if (ok && extraction && !extraction->Complete)
         resultMessage = QCoreApplication::translate("ProgressRedesign",
                                                     "Completed with skipped items or messages");
-    reviewAfterPublication =
-        move && (!ok || !extraction || !extraction->Complete || !terminalDiagnostics.isEmpty());
-    if (move && ok) {
-        if (!extraction || !extraction->Complete)
-            resultMessage = QCoreApplication::translate(
-                "mainwindow_backendevents",
-                "Source items were kept because complete extraction could not be confirmed.");
-        else {
-            QtArchiveUpdateResult removed{E_FAIL, std::nullopt};
-            {
-                QScopedValueRollback<bool> progressOwner(sourceArchiveProgress_, true);
-                closeProgressDialog();
-                withPanelProjection(move->source, [&] {
-                    auto &panel = app_.Panels[move->source];
-                    const auto &parents = panel.GetParentFolders();
-                    const QString archive =
-                        parents.Size() == 1 ? ToQString(parents.Front().VirtualPath) : QString();
-                    CSelectedState selection;
-                    removed = panel.RemoveItemsAfterMove(move->indices, selection, false);
-                    app_.QtOperations().End();
-                    renderBoundFolder();
-                    panel.RestoreLoadedSelection(selection);
-                    if (removed.Published == true && !archive.isEmpty()) {
-                        if (auto *application = QtWorkspaceApplication::Find())
-                            application->ArchivePublished(archive, &panel);
-                        else
-                            ArchivePublished(archive, &panel);
-                    }
-                });
-            }
-            result = removed.Result;
-            ok = result == S_OK;
-            reviewAfterPublication = !ok;
-            terminalDiagnostics = removed.Diagnostics;
-            messageDisplayed = !ok; // The composed owner presents after publication below.
-            if (ok)
-                resultMessage = QCoreApplication::translate("mainwindow_backendevents",
-                                                            "Items moved out of archive.");
-            else {
-                resultMessage =
-                    removed.Published == false
-                        ? QCoreApplication::translate(
-                              "mainwindow_backendevents",
-                              "Files extracted but not deleted from archive. ")
-                        : QCoreApplication::translate(
-                              "mainwindow_backendevents",
-                              "Files were extracted, but source removal did not finish cleanly. "
-                              "Check the source archive. ");
-                resultMessage += QString::fromWCharArray(HResultToMessage(result));
-            }
-        }
-    }
     const bool canceled = result == E_ABORT;
     if (canceled && progress_)
         projectedUi().archivePassword = progress_->passwordBeforeOperation;
@@ -139,15 +84,8 @@ void MainWindow::backendFinished(bool ok, const QString &message, HRESULT result
         projectedUi().archivePassword.clear();
     auto *progress = progressDialog();
     const bool hadProgress = progress != nullptr;
-    if (progress) {
-        progress->DeferResultReview = reviewAfterPublication;
-        if (reviewAfterPublication) {
-            FOR_VECTOR(i, progress->Sync.Messages)
-            terminalDiagnostics.append(ToQString(progress->Sync.Messages[i]));
-        }
-        progress->SetOperationResult(result, (extraction && !extraction->Complete) ||
-                                                 (move && ok && !extraction));
-    }
+    if (progress)
+        progress->SetOperationResult(result, extraction && !extraction->Complete);
     if (hadProgress && !ok && !canceled)
         progress->Sync.FinalMessage.ErrorMessage.Message = ToUString(resultMessage);
     closeProgressDialog(true);
@@ -155,18 +93,9 @@ void MainWindow::backendFinished(bool ok, const QString &message, HRESULT result
         showDirectory(projectedUi().returnDirectory, false);
     else if (projectedUi().state == State::Operating)
         setState(previousState_ == State::Viewing ? State::Viewing : State::Filesystem);
-    appPresentation_->CopyFinished(!ok || canceled || (extraction && !extraction->Complete) ||
-                                   (move && reviewAfterPublication));
+    appPresentation_->CopyFinished(!ok || canceled || (extraction && !extraction->Complete));
     showStatusMessage(resultMessage);
-    if (reviewAfterPublication) {
-        terminalDiagnostics.prepend(resultMessage);
-        CProgressDialog::PresentResult(this, {.title = QtLangText(IDS_MOVING),
-                                              .result = !ok && result == S_OK ? E_FAIL : result,
-                                              .diagnostics = terminalDiagnostics,
-                                              .source = move->sourceLocation,
-                                              .destination = move->destination,
-                                              .partial = extraction && !extraction->Complete});
-    } else if (!ok && !hadProgress && !messageDisplayed && !canceled)
+    if (!ok && !hadProgress && !messageDisplayed && !canceled)
         QMessageBox::warning(this, "PocketZip", resultMessage);
 }
 

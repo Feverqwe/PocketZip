@@ -60,8 +60,7 @@ HRESULT ExtractPanelItems(CPanel &panel, CAgentFolder &folder, const QString &ou
                              : options.pathMode == ExtractionOptions::PathMode::AbsolutePaths
                                  ? NExtract::NPathMode::kAbsPaths
                                  : NExtract::NPathMode::kFullPaths;
-    // Copy and Move retain CCopyToOptions' registry-zone default. The explicit Extract
-    // dialog has its own options.
+    // Panel copies retain the registry-zone default. Explicit extraction has its own options.
     if (!explicitIndices)
         sourceOptions.NeedRegistryZone = false;
     sourceOptions.showErrorMessages = true;
@@ -174,7 +173,6 @@ bool MainWindow::extractWithSource(const QString &destination, bool onlySelected
     previousState_ = projectedUi().state;
     setState(State::Operating);
     QtArchiveBatchResult result;
-    QStringList diagnostics;
     QString message;
     {
         QScopedValueRollback<bool> progressOwner(sourceArchiveProgress_, true);
@@ -188,7 +186,6 @@ bool MainWindow::extractWithSource(const QString &destination, bool onlySelected
                 *backend_, {projectedUi().archive}, output,
                 password.isEmpty() ? projectedUi().archivePassword.toQString() : password,
                 sourceOptions, this);
-            diagnostics = result.Diagnostics;
         } else {
             UStringVector messages;
             QtArchiveExtractReport report;
@@ -197,8 +194,6 @@ bool MainWindow::extractWithSource(const QString &destination, bool onlySelected
             result.ExtractStatus = std::move(report.Status);
             result.CallbackOK = !report.HadErrors;
             result.MessageWasDisplayed = report.ResultPresented;
-            FOR_VECTOR(i, messages)
-            diagnostics.append(ToQString(messages[i]));
             if (!messages.IsEmpty())
                 message = ToQString(messages[0]);
         }
@@ -214,6 +209,6 @@ bool MainWindow::extractWithSource(const QString &destination, bool onlySelected
                                               "Extraction completed with errors.")
                 : QString::fromWCharArray(HResultToMessage(result.Result));
     backendFinished(ok, message, result.Result, result.MessageWasDisplayed, result.ExtractStatus,
-                    diagnostics, output);
+                    output);
     return true;
 }

@@ -67,17 +67,8 @@ bool ExecuteFileCommand(unsigned id, IQtFileManagerCommandServices &g_App) {
     case IDM_FILE_VIEW:
         g_App.EditItem(false);
         break;
-    case IDM_FILE_EDIT:
-        g_App.EditItem(true);
-        break;
     case IDM_RENAME:
         g_App.Rename();
-        break;
-    case IDM_COPY_TO:
-        g_App.CopyTo();
-        break;
-    case IDM_MOVE_TO:
-        g_App.MoveTo();
         break;
     case IDM_DELETE:
         g_App.MoveToTrash();

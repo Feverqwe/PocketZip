@@ -17,8 +17,6 @@ void MainWindow::configureShortcuts() {
     bindPanel(toolbarAdd_, {modern(Qt::Key_A)});
     bindPanel(extract_, {modern(Qt::Key_E)});
     bindPanel(test_, {modern(Qt::Key_T)});
-    bindPanel(copy_, {modern(Qt::Key_C)});
-    bindPanel(move_, {modern(Qt::Key_M)});
     bindPanel(createFolder_, {QKeySequence(QtApplicationKeys::CreateFolder)});
     bindPanel(selectAll_, {QKeySequence(Qt::CTRL | Qt::Key_A)});
     bindPanel(clipboard_->cut, {QKeySequence(Qt::CTRL | Qt::Key_X)});

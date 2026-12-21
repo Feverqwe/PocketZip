@@ -13,9 +13,9 @@ bool QtFileManagerShellMenu::Exposed(const CZipContextMenu::CCommandMapItem &com
     using C = CZipContextMenu;
     switch (command.CommandInternalID) {
     case C::kOpen:
-        return command.ArcType != UString(L"*") && !command.ArcType.IsPrefixedBy(L"#");
+        return false;
     default:
-        return true;
+        return !command.IsSubMenu() && command.CommandInternalID < C::kHash_CRC32;
     }
 }
 
@@ -51,22 +51,10 @@ bool QtFileManagerShellMenu::Available(const CZipContextMenu::CCommandMapItem &c
 #endif
     case C::kCompressToZip:
         return deferred || catalog->canUpdate("zip");
-    case C::kOpen:
     case C::kExtract:
     case C::kExtractHere:
     case C::kExtractTo:
     case C::kTest:
-        return true;
-    case C::kHash_CRC32:
-    case C::kHash_CRC64:
-    case C::kHash_XXH64:
-    case C::kHash_MD5:
-    case C::kHash_SHA1:
-    case C::kHash_SHA256:
-    case C::kHash_SHA384:
-    case C::kHash_SHA512:
-    case C::kHash_SHA3_256:
-    case C::kHash_BLAKE2SP:
         return true;
     default:
         return false; // Commands without an applicable transport stay unavailable.
@@ -120,14 +108,7 @@ void QtFileManagerShellMenu::RenderItems(QMenu &menu, const NQtShellMenu::CMenuH
                                  Dispatch(offset + kMenuCmdID_Plugin_Start, generation);
                              });
         }
-        if (command.CommandInternalID == CZipContextMenu::kOpen) {
-            if (command.ArcType.IsEmpty())
-                action->setText(QCoreApplication::translate("qtfilemanagershellmenu",
-                                                            "Open archive in new window"));
-        } else if (command.Verb == UString(L"PocketZip.OpenWithType."))
-            action->setText(
-                QCoreApplication::translate("qtfilemanagershellmenu", "Open in new window as"));
-        else if (command.CommandInternalID == CZipContextMenu::kExtractTo) {
+        if (command.CommandInternalID == CZipContextMenu::kExtractTo) {
             const auto directory = QFileInfo(QDir::cleanPath(ToQString(command.Folder))).fileName();
             action->setText(QCoreApplication::translate("CommandMenus", "Extract to “%1”")
                                 .arg(QString(directory).replace('&', "&&")));

@@ -30,8 +30,6 @@ class ArchiveCodecProbe;
 class ArchiveNativeOpen;
 class ArchiveDevice;
 class QtOwnedTempDir;
-class QtArchiveTransferBackup;
-enum class ArchiveTransferBackupError;
 class QThread;
 class QFileInfo;
 struct IOpenCallbackUI;
@@ -226,8 +224,6 @@ class ArchiveBackend : public QObject {
     HRESULT loadArchiveProviders(CExternalCodecs &providers) const;
     QStringList supportedHashMethods(const QStringList &methods) const;
     QStringList availableHashMethods() const;
-    std::expected<std::unique_ptr<QtArchiveTransferBackup>, ArchiveTransferBackupError>
-    saveArchiveTransferDestination(const QString &path) const;
     // Extract one literal member into a private spool. Source callbacks own
     // the final output stream and filesystem presentation.
     virtual void extractSourceEntry(const QString &archive, const QString &entry,

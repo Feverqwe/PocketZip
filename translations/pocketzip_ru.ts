@@ -613,7 +613,7 @@
         <name>CommandMenus</name>
         <message><source>Preview</source><translation>Посмотреть</translation></message>
         <message><source>Paste into folder</source><translation>Вставить в папку</translation></message>
-        <message><source>Copy to other panel…</source><translation>Копировать в другую панель…</translation></message>
+        <message><source>Copy to other panel</source><translation>Копировать в другую панель</translation></message>
         <message><source>Extract to “%1”</source><translation>Распаковать в «%1»</translation></message>
         <message><source>Compress to “%1”</source><translation>Сжать в «%1»</translation></message>
         <message><source>Test archive</source><translation>Проверить архив</translation></message>
@@ -640,14 +640,6 @@
         <message>
             <source>Descending</source>
             <translation>По убыванию</translation>
-        </message>
-        <message>
-            <source>Copy to…</source>
-            <translation>Копировать в…</translation>
-        </message>
-        <message>
-            <source>Move to…</source>
-            <translation>Переместить в…</translation>
         </message>
         <message>
             <source>Add to archive…</source>
@@ -843,22 +835,11 @@
             <translation>Повторить</translation>
         </message>
         <message>
-            <location filename="../src/dialogs/copy/CopyDialog.cpp" line="+59" />
             <location filename="../src/dialogs/edit/EditDialog.cpp" line="+42" />
             <location filename="../src/dialogs/listview/ListViewDialog.cpp" line="+106" />
             <location filename="../src/benchmark/qtbenchmarkcontrols.cpp" line="+148" />
             <source>Copy</source>
             <translation>Копировать</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>Move</source>
-            <translation>Переместить</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>Combine</source>
-            <translation>Объединить</translation>
         </message>
         <message>
             <location filename="../src/dialogs/overwrite/OverwriteDialog.cpp" line="+160" />

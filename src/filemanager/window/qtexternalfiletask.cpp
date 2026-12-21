@@ -1,5 +1,4 @@
 #include "Common/StringConvert.h"
-#include "dialogs/copy/CopyDialog.h"
 #include "filemanager/external/qtexternalarchivetarget.h"
 #include "filemanager/external/qtexternalfilesession.h"
 #include "filemanager/panels/Panel.h"

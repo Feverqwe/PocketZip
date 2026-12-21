@@ -1347,8 +1347,6 @@
     "src/dialogs/browse/BrowseDialog.h",
     "src/dialogs/compress/CompressDialog.cpp",
     "src/dialogs/compress/CompressDialog.h",
-    "src/dialogs/copy/CopyDialog.cpp",
-    "src/dialogs/copy/CopyDialog.h",
     "src/dialogs/extract/ExtractDialog.cpp",
     "src/dialogs/extract/ExtractDialog.h",
     "src/dialogs/overwrite/OverwriteDialog.cpp",
@@ -1539,7 +1537,6 @@
     "src/archive/backend/archivebackend_sourceextract.cpp",
     "src/archive/backend/archivebackend_sourceupdate.cpp",
     "src/archive/backend/archivebackend_test.cpp",
-    "src/archive/backend/archivebackend_transfer.cpp",
     "src/archive/backend/archivebackend_validation.cpp",
     "src/archive/backend/archivebackend_workerprogress.cpp",
     "src/archive/callbacks/archivepasswordretry.h",
@@ -1633,8 +1630,6 @@
     "src/archive/resources/qtarchivesourceextract.cpp",
     "src/archive/resources/qtarchivesourceupdate.cpp",
     "src/archive/resources/qtarchivestreamopen.h",
-    "src/archive/resources/qtarchivetransferbackup.cpp",
-    "src/archive/resources/qtarchivetransferbackup.h",
     "src/archive/resources/qtarchivetransferinputs.cpp",
     "src/archive/resources/qtarchivetransferinputs.h",
     "src/archive/resources/qtarchiveupdatepublication.h",
@@ -1758,7 +1753,6 @@
     "src/dialogs/compress/qtcompressoptionscontrols.h",
     "src/dialogs/compress/qtcompressoptionsdialog.cpp",
     "src/dialogs/compress/qtcompressoptionsdialog.h",
-    "src/dialogs/copy/CopyDialogDestination.cpp",
     "src/dialogs/delete/qtdeleteconfirmation.cpp",
     "src/dialogs/delete/qtdeleteconfirmation.h",
     "src/dialogs/extract/qtextractpresentation.cpp",
@@ -1788,8 +1782,6 @@
     "src/filemanager/panels/PanelDrag_win.cpp",
     "src/filemanager/panels/PanelFolderOperations.cpp",
     "src/filemanager/panels/PanelFolderOperations.h",
-    "src/filemanager/panels/PanelInfo.cpp",
-    "src/filemanager/panels/PanelInfo.h",
     "src/filemanager/panels/PanelListLoad.cpp",
     "src/filemanager/panels/PanelNameOperations.cpp",
     "src/filemanager/panels/PanelProperties.cpp",
@@ -2869,8 +2861,6 @@
     "src/dialogs/browse/BrowseDialog.h": "e2f5b2cbcc22d499985e62ed156c8a613d61b1fceaada40cdbe862c13b922082",
     "src/platform/associations/qtassociatedfilelaunch_win.cpp": "a542b39efb8e1c511c9ad82c677c060c302f0ce6b0a04143390ae8a8621f5e50",
     "src/filemanager/ClassDefs.cpp": "6dcb7e49d26b0d2d1060d00857ae5a4afce569c2a2d20c62938482de4382069a",
-    "src/dialogs/copy/CopyDialog.cpp": "e1422d0bfb1a5bb68706ae0a128c1f64658e4ec7467feb84231812083c652b9a",
-    "src/dialogs/copy/CopyDialog.h": "1d75746b12401272da96034f97342f99b0280a0e3a6f02af30a5292debfd8f00",
     "src/filemanager/ExtractCallback.cpp": "c3b4e671cc6cf45666ba40cacc9ae3596f4d6d88cfdfb08a29f3268a55dacda9",
     "src/filemanager/ExtractCallback.h": "436af6ecef1990c03e69e48fb0c1b1d5c6f2af8f1c048196954aa8a4171c6efd",
     "src/filemanager/FM.cpp": "0a45a236700a226789274ece8eec1d0ac5de49642eb1b646c20ebb79a1ba9179",
@@ -4030,17 +4020,10 @@
     },
     "src/filemanager/App.cpp": {
       "local": [
-        "src/filemanager/AppCopy.cpp",
-        "src/filemanager/panels/PanelInfo.cpp",
-        "src/filemanager/panels/PanelInfo.h"
+        "src/filemanager/AppCopy.cpp"
       ],
       "symbols": [
-        "AddSizeValue (local AddExactSizeValue)",
-        "AddValuePair2",
-        "AddPropValueToSum",
-        "CPanel::GetItemTotals (counting loop from CPanel::GetItemsInfoString)",
-        "Reduce_Path_To_RealFileSystemPath",
-        "CApp::OnCopy (routing, staging and post-operation phases)"
+        "CApp::OnCopy (peer routing, staging and post-operation phases)"
       ]
     },
     "src/filemanager/App.h": {
@@ -4300,8 +4283,6 @@
     "src/dialogs/browse/BrowseDialog.h": "CPP/7zip/UI/FileManager/BrowseDialog.h",
     "src/platform/associations/qtassociatedfilelaunch_win.cpp": "CPP/7zip/UI/FileManager/BrowseDialog2.cpp",
     "src/filemanager/ClassDefs.cpp": "CPP/7zip/UI/FileManager/ClassDefs.cpp",
-    "src/dialogs/copy/CopyDialog.cpp": "CPP/7zip/UI/FileManager/CopyDialog.cpp",
-    "src/dialogs/copy/CopyDialog.h": "CPP/7zip/UI/FileManager/CopyDialog.h",
     "src/filemanager/ExtractCallback.cpp": "CPP/7zip/UI/FileManager/ExtractCallback.cpp",
     "src/filemanager/ExtractCallback.h": "CPP/7zip/UI/FileManager/ExtractCallback.h",
     "src/filemanager/FM.cpp": "CPP/7zip/UI/FileManager/FM.cpp",

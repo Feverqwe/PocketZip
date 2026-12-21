@@ -1,12 +1,12 @@
 #include "7zip/PropID.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "archive/codecs/archivecodeccatalog.h"
-#include "archive/resources/qtarchivefileresource.h"
 #include "archive/resources/qtarchiveproperties.h"
 #include "filemanager/qtfilemanagercommands.h"
 #include "filemanager/qtfilemenuprojection.h"
 #include "filemanager/qtprogramfilemenu.h"
 #include "filemanager/window/mainwindow.h"
+#include "filemanager/window/qtapppresentation.h"
 #include "filemanager/window/qtwindowworkspace.h"
 #include "ui/dialogs/qtdialogscreenservices.h"
 
@@ -95,10 +95,6 @@ QtFileManagerCommands::TransportCapabilities QtFileManagerCommands::ReadTranspor
     }
     c.archive = panel.GetFolder() && panel.IsArcFolder();
     c.mutationWritable = c.archive && !panel.IsThereReadOnlyFolder();
-    const auto *agent = dynamic_cast<CAgentFolder *>(panel.GetFolder());
-    const auto *resource =
-        agent ? dynamic_cast<QtArchiveFileResource *>(agent->GetEngineResource()) : nullptr;
-    c.writable = c.mutationWritable && !(resource && resource->Info.encrypted);
     c.rows = w.projectedUi().table->rowCount() > 0;
     c.selection = w.projectedUi().table->selectionModel()->hasSelection();
     return c;
@@ -182,8 +178,6 @@ QHash<unsigned, bool> QtFileManagerCommands::Availability() {
     }
     availability[SortAscending] = availability.value(IDM_VIEW_ARANGE_BY_NAME);
     availability[SortDescending] = availability[SortAscending];
-    availability[CopyInSameFolder] = availability.value(IDM_COPY_TO);
-    availability[MoveInSameFolder] = availability.value(IDM_MOVE_TO);
     availability[PreviewFocusedFile] = folderCommands && capabilities.focusedFile &&
                                        (capabilities.filesystem || capabilities.archive);
     return availability;
@@ -207,14 +201,12 @@ bool QtFileManagerCommands::TransportAllows(unsigned id, const TransportCapabili
         return c.focused;
     case IDM_FILE_VIEW:
         return c.folderSize || (c.previewFile && (c.filesystem || c.archive));
-    case IDM_FILE_EDIT:
-        return c.focusedFile && (c.filesystem || c.archive);
-    case IDM_COPY_TO:
-        return !c.root && c.copy;
+    case CopyToPeer:
+        return c.operated && !c.root && c.copy && window_.app_.NumPanels == 2 &&
+               window_.appPresentation_->IsCopyDestinationAvailable(
+                   1 - window_.app_.GetFocusedPanelIndex());
     case IDM_PROPERTIES:
         return c.archive || (c.operated && !c.root);
-    case IDM_MOVE_TO:
-        return c.filesystemWritable || c.filesystemStreams || c.writable;
     case IDM_DELETE:
         return c.operated && c.filesystemWritable;
     case IDM_RENAME:

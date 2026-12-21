@@ -34,8 +34,7 @@ class QtFileManagerCommands final : public IQtFileManagerMenuCommandServices {
         Forward,
         OpenFolderInOtherPanel,
         OpenSelectedFolderInOtherPanel,
-        CopyInSameFolder,
-        MoveInSameFolder,
+        CopyToPeer,
         PreviewFocusedFile
     };
     explicit QtFileManagerCommands(MainWindow &window);
@@ -54,8 +53,6 @@ class QtFileManagerCommands final : public IQtFileManagerMenuCommandServices {
     void OpenItemOutside() override;
     void EditItem(bool useEditor) override;
     void Rename() override;
-    void CopyTo() override;
-    void MoveTo() override;
     void MoveToTrash() override;
     void CalculateCrc(const char *methodName) override;
     void Properties() override;
@@ -88,7 +85,7 @@ class QtFileManagerCommands final : public IQtFileManagerMenuCommandServices {
     void CalculateDirectorySizes();
     void OpenDevice();
     struct TransportCapabilities {
-        bool filesystem = false, archive = false, writable = false, mutationWritable = false;
+        bool filesystem = false, archive = false, mutationWritable = false;
         bool filesystemWritable = false;
         bool filesystemStreams = false;
         bool batchArchives = false;

@@ -20,25 +20,19 @@
 #include <QScopedValueRollback>
 
 void MainWindow::transferFiles(const QStringList &sources, const QString &destination, bool move,
-                               bool directPath,
                                std::function<void(const QStringList &)> transferOutput) {
     if (app_.QtOperations().closed())
         return;
     QtAppOperationState::CallScope call(app_.QtOperations());
-    const QString destinationDirectory =
-        directPath ? QFileInfo(destination).absolutePath() : destination;
-    const QFileInfo directory(destinationDirectory);
+    const QFileInfo directory(destination);
     if (projectedUi().state != State::Filesystem || !directory.isDir() || directory.isSymLink() ||
-        directory.isJunction() || sources.isEmpty() || (directPath && sources.size() != 1)) {
+        directory.isJunction() || sources.isEmpty()) {
         QMessageBox::warning(this, "PocketZip",
                              QCoreApplication::translate("mainwindow_fileoperations",
                                                          "The destination folder is unavailable."));
         return;
     }
-    auto *operation =
-        new FileTransferOperation(sources, destination, move, nullptr, {},
-                                  directPath ? FileTransferOperation::DestinationKind::DirectPath
-                                             : FileTransferOperation::DestinationKind::Directory);
+    auto *operation = new FileTransferOperation(sources, destination, move);
     auto *task =
         new QtLocalFileTask(*operation, QtLangText(move ? IDS_MOVING : IDS_COPYING), destination);
     const unsigned owner = projectedPanel_;
@@ -48,8 +42,8 @@ void MainWindow::transferFiles(const QStringList &sources, const QString &destin
     task->BindOwner(app_.Panels[owner], *this);
     const bool refreshesLocally = appPresentation_->IsCopyPending();
     connect(task, &QtLocalFileTask::transferOutput, this,
-            [this, sources, destinationDirectory, move, refreshesLocally, owner] {
-                QStringList changed{destinationDirectory};
+            [this, sources, destination, move, refreshesLocally, owner] {
+                QStringList changed{destination};
                 // A merge can move children while leaving their source folder.
                 if (move)
                     for (const auto &source : sources)
@@ -66,7 +60,7 @@ void MainWindow::transferFiles(const QStringList &sources, const QString &destin
     if (transferOutput)
         connect(task, &QtLocalFileTask::transferOutput, task, std::move(transferOutput));
     connect(task, &QtLocalFileTask::finished, this,
-            [this, task, operation, owner, move](bool success, bool canceled,
+            [this, task, owner](bool success, bool,
                                                  const QString &message, bool partial) {
                 if (app_.QtOperations().closed())
                     return;
@@ -82,9 +76,7 @@ void MainWindow::transferFiles(const QStringList &sources, const QString &destin
                 if (projectedPanel_ != owner)
                     app_.QtOperations().End();
                 withPanelProjection(owner, [this] { setState(State::Filesystem); });
-                const bool refreshSource =
-                    !success && (!canceled || (move && operation->hasRetainedOutput()));
-                appPresentation_->CopyFinished(!success || partial, refreshSource);
+                appPresentation_->CopyFinished(!success || partial);
                 if (success && guard)
                     statusStrip_->SetMessage(&app_.Panels[owner], message);
             });
@@ -92,7 +84,7 @@ void MainWindow::transferFiles(const QStringList &sources, const QString &destin
     task->Start();
 }
 
-void MainWindow::executeCopyDestination(bool move, bool copyToSame, unsigned sourceIndex,
+void MainWindow::executeCopyDestination(unsigned sourceIndex,
                                         const QString &destination,
                                         const CRecordVector<UInt32> &indices, QtCopyRoute route) {
     const bool streams = app_.GetFocusedPanel().IsAltStreamsFolder();
@@ -104,7 +96,7 @@ void MainWindow::executeCopyDestination(bool move, bool copyToSame, unsigned sou
         return;
     QtAppOperationState::CallScope call(app_.QtOperations());
     if (route == QtCopyRoute::DestinationPanel &&
-        transferToArchivePanel(destination, move, indices))
+        transferToArchivePanel(destination, indices))
         return;
     bool alternateDestination = false;
 #ifdef _WIN32
@@ -114,7 +106,6 @@ void MainWindow::executeCopyDestination(bool move, bool copyToSame, unsigned sou
     if (streams || devices || alternateDestination) {
         CCopyToOptions options;
         options.folder = ToUString(destination);
-        options.moveMode = move;
         options.includeAltStreams = true;
         options.replaceAltStreamChars = false;
         options.showErrorMessages = true;
@@ -129,14 +120,11 @@ void MainWindow::executeCopyDestination(bool move, bool copyToSame, unsigned sou
             appPresentation_->CopyFinished(true);
         return;
     }
-    const bool directPath = route == QtCopyRoute::DirectFileSystem ||
-                            (indices.Size() == 1 && !destination.endsWith('/') &&
-                             !QFileInfo(destination).isDir() && route == QtCopyRoute::FileSystem);
     if (projectedUi().state == State::Viewing) {
         if (route == QtCopyRoute::StagedDestinationPanel &&
-            transferBetweenArchivePanels(destination, move, indices))
+            transferBetweenArchivePanels(destination, indices))
             return;
-        transferFromArchive(destination, move, copyToSame, sourceIndex, indices);
+        transferFromArchive(destination, indices);
         return;
     }
     QStringList sources;
@@ -148,10 +136,10 @@ void MainWindow::executeCopyDestination(bool move, bool copyToSame, unsigned sou
     sources << QtFilesystemPath(us2fs(filePaths[i]));
     if (sources.isEmpty())
         return;
-    transferFiles(sources, destination, move, directPath);
+    transferFiles(sources, destination, false);
 }
 
-bool MainWindow::transferToArchivePanel(const QString &destination, bool move,
+bool MainWindow::transferToArchivePanel(const QString &destination,
                                         const CRecordVector<UInt32> &indices) {
     if (app_.NumPanels != 2 || !app_.GetFocusedPanel().Is_IO_FS_Folder())
         return false;
@@ -183,7 +171,7 @@ bool MainWindow::transferToArchivePanel(const QString &destination, bool move,
     bool published = false;
     {
         QScopedValueRollback<bool> progressOwner(sourceArchiveProgress_, true);
-        result = target.CopyFrom(move, source.GetFsPath(), names, false, &messages, nullptr,
+        result = target.CopyFrom(false, source.GetFsPath(), names, false, &messages, nullptr,
                                  std::nullopt, &published);
     }
     // The native call has completed. Release its retained source guards before
@@ -195,26 +183,20 @@ bool MainWindow::transferToArchivePanel(const QString &destination, bool move,
     if (published) {
         if (auto *application = QtWorkspaceApplication::Find()) {
             application->ArchivePublished(archive, &target);
-            if (move)
-                application->FilesystemPublished({ToQString(source.GetFsPath())}, this);
         } else
             ArchivePublished(archive, &target);
     }
     if (result == S_OK) {
-        if (move)
-            appPresentation_->RefreshCopyPanel(sourceIndex);
-        showStatusMessage(move ? QCoreApplication::translate("mainwindow_fileoperations",
-                                                             "Items moved into the archive.")
-                               : QCoreApplication::translate("mainwindow_fileoperations",
-                                                             "Items copied into the archive."));
+        showStatusMessage(QCoreApplication::translate("mainwindow_fileoperations",
+                                                       "Items copied into the archive."));
     } else {
-        appPresentation_->CopyFinished(true, move && published);
+        appPresentation_->CopyFinished(true);
     }
     if (result != S_OK || !messages.IsEmpty()) {
         QStringList diagnostics;
         FOR_VECTOR(i, messages)
         diagnostics.append(ToQString(messages[i]));
-        CProgressDialog::PresentResult(this, {.title = QtLangText(move ? IDS_MOVING : IDS_COPYING),
+        CProgressDialog::PresentResult(this, {.title = QtLangText(IDS_COPYING),
                                               .result = result,
                                               .diagnostics = diagnostics,
                                               .source = ToQString(source.GetFsPath()),

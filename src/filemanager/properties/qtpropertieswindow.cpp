@@ -93,15 +93,6 @@ QtPropertiesWindow::QtPropertiesWindow(QtPropertyReport report, QWidget *parent,
         primary->AddRow("PropertiesWindow", QT_TRANSLATE_NOOP("PropertiesWindow", "Modified"), {},
                         "propertiesModified");
     layout->addWidget(primary);
-    if (!checksumMethods.isEmpty() && calculate) {
-        checksums_ = new QtPropertiesChecksums(checksumMethods, std::move(calculate), this);
-        auto *section = new QtDisclosure(checksums_, this);
-        section->setObjectName("propertiesChecksumActions");
-        section->setExpanded(true);
-        QtBindLocalText(section->button(), "CommandMenus",
-                        QT_TRANSLATE_NOOP("CommandMenus", "Checksums"));
-        layout->addWidget(section);
-    }
     if (report_.items.size() > 1) {
         auto *list = new QPlainTextEdit(this);
         selectedNames_ = list;
@@ -119,6 +110,15 @@ QtPropertiesWindow::QtPropertiesWindow(QtPropertyReport report, QWidget *parent,
     for (qsizetype i = 0; i < report_.groups.size(); ++i) {
         BuildGroup(i, false, *layout);
         BuildGroup(i, true, *layout);
+    }
+    if (!checksumMethods.isEmpty() && calculate) {
+        checksums_ = new QtPropertiesChecksums(checksumMethods, std::move(calculate), this);
+        auto *section = new QtDisclosure(checksums_, this);
+        section->setObjectName("propertiesChecksumActions");
+        section->setExpanded(false);
+        QtBindLocalText(section->button(), "CommandMenus",
+                        QT_TRANSLATE_NOOP("CommandMenus", "Checksums"));
+        layout->addWidget(section);
     }
     Refresh();
     resize(520, kInitialHeight);

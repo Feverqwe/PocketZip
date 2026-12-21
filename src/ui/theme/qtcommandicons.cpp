@@ -193,12 +193,6 @@ QPainterPath geometry(QtCommandIcon command) {
         p.closeSubpath();
         line(15, 5, 19, 9);
         break;
-    case QtCommandIcon::Move:
-        p.moveTo(18, 8);
-        p.lineTo(22, 12);
-        p.lineTo(18, 16);
-        line(2, 12, 22, 12);
-        break;
     case QtCommandIcon::Delete:
         line(10, 11, 10, 17);
         line(14, 11, 14, 17);
@@ -215,11 +209,6 @@ QPainterPath geometry(QtCommandIcon command) {
         p.lineTo(14, 2);
         p.arcTo(12, 2, 4, 4, 90, -90);
         p.lineTo(16, 6);
-        break;
-    case QtCommandIcon::Info:
-        p.addEllipse(QPointF(12, 12), 10, 10);
-        line(12, 16, 12, 12);
-        line(12, 8, 12.01, 8);
         break;
     case QtCommandIcon::Parent:
         p.moveTo(5, 12);

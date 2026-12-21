@@ -181,7 +181,6 @@ void CFileMenu::Load(IQtFileMenuServices &destMenu, unsigned startPos) {
             if (readOnly) {
                 switch (item.wID) {
                 case IDM_RENAME:
-                case IDM_MOVE_TO:
                 case IDM_DELETE:
                 case IDM_CREATE_FOLDER:
                     disable = true;
@@ -195,10 +194,7 @@ void CFileMenu::Load(IQtFileMenuServices &destMenu, unsigned startPos) {
                 case IDM_OPEN_INSIDE_PARSER:
                 case IDM_OPEN_OUTSIDE:
                 case IDM_FILE_VIEW:
-                case IDM_FILE_EDIT:
                 // case IDM_RENAME:
-                case IDM_COPY_TO:
-                case IDM_MOVE_TO:
                 // case IDM_DELETE:
                 case IDM_CREATE_FOLDER:
                     disable = true;

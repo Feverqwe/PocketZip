@@ -83,9 +83,6 @@ add_library(pocketzip_panel
     src/gui/UpdateGUI.cpp
     src/gui/UpdateGUI.h
     src/filemanager/SplitUtils.h
-    src/dialogs/copy/CopyDialog.cpp
-    src/dialogs/copy/CopyDialogDestination.cpp
-    src/dialogs/copy/CopyDialog.h
     src/fileops/native/Dialog.cpp
     src/fileops/native/Dialog.h
     src/platform/filepicker/CommonDialog.cpp
@@ -261,8 +258,6 @@ add_library(pocketzip_panel
     src/ui/controls/qtwindowstatusbar.cpp
     src/ui/controls/qtwindowstatusbar.h
     src/filemanager/panels/PanelColumns.cpp
-    src/filemanager/panels/PanelInfo.cpp
-    src/filemanager/panels/PanelInfo.h
     src/filemanager/panels/PanelItems.cpp
     src/filemanager/panels/PanelListLoad.cpp
     src/filemanager/panels/PanelSelectionState.cpp

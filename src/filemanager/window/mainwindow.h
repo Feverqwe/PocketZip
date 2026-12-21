@@ -150,17 +150,12 @@ class MainWindow : public QMainWindow {
     unsigned scanningPanelMask() const;
     unsigned panelIndexFor(QObject *object) const;
     void togglePanels();
-    QString copyDefaultDestination() const;
-    bool transferToArchivePanel(const QString &destination, bool move,
+    bool transferToArchivePanel(const QString &destination,
                                 const CRecordVector<UInt32> &indices);
-    bool transferBetweenArchivePanels(const QString &destination, bool move,
+    bool transferBetweenArchivePanels(const QString &destination,
                                       const CRecordVector<UInt32> &indices);
-    enum class ArchiveTransferReload { BoundFolder, ReopenArchive };
-    void refreshArchiveTransferDestination(
-        unsigned index, const CSelectedState &selection,
-        ArchiveTransferReload reload = ArchiveTransferReload::BoundFolder);
-    void transferFromArchive(const QString &destination, bool move, bool copyToSame,
-                             unsigned sourceIndex, const CRecordVector<UInt32> &indices);
+    void refreshArchiveTransferDestination(unsigned index, const CSelectedState &selection);
+    void transferFromArchive(const QString &destination, const CRecordVector<UInt32> &indices);
     void createFileTable(QWidget *central);
     void configureColumns();
     void updateIconColumn();
@@ -181,7 +176,7 @@ class MainWindow : public QMainWindow {
     void backendFinished(bool ok, const QString &message, HRESULT result,
                          bool messageDisplayed = false,
                          std::optional<QtArchiveExtractStatus> extraction = std::nullopt,
-                         const QStringList &diagnostics = {}, const QString &filesystemOutput = {});
+                         const QString &filesystemOutput = {});
     bool extractWithSource(const QString &destination, bool onlySelected, const QString &password,
                            const ExtractionOptions &options, const QStringList &names,
                            const CRecordVector<UInt32> *explicitIndices = nullptr);
@@ -297,9 +292,8 @@ class MainWindow : public QMainWindow {
     void refreshGuiOutputPanel(unsigned index, const QtGuiOutputRefresh::Outputs &output);
     void createDialog();
     void transferFiles(const QStringList &sources, const QString &destination, bool move,
-                       bool directPath = false,
                        std::function<void(const QStringList &)> transferOutput = {});
-    void executeCopyDestination(bool move, bool copyToSame, unsigned sourceIndex,
+    void executeCopyDestination(unsigned sourceIndex,
                                 const QString &destination, const CRecordVector<UInt32> &indices,
                                 QtCopyRoute route);
     QStringList selectedArchivePaths();
@@ -377,17 +371,6 @@ class MainWindow : public QMainWindow {
     unsigned nextAutoRefreshPanel_ = 0;
     std::unique_ptr<QtGuiOutputRefresh> guiOutputRefresh_;
     State previousState_ = State::Filesystem;
-    struct PendingArchiveMove {
-        PendingArchiveMove(unsigned index, const CRecordVector<UInt32> &selected,
-                           const QString &sourcePath, const QString &destinationPath)
-            : source(index), indices(selected), sourceLocation(sourcePath),
-              destination(destinationPath) {}
-        const unsigned source;
-        const CRecordVector<UInt32> indices;
-        const QString sourceLocation;
-        const QString destination;
-    };
-    std::unique_ptr<PendingArchiveMove> archiveMove_;
     Qt::KeyboardModifiers selectionClickModifiers_ = Qt::NoModifier;
     std::unique_ptr<WindowProgress> progress_;
     bool sourceArchiveProgress_ = false;
@@ -395,7 +378,6 @@ class MainWindow : public QMainWindow {
     QAction *toolbarAdd_ = nullptr;
     QAction *extract_ = nullptr;
     QAction *test_ = nullptr;
-    QAction *infoAction_ = nullptr;
     QAction *back_ = nullptr;
     QAction *forward_ = nullptr;
     QAction *up_ = nullptr;
@@ -406,14 +388,12 @@ class MainWindow : public QMainWindow {
     QAction *exitAction_ = nullptr;
     QAction *parent_ = nullptr;
     QAction *selectAll_ = nullptr;
-    QAction *copy_ = nullptr;
-    QAction *move_ = nullptr;
+    QAction *copyToPeer_ = nullptr;
     QAction *remove_ = nullptr;
     QAction *rename_ = nullptr;
     QPointer<QtLocalFileTask> fileTask_;
     QPointer<QDialog> overwriteDialog_;
     QAction *viewFile_ = nullptr;
-    QAction *editFile_ = nullptr;
     QAction *properties_ = nullptr;
     QHash<unsigned, QAction *> hashActions_;
     QAction *createFolder_ = nullptr;

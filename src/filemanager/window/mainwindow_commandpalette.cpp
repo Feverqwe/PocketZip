@@ -69,6 +69,8 @@ void MainWindow::showCommandBrowser(bool shortcutsOnly) {
     QList<PaletteCommand> commands;
     QSet<QAction *> seen;
     CollectCommands(menuBar()->actions(), {}, seen, commands, shortcutsOnly);
+    if (auto *hashes = findChild<QMenu *>("hashMenu"))
+        CollectCommands({hashes->menuAction()}, {}, seen, commands, shortcutsOnly);
     CollectCommands({findChild<QAction *>("focusPathAction")}, {}, seen, commands,
                     shortcutsOnly);
     if (shortcutsOnly) {

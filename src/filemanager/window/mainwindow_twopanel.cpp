@@ -104,13 +104,3 @@ void MainWindow::togglePanels() {
     if (showingExistingPeer && !app_.QtOperations().active())
         checkPanelForFilesystemChanges(peer);
 }
-
-QString MainWindow::copyDefaultDestination() const {
-    if (app_.NumPanels == 2) {
-        const QString other = ToQString(app_.Panels[1 - app_.GetFocusedPanelIndex()].GetFsPath());
-        if (!other.isEmpty())
-            return other;
-    }
-    return projectedUi().state == State::Viewing ? projectedUi().returnDirectory
-                                                 : projectedUi().directory;
-}

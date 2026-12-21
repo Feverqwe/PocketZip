@@ -330,10 +330,8 @@ static UString GetSubFolderNameForExtract2(const UString &arcPath) {
 }
 
 void CPanel::ExtractArchives(IQtCompressCallServices &services) {
-    if (!_parentFolders.IsEmpty()) {
-        _panelCallback->OnCopy(false, false);
+    if (!_parentFolders.IsEmpty())
         return;
-    }
     CRecordVector<UInt32> indices;
     Get_ItemIndices_Operated(indices);
     if (indices.Size() != 1 || IsItem_Folder(indices[0]))

@@ -172,11 +172,8 @@ HRESULT QtShellArchiveServices::HashCalcGUI(const CExternalCodecs *providers,
                                             bool &messageWasDisplayed) {
     return ::HashCalcGUI(providers, censor, options, messageWasDisplayed);
 }
-void QtShellArchiveServices::Open(const UString &path, const UString &type) {
-    if (_routes.Open)
-        _result = _routes.Open(path, type);
-    else
-        ErrorMessageHRESULT(E_NOTIMPL);
+void QtShellArchiveServices::Open(const UString &, const UString &) {
+    ErrorMessageHRESULT(E_NOTIMPL);
 }
 void QtShellArchiveServices::ExtractArchives(const UStringVector &paths, const UString &folder,
                                              bool showDialog, bool elimDup, UInt32 zone) {
@@ -258,8 +255,7 @@ HRESULT QtShellArchiveServices::UpdateArchive(CCodecs *codecs,
                                         needSetPath, _catalog);
 }
 void QtShellArchiveServices::CalcChecksum(const UStringVector &paths, const UString &method) {
-    const HRESULT result =
-        _routes.Hash ? _routes.Hash(paths, method) : ::CalcChecksum(paths, method, *this);
+    const HRESULT result = ::CalcChecksum(paths, method, *this);
     if (result != S_OK)
         _result = result;
 }

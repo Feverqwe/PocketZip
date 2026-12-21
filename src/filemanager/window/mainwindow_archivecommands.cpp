@@ -1,5 +1,6 @@
 #include "7zip/PropID.h"
 #include "7zip/UI/FileManager/resource.h"
+#include "dialogs/browse/BrowseDialog.h"
 #include "7zip/UI/FileManager/resourceGui.h"
 #include "7zip/UI/GUI/CompressDialogRes.h"
 #include "7zip/UI/GUI/ExtractRes.h"
@@ -112,7 +113,19 @@ void MainWindow::runArchiveBatchCommand(bool test) {
     }
     QtShellArchiveServices services(*backend_, this, std::move(routes), toolbarSettingsPath());
     if (!test && !panel.GetParentFolders().IsEmpty()) {
-        app_.ExtractArchives(services); // Original archive branch delegates to OnCopy.
+        const unsigned owner = app_.GetFocusedPanelIndex();
+        const auto initial = QFileInfo(projectedUi().archive).absolutePath();
+        UString destination;
+        if (MyBrowseForFolder(this, ToUString(QtLangText(IDS_PROGRESS_EXTRACTING)),
+                              ToUString(initial), destination)) {
+            withPanelProjection(owner, [&] {
+                ExtractionOptions options;
+                options.pathMode = ExtractionOptions::PathMode::CurrentPaths;
+                options.currentFolder = projectedUi().archiveFolder;
+                options.overwriteMode = ExtractionOptions::OverwriteMode::Ask;
+                extractTo(ToQString(destination), !sourceOperatedIndices().IsEmpty(), {}, options);
+            });
+        }
         return;
     }
     const auto previous = projectedUi().state;

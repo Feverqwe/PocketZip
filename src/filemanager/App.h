@@ -39,14 +39,13 @@ class CPanelCallbackImp final : public CPanelCallback {
         _app = app;
         _index = index;
     }
-    void OnCopy(bool move, bool copyToSame) override;
     void PanelWasFocused() override;
     void DragBegin() override;
     void DragEnd() override;
     void RefreshTitle(bool always) override;
 };
 
-enum class QtCopyRoute { FileSystem, DirectFileSystem, DestinationPanel, StagedDestinationPanel };
+enum class QtCopyRoute { FileSystem, DestinationPanel, StagedDestinationPanel };
 
 // Qt replaces menu/toolbar handles and panel child-control construction. Native
 // creation, path binding, per-panel state and release order remain CApp/CPanel.
@@ -64,7 +63,7 @@ class IQtAppPresentation {
     virtual bool OpenBoundFolderInPeer(unsigned, IFolderFolder *, const UString & = {}) {
         return false;
     }
-    virtual void ExecuteCopy(bool, bool, unsigned, const QString &, const CRecordVector<UInt32> &,
+    virtual void ExecuteCopy(unsigned, const QString &, const CRecordVector<UInt32> &,
                              QtCopyRoute) {}
     virtual void SetListSettings(unsigned index, const CFmSettings &settings) = 0;
     virtual void ShowPanel(unsigned index, bool visible) = 0;
@@ -102,7 +101,7 @@ class CApp {
     void RefreshTitlePanel(unsigned index, bool always = false);
     // Existing Qt command consumers remain behind this routing boundary until
     // their full application command bodies are ported in P0-03/P0-08.
-    void OnCopy(bool move, bool copyToSame, unsigned index);
+    void CopyToPeer(unsigned index);
     void CompleteCopy(bool preserveSourceSelection = false, bool restoreSourceFocus = true);
     bool RefreshCopyPanel(unsigned index);
     QtArchiveTransferResult CopyArchiveToArchive(unsigned srcPanelIndex,

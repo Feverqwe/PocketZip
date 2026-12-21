@@ -107,7 +107,8 @@ void CPanel::CreateFileMenu(IQtFileMenuServices &menu, bool programMenu,
     Get_ItemIndices_Operated(operatedIndices);
     const int firstDirIndex = FindDir_InOperatedList(operatedIndices);
     if (!IsArcFolder() && plugins) {
-        plugins->CreatePocketZipMenu(*this, showExtendedVerbs, operatedIndices, firstDirIndex);
+        if (!programMenu)
+            plugins->CreatePocketZipMenu(*this, showExtendedVerbs, operatedIndices, firstDirIndex);
         plugins->CreateSystemMenu(*this, showExtendedVerbs, operatedIndices);
     }
     CFileMenu fm;

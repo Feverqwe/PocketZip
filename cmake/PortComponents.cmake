@@ -15,8 +15,8 @@ pocketzip_add_port_component(pocketzip_archive_backend src/archive/backend/archi
     src/archive/backend/archivebackend_sourceextract.cpp
     src/archive/backend/archivebackend_sourceupdate.cpp
     src/archive/backend/archivebackend_validation.cpp
-    src/archive/backend/archivebackend_workerprogress.cpp src/archive/backend/archivebackend_transfer.cpp)
-target_link_libraries(pocketzip_archive_backend PRIVATE pocketzip_archive_transfer_backup pocketzip_overwrite_question)
+    src/archive/backend/archivebackend_workerprogress.cpp)
+target_link_libraries(pocketzip_archive_backend PRIVATE pocketzip_overwrite_question)
 target_sources(pocketzip_archive_backend PRIVATE src/archive/codecs/archivecodecpublication.h)
 
 pocketzip_add_port_component(pocketzip_compress_presentation src/dialogs/compress/createarchivedialog.h

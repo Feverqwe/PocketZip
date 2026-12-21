@@ -51,13 +51,6 @@ set_target_properties(pocketzip_archive_input PROPERTIES AUTOMOC OFF AUTOUIC OFF
 target_include_directories(pocketzip_archive_input PUBLIC src)
 target_link_libraries(pocketzip_archive_input PUBLIC pocketzip_native_types PRIVATE pocketzip_common)
 
-add_library(pocketzip_archive_transfer_backup STATIC
-    src/archive/resources/qtarchivetransferbackup.cpp src/archive/resources/qtarchivetransferbackup.h)
-set_target_properties(pocketzip_archive_transfer_backup PROPERTIES AUTOMOC OFF AUTOUIC OFF)
-target_include_directories(pocketzip_archive_transfer_backup PUBLIC src)
-target_link_libraries(pocketzip_archive_transfer_backup PUBLIC Qt6::Core
-    PRIVATE pocketzip_common)
-target_compile_features(pocketzip_archive_transfer_backup PUBLIC cxx_std_23)
 
 add_library(pocketzip_filesystem STATIC
     src/operations/qtoperationendpoint.cpp src/operations/qtoperationendpoint.h

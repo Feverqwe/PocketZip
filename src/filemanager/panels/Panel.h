@@ -35,7 +35,6 @@
 #include <memory>
 #include <vector>
 class IQtCompressCallServices;
-struct CPanelItemTotals;
 #include <optional>
 
 #ifdef _WIN32
@@ -72,7 +71,6 @@ struct CActionSet;
 
 class CPanelCallback {
   public:
-    virtual void OnCopy(bool move, bool copyToSame) = 0;
     virtual void PanelWasFocused() = 0;
     virtual void DragBegin() = 0;
     virtual void DragEnd() = 0;
@@ -617,8 +615,6 @@ class CPanel : public QObject {
                              const CRecordVector<UInt32> *explicitIndices = nullptr,
                              bool confirm = true, unsigned *moved = nullptr,
                              std::optional<QStringList> *review = nullptr);
-    QtArchiveUpdateResult RemoveItemsAfterMove(const CRecordVector<UInt32> &indices,
-                                               CSelectedState &selection, bool confirm);
     bool IsDeviceDrivesPrefix() const { return _currentFolderPrefix.IsEqualTo("\\\\.\\"); }
     bool IsSuperDrivesPrefix() const { return _currentFolderPrefix.IsEqualTo("\\\\?\\"); }
     UString GetFsPath() const;
@@ -671,7 +667,6 @@ class CPanel : public QObject {
         return state;
     }
     bool _lastFocusedIsList = true;
-    CPanelItemTotals GetItemTotals(const CRecordVector<UInt32> &indices) const;
     void Properties(const CRecordVector<UInt32> &operatedIndices, QtPropertyReport &message) const;
     void ShowProperties(QtPropertyReport report);
     HRESULT CalculateArchiveChecksums(const UString &method, const CExternalCodecs *providers,

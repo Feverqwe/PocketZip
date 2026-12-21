@@ -263,7 +263,7 @@ void QtFileClipboard::Paste(const QString &folder) {
     const QPointer<const QMimeData> original(mime);
     const QPointer<QtFileClipboard> owner(this);
     const auto revision = revision_;
-    window_.transferFiles(paths, destination, move, false,
+    window_.transferFiles(paths, destination, move,
                           [owner, original, paths, revision](const QStringList &movedSources) {
                               if (!owner)
                                   return;

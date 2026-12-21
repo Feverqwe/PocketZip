@@ -130,31 +130,3 @@ HRESULT CPanel::MoveItemsToTrash(IQtTrashService &trash, CSelectedState &state,
     RefreshListCtrl(state);
     return result;
 }
-
-QtArchiveUpdateResult CPanel::RemoveItemsAfterMove(const CRecordVector<UInt32> &indices,
-                                                   CSelectedState &state, bool confirm) {
-    CDisableTimerProcessing disableTimerProcessing(*this);
-    if (indices.IsEmpty())
-        return {S_FALSE, false};
-    SaveSelectedState(state);
-    if (!CheckBeforeUpdate(IDS_ERROR_DELETING))
-        return {E_ABORT, false};
-    if (confirm && !ConfirmDeleteItems(*this, indices, QtDeleteConfirmation::Mode::Archive))
-        return {E_ABORT, false};
-
-    CDisableNotify disableNotify(*this);
-    CThreadFolderOperations op(FOLDER_TYPE_DELETE);
-    op.DeferResultReview = true;
-    op.FolderOperations = _folderOperations;
-    op.Indices = indices;
-    QtArchiveUpdateResult result{E_FAIL, std::nullopt};
-    result.Result = op.DoOperation(*this, LangString(IDS_DELETING), LangString(IDS_ERROR_DELETING));
-    result.Published = op.UpdateCallback->Published;
-    FOR_VECTOR(i, op.Sync.Messages)
-    result.Diagnostics.append(ToQString(op.Sync.Messages[i]));
-    if (!op.Sync.FinalMessage.ErrorMessage.Message.IsEmpty())
-        result.Diagnostics.append(ToQString(op.Sync.FinalMessage.ErrorMessage.Message));
-    RefreshTitleAlways();
-    // The Move caller publishes the captured selection after its transaction settles.
-    return result;
-}

@@ -30,8 +30,6 @@ struct CButtonInfo {
 };
 
 static const CButtonInfo g_StandardButtons[] = {
-    {IDM_COPY_TO, IDB_COPY, IDB_COPY2, IDS_BUTTON_COPY},
-    {IDM_MOVE_TO, IDB_MOVE, IDB_MOVE2, IDS_BUTTON_MOVE},
     {IDM_DELETE, IDB_DELETE, IDB_DELETE2, IDS_BUTTON_DELETE},
     {IDM_PROPERTIES, IDB_INFO, IDB_INFO2, IDS_BUTTON_INFO}};
 
@@ -63,9 +61,6 @@ bool CApp::ExecuteCommand(unsigned id) {
     return !_qtOperations.closed() && _qtCommandServices && WndProc(id, *this, *_qtCommandServices);
 }
 
-void CPanelCallbackImp::OnCopy(bool move, bool copyToSame) {
-    _app->OnCopy(move, copyToSame, _index);
-}
 void CPanelCallbackImp::PanelWasFocused() { _app->NotifyPanelFocus(_index); }
 void CPanelCallbackImp::DragBegin() { _app->DragBegin(_index); }
 void CPanelCallbackImp::DragEnd() { _app->DragEnd(); }

@@ -52,18 +52,16 @@ void MainWindow::createFileActions(QMenu *menu) {
     extract_->setObjectName("extractArchiveAction");
     test_ = new QAction("Test", menu);
     test_->setObjectName("testArchiveAction");
-    copy_ = new QAction("Copy", menu);
-    copy_->setObjectName("copyAction");
-    move_ = new QAction("Move", menu);
-    move_->setObjectName("moveAction");
+    copyToPeer_ = new QAction(menu);
+    copyToPeer_->setObjectName("copyToPeerAction");
+    QtBindLocalText(copyToPeer_, "CommandMenus",
+                    QT_TRANSLATE_NOOP("CommandMenus", "Copy to other panel"));
     remove_ = new QAction("&Delete", menu);
     remove_->setObjectName("deleteAction");
     rename_ = new QAction("Rena&me", menu);
     rename_->setObjectName("renameAction");
     viewFile_ = new QAction("View", menu);
     viewFile_->setObjectName("viewFileAction");
-    editFile_ = new QAction("&Edit", menu);
-    editFile_->setObjectName("editFileAction");
     properties_ = new QAction("P&roperties", menu);
     properties_->setObjectName("selectedPropertiesAction");
     exitAction_ = new QAction("E&xit", this);
@@ -92,15 +90,10 @@ void MainWindow::createFileExtras(QMenu *menu) {
     }
     createFolder_ = new QAction("Create Folder", menu);
     createFolder_->setObjectName("createFolderAction");
-    infoAction_ = new QAction("Info", menu);
-    infoAction_->setObjectName("archiveInfoAction");
     toolbarAdd_->setIcon(QtCommandSymbol(QtCommandIcon::Add));
     extract_->setIcon(QtCommandSymbol(QtCommandIcon::Extract));
     test_->setIcon(QtCommandSymbol(QtCommandIcon::Test));
-    copy_->setIcon(QtCommandSymbol(QtCommandIcon::Copy));
-    move_->setIcon(QtCommandSymbol(QtCommandIcon::Move));
     remove_->setIcon(QtCommandSymbol(QtCommandIcon::Delete));
-    infoAction_->setIcon(QtCommandSymbol(QtCommandIcon::Info));
 }
 
 void MainWindow::createViewModes(QMenu *viewMenu) {
@@ -146,7 +139,6 @@ void MainWindow::populateSourceMenus() {
     // actions so the source command dispatcher can reuse the menu actions.
     // Populate once after the first panel has created the selection actions.
     auto *file = findChild<QMenu *>("fileMenu");
-    auto *hash = findChild<QMenu *>("hashMenu");
     auto *openArchive = file->addAction(QString());
     openArchive->setObjectName("openArchiveAction");
     QtBindLocalText(openArchive, "mainwindow_menus",
@@ -163,32 +155,21 @@ void MainWindow::populateSourceMenus() {
     QtBindLocalText(preview, "CommandPalette",
                     QT_TRANSLATE_NOOP("CommandPalette", "Preview focused file"));
     file->addAction(viewFile_);
-    file->addAction(editFile_);
     file->addSeparator();
-    for (QAction *action : {rename_, copy_, move_, remove_})
+    for (QAction *action : {rename_, copyToPeer_, remove_})
         file->addAction(action);
-    auto *copyHere = file->addAction(QString());
-    copyHere->setObjectName("copyInSameFolderAction");
-    QtBindLocalText(copyHere, "CommandPalette",
-                    QT_TRANSLATE_NOOP("CommandPalette", "Copy in the same folder…"));
-    auto *moveHere = file->addAction(QString());
-    moveHere->setObjectName("moveInSameFolderAction");
-    QtBindLocalText(moveHere, "CommandPalette",
-                    QT_TRANSLATE_NOOP("CommandPalette", "Move within the same folder…"));
-    file->addSeparator();
     file->addSeparator();
     file->addAction(properties_);
-    file->addMenu(hash);
     file->addSeparator();
     file->addAction(createFolder_);
     file->addSeparator();
-    file->addSeparator();
     file->addAction(exitAction_);
     auto *archives = file->addMenu(tr("Archive"));
+    archives->menuAction()->setObjectName("archiveCommandsMenu");
     QtBindLocalText(archives->menuAction(), "QtWindowWorkspace",
                     QT_TRANSLATE_NOOP("QtWindowWorkspace", "Archive"));
     archives->menuAction()->setProperty("workspaceCommand", true);
-    for (auto *action : {toolbarAdd_, extract_, test_, infoAction_})
+    for (auto *action : {toolbarAdd_, extract_, test_})
         archives->addAction(action);
     auto *edit = findChild<QMenu *>("editMenu");
     edit->addAction(selectAll_);

@@ -10,17 +10,22 @@
 #include <algorithm>
 
 static QList<QAction *> GroupProgramFileCommands(QMenu &menu) {
-    QList<QAction *> prefix, picker, open, modes, editors, frequent, create, hash, properties, exit;
+    QList<QAction *> windows, picker, open, modes, preview, archives, frequent, create, advanced,
+        properties, exit;
     for (QAction *action : menu.actions()) {
         menu.removeAction(action);
         if (action->isSeparator())
             continue;
         const unsigned id = action->property("nativeCommandID").toUInt();
-        if (action->objectName() == "openArchiveAction" ||
-            action->objectName() == "openDeviceAction")
+        const auto &name = action->objectName();
+        if (name == "newWindowAction")
+            windows.append(action);
+        else if (name == "closeWindowAction")
+            exit.prepend(action);
+        else if (name == "archiveCommandsMenu")
+            archives.append(action);
+        else if (id == QtFileManagerCommands::OpenArchivePicker)
             picker.append(action);
-        else if (action->menu() && action->menu()->objectName() == "hashMenu")
-            hash.append(action);
         else {
             switch (id) {
             case IDM_OPEN:
@@ -30,14 +35,10 @@ static QList<QAction *> GroupProgramFileCommands(QMenu &menu) {
             case IDM_OPEN_OUTSIDE:
                 modes.append(action);
                 break;
-            case IDM_FILE_VIEW:
-            case IDM_FILE_EDIT:
             case QtFileManagerCommands::PreviewFocusedFile:
-                editors.append(action);
+                preview.append(action);
                 break;
             case IDM_RENAME:
-            case IDM_COPY_TO:
-            case IDM_MOVE_TO:
             case IDM_DELETE:
                 frequent.append(action);
                 break;
@@ -51,7 +52,7 @@ static QList<QAction *> GroupProgramFileCommands(QMenu &menu) {
                 exit.append(action);
                 break; // Source IDCLOSE.
             default:
-                prefix.append(action);
+                advanced.append(action);
                 break; // Preserve plugin/extension rows.
             }
         }
@@ -81,17 +82,19 @@ static QList<QAction *> GroupProgramFileCommands(QMenu &menu) {
         menu.addMenu(sub);
         disposable.append(sub->menuAction());
     };
+    append(menu, windows);
+    separator();
     append(menu, picker);
     append(menu, open);
     group("openAsMenu", QT_TRANSLATE_NOOP("CommandMenus", "Open as"), modes);
+    append(menu, preview);
     separator();
-    append(menu, editors);
+    append(menu, archives);
     separator();
     append(menu, frequent);
     separator();
-    group("createMenu", QT_TRANSLATE_NOOP("CommandMenus", "Create"), create);
-    append(menu, hash);
-    group("advancedCommandsMenu", QT_TRANSLATE_NOOP("CommandMenus", "Advanced"), prefix);
+    append(menu, create);
+    group("advancedCommandsMenu", QT_TRANSLATE_NOOP("CommandMenus", "Advanced"), advanced);
     separator();
     append(menu, properties);
     if (!exit.isEmpty()) {
@@ -164,6 +167,8 @@ void QtProgramFileMenu::Activate() {
             continue;
         }
         const unsigned id = action->menu() ? 0 : action->property("nativeCommandID").toUInt();
+        if (id == IDM_FILE_VIEW || id == QtFileManagerCommands::CopyToPeer)
+            continue;
         projection.sourceItems.append({id, ToUString(action->text()), action->isSeparator()});
         if (!action->isSeparator())
             actions.insert(id, action);
@@ -182,10 +187,8 @@ void QtProgramFileMenu::Activate() {
         }
     }
     QtClarifyOpenCommands(_menu);
+    _menu.addActions(workspace);
     _dynamic.append(GroupProgramFileCommands(_menu));
-    QAction *before = _menu.actions().isEmpty() ? nullptr : _menu.actions().first();
-    for (auto *action : workspace)
-        _menu.insertAction(before, action);
 }
 
 bool QtProgramFileMenu::CanInvoke(unsigned id) const {
