@@ -189,6 +189,9 @@ public:
 CHandler(bool lzma86) { _lzma86 = lzma86; }
 };
 
+static const Byte kProps[] = {kpidSize, kpidPackSize, kpidMethod};
+static const Byte kArcProps[] = {kpidNumStreams, kpidMethod};
+
 IMP_IInArchive_Props IMP_IInArchive_ArcProps
 
 Z7_COM7F_IMF(CHandler::GetArchiveProperty(PROPID propID, PROPVARIANT *value)) {
