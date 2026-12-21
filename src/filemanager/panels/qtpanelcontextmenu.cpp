@@ -134,7 +134,7 @@ IQtFileMenuServices &QtPanelContextMenu::Menu() { return impl_->projection; }
 IQtPanelPluginMenuServices &QtPanelContextMenu::Plugins() { return impl_->shell; }
 
 static QAction *CopyCommand(QMenu &menu, const QAction &source) {
-    auto *action = new QAction(source.icon(), source.text(), &menu);
+    auto *action = new QAction(source.text(), &menu);
     action->setObjectName(source.objectName());
     action->setProperty("nativeCommandID", source.property("nativeCommandID"));
     action->setShortcuts(source.shortcuts());
@@ -151,6 +151,7 @@ static void MoveShellRows(QMenu &source, QList<QAction *> &operations, bool writ
         source.removeAction(action);
         if (action->isSeparator() || !action->isEnabled() || !action->isVisible())
             continue;
+        action->setIcon({});
         const auto verb = action->property("shellVerb").toString();
         if (verb == "PocketZip") {
             MoveShellRows(*action->menu(), operations, writable, archiveFile, extractTo);
@@ -404,8 +405,10 @@ void QtPanelContextMenu::Populate(unsigned owner) {
     QList<QAction *> groups;
     if (!more->actions().isEmpty())
         groups.append(more->menuAction());
-    if (system)
+    if (system) {
+        system->setIcon({});
         groups.append(system);
+    }
     AppendSection(root, groups);
     if (remove)
         AppendSection(root, {remove});
