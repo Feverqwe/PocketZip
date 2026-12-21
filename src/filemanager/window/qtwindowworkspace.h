@@ -1,6 +1,7 @@
 #pragma once
 #include "filemanager/panels/Panel.h"
 #include "filemanager/panels/qtpanellocationtransaction.h"
+#include "filemanager/window/qtnavigationbar.h"
 #include "filemanager/window/qtsavedlocation.h"
 #include "ui/theme/qtcommandicons.h"
 #include <QCoreApplication>
@@ -73,6 +74,7 @@ class QtWindowWorkspace final : public QObject {
                      NavigationHistory history = NavigationHistory::Record);
     void ShowRecentPlaces(unsigned panel, QWidget &anchor);
     void NavigateBreadcrumb(unsigned panel, const QString &path);
+    QtNavigationFolders BrowseNavigationFolders(unsigned panel, const QString &path, bool menu);
     void RecordVisit(const QString &path);
     void SetBookmark(unsigned index);
     void OpenBookmark(unsigned index);
@@ -156,6 +158,9 @@ class QtWindowWorkspace final : public QObject {
                                 const std::vector<ReopenLayer> *layers = nullptr,
                                 bool interactive = true, QString *failure = nullptr);
     HRESULT OpenArchiveDirectory(unsigned panel, const QtArchiveLocation &location);
+    QtNavigationFolders BrowseArchiveFolders(unsigned panel, unsigned layer,
+                                             const QString &relative, const QString &target,
+                                             bool menu);
     HRESULT OpenPanelLocation(unsigned panel, QString *failure = nullptr);
     HRESULT OpenRecordedLocation(unsigned panel, const QString &path, const QString &nativeIdentity,
                                  const QtArchiveLocation &archive, QString *failure = nullptr);

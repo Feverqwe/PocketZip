@@ -790,6 +790,15 @@ HRESULT CAgentFolder::BindToFolder_Internal(unsigned proxyDirIndex, IFolderFolde
     return S_OK;
 }
 
+HRESULT CAgentFolder::BindToDirectoryView(IFolderFolder **resultFolder) {
+    COM_TRY_BEGIN
+    *resultFolder = nullptr;
+    if (!IsBound())
+        return E_FAIL;
+    return BindToFolder_Internal(_proxyDirIndex, resultFolder);
+    COM_TRY_END
+}
+
 Z7_COM7F_IMF(CAgentFolder::BindToFolder(UInt32 index, IFolderFolder **resultFolder)) {
     COM_TRY_BEGIN
     *resultFolder = nullptr;

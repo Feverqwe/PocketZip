@@ -4,9 +4,70 @@
 #include "filemanager/window/qtnavigationbar.h"
 #include "filemanager/window/qtwindowworkspace.h"
 #include "ui/controls/qtwindowstatusbar.h"
+#include <QDir>
+#include <QFileInfo>
 #include <QScopedValueRollback>
 #include <QScrollBar>
 #include <utility>
+
+QtNavigationFolders QtWindowWorkspace::BrowseNavigationFolders(unsigned index, const QString &path,
+                                                               bool menu) {
+    auto &source = window_.app_.Panels[index];
+    const auto &ui = window_.panelUi_[index];
+    if (!Ready() || ui.locationUnavailable || ui.scanningArchive)
+        return std::nullopt;
+    QString target = QDir::fromNativeSeparators(path);
+    if (!menu && ui.state == MainWindow::State::Viewing && QDir::isRelativePath(target))
+        target = QDir::fromNativeSeparators(ToQString(source.GetCurrentFolderPrefix())) + target;
+    const auto &archives = source.GetParentFolders();
+    for (unsigned layer = archives.Size(); layer > 0; --layer) {
+        const QString root = QDir::fromNativeSeparators(ToQString(archives[layer - 1].VirtualPath));
+        if (target == root + QStringLiteral(" /"))
+            target = root + u'/'; // The editable display uses " / " at the archive boundary.
+        if (target.startsWith(root + QStringLiteral(" / ")))
+            target.replace(root.size(), 3, QStringLiteral("/"));
+        if (target == root || target.startsWith(root + u'/'))
+            return BrowseArchiveFolders(index, layer - 1, target.mid(root.size() + 1), target,
+                                        menu);
+    }
+
+    QList<QtNavigationFolder> folders;
+    if (target.isEmpty() && menu && source.IsRootFolder()) {
+        nativePlaces_->Refresh();
+        for (int row = 0; row < nativePlaces_->rowCount(); ++row) {
+            const auto place = nativePlaces_->index(row, 0);
+            const auto address = place.data(QtPlaceRoles::Path).toString();
+            if (!address.isEmpty())
+                folders.append({place.data().toString(), address});
+        }
+        return folders;
+    }
+    if (menu && QtNativePlaces::RootIdentity(source) == QStringLiteral("computer") &&
+        target == QDir::fromNativeSeparators(ToQString(source.GetCurrentFolderPrefix()))) {
+        FStringVector volumes;
+        static_cast<QtPanelAddressCombo *>(ui.pathCombo)->GetLogicalDriveStrings(volumes);
+        for (unsigned i = 0; i < volumes.Size(); ++i) {
+            const QString address = ToQString(fs2us(volumes[i]));
+            folders.append({QDir::toNativeSeparators(address), address});
+        }
+        return folders;
+    }
+    if (QDir::isRelativePath(target)) {
+        if (ui.state != MainWindow::State::Filesystem)
+            return std::nullopt;
+        target = QDir(ui.directory).absoluteFilePath(target);
+    }
+    const QFileInfo directory(target);
+    if (!directory.isDir() || !directory.isReadable())
+        return std::nullopt;
+    const QDir folder(target);
+    auto filters = QDir::Dirs | QDir::NoDotAndDotDot;
+    if (window_.fileListSettings_.ShowHiddenFolders)
+        filters |= QDir::Hidden;
+    for (const auto &name : folder.entryList(filters, QDir::Name | QDir::IgnoreCase))
+        folders.append({name, QDir::toNativeSeparators(folder.absoluteFilePath(name))});
+    return folders;
+}
 
 void QtWindowWorkspace::NavigateBreadcrumb(unsigned index, const QString &path) {
     CancelListFocus();

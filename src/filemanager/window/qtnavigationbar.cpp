@@ -8,27 +8,58 @@
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QComboBox>
+#include <QCompleter>
+#include <QDir>
 #include <QEvent>
 #include <QHBoxLayout>
-#include <QLabel>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMouseEvent>
 #include <QPainter>
+#include <QPointer>
 #include <QStackedWidget>
+#include <QStringListModel>
 #include <QTimer>
 #include <QToolButton>
 
-class QtNavigationBar::CrumbButton final : public QToolButton {
+namespace {
+class AddressButton : public QToolButton {
+  public:
+    explicit AddressButton(QWidget *parent) : QToolButton(parent) {
+        setAutoRaise(true);
+        QtConfigureChromeToolButton(*this, QtChromeButtonSurface::AddressBar);
+        setFocusPolicy(Qt::TabFocus);
+    }
+
+    std::function<void()> openFolders;
+
+  protected:
+    void keyPressEvent(QKeyEvent *event) override {
+        if (event->key() == Qt::Key_Down && openFolders) {
+            if (!event->isAutoRepeat())
+                openFolders();
+            return;
+        }
+        if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
+            if (!event->isAutoRepeat())
+                click();
+            return;
+        }
+        QToolButton::keyPressEvent(event);
+    }
+};
+} // namespace
+
+class QtNavigationBar::CrumbButton final : public AddressButton {
     QString label_;
 
     int Padding() const { return 12 + (icon().isNull() ? 0 : 20); }
 
   public:
     CrumbButton(const QString &label, QWidget *parent)
-        : QToolButton(parent), label_(QtSingleLineCaption(label)) {
+        : AddressButton(parent), label_(QtSingleLineCaption(label)) {
         setText(QtLiteralMenuText(label_));
-        QtConfigureChromeToolButton(*this);
-        setFocusPolicy(Qt::TabFocus);
     }
     int FullWidth() const { return qMax(20, fontMetrics().horizontalAdvance(label_) + Padding()); }
     void FitWidth(int available) {
@@ -77,9 +108,63 @@ QtNavigationBar::QtNavigationBar(QComboBox &address, std::function<void(const QS
     layout_->setSpacing(2);
     stack_->addWidget(crumbs_);
     stack_->addWidget(&address_);
+    stack_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     outer->addWidget(stack_);
     address_.lineEdit()->installEventFilter(this);
     SetLocation({});
+}
+
+void QtNavigationBar::SetFolderBrowser(
+    std::function<QtNavigationFolders(const QString &, bool)> browse) {
+    browse_ = std::move(browse);
+    suggestions_ = new QStringListModel(this);
+    completion_ = new QCompleter(suggestions_, this);
+    completion_->setWidget(address_.lineEdit());
+    completion_->setCompletionMode(QCompleter::UnfilteredPopupCompletion);
+    completionDelay_ = new QTimer(this);
+    completionDelay_->setSingleShot(true);
+    completionDelay_->setInterval(120);
+    connect(completionDelay_, &QTimer::timeout, this, &QtNavigationBar::CompletePath);
+    connect(address_.lineEdit(), &QLineEdit::textEdited, this, [this] {
+        completion_->popup()->hide();
+        completionDelay_->start();
+    });
+    connect(completion_, qOverload<const QString &>(&QCompleter::activated), this,
+            [this](const QString &path) {
+                auto *line = address_.lineEdit();
+                line->selectAll();
+                line->insert(path);
+                completionDelay_->stop();
+            });
+    Rebuild();
+}
+
+void QtNavigationBar::CompletePath() {
+    auto *line = address_.lineEdit();
+    if (stack_->currentWidget() != &address_ || !line->hasFocus() || line->hasSelectedText() ||
+        line->cursorPosition() != line->text().size() || address_.view()->isVisible())
+        return;
+    const QString text = QDir::fromNativeSeparators(line->text());
+    if (text.isEmpty() || text.contains(QChar::Null))
+        return;
+    const auto slash = text.lastIndexOf(u'/');
+    QString prefix = text.mid(slash + 1);
+    if (slash > 0 && text[slash - 1] == u' ' && prefix.startsWith(u' '))
+        prefix.removeFirst();
+    const auto folders = browse_(text.left(slash + 1), false);
+    if (!folders)
+        return;
+    QStringList matches;
+    for (const auto &folder : *folders) {
+        if (folder.label.startsWith(prefix, Qt::CaseInsensitive) && folder.target != line->text())
+            matches.append(folder.target);
+        if (matches.size() == 50)
+            break;
+    }
+    if (!matches.isEmpty()) {
+        suggestions_->setStringList(matches);
+        completion_->complete();
+    }
 }
 
 void QtNavigationBar::paintEvent(QPaintEvent *) {
@@ -96,6 +181,10 @@ void QtNavigationBar::SetLocation(const QString &path,
     const QString rootLabel = QCoreApplication::translate("QtWindowWorkspace", "Locations");
     if (path_ == path && segments_ == segments && rootLabel_ == rootLabel && layout_->count())
         return;
+    if (completion_ && path_ != path) {
+        completionDelay_->stop();
+        completion_->popup()->hide();
+    }
     path_ = path;
     segments_ = segments;
     setToolTip(QtLiteralToolTip(path));
@@ -112,11 +201,8 @@ void QtNavigationBar::Rebuild() {
         delete item;
     }
     crumbButtons_.clear();
-    ancestors_ = new QToolButton(crumbs_);
+    ancestors_ = new AddressButton(crumbs_);
     ancestors_->setText(QStringLiteral("…"));
-    ancestors_->setAutoRaise(true);
-    QtConfigureChromeToolButton(*ancestors_);
-    ancestors_->setFocusPolicy(Qt::TabFocus);
     ancestors_->setProperty("languageToolTip", true);
     QtBindLocalText(ancestors_, "QtNavigationBar",
                     QT_TRANSLATE_NOOP("QtNavigationBar", "Parent folders"), true);
@@ -124,17 +210,29 @@ void QtNavigationBar::Rebuild() {
     auto *menu = new QMenu(ancestors_);
     ancestors_->setMenu(menu);
     layout_->addWidget(ancestors_);
-    const auto add = [this, menu](const QString &label, const QString &target, bool archive) {
-        auto *separator = new QLabel(QStringLiteral("›"), crumbs_);
-        separator->setAlignment(Qt::AlignCenter);
-        separator->setFixedWidth(10);
-        layout_->addWidget(separator);
+    const auto add = [this, menu](const QString &label, const QString &target, bool archive,
+                                  bool current, const QString &next) {
         auto *button = new CrumbButton(label, crumbs_);
-        button->setAutoRaise(true);
+        if (current)
+            button->setFont(QtUiTheme::emphasizedText(button->font()));
         button->setToolTip(QtLiteralToolTip(target));
         button->setAccessibleName(target);
         connect(button, &QToolButton::clicked, this, [this, target] { navigate_(target); });
         layout_->addWidget(button);
+        auto *arrow = new AddressButton(crumbs_);
+        arrow->setObjectName(QStringLiteral("breadcrumbFoldersButton"));
+        arrow->setText(QStringLiteral("›"));
+        arrow->setFont(QtUiTheme::emphasizedText(arrow->font()));
+        arrow->setFixedWidth(QtWorkspaceTheme::metric(*arrow, 21));
+        const QString description = tr("Show subfolders of %1").arg(QtSingleLineCaption(label));
+        arrow->setAccessibleName(description);
+        arrow->setToolTip(QtLiteralToolTip(description));
+        if (browse_) {
+            arrow->openFolders = [this, arrow, target, next] { ShowFolders(*arrow, target, next); };
+            button->openFolders = arrow->openFolders;
+            connect(arrow, &QToolButton::clicked, this, arrow->openFolders);
+        }
+        layout_->addWidget(arrow);
         auto *ancestor = menu->addAction(QtLiteralMenuText(label));
         ancestor->setToolTip(QtLiteralToolTip(target));
         connect(ancestor, &QAction::triggered, this, [this, target] { navigate_(target); });
@@ -143,22 +241,22 @@ void QtNavigationBar::Rebuild() {
             button->setIcon(QtCommandSymbol(QtCommandIcon::Archive, this));
             button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         }
-        crumbButtons_.push_back({button, separator, ancestor});
+        crumbButtons_.push_back({button, arrow, ancestor});
     };
     if (segments_.empty())
-        add(path_.isEmpty() ? rootLabel_ : path_, path_, false);
-    for (const auto &segment : segments_) {
+        add(path_.isEmpty() ? rootLabel_ : path_, path_, false, true, {});
+    for (size_t i = 0; i < segments_.size(); ++i) {
+        const auto &segment = segments_[i];
         const QString target = QString::fromWCharArray(segment.target);
         const QString label =
             segment.label.IsEmpty() ? QStringLiteral("/") : QString::fromWCharArray(segment.label);
-        add(label, target, segment.kind == QtAddressSegmentKind::Archive);
+        const bool current = i + 1 == segments_.size();
+        add(label, target, segment.kind == QtAddressSegmentKind::Archive, current,
+            current ? QString() : QString::fromWCharArray(segments_[i + 1].target));
     }
-    auto *edit = new QToolButton(crumbs_);
+    auto *edit = new AddressButton(crumbs_);
     edit->setObjectName("editLocationButton");
     edit->setIcon(QtCommandSymbol(QtCommandIcon::EditLocation, this));
-    edit->setAutoRaise(true);
-    QtConfigureChromeToolButton(*edit);
-    edit->setFocusPolicy(Qt::TabFocus);
     QtBindLocalText(edit, "QtNavigationBar", QT_TRANSLATE_NOOP("QtNavigationBar", "Edit location"),
                     true);
     edit->setProperty(
@@ -168,36 +266,75 @@ void QtNavigationBar::Rebuild() {
     QtBindLocalToolTip(edit, "QtNavigationBar",
                        QT_TRANSLATE_NOOP("QtNavigationBar", "Edit location"));
     connect(edit, &QToolButton::clicked, this, &QtNavigationBar::Edit);
-    layout_->addStretch();
+    editArea_ = new QWidget(crumbs_);
+    editArea_->setCursor(Qt::IBeamCursor);
+    editArea_->installEventFilter(this);
+    layout_->addWidget(editArea_, 1);
     layout_->addWidget(edit);
     edit_ = edit;
     edit_->show();
+    if (browse_) {
+        const auto margins = layout_->contentsMargins();
+        const auto frame = this->layout()->contentsMargins();
+        const int controls = edit_->sizeHint().width() + ancestors_->sizeHint().width() +
+                             crumbButtons_.back().arrow->width();
+        setMinimumWidth(frame.left() + frame.right() + margins.left() + margins.right() +
+                        controls + 20 + 4 * layout_->spacing());
+    }
     FitCrumbs();
+}
+
+void QtNavigationBar::ShowFolders(QToolButton &arrow, const QString &target, const QString &next) {
+    const QPointer<QToolButton> anchor(&arrow);
+    const auto folders = browse_(target, true);
+    if (!anchor || !anchor->isVisible())
+        return;
+    auto *menu = new QMenu(anchor);
+    anchor->setDown(true);
+    connect(menu, &QMenu::aboutToHide, anchor, [anchor] { anchor->setDown(false); });
+    connect(menu, &QMenu::aboutToHide, menu, &QObject::deleteLater);
+    if (!folders || folders->isEmpty()) {
+        auto *message = menu->addAction(folders ? tr("No subfolders") : tr("Folder unavailable"));
+        message->setEnabled(false);
+    } else {
+        const QString currentBranch = next.isEmpty() ? QString() : QDir::cleanPath(next);
+        for (const auto &folder : *folders) {
+            auto *action = menu->addAction(QtLiteralMenuText(QtSingleLineCaption(folder.label)));
+            if (QDir::cleanPath(folder.target) == currentBranch) {
+                action->setCheckable(true);
+                action->setChecked(true);
+            }
+            connect(action, &QAction::triggered, this,
+                    [this, path = folder.target] { navigate_(path); });
+        }
+    }
+    menu->popup(anchor->mapToGlobal(QPoint(0, anchor->height())));
 }
 
 void QtNavigationBar::FitCrumbs() {
     if (crumbButtons_.empty())
         return;
     const int spacing = layout_->spacing();
-    const int separator = crumbButtons_.front().separator->width() + 2 * spacing;
+    const int arrowWidth = browse_ ? crumbButtons_.front().arrow->width() + spacing : 0;
+    const int segmentSpacing = arrowWidth + spacing;
     const auto outerMargins = layout()->contentsMargins();
     const auto innerMargins = layout_->contentsMargins();
     const int available = width() - outerMargins.left() - outerMargins.right() -
                           innerMargins.left() - innerMargins.right() - edit_->sizeHint().width() -
-                          spacing;
-    int used = -separator;
+                          2 * spacing;
+    int used = -spacing;
     for (const auto &crumb : crumbButtons_)
-        used += separator + crumb.button->FullWidth();
+        used += segmentSpacing + crumb.button->FullWidth();
 
     size_t first = 0;
     QIcon hiddenArchive;
     if (used > available && crumbButtons_.size() > 1) {
         // Reserve the menu and its separator before fitting the visible suffix.
         ancestors_->setIcon({});
-        used += ancestors_->sizeHint().width() + separator;
+        used += ancestors_->sizeHint().width() + spacing;
         while (used > available && first + 1 < crumbButtons_.size()) {
             const auto &crumb = crumbButtons_[first++];
-            used -= separator + crumb.button->FullWidth();
+            used -= segmentSpacing + crumb.button->FullWidth();
             if (hiddenArchive.isNull() && !crumb.ancestor->icon().isNull()) {
                 used -= ancestors_->sizeHint().width();
                 hiddenArchive = crumb.ancestor->icon();
@@ -215,7 +352,7 @@ void QtNavigationBar::FitCrumbs() {
             crumb.button->FitWidth(crumb.button->FullWidth() - excess);
         }
         crumb.button->setVisible(i >= first);
-        crumb.separator->setVisible(i >= first && i != 0);
+        crumb.arrow->setVisible(i >= first && bool(browse_));
         crumb.ancestor->setVisible(i < first);
     }
     layout_->activate();
@@ -240,16 +377,28 @@ void QtNavigationBar::ResumeEditing() {
         address_.lineEdit()->setFocus();
 }
 
-void QtNavigationBar::FinishEditing() { stack_->setCurrentWidget(crumbs_); }
+void QtNavigationBar::FinishEditing() {
+    if (completion_) {
+        completionDelay_->stop();
+        completion_->popup()->hide();
+    }
+    stack_->setCurrentWidget(crumbs_);
+}
 
 bool QtNavigationBar::eventFilter(QObject *object, QEvent *event) {
+    if (object == editArea_ && event->type() == QEvent::MouseButtonPress &&
+        static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton) {
+        Edit();
+        return true;
+    }
     if (object == address_.lineEdit() && event->type() == QEvent::FocusIn)
         stack_->setCurrentWidget(&address_);
     if (object == address_.lineEdit() && event->type() == QEvent::FocusOut)
         QTimer::singleShot(0, this, [this] {
             if (window()->isActiveWindow() && !QApplication::activeModalWidget() &&
                 !address_.hasFocus() && !address_.lineEdit()->hasFocus() &&
-                !address_.view()->isVisible())
+                !address_.view()->isVisible() &&
+                (!completion_ || !completion_->popup()->isVisible()))
                 FinishEditing();
         });
     return QWidget::eventFilter(object, event);

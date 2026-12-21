@@ -110,6 +110,7 @@ class CAgentFolder final : public IFolderFolder,
     void Init(const CProxyArc *proxy, const CProxyArc2 *proxy2, unsigned proxyDirIndex,
               CAgent *agent);
     HRESULT BindToFolder_Internal(unsigned proxyDirIndex, IFolderFolder **resultFolder);
+    HRESULT BindToDirectoryView(IFolderFolder **resultFolder);
     HRESULT BindToAltStreams_Internal(unsigned proxyDirIndex, IFolderFolder **resultFolder);
     int GetRealIndex(unsigned index) const;
     UString GetName(UInt32 index) const;

@@ -2,8 +2,10 @@
 
 #include "filemanager/panels/qtaddresssegment.h"
 #include <QCoreApplication>
+#include <QList>
 #include <QWidget>
 #include <functional>
+#include <optional>
 #include <vector>
 
 class QComboBox;
@@ -11,6 +13,15 @@ class QAction;
 class QHBoxLayout;
 class QStackedWidget;
 class QToolButton;
+class QCompleter;
+class QStringListModel;
+class QTimer;
+
+struct QtNavigationFolder {
+    QString label;
+    QString target;
+};
+using QtNavigationFolders = std::optional<QList<QtNavigationFolder>>;
 
 class QtNavigationRow final : public QWidget {
   public:
@@ -31,6 +42,7 @@ class QtNavigationBar final : public QWidget {
   public:
     QtNavigationBar(QComboBox &address, std::function<void(const QString &)> navigate,
                     QWidget *parent = nullptr, std::function<void()> beginEdit = {});
+    void SetFolderBrowser(std::function<QtNavigationFolders(const QString &, bool)> browse);
     void Edit();
     void ResumeEditing();
     void FinishEditing();
@@ -44,15 +56,18 @@ class QtNavigationBar final : public QWidget {
   private:
     void Rebuild();
     void FitCrumbs();
+    void ShowFolders(QToolButton &arrow, const QString &target, const QString &next);
+    void CompletePath();
     class CrumbButton;
     struct Crumb {
         CrumbButton *button;
-        QWidget *separator;
+        QToolButton *arrow;
         QAction *ancestor;
     };
     QComboBox &address_;
     QStackedWidget *stack_;
     QWidget *crumbs_;
+    QWidget *editArea_ = nullptr;
     QHBoxLayout *layout_;
     QString path_;
     std::vector<QtAddressSegment> segments_;
@@ -62,4 +77,8 @@ class QtNavigationBar final : public QWidget {
     QToolButton *edit_ = nullptr;
     std::function<void(const QString &)> navigate_;
     std::function<void()> beginEdit_;
+    std::function<QtNavigationFolders(const QString &, bool)> browse_;
+    QCompleter *completion_ = nullptr;
+    QStringListModel *suggestions_ = nullptr;
+    QTimer *completionDelay_ = nullptr;
 };

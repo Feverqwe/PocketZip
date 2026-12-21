@@ -158,6 +158,9 @@ void MainWindow::createFilePanel(QMenu *editMenu, unsigned index) {
             activatePanelUi(index);
         });
     projectedUi().navigation->setObjectName(QStringLiteral("panelNavigation%1").arg(index));
+    projectedUi().navigation->SetFolderBrowser([this, index](const QString &path, bool menu) {
+        return workspace_->BrowseNavigationFolders(index, path, menu);
+    });
     navigation->addWidget(projectedUi().navigation);
     auto *recent = new QToolButton(navigationRow);
     projectedUi().recentPlaces = recent;

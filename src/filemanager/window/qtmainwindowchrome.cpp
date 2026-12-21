@@ -12,8 +12,12 @@ namespace {
 constexpr int kToolbarButtonMinimumHeight = 26;
 
 class PanelChromeStyle final : public QProxyStyle {
+    QtChromeButtonSurface surface_;
+
   public:
-    explicit PanelChromeStyle(QWidget &owner) { setParent(&owner); }
+    PanelChromeStyle(QWidget &owner, QtChromeButtonSurface surface) : surface_(surface) {
+        setParent(&owner);
+    }
     void drawComplexControl(ComplexControl control, const QStyleOptionComplex *option,
                             QPainter *painter, const QWidget *widget) const override {
         const auto *tool = qstyleoption_cast<const QStyleOptionToolButton *>(option);
@@ -27,10 +31,20 @@ class PanelChromeStyle final : public QProxyStyle {
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing);
         const QRectF frame = tool->rect.adjusted(1, 1, -1, -1);
-        if (tool->state & (State_MouseOver | State_Sunken | State_On)) {
+        if ((tool->state & State_Enabled) &&
+            (tool->state & (State_MouseOver | State_Sunken | State_On))) {
+            const bool pressed = tool->state & (State_Sunken | State_On);
             QColor fill = QApplication::palette().color(QPalette::Highlight);
-            fill.setAlphaF(tool->state & (State_Sunken | State_On) ? 0.20 : 0.10);
-            painter->setPen(Qt::NoPen);
+            if (surface_ == QtChromeButtonSurface::AddressBar) {
+                fill = QtWorkspaceTheme::colors().text;
+                QColor border = fill;
+                border.setAlphaF(0.34);
+                painter->setPen(border);
+                fill.setAlphaF(pressed ? 0.24 : 0.16);
+            } else {
+                fill.setAlphaF(pressed ? 0.20 : 0.10);
+                painter->setPen(Qt::NoPen);
+            }
             painter->setBrush(fill);
             painter->drawRoundedRect(frame, 4, 4);
         }
@@ -151,8 +165,8 @@ class MainChromeStyle final : public QProxyStyle {
 };
 } // namespace
 
-void QtConfigureChromeToolButton(QToolButton &button) {
-    button.setStyle(new PanelChromeStyle(button));
+void QtConfigureChromeToolButton(QToolButton &button, QtChromeButtonSurface surface) {
+    button.setStyle(new PanelChromeStyle(button, surface));
     button.setFont(QApplication::font());
     button.setMinimumHeight(QtWorkspaceTheme::metric(button, 30));
     button.setIconSize(QSize(16, 16));

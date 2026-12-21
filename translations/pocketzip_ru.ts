@@ -7410,6 +7410,18 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
 <context>
     <name>QtNavigationBar</name>
     <message>
+        <source>Show subfolders of %1</source>
+        <translation>Показать подпапки «%1»</translation>
+    </message>
+    <message>
+        <source>No subfolders</source>
+        <translation>Нет подпапок</translation>
+    </message>
+    <message>
+        <source>Folder unavailable</source>
+        <translation>Папка недоступна</translation>
+    </message>
+    <message>
         <source>Parent folders</source>
         <translation>Родительские папки</translation>
     </message>

@@ -1,10 +1,14 @@
+#include "7zip/PropID.h"
 #include "7zip/UI/GUI/ExtractRes.h"
+#include "Windows/FileName.h"
+#include "Windows/PropVariant.h"
 #include "archive/resources/qtarchivedirectoryread.h"
 #include "filemanager/FormatUtils.h"
 #include "filemanager/window/mainwindow.h"
 #include "filemanager/window/qtwindowworkspace.h"
 #include <QScopeGuard>
 #include <QScopedValueRollback>
+#include <algorithm>
 
 namespace {
 HRESULT ReadDirectory(CPanel &source, QWidget *parent, const QString &settings,
@@ -46,6 +50,75 @@ HRESULT FollowDirectories(CPanel &source, const QList<QtArchiveLocation::Directo
     return ReadDirectory(source, parent, settings, interactive);
 }
 } // namespace
+
+QtNavigationFolders QtWindowWorkspace::BrowseArchiveFolders(unsigned panel, unsigned layer,
+                                                            const QString &relative,
+                                                            const QString &target, bool menu) {
+    auto &source = window_.app_.Panels[panel];
+    const auto &archives = source.GetParentFolders();
+    const auto &physical = archives.Front().VirtualPath;
+    bool device = false;
+#ifdef Q_OS_WIN
+    device = NWindows::NFile::NName::IsDevicePath(us2fs(physical));
+#endif
+    if (!device && !QFileInfo::exists(ToQString(physical)))
+        return std::nullopt;
+    IFolderFolder *bound = layer + 1 == archives.Size()
+                               ? source.GetFolder()
+                               : static_cast<IFolderFolder *>(archives[layer + 1].ParentFolder);
+    auto *archive = dynamic_cast<CAgentFolder *>(bound);
+    CMyComPtr<IFolderFolder> folder;
+    if (!archive || archive->BindToDirectoryView(&folder) != S_OK)
+        return std::nullopt;
+
+    const CPanel::CDisableNotify notifications(source);
+    const QScopedValueRollback<bool> progress(window_.sourceArchiveProgress_, true);
+    const auto read = [this, menu](IFolderFolder *directory) {
+        auto &native = *static_cast<CAgentFolder *>(directory);
+        if (!native.DirectoryItemsNeedLoad(false))
+            return true;
+        return menu && ReadArchiveDirectory(native, false, &window_, window_.toolbarSettingsPath(),
+                                            true) == S_OK;
+    };
+
+    const auto parts = relative.split(u'/', Qt::SkipEmptyParts);
+    const auto folderParts = [](IFolderFolder *directory) {
+        return QDir::fromNativeSeparators(ToQString(GetFolderPath(directory)))
+            .split(u'/', Qt::SkipEmptyParts);
+    };
+    auto prefix = folderParts(folder);
+    while (prefix.size() > parts.size() || prefix != parts.first(prefix.size())) {
+        CMyComPtr<IFolderFolder> parent;
+        if (folder->BindToParentFolder(&parent) != S_OK || !parent)
+            return std::nullopt;
+        folder = parent;
+        prefix = folderParts(folder);
+    }
+    for (qsizetype i = prefix.size(); i < parts.size(); ++i) {
+        CMyComPtr<IFolderFolder> child;
+        if (!read(folder) || folder->BindToFolder(ToUString(parts[i]), &child) != S_OK || !child)
+            return std::nullopt;
+        folder = child;
+    }
+    UInt32 count = 0;
+    if (!read(folder) || folder->GetNumberOfItems(&count) != S_OK)
+        return std::nullopt;
+    QList<QtNavigationFolder> folders;
+    const QString base = target.endsWith(u'/') ? target : target + u'/';
+    for (UInt32 i = 0; i < count; ++i) {
+        NWindows::NCOM::CPropVariant directory, name;
+        if (folder->GetProperty(i, kpidIsDir, &directory) == S_OK && directory.vt == VT_BOOL &&
+            directory.boolVal != VARIANT_FALSE && folder->GetProperty(i, kpidName, &name) == S_OK &&
+            name.vt == VT_BSTR) {
+            const QString label = ToQString(UString(name.bstrVal));
+            folders.append({label, QDir::toNativeSeparators(base + label + u'/')});
+        }
+    }
+    std::ranges::sort(folders, [](const auto &left, const auto &right) {
+        return QString::localeAwareCompare(left.label, right.label) < 0;
+    });
+    return folders;
+}
 
 HRESULT QtWindowWorkspace::OpenArchiveDirectory(unsigned panel, const QtArchiveLocation &location) {
     QtAppOperationState::CallScope call(window_.app_.QtOperations());

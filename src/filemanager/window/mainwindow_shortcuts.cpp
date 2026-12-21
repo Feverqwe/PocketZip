@@ -64,6 +64,10 @@ void MainWindow::configureShortcuts() {
     focusPath->setObjectName("focusPathAction");
     QtBindLocalText(focusPath, "CommandPalette", QT_TRANSLATE_NOOP("CommandPalette", "Edit path"));
     focusPath->setShortcut(QKeySequence(QtApplicationKeys::EditPath));
+#ifdef Q_OS_WIN
+    focusPath->setShortcuts(
+        {QKeySequence(QtApplicationKeys::EditPath), QKeySequence(Qt::ALT | Qt::Key_D)});
+#endif
     addAction(focusPath);
     connect(focusPath, &QAction::triggered, this, [this] {
         if (!app_.QtOperations().closed() && !app_.QtOperations().blocking() &&
