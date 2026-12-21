@@ -289,8 +289,8 @@ class CPanel : public QObject {
     HRESULT Create(QWidget *mainWindow, QWidget *parentWindow, UINT id,
                    const UString &currentFolderPrefix, const UString &arcFormat,
                    CPanelCallback *panelCallback, CAppState *appState, bool needOpenArc,
-                   COpenResult &openRes);
-    bool OnCreate();
+                   COpenResult &openRes, bool deferLoad = false);
+    bool OnCreate(bool deferLoad);
     // Replaces CreateEx and Win32 child-control construction, not path binding.
     void AttachCreationPresentation(std::function<bool(CPanel &)> create) {
         _createPresentation = std::move(create);

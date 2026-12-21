@@ -16,6 +16,7 @@ class CPanel;
 class QApplication;
 class QtTaskResultDialog;
 class QWidget;
+struct QtFileManagerStartup;
 
 // One application owner writes the complete window session, so closing one
 // window cannot overwrite its neighbours' tabs with legacy panel preferences.
@@ -27,8 +28,9 @@ class QtWorkspaceApplication final : public QObject {
     void Register(MainWindow &window);
     void Closing(MainWindow &window);
     void RestoreInitialGeometry(MainWindow &first);
+    void PrepareStartup(QtFileManagerStartup &startup) const;
     void Restore(MainWindow &first);
-    void StartWithoutPath(MainWindow &first);
+    bool StartWithoutPath(MainWindow &first, bool showWhenReady = false);
     void NewWindowFrom(MainWindow &source);
     void Save();
     void ArchivePublished(const QString &archive, const CPanel *updated = nullptr);
@@ -37,10 +39,10 @@ class QtWorkspaceApplication final : public QObject {
     void Quit();
 
   private:
-    void Restore(MainWindow &first, const QJsonObject &startPanel);
+    bool Restore(MainWindow &first, const QJsonObject &startPanel, bool showWhenReady = false);
     void OpenWindow(const QJsonObject &state, std::array<QtArchiveLocation, 2> archives = {});
     void ApplyWhenReady(MainWindow &window, const QJsonObject &state,
-                        const std::array<QtArchiveLocation, 2> &archives);
+                        const std::array<QtArchiveLocation, 2> &archives, bool showWhenReady);
     std::vector<QPointer<MainWindow>> windows_;
     QJsonArray ReadSession() const;
     bool restoring_ = false;

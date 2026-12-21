@@ -25,7 +25,9 @@
 MainWindow *OpenAssociatedArchive(const QString &path) {
     auto backend = std::make_unique<ArchiveBackend>();
     QtFileManagerStartup startup;
-    startup.FullPath = QFileInfo(path).absolutePath().toStdWString().c_str();
+    const QString directory = QFileInfo(path).absolutePath();
+    startup.FullPath = ToUString(directory);
+    startup.InitialPanelLoad = QtFileManagerStartup::PanelLoad::DeferFocused;
     auto receiver = std::make_unique<MainWindow>(backend.get(), std::function<bool(const QUrl &)>{},
                                                  nullptr, &startup);
     receiver->setAttribute(Qt::WA_DeleteOnClose);
@@ -36,10 +38,13 @@ MainWindow *OpenAssociatedArchive(const QString &path) {
     // The original independent FM launch loads its codec owner before opening
     // the requested archive. A macOS file-open event must honor that same
     // prerequisite without sharing another window's operation state.
-    const auto showDocument = [window, path](bool success, const QString &message) {
+    const auto showDocument = [window, path, directory](bool success, const QString &message) {
         const QPointer<MainWindow> alive(window);
         if (success) {
             if (!QFileInfo::exists(path)) {
+                window->openPath(directory);
+                if (!alive)
+                    return;
                 window->show();
                 QMessageBox warning(
                     QMessageBox::Warning, QStringLiteral("PocketZip"),
@@ -54,6 +59,9 @@ MainWindow *OpenAssociatedArchive(const QString &path) {
             if (alive)
                 window->show();
         } else {
+            window->openPath(directory);
+            if (!alive)
+                return;
             window->show();
             QMessageBox::critical(window, QStringLiteral("PocketZip"), message);
         }
@@ -136,17 +144,17 @@ int RunPocketZipFileManager(QApplication &application, bool associatedStartup) {
             const auto restore =
                 qScopeGuard([&] { application.setQuitOnLastWindowClosed(quitOnClose); });
             application.setQuitOnLastWindowClosed(false);
+            auto *workspace = startup.FullPath.IsEmpty() ? QtWorkspaceApplication::Find() : nullptr;
+            if (workspace)
+                workspace->PrepareStartup(startup);
             MainWindow window(&backend, {}, nullptr, &startup);
-            if (startup.FullPath.IsEmpty()) {
-                if (auto *workspace = QtWorkspaceApplication::Find()) {
-                    if (backend.codecDiscoveryDeferred())
-                        workspace->RestoreInitialGeometry(window);
-                    workspace->StartWithoutPath(window);
-                }
-            }
+            const bool showWindow = startup.ShowCommand != NQtFileManager::NShowCommand::Hide;
+            if (workspace && backend.codecDiscoveryDeferred())
+                workspace->RestoreInitialGeometry(window);
+            const bool restoring = workspace && workspace->StartWithoutPath(window, showWindow);
             if (!codecError.isEmpty())
                 window.statusBar()->showMessage(codecError);
-            if (startup.ShowCommand != NQtFileManager::NShowCommand::Hide)
+            if (showWindow && !restoring)
                 window.show();
             application.setQuitOnLastWindowClosed(quitOnClose);
             return application.exec();

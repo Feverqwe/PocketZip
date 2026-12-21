@@ -86,9 +86,12 @@ void QtWindowWorkspace::WhenReady(std::function<void()> body, std::function<void
 
 void QtWindowWorkspace::RestorePanel(unsigned panel, const QJsonObject &saved,
                                      std::function<void()> finished, std::function<void()> canceled,
-                                     const QtArchiveLocation &liveArchive) {
+                                     const QtArchiveLocation &liveArchive,
+                                     const std::function<void()> &prepared) {
     const auto object = SavedLocation(saved);
     if (!window_.panelUi_[panel].table || object.isEmpty()) {
+        if (prepared)
+            prepared();
         finished();
         return;
     }
@@ -147,6 +150,8 @@ void QtWindowWorkspace::RestorePanel(unsigned panel, const QJsonObject &saved,
             NavigationHistory::Skip);
     });
     window_.refreshActions();
+    if (prepared)
+        prepared();
     WhenReady(std::move(finished), std::move(canceled));
 }
 
@@ -159,11 +164,15 @@ void QtWindowWorkspace::RestoreSavedGeometry(const QJsonObject &state) {
 
 void QtWindowWorkspace::Restore(const QJsonObject &value, std::function<void()> finished,
                                 std::function<void()> canceled,
-                                const std::array<QtArchiveLocation, 2> &archives) {
-    const auto panels = value.value("panels").toArray();
+                                const std::array<QtArchiveLocation, 2> &archives,
+                                bool showWhenPrepared) {
+    auto panels = value.value("panels").toArray();
     const auto interaction = interactionRevision_;
     const QPointer<QWidget> activeAtStart = QApplication::activeWindow();
     const bool savedTwo = value.value("count").toInt(1) == 2;
+    const unsigned focused = qBound(0, value.value("focused").toInt(), 1);
+    if (!savedTwo && panels.size() > 1 - focused)
+        panels.replace(1 - focused, QJsonObject{});
     bool needsOtherPane = false;
     for (unsigned panel = 0; panel < 2 && panel < panels.size(); ++panel)
         needsOtherPane |=
@@ -172,15 +181,8 @@ void QtWindowWorkspace::Restore(const QJsonObject &value, std::function<void()> 
         window_.togglePanels();
     WhenReady(
         [this, value, panels, finished = std::move(finished), canceled, archives, interaction,
-         activeAtStart] {
-            const auto complete = [this, value, finished, interaction, activeAtStart] {
-                const unsigned focus = qBound(0, value.value("focused").toInt(), 1);
-                const bool restoreFocus = interactionRevision_ == interaction;
-                const bool singlePane = value.value("count").toInt(1) == 1;
-                if ((restoreFocus || singlePane) && window_.panelUi_[focus].container)
-                    window_.activatePanelUi(focus);
-                if (singlePane && window_.app_.NumPanels == 2)
-                    window_.togglePanels();
+         activeAtStart, showWhenPrepared] {
+            const auto restoreLayout = [this, value] {
                 RestoreSavedGeometry(value);
                 QList<int> sizes;
                 for (const auto &size : value.value("split").toArray())
@@ -189,6 +191,18 @@ void QtWindowWorkspace::Restore(const QJsonObject &value, std::function<void()> 
                     window_.panelSplitter_->setSizes(sizes);
                     window_.panelSplitter_->RememberPosition();
                 }
+            };
+            const auto complete = [this, value, finished, interaction, activeAtStart,
+                                   showWhenPrepared, restoreLayout] {
+                const unsigned focus = qBound(0, value.value("focused").toInt(), 1);
+                const bool restoreFocus = interactionRevision_ == interaction;
+                const bool singlePane = value.value("count").toInt(1) == 1;
+                if ((restoreFocus || singlePane) && window_.panelUi_[focus].container)
+                    window_.activatePanelUi(focus);
+                if (singlePane && window_.app_.NumPanels == 2)
+                    window_.togglePanels();
+                if (!showWhenPrepared)
+                    restoreLayout();
                 window_.refreshActions();
                 if (value.value("activeWindow").toBool() &&
                     QApplication::activeWindow() == activeAtStart) {
@@ -200,13 +214,23 @@ void QtWindowWorkspace::Restore(const QJsonObject &value, std::function<void()> 
                 if (finished)
                     finished();
             };
+            std::function<void()> prepared;
+            if (showWhenPrepared)
+                prepared = [this, restoreLayout] {
+                    if (!window_.app_.QtOperations().closed()) {
+                        restoreLayout();
+                        window_.show();
+                    }
+                };
+            const auto right = panels.size() > 1 ? panels.at(1).toObject() : QJsonObject{};
+            const bool prepareOnLeft = SavedLocation(right).isEmpty();
             RestorePanel(
                 0, panels.size() > 0 ? panels.at(0).toObject() : QJsonObject{},
-                [this, panels, complete, canceled, archives] {
-                    RestorePanel(1, panels.size() > 1 ? panels.at(1).toObject() : QJsonObject{},
-                                 complete, canceled, archives[1]);
+                [this, right, complete, canceled, archives, prepared, prepareOnLeft] {
+                    RestorePanel(1, right, complete, canceled, archives[1],
+                                 prepareOnLeft ? std::function<void()>{} : prepared);
                 },
-                canceled, archives[0]);
+                canceled, archives[0], prepareOnLeft ? prepared : std::function<void()>{});
         },
         canceled);
 }

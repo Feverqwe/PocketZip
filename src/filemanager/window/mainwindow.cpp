@@ -75,7 +75,16 @@ MainWindow::MainWindow(ArchiveBackend *backend, std::function<bool(const QUrl &)
 
 void MainWindow::createFileManagerWindow(const QtFileManagerStartup *startup, bool panelsDefined,
                                          UInt32 splitterPos) {
+    if (startup && startup->WorkspacePanelCount) {
+        app_.NumPanels = startup->WorkspacePanelCount;
+        app_.LastFocusedPanel = startup->WorkspaceFocusedPanel;
+    }
     const unsigned focusedPanel = app_.LastFocusedPanel;
+    unsigned deferredPanelLoads = 0;
+    if (startup && startup->InitialPanelLoad == QtFileManagerStartup::PanelLoad::DeferAll)
+        deferredPanelLoads = (1u << kNumPanelsMax) - 1;
+    else if (startup && startup->InitialPanelLoad == QtFileManagerStartup::PanelLoad::DeferFocused)
+        deferredPanelLoads = 1u << focusedPanel;
     statusPanel_ = focusedPanel;
     renameController_ = std::make_unique<QtRenameController>(*this);
     guiOutputRefresh_ = std::make_unique<QtGuiOutputRefresh>(
@@ -93,9 +102,10 @@ void MainWindow::createFileManagerWindow(const QtFileManagerStartup *startup, bo
     const UString initialPath = startup         ? startup->FullPath
                                 : panelsDefined ? UString()
                                                 : ToUString(QDir::currentPath());
-    const HRESULT result = app_.Create(this, initialPath, startup ? startup->ArcFormat : UString(),
-                                       widths, startup && startup->NeedOpenArc, opened,
-                                       *appPresentation_, toolbarSettingsPath());
+    const HRESULT result =
+        app_.Create(this, initialPath, startup ? startup->ArcFormat : UString(), widths,
+                    startup && startup->NeedOpenArc, opened, *appPresentation_,
+                    toolbarSettingsPath(), deferredPanelLoads);
     if (startup)
         CheckFileManagerStartup(result, *startup, opened);
     if (result != S_OK)

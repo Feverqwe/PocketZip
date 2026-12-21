@@ -14,11 +14,15 @@ struct QtFileManagerRamInfo {
 // Per-launch values replace FM.cpp's process globals, without sharing state
 // between independent Qt File Manager windows.
 struct QtFileManagerStartup {
+    enum class PanelLoad { Immediate, DeferFocused, DeferAll };
     UString FullPath;
     UString ArcFormat;
     bool NeedOpenArc = false;
     // Original WinMain/WinMain2 nCmdShow, default SW_SHOWNORMAL.
     int ShowCommand = 1;
+    PanelLoad InitialPanelLoad = PanelLoad::Immediate;
+    unsigned WorkspacePanelCount = 0;
+    unsigned WorkspaceFocusedPanel = 0;
 };
 
 struct QtFileManagerStartupFailure {

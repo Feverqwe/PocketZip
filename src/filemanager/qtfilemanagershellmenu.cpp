@@ -2,10 +2,12 @@
 #include "dialogs/compress/createarchivedialog.h"
 #include "filemanager/App.h"
 #include "filemanager/panels/panelmenuids.h"
+#include "filemanager/qtfilemanagerstartup.h"
 #include "filemanager/window/mainwindow.h"
 #include "localization/qtlanguageservices.h"
 #include "operations/CompressCall.h"
 #include "platform/shell/qtnativeshellmenu.h"
+#include <QFileInfo>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPointer>
@@ -83,15 +85,20 @@ HRESULT QtFileManagerShellMenu::Open(const UString &path, const UString &type) {
     // The original kOpen starts another 7zFM, preserving the caller's folder.
     // Qt supplies an independent window/backend instead of an OS command.
     auto backend = std::unique_ptr<ArchiveBackend>(_window.backend_->createIndependentBackend());
-    auto *receiver = new MainWindow(backend.get());
+    const QString archivePath = ToQString(path);
+    QtFileManagerStartup startup;
+    startup.FullPath = ToUString(QFileInfo(archivePath).absolutePath());
+    startup.InitialPanelLoad = QtFileManagerStartup::PanelLoad::DeferFocused;
+    auto *receiver = new MainWindow(backend.get(), {}, nullptr, &startup);
     backend->setParent(receiver);
     backend.release();
     receiver->setObjectName("shellArchiveWindow");
     receiver->setAttribute(Qt::WA_DeleteOnClose);
     const QPointer<MainWindow> alive(receiver);
-    receiver->show();
-    const HRESULT result = receiver->openArchiveAs(ToQString(path), ToQString(type));
-    if (alive && result != S_OK) {
+    const HRESULT result = receiver->openArchiveAs(archivePath, ToQString(type));
+    if (alive && result == S_OK) {
+        alive->show();
+    } else if (alive) {
         if (result == E_INVALIDARG)
             _window.showStatusMessage(alive->statusBar()->currentMessage());
         alive->close();

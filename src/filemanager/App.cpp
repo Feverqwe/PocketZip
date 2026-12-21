@@ -166,14 +166,14 @@ void CApp::OnSetSubFolder(unsigned srcPanelIndex) {
 }
 
 HRESULT CApp::CreateOnePanel(unsigned panelIndex, const UString &mainPath, const UString &arcFormat,
-                             bool needOpenArc, COpenResult &openRes) {
+                             bool needOpenArc, COpenResult &openRes, bool deferLoad) {
     if (Panels[panelIndex].PanelCreated)
         return S_OK;
     if (!_presentation)
         return E_NOTIMPL;
     m_PanelCallbackImp[panelIndex].Init(this, panelIndex);
     UString path;
-    if (mainPath.IsEmpty()) {
+    if (mainPath.IsEmpty() && !deferLoad) {
         if (!ReadPanelPath(panelIndex, path, _settingsPath))
             path.Empty();
         else if (!path.IsEmpty()) {
@@ -189,7 +189,7 @@ HRESULT CApp::CreateOnePanel(unsigned panelIndex, const UString &mainPath, const
     });
     return Panels[panelIndex].Create(_window, _window, id, path, arcFormat,
                                      &m_PanelCallbackImp[panelIndex], &AppState, needOpenArc,
-                                     openRes);
+                                     openRes, deferLoad);
 }
 
 void CApp::SetListSettings() {
@@ -206,7 +206,8 @@ void CApp::MoveSubWindows() {
 }
 HRESULT CApp::Create(QWidget *window, const UString &mainPath, const UString &arcFormat,
                      int xSizes[2], bool needOpenArc, COpenResult &openRes,
-                     IQtAppPresentation &presentation, const QString &settingsPath) {
+                     IQtAppPresentation &presentation, const QString &settingsPath,
+                     unsigned deferredPanelLoads) {
     _qtOperations.ResetForCreate();
     _qtCommandServices = nullptr;
     PrevTitle.Empty();
@@ -244,7 +245,8 @@ HRESULT CApp::Create(QWidget *window, const UString &mainPath, const UString &ar
             if (isMainPanel)
                 path = mainPath;
             RINOK(CreateOnePanel(panelIndex, path, arcFormat, isMainPanel && needOpenArc,
-                                 *(isMainPanel ? &openRes : &openRes2)))
+                                 *(isMainPanel ? &openRes : &openRes2),
+                                 (deferredPanelLoads & (1u << panelIndex)) != 0))
             if (isMainPanel) {
                 if (needOpenArc && !openRes.ArchiveIsOpened)
                     return S_OK;

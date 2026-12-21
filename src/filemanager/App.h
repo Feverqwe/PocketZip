@@ -84,9 +84,10 @@ class CApp {
 
     HRESULT Create(QWidget *window, const UString &mainPath, const UString &arcFormat,
                    int xSizes[2], bool needOpenArc, COpenResult &openRes,
-                   IQtAppPresentation &presentation, const QString &settingsPath);
+                   IQtAppPresentation &presentation, const QString &settingsPath,
+                   unsigned deferredPanelLoads = 0);
     HRESULT CreateOnePanel(unsigned panelIndex, const UString &mainPath, const UString &arcFormat,
-                           bool needOpenArc, COpenResult &openRes);
+                           bool needOpenArc, COpenResult &openRes, bool deferLoad = false);
     void SetListSettings();
     void RefreshView() { GetFocusedPanel().OnReload(); }
     void RefreshAllPanels(bool preserveAddress = false) {

@@ -26,7 +26,7 @@
 HRESULT CPanel::Create(QWidget *mainWindow, QWidget *parentWindow, UINT id,
                        const UString &currentFolderPrefix, const UString &arcFormat,
                        CPanelCallback *panelCallback, CAppState *appState, bool needOpenArc,
-                       COpenResult &openRes) {
+                       COpenResult &openRes, bool deferLoad) {
     _mainWindow = mainWindow;
     _parentWindow = parentWindow;
     _processTimer = true;
@@ -50,13 +50,13 @@ HRESULT CPanel::Create(QWidget *mainWindow, QWidget *parentWindow, UINT id,
     // Qt service replaces CreateEx and its WM_CREATE dispatch.
     if (!_createPresentation)
         return E_NOTIMPL;
-    if (!OnCreate())
+    if (!OnCreate(deferLoad))
         return E_FAIL;
     PanelCreated = true;
     return S_OK;
 }
 
-bool CPanel::OnCreate() {
+bool CPanel::OnCreate(bool deferLoad) {
     _sortID = kpidName;
     _ascending = true;
     _lastFocusedIsList = true;
@@ -66,7 +66,8 @@ bool CPanel::OnCreate() {
     // source owner retains mode, sort, focus, binding and processing state.
     if (!_createPresentation(*this))
         return false;
-    RefreshListCtrl();
+    if (!deferLoad)
+        RefreshListCtrl();
     return true;
 }
 

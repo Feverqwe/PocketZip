@@ -11,6 +11,12 @@
 #include <QJsonDocument>
 
 namespace {
+void PrepareWorkspaceLayout(QtFileManagerStartup &startup, const QJsonObject &state) {
+    startup.InitialPanelLoad = QtFileManagerStartup::PanelLoad::DeferAll;
+    startup.WorkspacePanelCount = qBound(1, state.value("count").toInt(1), 2);
+    startup.WorkspaceFocusedPanel = qBound(0, state.value("focused").toInt(), 1);
+}
+
 QJsonObject ConfiguredStartPanel() {
     QtNewWindowSettings settings;
     settings.Load(FmSettingsPath());
@@ -106,7 +112,8 @@ void QtWorkspaceApplication::Closing(MainWindow &window) {
 }
 
 void QtWorkspaceApplication::ApplyWhenReady(MainWindow &window, const QJsonObject &state,
-                                            const std::array<QtArchiveLocation, 2> &archives) {
+                                            const std::array<QtArchiveLocation, 2> &archives,
+                                            bool showWhenReady) {
     ++pendingRestores_;
     restoring_ = true;
     const auto completed = std::make_shared<bool>(false);
@@ -118,19 +125,20 @@ void QtWorkspaceApplication::ApplyWhenReady(MainWindow &window, const QJsonObjec
     connect(&window, &QObject::destroyed, this, finish);
     auto *timer = new QTimer(&window);
     timer->setInterval(25);
-    connect(timer, &QTimer::timeout, &window, [&window, state, timer, finish, archives] {
-        if (window.app_.QtOperations().closed()) {
-            finish();
-            timer->deleteLater();
-            return;
-        }
-        if (window.app_.QtOperations().active() || window.app_.QtOperations().callActive() ||
-            window.backend_->busy())
-            return;
-        timer->stop();
-        timer->deleteLater();
-        window.workspace_->Restore(state, finish, finish, archives);
-    });
+    connect(timer, &QTimer::timeout, &window,
+            [&window, state, timer, finish, archives, showWhenReady] {
+                if (window.app_.QtOperations().closed()) {
+                    finish();
+                    timer->deleteLater();
+                    return;
+                }
+                if (window.app_.QtOperations().active() ||
+                    window.app_.QtOperations().callActive() || window.backend_->busy())
+                    return;
+                timer->stop();
+                timer->deleteLater();
+                window.workspace_->Restore(state, finish, finish, archives, showWhenReady);
+            });
     timer->start();
 }
 
@@ -169,7 +177,7 @@ void QtWorkspaceApplication::NewWindowFrom(MainWindow &source) {
 void QtWorkspaceApplication::OpenWindow(const QJsonObject &state,
                                         std::array<QtArchiveLocation, 2> archives) {
     QtFileManagerStartup startup;
-    startup.FullPath = ToUString(QDir::homePath());
+    PrepareWorkspaceLayout(startup, state);
     std::unique_ptr<ArchiveBackend> backend;
     for (const auto &existing : windows_)
         if (existing && !existing->app_.QtOperations().closed()) {
@@ -183,17 +191,16 @@ void QtWorkspaceApplication::OpenWindow(const QJsonObject &state,
     backend.release();
     window->setAttribute(Qt::WA_DeleteOnClose);
     if (window->backend_->codecCatalog() || window->backend_->codecDiscoveryDeferred())
-        ApplyWhenReady(*window, state, archives);
+        ApplyWhenReady(*window, state, archives, true);
     else {
         connect(
             window->backend_, &ArchiveBackend::codecCatalogReady, window,
             [this, window, state, archives](bool, const QString &) {
-                ApplyWhenReady(*window, state, archives);
+                ApplyWhenReady(*window, state, archives, true);
             },
             Qt::SingleShotConnection);
         window->backend_->discoverCodecCatalog();
     }
-    window->show();
 }
 
 void QtWorkspaceApplication::RestoreInitialGeometry(MainWindow &first) {
@@ -202,16 +209,25 @@ void QtWorkspaceApplication::RestoreInitialGeometry(MainWindow &first) {
         first.workspace_->RestoreSavedGeometry(session.first().toObject());
 }
 
-void QtWorkspaceApplication::StartWithoutPath(MainWindow &first) {
-    Restore(first, ConfiguredStartPanel());
+void QtWorkspaceApplication::PrepareStartup(QtFileManagerStartup &startup) const {
+    const auto session = ReadSession();
+    if (!session.isEmpty())
+        PrepareWorkspaceLayout(startup, session.first().toObject());
+    else if (!ConfiguredStartPanel().isEmpty())
+        startup.InitialPanelLoad = QtFileManagerStartup::PanelLoad::DeferFocused;
+}
+
+bool QtWorkspaceApplication::StartWithoutPath(MainWindow &first, bool showWhenReady) {
+    return Restore(first, ConfiguredStartPanel(), showWhenReady);
 }
 
 void QtWorkspaceApplication::Restore(MainWindow &first) { Restore(first, {}); }
 
-void QtWorkspaceApplication::Restore(MainWindow &first, const QJsonObject &startPanel) {
+bool QtWorkspaceApplication::Restore(MainWindow &first, const QJsonObject &startPanel,
+                                     bool showWhenReady) {
     const auto session = ReadSession();
     if (session.isEmpty() && startPanel.isEmpty())
-        return;
+        return false;
 
     auto state = session.isEmpty() ? first.workspace_->Save() : session.first().toObject();
     if (!startPanel.isEmpty()) {
@@ -223,8 +239,9 @@ void QtWorkspaceApplication::Restore(MainWindow &first, const QJsonObject &start
         panels.replace(focused, startPanel);
         state["panels"] = panels;
     }
-    ApplyWhenReady(first, state, {});
+    ApplyWhenReady(first, state, {}, showWhenReady);
     for (int i = 1; i < session.size(); ++i) {
         OpenWindow(session[i].toObject(), {});
     }
+    return true;
 }

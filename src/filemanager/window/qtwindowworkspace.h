@@ -39,7 +39,8 @@ class QtWindowWorkspace final : public QObject {
     QJsonObject Save();
     void Restore(const QJsonObject &state, std::function<void()> finished = {},
                  std::function<void()> canceled = {},
-                 const std::array<QtArchiveLocation, 2> &archives = {});
+                 const std::array<QtArchiveLocation, 2> &archives = {},
+                 bool showWhenPrepared = false);
     void EditLocation();
     HRESULT OpenFolderInPeer(unsigned source, std::optional<UInt32> item = {});
     QString CurrentLocation();
@@ -165,7 +166,8 @@ class QtWindowWorkspace final : public QObject {
     void OpenFavorite(const QtFavorite &favorite);
     void OpenRecentPlace(unsigned panel, const QtRecentPlace &place);
     void RestorePanel(unsigned panel, const QJsonObject &saved, std::function<void()> finished,
-                      std::function<void()> canceled, const QtArchiveLocation &archive = {});
+                      std::function<void()> canceled, const QtArchiveLocation &archive,
+                      const std::function<void()> &prepared = {});
     void CompleteLocationOpen(unsigned panel, const QString &path, HRESULT result,
                               const QString &failure = {});
     void RetryLocation(unsigned panel, bool parent);
