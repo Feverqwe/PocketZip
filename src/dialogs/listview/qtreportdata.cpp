@@ -20,8 +20,8 @@ std::optional<UInt32> QtReportData::PropertyID(unsigned row) const {
     const auto binding = _rowBindings.value(row);
     return binding.Property ? std::make_optional(binding.Property->ID) : std::nullopt;
 }
-void QtReportData::RefreshRow(unsigned row, std::optional<unsigned> bindingRow) {
-    const auto binding = _rowBindings.value(bindingRow.value_or(row));
+void QtReportData::RefreshRow(unsigned row) {
+    const auto binding = _rowBindings.value(row);
     const auto *flags = std::get_if<UInt32>(&binding.ArchiveValue);
     const auto *source = std::get_if<UString>(&binding.ArchiveValue);
     if ((flags || source) && row < Values.Size())

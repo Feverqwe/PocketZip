@@ -43,7 +43,7 @@ QtFmOptionsDialog::QtFmOptionsDialog(const QString &settingsPath, QWidget *paren
     pages->setObjectName("optionsPages");
     pages->tabBar()->setFocusPolicy(Qt::StrongFocus); // Native property-sheet WS_TABSTOP.
     _foldersPage = new CFoldersPage(settingsPath, this);
-    _settingsPage = new CSettingsPage(settingsPath, this, true);
+    _settingsPage = new CSettingsPage(settingsPath, this);
     _appliedColorScheme = _settingsPage->settings().ColorScheme;
     _menuPage = new CMenuPage(settingsPath, this);
     _langPage = new CLangPage(settingsPath, this);

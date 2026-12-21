@@ -4,7 +4,6 @@
 #include "ui/controls/qtmemorylimitspin.h"
 #include <QCheckBox>
 #include <QComboBox>
-#include <QDialogButtonBox>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -12,10 +11,8 @@
 #include <QSignalBlocker>
 #include <QVBoxLayout>
 
-void CSettingsPage::BuildControls(bool embedded) {
-    setObjectName(embedded ? "settingsPage" : "settingsDialog");
-    if (embedded)
-        setWindowFlags(Qt::Widget);
+void CSettingsPage::BuildControls() {
+    setObjectName("settingsPage");
     QtBindResourceText(this, IDD_SETTINGS, "Settings");
     auto *layout = new QVBoxLayout(this);
     const auto group = [this, layout](QWidget *&content) {
@@ -108,13 +105,6 @@ void CSettingsPage::BuildControls(bool embedded) {
             Changed();
         }
     });
-    if (!embedded) {
-        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-        buttons->setObjectName("settingsButtons");
-        layout->addWidget(buttons);
-        connect(buttons, &QDialogButtonBox::accepted, this, &CSettingsPage::accept);
-        connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    }
 }
 
 void CSettingsPage::reloadAppearanceText() {
@@ -183,7 +173,7 @@ void CSettingsPage::reloadNewWindowText() {
 }
 
 void CSettingsPage::changeEvent(QEvent *event) {
-    QDialog::changeEvent(event);
+    QWidget::changeEvent(event);
     if (event->type() == QEvent::LanguageChange) {
         reloadAppearanceText();
         reloadNewWindowText();

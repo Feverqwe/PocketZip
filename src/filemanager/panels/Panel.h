@@ -52,7 +52,6 @@ struct CExternalCodecs;
 
 struct CAppState;
 class CFastFolders;
-class CListViewDialog;
 class QtPropertyReport;
 struct CHashBundle;
 class CPanel;
@@ -686,8 +685,6 @@ class CPanel : public QObject {
     }
     bool _lastFocusedIsList = true;
     CPanelItemTotals GetItemTotals(const CRecordVector<UInt32> &indices) const;
-    QString GetItemsInfoString(const CRecordVector<UInt32> &indices,
-                               const CPanelItemTotals *totals = nullptr) const;
     void Properties(const CRecordVector<UInt32> &operatedIndices, QtPropertyReport &message) const;
     void ShowProperties(QtPropertyReport report);
     HRESULT CalculateArchiveChecksums(const UString &method, const CExternalCodecs *providers,

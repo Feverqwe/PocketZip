@@ -10,18 +10,15 @@
 // Full report values and stable language bindings, independent of a widget.
 class QtReportData {
   public:
-    UString Title;
     UStringVector Strings, Values;
-    unsigned NumColumns = 1;
-    std::optional<UInt32> TitleID;
     void QtBindPropertyName(unsigned row, UInt32 id, const wchar_t *fallback);
     void QtBindDiagnosticRow(unsigned row, const char *name, const char *value);
     void QtBindArchiveDiagnosticValue(unsigned row, const UString &source);
     void QtBindArchiveFlagsValue(unsigned row, UInt32 flags);
-    void RefreshRow(unsigned row, std::optional<unsigned> bindingRow = {});
+    void RefreshRow(unsigned row);
     std::optional<UInt32> PropertyID(unsigned row) const;
 
-  protected:
+  private:
     struct CPropertyNameBinding {
         UInt32 ID;
         std::optional<UString> Fallback;

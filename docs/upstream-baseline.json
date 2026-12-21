@@ -1349,13 +1349,8 @@
     "src/dialogs/compress/CompressDialog.h",
     "src/dialogs/copy/CopyDialog.cpp",
     "src/dialogs/copy/CopyDialog.h",
-    "src/dialogs/edit/EditDialog.cpp",
-    "src/dialogs/edit/EditDialog.h",
     "src/dialogs/extract/ExtractDialog.cpp",
     "src/dialogs/extract/ExtractDialog.h",
-    "src/dialogs/listview/ListViewDialog.cpp",
-    "src/dialogs/listview/ListViewDialog.h",
-    "src/dialogs/messages/MessagesDialogRes.h",
     "src/dialogs/overwrite/OverwriteDialog.cpp",
     "src/dialogs/overwrite/OverwriteDialog.h",
     "src/dialogs/password/PasswordDialog.cpp",
@@ -1764,14 +1759,11 @@
     "src/dialogs/compress/qtcompressoptionsdialog.cpp",
     "src/dialogs/compress/qtcompressoptionsdialog.h",
     "src/dialogs/copy/CopyDialogDestination.cpp",
-    "src/dialogs/copy/alias.h",
     "src/dialogs/delete/qtdeleteconfirmation.cpp",
     "src/dialogs/delete/qtdeleteconfirmation.h",
-    "src/dialogs/extract/alias.h",
     "src/dialogs/extract/qtextractpresentation.cpp",
     "src/dialogs/filepreview/qtfilepreview.cpp",
     "src/dialogs/filepreview/qtfilepreview.h",
-    "src/dialogs/listview/qtlistviewdialogpresentation.cpp",
     "src/dialogs/listview/qtreportdata.cpp",
     "src/dialogs/listview/qtreportdata.h",
     "src/dialogs/overwrite/qtoverwritepresentation.cpp",
@@ -2884,8 +2876,6 @@
     "src/filemanager/ClassDefs.cpp": "6dcb7e49d26b0d2d1060d00857ae5a4afce569c2a2d20c62938482de4382069a",
     "src/dialogs/copy/CopyDialog.cpp": "e1422d0bfb1a5bb68706ae0a128c1f64658e4ec7467feb84231812083c652b9a",
     "src/dialogs/copy/CopyDialog.h": "1d75746b12401272da96034f97342f99b0280a0e3a6f02af30a5292debfd8f00",
-    "src/dialogs/edit/EditDialog.cpp": "8e9e7b04f3ea23df699ea7c28a1659c163b57feb35e7a40dee5a62b6b1c2a99c",
-    "src/dialogs/edit/EditDialog.h": "ed967ba9494b33f8a0d513717fbe926cb7edacd1278d0f238bafd2999553f573",
     "src/filemanager/ExtractCallback.cpp": "c3b4e671cc6cf45666ba40cacc9ae3596f4d6d88cfdfb08a29f3268a55dacda9",
     "src/filemanager/ExtractCallback.h": "436af6ecef1990c03e69e48fb0c1b1d5c6f2af8f1c048196954aa8a4171c6efd",
     "src/filemanager/FM.cpp": "0a45a236700a226789274ece8eec1d0ac5de49642eb1b646c20ebb79a1ba9179",
@@ -2906,12 +2896,9 @@
     "src/settings/LangPage.h": "289be22842c647ec7e6809d4ee1c238591f3ebb378d3f957769c55123ca63a11",
     "src/localization/LangUtils.cpp": "1817b5dfc7b0a9343dc9b5ed1caaac10e577439c38f8e2896c4b254d23f34f6b",
     "src/localization/LangUtils.h": "e0af42e936a158a2e56af848b7bfa76ebead5878774a710bc8ce122882cfc615",
-    "src/dialogs/listview/ListViewDialog.cpp": "fc3dabdbb278aae7790b7dfdd617e1827fc53b731651d4cc0cf2e4fa66d950df",
-    "src/dialogs/listview/ListViewDialog.h": "ce463374762ea774e0d8dabbd4a0f7e5f423ee015ad38f3a9926366ae2084da0",
     "src/platform/memory/qtmemorylimitinfo.cpp": "62740983f93a104e7299483f83020e158bb7bdf775d2fb6aaed2a1e57e809c5d",
     "src/settings/MenuPage.cpp": "33a9842f133d6d6c01755efbcd3775ee46556e4957f7bfb400315814bbfba8f0",
     "src/settings/MenuPage.h": "4ddb43bb772ee4f563242f12a0d48e1724d2336221d2a0c8d17aa0dbba16ce09",
-    "src/dialogs/messages/MessagesDialogRes.h": "a971dcdda168744f2c28d0b13d3b2be71da8ca38a966db5f11f265b3ab0cd999",
     "src/filemanager/MyLoadMenu.cpp": "edd67591508f4f67c0fe1af5d7868652a87f0a9ade4d873f235c0ef01b18ef65",
     "src/filemanager/MyLoadMenu.h": "c411278b388e80002ec2161bf777d99fa1bf56e6a1d66a549597adfeefd41da3",
     "src/filemanager/providers/NetFolder.cpp": "7b928ce45b5875902b34fcb0252a3ac665fdd857c958a59a24c87ad074c0b4db",
@@ -3710,15 +3697,6 @@
         "AddUniqueString"
       ]
     },
-    "src/dialogs/listview/ListViewDialog.cpp": {
-      "local": [
-        "src/dialogs/listview/qtlistviewdialogpresentation.cpp"
-      ],
-      "symbols": [
-        "CListViewDialog::OnInit",
-        "kOneStringMaxSize"
-      ]
-    },
     "src/platform/memory/qtmemorylimitinfo.cpp": {
       "local": [
         "src/platform/memory/qtmemorylimitinfo.h"
@@ -4063,10 +4041,9 @@
       ],
       "symbols": [
         "AddSizeValue (local AddExactSizeValue)",
-        "AddValuePair1",
         "AddValuePair2",
         "AddPropValueToSum",
-        "CPanel::GetItemsInfoString (counting loop shared through CPanel::GetItemTotals)",
+        "CPanel::GetItemTotals (counting loop from CPanel::GetItemsInfoString)",
         "Reduce_Path_To_RealFileSystemPath",
         "CApp::OnCopy (routing, staging and post-operation phases)"
       ]
@@ -4208,17 +4185,6 @@
         "CFSDrives::Delete",
         "CFSDrives::SetProperty"
       ]
-    },
-    "src/dialogs/listview/ListViewDialog.h": {
-      "local": [
-        "src/dialogs/listview/qtreportdata.h"
-      ],
-      "symbols": [
-        "CListViewDialog::Title",
-        "CListViewDialog::Strings",
-        "CListViewDialog::Values",
-        "CListViewDialog::NumColumns"
-      ]
     }
   },
   "origins": {
@@ -4342,8 +4308,6 @@
     "src/filemanager/ClassDefs.cpp": "CPP/7zip/UI/FileManager/ClassDefs.cpp",
     "src/dialogs/copy/CopyDialog.cpp": "CPP/7zip/UI/FileManager/CopyDialog.cpp",
     "src/dialogs/copy/CopyDialog.h": "CPP/7zip/UI/FileManager/CopyDialog.h",
-    "src/dialogs/edit/EditDialog.cpp": "CPP/7zip/UI/FileManager/EditDialog.cpp",
-    "src/dialogs/edit/EditDialog.h": "CPP/7zip/UI/FileManager/EditDialog.h",
     "src/filemanager/ExtractCallback.cpp": "CPP/7zip/UI/FileManager/ExtractCallback.cpp",
     "src/filemanager/ExtractCallback.h": "CPP/7zip/UI/FileManager/ExtractCallback.h",
     "src/filemanager/FM.cpp": "CPP/7zip/UI/FileManager/FM.cpp",
@@ -4364,12 +4328,9 @@
     "src/settings/LangPage.h": "CPP/7zip/UI/FileManager/LangPage.h",
     "src/localization/LangUtils.cpp": "CPP/7zip/UI/FileManager/LangUtils.cpp",
     "src/localization/LangUtils.h": "CPP/7zip/UI/FileManager/LangUtils.h",
-    "src/dialogs/listview/ListViewDialog.cpp": "CPP/7zip/UI/FileManager/ListViewDialog.cpp",
-    "src/dialogs/listview/ListViewDialog.h": "CPP/7zip/UI/FileManager/ListViewDialog.h",
     "src/platform/memory/qtmemorylimitinfo.cpp": "CPP/7zip/UI/FileManager/MemDialog.cpp",
     "src/settings/MenuPage.cpp": "CPP/7zip/UI/FileManager/MenuPage.cpp",
     "src/settings/MenuPage.h": "CPP/7zip/UI/FileManager/MenuPage.h",
-    "src/dialogs/messages/MessagesDialogRes.h": "CPP/7zip/UI/FileManager/MessagesDialogRes.h",
     "src/filemanager/MyLoadMenu.cpp": "CPP/7zip/UI/FileManager/MyLoadMenu.cpp",
     "src/filemanager/MyLoadMenu.h": "CPP/7zip/UI/FileManager/MyLoadMenu.h",
     "src/filemanager/providers/NetFolder.cpp": "CPP/7zip/UI/FileManager/NetFolder.cpp",

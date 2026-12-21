@@ -143,8 +143,7 @@ void CApp::OnCopy(bool move, bool copyToSame, unsigned srcPanelIndex) {
             Reduce_Path_To_RealFileSystemPath(destPath);
     }
     const auto totals = srcPanel.GetItemTotals(indices);
-    CCopyDialog copyDialog(move, ToQString(destPath), sourcePaths, _window,
-                           srcPanel.GetItemsInfoString(indices, &totals));
+    CCopyDialog copyDialog(move, ToQString(destPath), sourcePaths, _window);
     const UInt64 unknown = (UInt64)(Int64)-1;
     copyDialog.SetSourceDetails(
         ToQString(srcPanel.GetFsPath()),

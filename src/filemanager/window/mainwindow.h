@@ -8,8 +8,6 @@ class QtWindowStatusBar;
 #include "archive/backend/archivebackend.h"
 #include "devices/deviceselectiondialog.h"
 #include "dialogs/compress/createarchivedialog.h"
-#include "dialogs/copy/alias.h"
-#include "dialogs/extract/alias.h"
 #include "filemanager/App.h"
 #include "filemanager/external/qtexternalapplications.h"
 #include "filemanager/providers/qtfolderprojection.h"

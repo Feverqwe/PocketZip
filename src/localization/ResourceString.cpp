@@ -12,7 +12,6 @@
 #include "7zip/UI/FileManager/resourceGui.h"
 #include "7zip/UI/GUI/ExtractRes.h"
 #include "7zip/UI/GUI/resource3.h"
-#include "dialogs/messages/MessagesDialogRes.h"
 #include "gui/resource2.h"
 #include "localization/qtlanguageservices.h"
 

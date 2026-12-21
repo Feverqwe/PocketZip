@@ -8,7 +8,6 @@
 #include <functional>
 #include <optional>
 
-class QComboBox;
 class QtDisclosure;
 class QtSourceSummary;
 class QLineEdit;
@@ -34,23 +33,15 @@ struct QtCopyDestinationContext {
 bool CopyPathMatchesArchivePanel(const QString &path, const QString &panelPath);
 QString NormalizeCopyDestination(const QString &path);
 
-const int kCopyDialog_NumInfoLines = 11;
-
 class CCopyDialog : public QDialog {
     Q_OBJECT
 
   public:
-    CCopyDialog(const QString &title, const QString &label, const QString &path,
-                const QString &info, QWidget *parent = nullptr);
     CCopyDialog(bool move, const QString &initialPath, const QStringList &sources,
-                QWidget *parent = nullptr, const QString &info = QString());
-    UString Title;
-    UString Static;
-    UString Value;
-    UString Info;
+                QWidget *parent = nullptr);
 
+    UString Value;
     QString destination() const;
-    void BindLanguage(UInt32 titleID, UInt32 promptID, const QString &titleSuffix = {});
     void accept() override;
     void SetSourceDetails(const QString &location, std::optional<quint64> knownSize);
     void ConfigureDestination(QtCopyDestinationContext context);
@@ -62,13 +53,11 @@ class CCopyDialog : public QDialog {
     void showEvent(QShowEvent *event) override;
 
   private:
-    QComboBox *_path = nullptr;
     QLineEdit *_pathEdit = nullptr;
     QStringList _sources;
     QtSourceSummary *_sourceSummary = nullptr;
     QString _sourceLocation;
     std::optional<quint64> _knownSize;
-    bool _copyMove = false;
     bool _move = false;
     bool _acceptedNamedDestination = false;
     std::optional<QtCopyDestinationContext> _destinationContext;
@@ -89,10 +78,8 @@ class CCopyDialog : public QDialog {
     QString PreviewDestination(const QString &value) const;
     QString BrowseStartDirectory() const;
     void RefreshSourceSummary();
-    bool OnInit();
     void OnButtonSetPath();
     void FocusDestinationError(QLineEdit *field);
     void OnOK();
     bool ReadPath(UString &path);
-    void SetPathText(const QString &path);
 };

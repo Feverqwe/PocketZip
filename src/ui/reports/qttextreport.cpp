@@ -38,13 +38,6 @@ void QtSizeTextReportDialog(QDialog &dialog, const QPlainTextEdit &edit, const Q
                   qBound(dialog.minimumSizeHint().height(), fitted, dialog.height()));
 }
 
-void QtCopyTextReport(QPlainTextEdit &edit) {
-    if (edit.textCursor().hasSelection())
-        edit.copy();
-    else
-        QtCopyFullTextReport(edit);
-}
-
 void QtCopyFullTextReport(const QPlainTextEdit &edit) { QtCopyFullTextReport(edit.toPlainText()); }
 
 void QtCopyFullTextReport(const QString &text) { QApplication::clipboard()->setText(text); }

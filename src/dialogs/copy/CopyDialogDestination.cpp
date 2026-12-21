@@ -124,7 +124,7 @@ void CCopyDialog::BuildDestinationOptions(QVBoxLayout &layout) {
     connect(_peer, &QPushButton::clicked, this, [this] {
         if (!_destinationContext || !_destinationContext->IsPeerWritable())
             return;
-        SetPathText(_destinationContext->PeerDestination);
+        _pathEdit->setText(_destinationContext->PeerDestination);
         _pathEdit->setFocus();
         _pathEdit->selectAll();
     });
@@ -201,8 +201,6 @@ QString CCopyDialog::BrowseStartDirectory() const {
     const QString draft = _pathEdit->text();
     if (!draft.contains(QChar::Null)) {
         const QString preview = PreviewDestination(draft);
-        if (!_copyMove)
-            return preview;
         const QFileInfo destination(preview);
         const bool needsDirectory = _sources.size() > 1 || draft.endsWith('/') ||
                                     draft.endsWith(QDir::separator()) || destination.isDir();
@@ -216,7 +214,7 @@ QString CCopyDialog::BrowseStartDirectory() const {
 }
 
 bool CCopyDialog::UpdateDestination(bool checkBatch, QLineEdit **correctionField) {
-    if (!_copyMove || !_pathEdit || !_destinationMessage)
+    if (!_pathEdit || !_destinationMessage)
         return true;
     const bool peerWritable = _destinationContext && _destinationContext->IsPeerWritable();
     if (_peer)

@@ -17,9 +17,9 @@
 #include <QLabel>
 #include <QLineEdit>
 
-CSettingsPage::CSettingsPage(const QString &settingsPath, QWidget *parent, bool embedded)
-    : QDialog(parent), _settingsPath(settingsPath) {
-    BuildControls(embedded);
+CSettingsPage::CSettingsPage(const QString &settingsPath, QWidget *parent)
+    : QWidget(parent), _settingsPath(settingsPath) {
+    BuildControls();
     OnInit();
 }
 
@@ -108,9 +108,4 @@ long CSettingsPage::OnApply() {
         _newWindowChanged = false;
     }
     return 0;
-}
-
-void CSettingsPage::accept() {
-    if (OnApply() == 0)
-        QDialog::accept();
 }

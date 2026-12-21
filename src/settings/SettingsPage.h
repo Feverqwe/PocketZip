@@ -2,14 +2,14 @@
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 #pragma once
 #include "settings/RegistryUtils.h"
-#include <QDialog>
+#include <QWidget>
 
 class QCheckBox;
 class QComboBox;
 class QLineEdit;
 class QVBoxLayout;
 class QtMemoryLimitSpin;
-class CSettingsPage : public QDialog {
+class CSettingsPage : public QWidget {
     Q_OBJECT
     bool _wasChanged = false;
     bool _initMode = true;
@@ -27,7 +27,7 @@ class CSettingsPage : public QDialog {
     QWidget *_appearanceControls;
     QWidget *_memoryControls;
     QWidget *_listControls;
-    void BuildControls(bool embedded);
+    void BuildControls();
     void BuildNewWindowControls(QVBoxLayout *layout);
     void reloadAppearanceText();
     void reloadNewWindowText();
@@ -39,10 +39,8 @@ class CSettingsPage : public QDialog {
     void OnButtonClicked();
 
   public:
-    explicit CSettingsPage(const QString &settingsPath, QWidget *parent = nullptr,
-                           bool embedded = false);
+    explicit CSettingsPage(const QString &settingsPath, QWidget *parent);
     long OnApply();
-    void accept() override;
     CFmSettings settings() const { return _settings; }
     QWidget *appearanceControls() const { return _appearanceControls; }
     QWidget *memoryControls() const { return _memoryControls; }

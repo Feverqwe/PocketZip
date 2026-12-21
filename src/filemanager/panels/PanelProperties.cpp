@@ -3,7 +3,6 @@
 // Source item/raw/folder/archive property collection with Qt presentation.
 #include "7zip/PropID.h"
 #include "7zip/UI/Common/PropIDUtils.h"
-#include "7zip/UI/FileManager/resource.h"
 #include "Common/IntToString.h"
 #include "Common/StringConvert.h"
 #include "Windows/PropVariant.h"
@@ -16,7 +15,6 @@
 #include "filemanager/panels/Panel.h"
 #include "filemanager/properties/qtpropertieswindow.h"
 #include "filemanager/properties/qtpropertyreport.h"
-#include "localization/LangUtils.h"
 #include "localization/qtlangcontrols.h"
 #include "ui/diagnostics/qtdiagnostictext.h"
 #include <limits>
@@ -397,7 +395,4 @@ void CPanel::Properties(const CRecordVector<UInt32> &operatedIndices,
             }
         }
     }
-    message.Title = LangString(IDS_PROPERTIES);
-    message.TitleID = IDS_PROPERTIES;
-    message.NumColumns = 2;
 }

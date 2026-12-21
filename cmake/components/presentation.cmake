@@ -177,7 +177,6 @@ add_library(pocketzip_panel
     src/ui/progress/ProgressDialog2.cpp
     src/ui/progress/ProgressDisplay.cpp
     src/ui/progress/ProgressDialog2.h
-    src/dialogs/messages/MessagesDialogRes.h
     src/gui/UpdateCallbackGUI2.cpp
     src/gui/UpdateCallbackGUI2.h
     src/gui/UpdateCallbackGUI.cpp
@@ -274,13 +273,8 @@ add_library(pocketzip_panel
     src/filemanager/views/qtlistview.cpp
     src/filemanager/views/qtlistview.h
     src/filemanager/AppState.h
-    src/dialogs/listview/ListViewDialog.cpp
-    src/dialogs/listview/ListViewDialog.h
-    src/dialogs/listview/qtlistviewdialogpresentation.cpp
     src/dialogs/listview/qtreportdata.cpp
     src/dialogs/listview/qtreportdata.h
-    src/dialogs/edit/EditDialog.cpp
-    src/dialogs/edit/EditDialog.h
     src/dialogs/password/PasswordDialog.cpp
     src/dialogs/password/PasswordDialog.h
     src/dialogs/browse/BrowseDialog.cpp
