@@ -1,0 +1,10 @@
+/build/
+/vcpkg_installed/
+/dist/
+/ui-reports/
+/cmake-build-*/
+/.idea/
+/.vscode/
+.DS_Store
+__pycache__/
+*.pyc

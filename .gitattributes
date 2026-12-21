@@ -1,0 +1,12 @@
+# Keep unchanged upstream source bytes, including its whitespace. Local source,
+# tests and documentation retain Git's default whitespace checks.
+third_party/** -text -whitespace
+third_party/*/source.tar.xz binary
+# Adapted Help assets retain their inherited distribution line endings.
+src/help/content/*.htm -text -whitespace
+# Pinned overlay recipes and notices retain their source bytes. Patch context
+# lines intentionally contain a space even when the original line is empty.
+ports/qttools/** -text
+ports/qttools/*.patch -whitespace
+ports/qttools/Qt-LICENSES/* -whitespace
+ports/qttools/LICENSE.vcpkg.txt -whitespace

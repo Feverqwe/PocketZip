@@ -1,0 +1,5 @@
+if(WIN32)
+    set(pocketzip_external_process_source src/platform/process/qtexternalprocess_win.cpp)
+else()
+    set(pocketzip_external_process_source src/platform/process/qtexternalprocess_posix.cpp)
+endif()

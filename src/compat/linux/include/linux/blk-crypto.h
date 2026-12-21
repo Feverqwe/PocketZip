@@ -1,0 +1,18 @@
+/* SPDX-License-Identifier: GPL-2.0 */
+/*
+ * Copyright 2019 Google LLC
+ */
+
+#ifndef __LINUX_BLK_CRYPTO_H
+#define __LINUX_BLK_CRYPTO_H
+
+enum blk_crypto_mode_num {
+    BLK_ENCRYPTION_MODE_INVALID,
+    BLK_ENCRYPTION_MODE_AES_256_XTS,
+    BLK_ENCRYPTION_MODE_AES_128_CBC_ESSIV,
+    BLK_ENCRYPTION_MODE_ADIANTUM,
+    BLK_ENCRYPTION_MODE_SM4_XTS,
+    BLK_ENCRYPTION_MODE_MAX,
+};
+
+#endif /* __LINUX_BLK_CRYPTO_H */

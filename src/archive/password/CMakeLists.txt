@@ -1,0 +1,4 @@
+add_library(pocketzip_archive_password OBJECT archivepassword.cpp archivepassword.h)
+set_target_properties(pocketzip_archive_password PROPERTIES AUTOMOC OFF AUTOUIC OFF)
+target_include_directories(pocketzip_archive_password PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(pocketzip_archive_password PRIVATE pocketzip_native_types Qt6::Core)

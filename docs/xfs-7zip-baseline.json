@@ -1,0 +1,26 @@
+{
+  "repository": "https://github.com/ip7z/7zip.git",
+  "revision": "b88c6bc09339de32f7d18bbab900686b244f42ba",
+  "files": {
+    "CPP/7zip/Archive/VhdxHandler.cpp": "2956f3c02e39b94db8a47e6321f1dde1244446022ba5c02e79733c35af736fe6",
+    "DOC/copying.txt": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+  },
+  "adapted": {
+    "CPP/7zip/Archive/VhdxHandler.cpp": "src/formats/vhdx/VhdxCrc.cpp"
+  },
+  "unchanged": {
+    "DOC/copying.txt": "third_party/7zip/DOC/copying.txt"
+  },
+  "symbols": {
+    "CPP/7zip/Archive/VhdxHandler.cpp": [
+      "Crc32c_GenerateTable",
+      "CrcUpdateT1_vhdx"
+    ]
+  },
+  "local_integration": [
+    "src/formats/xfs/xfschecksum.cpp"
+  ],
+  "owners": {
+    "CPP/7zip/Archive/VhdxHandler.cpp": "src/formats/vhdx/VhdxCrc.cpp"
+  }
+}

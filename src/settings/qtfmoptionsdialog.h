@@ -1,0 +1,61 @@
+#pragma once
+#include "settings/RegistryUtils.h"
+#include <QDialog>
+#include <QPointer>
+#include <memory>
+struct IFolderManager;
+class IQtAssociationServices;
+class CSystemPage;
+class CFoldersPage;
+class CSettingsPage;
+class CMenuPage;
+class CLangPage;
+class QDialogButtonBox;
+class QTabWidget;
+class QListWidget;
+class QGridLayout;
+class QFrame;
+
+// Task pages retain the six source state/apply owners.
+class QtFmOptionsDialog final : public QDialog {
+    Q_OBJECT
+    CFoldersPage *_foldersPage;
+    CSettingsPage *_settingsPage;
+    CMenuPage *_menuPage;
+    CLangPage *_langPage = nullptr;
+    CSystemPage *_systemPage;
+    bool _applying = false;
+    Qt::ColorScheme _appliedColorScheme = Qt::ColorScheme::Unknown;
+    QDialogButtonBox *_buttons;
+    QWidget *_footer;
+    QTabWidget *_sections;
+    QListWidget *_navigation;
+    QListWidget *_compactNavigation;
+    QWidget *_compactNavigationPanel;
+    QWidget *_navigationPanel;
+    QFrame *_navigationDivider;
+    QGridLayout *_frame = nullptr;
+    bool _compact = false;
+    void buildSections();
+    void buildNavigation();
+    void updateNavigationGeometry();
+    void revealControl(QWidget *control);
+    bool hasPendingChanges() const;
+    void updateApplyButton();
+    void changeEvent(QEvent *event) override;
+    void reloadLangItems();
+    void closeEvent(QCloseEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
+
+  public:
+    explicit QtFmOptionsDialog(const QString &settingsPath, QWidget *parent = nullptr,
+                               IFolderManager *manager = nullptr,
+                               std::shared_ptr<IQtAssociationServices> associations = {});
+    // Returns whether the dialog can close after applying.
+    bool apply();
+    void accept() override;
+    void reject() override;
+
+  signals:
+    void Applied();
+};
