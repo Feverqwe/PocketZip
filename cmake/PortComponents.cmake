@@ -54,10 +54,10 @@ pocketzip_add_port_component(pocketzip_main_window src/filemanager/window/mainwi
     src/filemanager/window/qtexternalfiletask_presentation.cpp
     src/filemanager/window/qtexternalfiletask_record.cpp
     src/filemanager/window/qtfavoritestore.cpp
-    src/filemanager/window/qtfastfoldersstore.cpp src/filemanager/window/qtfastfoldersstore.h
     src/filemanager/window/qtnativeplaces.cpp src/filemanager/window/qtnativeplaces.h
     src/filemanager/window/qtfileclipboard.cpp
     src/filemanager/window/qtworkspacechrome.cpp
+    src/filemanager/window/qtworkspacefavorites.cpp
     src/filemanager/window/qtworkspacefocus.cpp
     src/filemanager/window/qtworkspacelifecycle.cpp
     src/filemanager/window/qtworkspacesession.cpp
@@ -65,9 +65,6 @@ pocketzip_add_port_component(pocketzip_main_window src/filemanager/window/mainwi
     src/filemanager/window/qtworkspacearchivelocation.cpp
     src/filemanager/window/qtworkspacearchivepublication.cpp
     src/filemanager/window/qtworkspacenavigation.cpp
-    src/filemanager/window/qtworkspacerecentplaces.cpp
-    src/filemanager/window/qtrecentplacesstore.cpp
-    src/filemanager/window/qtrecentplacesstore.h
     src/filemanager/window/qtsavedlocation.cpp
     src/filemanager/window/mainwindow.cpp
     src/filemanager/window/mainwindow_archive_transfer.cpp

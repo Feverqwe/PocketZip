@@ -46,7 +46,6 @@ void MainWindow::refreshActions() {
         const bool operating = app_.QtOperations().kind() == QtAppOperationState::Kind::Operation;
         const bool idle =
             navigating && !projectedUi().scanningDisk && !projectedUi().scanningArchive;
-        refreshBookmarks();
         if (commands_)
             commands_->RefreshActions();
         if (commands_ && !projectedUi().scanningDisk && !projectedUi().scanningArchive &&

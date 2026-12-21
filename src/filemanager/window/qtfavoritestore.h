@@ -13,19 +13,13 @@ struct QtFavorite {
 
 class QtFavoriteStore final : public QAbstractListModel {
   public:
+    enum { PathRole = Qt::UserRole };
+
     explicit QtFavoriteStore(const QString &settingsPath, QObject *parent = nullptr);
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
-    Qt::ItemFlags flags(const QModelIndex &index) const override;
-    bool setData(const QModelIndex &index, const QVariant &value, int role) override;
-    bool moveRows(const QModelIndex &source, int row, int count, const QModelIndex &destination,
-                  int before) override;
     bool removeRows(int row, int count, const QModelIndex &parent = {}) override;
-    QStringList mimeTypes() const override;
-    QMimeData *mimeData(const QModelIndexList &indices) const override;
-    bool dropMimeData(const QMimeData *data, Qt::DropAction action, int row, int column,
-                      const QModelIndex &parent) override;
-    Qt::DropActions supportedDropActions() const override;
+    QModelIndex IndexForLocation(const QString &path, const QString &nativeIdentity) const;
     void Add(const QString &path, const QString &label = {}, const QString &nativeIdentity = {},
              const QtArchiveLocation &archive = {}, bool diskFolder = false);
     QtFavorite Favorite(int row) const;

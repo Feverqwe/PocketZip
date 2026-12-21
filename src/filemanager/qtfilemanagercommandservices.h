@@ -34,13 +34,10 @@ class IQtFileManagerMenuCommandServices : public IQtFileManagerCommandServices {
     virtual void SortItemsWithPropID(unsigned propID) = 0;
     virtual void OpenRootFolder() = 0;
     virtual void OpenParentFolder() = 0;
-    virtual void FoldersHistory() = 0;
     virtual void RefreshView() = 0;
     virtual void SwitchOnOffOnePanel() = 0;
     virtual void OptionsDialog() = 0;
     virtual void AboutDialog() = 0;
-    virtual void OpenBookmark(unsigned index) = 0;
-    virtual void SetBookmark(unsigned index) = 0;
 };
 
 class CApp;

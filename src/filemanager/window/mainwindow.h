@@ -142,7 +142,6 @@ class MainWindow : public QMainWindow {
     void createFileActions(QMenu *menu);
     void createFileExtras(QMenu *menu);
     void createViewModes(QMenu *viewMenu);
-    void createFavoritesMenu(QMenu *favoritesMenu);
     void createViewOptions(QMenu *viewMenu);
     void populateSourceMenus();
     void createFilePanel(QMenu *editMenu, unsigned index);
@@ -201,11 +200,6 @@ class MainWindow : public QMainWindow {
                               bool headerClick = false);
     static QString toolbarSettingsPath();
     QString sourcePathFromDisplayPath(QString path) const;
-    void recordVisitedPath(const QString &path);
-    void showFoldersHistory();
-    void refreshBookmarks();
-    void saveBookmark(int index);
-    void openBookmark(int index);
     void showSettings();
     void applyFileListSettings();
     enum class PanelInputTarget { Other, Address, List, ListViewport };
@@ -325,8 +319,6 @@ class MainWindow : public QMainWindow {
     std::unique_ptr<QtFileClipboard> clipboard_;
     std::unique_ptr<class QtProgramFileMenu> programFileMenu_;
     CApp app_;
-    QAction *saveBookmarks_[10]{};
-    QAction *openBookmarks_[10]{};
     bool configuringColumns_ = false;
     QAction *sortActions_[4]{};
     QAction *viewActions_[4]{};
@@ -347,7 +339,6 @@ class MainWindow : public QMainWindow {
         QLineEdit *path = nullptr;
         QComboBox *pathCombo = nullptr;
         QtNavigationBar *navigation = nullptr;
-        QToolButton *recentPlaces = nullptr;
         QWidget *navigationNotice = nullptr;
         QLabel *navigationError = nullptr;
         FileTable *table = nullptr;
@@ -430,6 +421,5 @@ class MainWindow : public QMainWindow {
     QAction *refresh_ = nullptr;
     QAction *settingsAction_ = nullptr;
     CFmSettings fileListSettings_;
-    QAction *foldersHistory_ = nullptr;
     QAction *deselectAll_ = nullptr;
 };

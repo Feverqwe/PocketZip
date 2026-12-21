@@ -3,7 +3,6 @@
 #pragma once
 #include "filemanager/state/qtpanelslots.h"
 
-#include "filemanager/AppState.h"
 #include "filemanager/panels/Panel.h"
 #include "filemanager/panels/panelmenuids.h"
 #include "filemanager/state/qtappoperationstate.h"
@@ -78,7 +77,6 @@ class CApp {
     ~CApp();
     unsigned NumPanels = 2;
     unsigned LastFocusedPanel = 0;
-    CAppState AppState;
     CPanelCallbackImp m_PanelCallbackImp[kNumPanelsMax];
     QtPanelSlots Panels;
 

@@ -74,13 +74,8 @@ struct CWindowInfo {
     void Read(bool &windowPosDefined, bool &panelInfoDefined, const QString &settingsPath);
 };
 
-void SaveFolderHistory(const UStringVector &folders, const QString &settingsPath);
-void ReadFolderHistory(UStringVector &folders, const QString &settingsPath);
-void SaveFastFolders(const UStringVector &folders, const QString &settingsPath);
 void ReadFastFolders(UStringVector &folders, const QString &settingsPath);
 
 // Conversion is confined to the Qt presentation/settings boundary.
 inline UString ToUString(const QString &s) { return UString(s.toStdWString().c_str()); }
 inline QString ToQString(const UString &s) { return QString::fromWCharArray(s.Ptr(), s.Len()); }
-
-void AddUniqueStringToHeadOfList(UStringVector &list, const UString &s);

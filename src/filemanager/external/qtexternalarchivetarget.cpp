@@ -102,7 +102,7 @@ QtExternalArchiveTarget::UpdateResult QtExternalArchiveTarget::Update(const QStr
     CMyComPtr<IFolderManager> manager = new QtArchiveFolderManager(*backend);
     CPanel panel;
     panel.AttachFolderManager(manager, settings_);
-    panel.RebindWindowHost(parent, nullptr, nullptr);
+    panel.RebindWindowHost(parent, nullptr);
     panel.AttachReloadPresentation([](const CSelectedState &) { return S_OK; });
     std::vector<CMyComPtr<IFolderFolder>> folders;
     bool removeTemporary = true;

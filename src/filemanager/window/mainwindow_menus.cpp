@@ -5,6 +5,7 @@
 #include "filemanager/MyLoadMenu.h"
 #include "filemanager/qtfilemanagercommandservices.h"
 #include "filemanager/window/mainwindow.h"
+#include "filemanager/window/qtwindowworkspace.h"
 #include "localization/qtlangcontrols.h"
 #include "ui/theme/qtcommandicons.h"
 
@@ -20,11 +21,11 @@ QMenu *MainWindow::createMenus() {
     createViewModes(viewMenu);
     auto *favoritesMenu = menuBar()->addMenu("F&avorites");
     favoritesMenu->setObjectName("favoritesMenu");
+    workspace_->AttachFavoritesMenu(*favoritesMenu);
     auto *toolsMenu = menuBar()->addMenu("&Tools");
     toolsMenu->setObjectName("toolsMenu");
     settingsAction_ = new QAction("&Options...", toolsMenu);
     settingsAction_->setObjectName("settingsAction");
-    createFavoritesMenu(favoritesMenu);
     createViewOptions(viewMenu);
     return editMenu;
 }
@@ -113,21 +114,6 @@ void MainWindow::createViewModes(QMenu *viewMenu) {
     }
 }
 
-void MainWindow::createFavoritesMenu(QMenu *favoritesMenu) {
-    auto *addFavoriteMenu = new QMenu("&Add folder to Favorites as", favoritesMenu);
-    addFavoriteMenu->setObjectName("addFavoriteMenu");
-    addFavoriteMenu->menuAction()->setObjectName("addFavoriteMenu");
-    for (int index = 0; index < 10; ++index) {
-        auto *save = addFavoriteMenu->addAction(QString::number(index));
-        save->setObjectName(QStringLiteral("saveBookmark%1Action").arg(index));
-        auto *open = new QAction(QString::number(index), favoritesMenu);
-        open->setObjectName(QStringLiteral("openBookmark%1Action").arg(index));
-        saveBookmarks_[index] = save;
-        openBookmarks_[index] = open;
-    }
-    refreshBookmarks();
-}
-
 void MainWindow::createViewOptions(QMenu *viewMenu) {
     auto *sortGroup = new QActionGroup(this);
     const QStringList sortLabels = {"By Name", "By Type", "By Date", "By Size"};
@@ -153,11 +139,6 @@ void MainWindow::createViewOptions(QMenu *viewMenu) {
     QtBindLocalText(root_, "CommandMenus", QT_TRANSLATE_NOOP("CommandMenus", "Computer"));
     refresh_ = new QAction("&Refresh", viewMenu);
     refresh_->setObjectName("refreshAction");
-    foldersHistory_ = new QAction("Folders History...", this);
-    addAction(foldersHistory_);
-    foldersHistory_->setObjectName("foldersHistoryAction");
-    QtBindLocalText(foldersHistory_, "CommandMenus",
-                    QT_TRANSLATE_NOOP("CommandMenus", "Recent places…"));
 }
 
 void MainWindow::populateSourceMenus() {
@@ -252,13 +233,6 @@ void MainWindow::populateSourceMenus() {
         view->addAction(action);
     view->addSeparator();
     view->addAction(refresh_);
-
-    auto *favorites = findChild<QMenu *>("favoritesMenu");
-    auto *addFavorite = findChild<QMenu *>("addFavoriteMenu");
-    favorites->addMenu(addFavorite);
-    favorites->addSeparator();
-    for (QAction *action : openBookmarks_)
-        favorites->addAction(action);
 
     auto *tools = findChild<QMenu *>("toolsMenu");
     auto *palette = tools->addAction(QString());

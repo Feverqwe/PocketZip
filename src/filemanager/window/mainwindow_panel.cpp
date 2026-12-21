@@ -42,6 +42,9 @@ void MainWindow::createFilePanel(QMenu *editMenu, unsigned index) {
         if (projectedPanel_ == index)
             app_.ExecuteCommand(QtFileManagerCommands::Back);
     });
+    back->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(back, &QWidget::customContextMenuRequested, this,
+            [this, index, back] { workspace_->ShowBackHistory(index, *back); });
     navigation->addWidget(back);
     auto *forward = new QToolButton(central);
     forward->setObjectName(QStringLiteral("panelForwardButton%1").arg(index));
@@ -162,19 +165,7 @@ void MainWindow::createFilePanel(QMenu *editMenu, unsigned index) {
         return workspace_->BrowseNavigationFolders(index, path, menu);
     });
     navigation->addWidget(projectedUi().navigation);
-    auto *recent = new QToolButton(navigationRow);
-    projectedUi().recentPlaces = recent;
-    recent->setObjectName(QStringLiteral("panelRecentPlacesButton%1").arg(index));
-    recent->setAutoRaise(true);
-    QtConfigureChromeToolButton(*recent);
-    recent->setFocusPolicy(Qt::TabFocus);
-    recent->setIcon(QtCommandSymbol(QtCommandIcon::History, navigationRow));
-    QtBindLocalText(recent, "CommandMenus", QT_TRANSLATE_NOOP("CommandMenus", "Recent places…"),
-                    true);
-    QtBindLocalToolTip(recent, "CommandMenus", QT_TRANSLATE_NOOP("CommandMenus", "Recent places…"));
-    connect(recent, &QToolButton::clicked, this,
-            [this, index, recent] { workspace_->ShowRecentPlaces(index, *recent); });
-    navigation->addWidget(recent);
+    workspace_->AttachFavoriteButton(index, *navigation);
     projectedUi().readOnlyIndicator = new QLabel(navigationRow);
     projectedUi().readOnlyIndicator->setObjectName("deviceReadOnlyLabel");
     projectedUi().readOnlyIndicator->hide();

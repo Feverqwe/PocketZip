@@ -108,7 +108,6 @@ void QtFileManagerCommands::AttachViewActions() {
     Bind(w.findChild<QAction *>("openSelectedFolderInOtherPanelAction"),
          OpenSelectedFolderInOtherPanel, true);
     Bind(w.refresh_, IDM_VIEW_REFRESH, true);
-    Bind(w.foldersHistory_, IDM_FOLDERS_HISTORY);
     Bind(w.root_, IDM_OPEN_ROOT_FOLDER, true);
     Bind(w.findChild<QAction *>("sortAscendingAction"), SortAscending, true);
     Bind(w.findChild<QAction *>("sortDescendingAction"), SortDescending, true);
@@ -120,8 +119,4 @@ void QtFileManagerCommands::AttachViewActions() {
                                 IDM_VIEW_ARANGE_BY_DATE, IDM_VIEW_ARANGE_BY_SIZE};
     for (unsigned i = 0; i < 4; ++i)
         Bind(w.sortActions_[i], sortIDs[i], true);
-    for (unsigned i = 0; i < 10; ++i) {
-        Bind(w.openBookmarks_[i], 830 + i);
-        Bind(w.saveBookmarks_[i], 810 + i);
-    }
 }

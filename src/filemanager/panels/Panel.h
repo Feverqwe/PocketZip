@@ -50,8 +50,6 @@ class QColor;
 class QIcon;
 struct CExternalCodecs;
 
-struct CAppState;
-class CFastFolders;
 class QtPropertyReport;
 struct CHashBundle;
 class CPanel;
@@ -278,7 +276,7 @@ class CPanel : public QObject {
     UString GetResumeFolderPath() const;
     void ExitExternalWorkers(bool hardExit);
     bool HasExternalWorkers() const;
-    void RebindWindowHost(QWidget *window, CPanelCallback *callback, CAppState *state);
+    void RebindWindowHost(QWidget *window, CPanelCallback *callback);
     void AttachAddressFocus(std::function<void()> focus) {
         _addressFocusPresentation = std::move(focus);
     }
@@ -287,7 +285,7 @@ class CPanel : public QObject {
     }
     HRESULT Create(QWidget *mainWindow, QWidget *parentWindow, UINT id,
                    const UString &currentFolderPrefix, const UString &arcFormat,
-                   CPanelCallback *panelCallback, CAppState *appState, bool needOpenArc,
+                   CPanelCallback *panelCallback, bool needOpenArc,
                    COpenResult &openRes, bool deferLoad = false);
     bool OnCreate(bool deferLoad);
     // Replaces CreateEx and Win32 child-control construction, not path binding.
@@ -691,9 +689,6 @@ class CPanel : public QObject {
                                       const CRecordVector<UInt32> &indices,
                                       const std::function<bool(const CHashBundle &)> &present);
     void Properties();
-    static void SetBookmark(CFastFolders &fastFolders, unsigned index,
-                            const UString &currentFolderPrefix);
-    static UString OpenBookmark(CFastFolders &fastFolders, unsigned index);
 
   private:
     friend class CApp;
@@ -713,7 +708,6 @@ class CPanel : public QObject {
     std::function<void()> _addressFocusPresentation;
     std::function<void(unsigned)> _fileClipboardPresentation;
     bool _portableFolderChanged = false;
-    CAppState *_appState = nullptr;
     UINT _baseID = 0;
     UINT _comboBoxID = 0;
     UINT _statusBarID = 0;

@@ -129,7 +129,6 @@ void CWindowInfo::Read(bool &windowPosDefined, bool &panelInfoDefined,
     }
 }
 
-static const char *const kFolderHistoryValueName = "FolderHistory";
 static const char *const kFastFoldersValueName = "FolderShortcuts";
 
 void CListMode::Save(const QString &settingsPath) const {
@@ -175,46 +174,10 @@ bool ReadPanelPath(UInt32 panel, UString &path, const QString &settingsPath) {
     return true;
 }
 
-static void SaveStringList(const char *valueName, const UStringVector &folders,
-                           const QString &settingsPath) {
-    QStringList strings;
-    FOR_VECTOR(i, folders)
-    strings.append(ToQString(folders[i]));
-    QSettings key(settingsPath, QSettings::IniFormat);
-    key.setValue(valueName, strings);
-}
-
-static void ReadStringList(const char *valueName, UStringVector &folders,
-                           const QString &settingsPath) {
+void ReadFastFolders(UStringVector &folders, const QString &settingsPath) {
     folders.Clear();
     QSettings key(settingsPath, QSettings::IniFormat);
-    const QStringList strings = key.value(valueName).toStringList();
+    const QStringList strings = key.value(kFastFoldersValueName).toStringList();
     for (const QString &s : strings)
         folders.Add(ToUString(s));
-}
-
-void SaveFolderHistory(const UStringVector &folders, const QString &settingsPath) {
-    SaveStringList(kFolderHistoryValueName, folders, settingsPath);
-}
-
-void ReadFolderHistory(UStringVector &folders, const QString &settingsPath) {
-    ReadStringList(kFolderHistoryValueName, folders, settingsPath);
-}
-
-void SaveFastFolders(const UStringVector &folders, const QString &settingsPath) {
-    SaveStringList(kFastFoldersValueName, folders, settingsPath);
-}
-
-void ReadFastFolders(UStringVector &folders, const QString &settingsPath) {
-    ReadStringList(kFastFoldersValueName, folders, settingsPath);
-}
-
-void AddUniqueStringToHeadOfList(UStringVector &list, const UString &s) {
-    for (unsigned i = 0; i < list.Size();) {
-        if (CompareFileNames(s, list[i]) == 0)
-            list.Delete(i);
-        else
-            i++;
-    }
-    list.Insert(0, s);
 }

@@ -3,30 +3,12 @@
 #include "filemanager/qtfilemanagerdrag.h"
 #include "filemanager/window/mainwindow.h"
 #include "filemanager/window/qtapppresentation.h"
-#include "filemanager/window/qtfastfoldersstore.h"
 #include "filemanager/window/qtfavoritestore.h"
 #include "filemanager/window/qtnativeplaces.h"
 #include "filemanager/window/qtnavigationbar.h"
-#include "filemanager/window/qtrecentplacesstore.h"
 #include <QScrollBar>
 
 QtWindowWorkspace::QtWindowWorkspace(MainWindow &window) : QObject(&window), window_(window) {
-    fastFolders_ = QtFastFoldersStore::ForSettings(window.toolbarSettingsPath());
-    connect(fastFolders_, &QtFastFoldersStore::changed, this,
-            [this] { fastFolders_->CopyTo(window_.app_.AppState.FastFolders); });
-    connect(fastFolders_, &QtFastFoldersStore::published, this, [this] {
-        if (!window_.app_.QtOperations().closed() && window_.openBookmarks_[0] &&
-            window_.saveBookmarks_[0])
-            window_.refreshBookmarks();
-    });
-    recentPlaces_ = QtRecentPlacesStore::ForSettings(window.toolbarSettingsPath());
-    connect(recentPlaces_, &QtRecentPlacesStore::historyChanged, this, [this] {
-        window_.app_.AppState.FolderHistory.Read(window_.toolbarSettingsPath());
-        if (window_.commands_ && window_.panelUi_[0].table &&
-            !window_.app_.QtOperations().closed() && !window_.app_.QtOperations().active() &&
-            !window_.app_.QtOperations().callActive() && !window_.sourceArchiveProgress_)
-            window_.refreshActions();
-    });
     qApp->installEventFilter(this);
     for (auto *object : qApp->children()) {
         if (auto *places = dynamic_cast<QtNativePlaces *>(object))
@@ -41,40 +23,6 @@ QtWindowWorkspace::QtWindowWorkspace(MainWindow &window) : QObject(&window), win
         favorites_ = new QtFavoriteStore(window.toolbarSettingsPath(), qApp);
         favorites_->setProperty("settingsPath", window.toolbarSettingsPath());
     }
-}
-
-void QtWindowWorkspace::SetBookmark(unsigned index) {
-    auto &source = window_.app_.GetFocusedPanel();
-    source.LoadFullPath();
-    fastFolders_->Set(index, source.GetCurrentFolderPrefix(), QtNativePlaces::RootIdentity(source));
-}
-
-void QtWindowWorkspace::OpenBookmark(unsigned index) {
-    const UString stored = CPanel::OpenBookmark(window_.app_.AppState.FastFolders, index);
-    const QString path = ToQString(stored);
-    const QString identity = fastFolders_->NativeIdentity(index, stored);
-    const unsigned panel = window_.projectedPanel_;
-    NavigateToList([&] {
-        if (identity.isEmpty())
-            return window_.navigateTo(window_.sourcePathFromDisplayPath(path), true);
-        const HRESULT result = OpenRecordedLocation(panel, path, identity, {});
-        if (result != S_OK && result != E_ABORT)
-            ReportNavigationFailure(tr("Location unavailable: %1").arg(path));
-        return result;
-    });
-}
-
-CFastFolders QtWindowWorkspace::BookmarkDisplayPaths() {
-    auto paths = window_.app_.AppState.FastFolders;
-    nativePlaces_->Refresh();
-    for (unsigned index = 0; index < 10; ++index) {
-        const QString identity = fastFolders_->NativeIdentity(index, paths.GetString(index));
-        if (identity == "locations")
-            paths.SetString(index, ToUString(tr("Locations")));
-        else if (const auto place = nativePlaces_->FindIdentity(identity); place.isValid())
-            paths.SetString(index, ToUString(place.data(QtPlaceRoles::Path).toString()));
-    }
-    return paths;
 }
 
 bool QtWindowWorkspace::Ready(bool allowSourceCall) const {
@@ -148,10 +96,3 @@ void QtWindowWorkspace::Refresh() {
 }
 
 void QtWindowWorkspace::EditLocation() { window_.projectedUi().navigation->Edit(); }
-
-QString QtWindowWorkspace::CurrentLocation() {
-    const unsigned panel = window_.projectedPanel_;
-    if (!changing_)
-        Capture(panel, false);
-    return panels_[panel].location.path;
-}

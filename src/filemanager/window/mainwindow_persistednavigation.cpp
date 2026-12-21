@@ -1,11 +1,7 @@
 #include "archive/resources/archiveinputpath.h"
-#include "filemanager/MyLoadMenu.h"
-#include "filemanager/panels/Panel.h"
 #include "filemanager/window/mainwindow.h"
-#include "filemanager/window/qtwindowworkspace.h"
 #include <QDir>
 #include <QFileInfo>
-#include <QTimer>
 
 QString MainWindow::sourcePathFromDisplayPath(QString path) const {
     // A display separator follows the archive, including a nested archive
@@ -20,34 +16,4 @@ QString MainWindow::sourcePathFromDisplayPath(QString path) const {
             break;
         }
     return path;
-}
-
-void MainWindow::recordVisitedPath(const QString &path) { workspace_->RecordVisit(path); }
-
-void MainWindow::showFoldersHistory() {
-    if (projectedUi().state == State::Loading || projectedUi().state == State::Operating)
-        return;
-    if (auto *anchor = projectedUi().recentPlaces) {
-        const unsigned panel = projectedPanel_;
-        QTimer::singleShot(0, anchor,
-                           [this, panel, anchor] { workspace_->ShowRecentPlaces(panel, *anchor); });
-    }
-}
-void MainWindow::refreshBookmarks() {
-    MyLoadBookmarks(openBookmarks_, saveBookmarks_, workspace_->BookmarkDisplayPaths());
-}
-
-void MainWindow::saveBookmark(int index) {
-    if (index < 0 || index >= 10 || projectedUi().state == State::Loading ||
-        projectedUi().state == State::Operating)
-        return;
-    workspace_->SetBookmark(unsigned(index));
-    refreshActions();
-}
-
-void MainWindow::openBookmark(int index) {
-    if (index < 0 || index >= 10 || projectedUi().state == State::Loading ||
-        projectedUi().state == State::Operating)
-        return;
-    workspace_->OpenBookmark(unsigned(index));
 }

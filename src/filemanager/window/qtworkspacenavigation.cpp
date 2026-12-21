@@ -3,6 +3,8 @@
 #include "filemanager/window/mainwindow.h"
 #include "filemanager/window/qtnativeplaces.h"
 #include "filemanager/window/qtwindowworkspace.h"
+#include "ui/controls/qtmenutext.h"
+#include <QMenu>
 #include <QScopeGuard>
 #include <QScopedValueRollback>
 #include <QScrollBar>
@@ -276,7 +278,6 @@ void QtWindowWorkspace::FinishNavigation(unsigned panel, HRESULT result) {
         locationState.visits.push_back(accepted);
         ++locationState.cursor;
     }
-    window_.recordVisitedPath(accepted.path);
     window_.refreshActions();
     if (locationState.archiveRevision != locationState.archiveApplied) {
         locationState.archiveAttempted = 0;
@@ -285,29 +286,77 @@ void QtWindowWorkspace::FinishNavigation(unsigned panel, HRESULT result) {
 }
 
 bool QtWindowWorkspace::CanTravel(unsigned panel, int direction) const {
-    const auto &state = panels_[panel];
-    if (!window_.panelUi_[panel].table || navigation_[panel])
-        return false;
-    const auto &locationState = state.location;
     const auto &ui = window_.panelUi_[panel];
     if (ui.locationUnavailable && direction != -1)
         return false;
-    const int destination = locationState.cursor + (ui.locationUnavailable ? 0 : direction);
-    return locationState.cursor >= 0 && destination >= 0 &&
-           destination < int(locationState.visits.size()) && !ui.scanningDisk &&
-           !ui.scanningArchive;
+    return CanTravelTo(panel,
+                       panels_[panel].location.cursor + (ui.locationUnavailable ? 0 : direction));
 }
 
 void QtWindowWorkspace::Travel(int direction) {
     const unsigned panel = window_.projectedPanel_;
+    if (CanTravel(panel, direction))
+        TravelTo(panels_[panel].location.cursor +
+                 (window_.panelUi_[panel].locationUnavailable ? 0 : direction));
+}
+
+bool QtWindowWorkspace::CanTravelTo(unsigned panel, int destination) const {
+    const auto &ui = window_.panelUi_[panel];
+    const auto &location = panels_[panel].location;
+    return ui.table && !navigation_[panel] && !ui.scanningDisk && !ui.scanningArchive &&
+           location.cursor >= 0 && destination >= 0 && destination < int(location.visits.size()) &&
+           (ui.locationUnavailable ? destination <= location.cursor
+                                   : destination != location.cursor);
+}
+
+void QtWindowWorkspace::ShowBackHistory(unsigned panel, QWidget &anchor) {
+    if (!Ready() || !anchor.isVisible() || !CanTravel(panel, -1))
+        return;
+    const auto &location = panels_[panel].location;
+    const int last = location.cursor - (window_.panelUi_[panel].locationUnavailable ? 0 : 1);
+    auto *menu = new QMenu(&anchor);
+    menu->setObjectName("backHistoryMenu");
+    menu->setToolTipsVisible(true);
+    connect(menu, &QMenu::aboutToHide, menu, &QObject::deleteLater);
+    const int labelWidth = menu->fontMetrics().averageCharWidth() * 52;
+    for (int destination = last; destination >= 0; --destination) {
+        const auto &visit = location.visits[destination];
+        const auto native = nativePlaces_->FindIdentity(visit.nativePlaceIdentity);
+        const QString label = native.isValid()       ? native.data().toString()
+                              : visit.path.isEmpty() ? tr("Locations")
+                                                     : QDir::toNativeSeparators(visit.path);
+        auto *action = menu->addAction(
+            QtLiteralMenuText(menu->fontMetrics().elidedText(label, Qt::ElideMiddle, labelWidth)));
+        action->setToolTip(QtLiteralToolTip(label));
+        connect(action, &QAction::triggered, this,
+                [this, panel, destination, origin = location.cursor, path = visit.path,
+                 identity = visit.nativePlaceIdentity] {
+                    QTimer::singleShot(0, this, [this, panel, destination, origin, path, identity] {
+                        if (!window_.app_.IsPanelVisible(panel) || !Ready() ||
+                            !CanTravelTo(panel, destination))
+                            return;
+                        const auto &current = panels_[panel].location;
+                        const auto &target = current.visits[destination];
+                        if (current.cursor != origin || target.path != path ||
+                            target.nativePlaceIdentity != identity)
+                            return;
+                        window_.activatePanelUi(panel);
+                        if (window_.projectedPanel_ == panel)
+                            TravelTo(destination);
+                    });
+                });
+    }
+    menu->popup(anchor.mapToGlobal(QPoint(0, anchor.height())));
+}
+
+void QtWindowWorkspace::TravelTo(int destination) {
+    const unsigned panel = window_.projectedPanel_;
     // The native command dispatcher owns a CallScope while invoking Back/Forward.
     if (changing_ || window_.app_.QtOperations().closed() ||
         window_.app_.QtOperations().blocking() || window_.sourceArchiveProgress_ ||
-        QApplication::activeModalWidget() || !CanTravel(panel, direction))
+        QApplication::activeModalWidget() || !CanTravelTo(panel, destination))
         return;
     const auto &locationState = panels_[panel].location;
-    const int destination =
-        locationState.cursor + (window_.projectedUi().locationUnavailable ? 0 : direction);
     const Visit target = locationState.visits[destination];
     auto &ui = window_.panelUi_[panel];
     const auto *address = static_cast<QtPanelAddressCombo *>(ui.pathCombo);

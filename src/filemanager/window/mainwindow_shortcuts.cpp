@@ -55,9 +55,6 @@ void MainWindow::configureShortcuts() {
     findChild<QAction *>("openArchiveAction")
         ->setShortcuts(QKeySequence::keyBindings(QKeySequence::Open));
     exitAction_->setShortcuts(QKeySequence::keyBindings(QKeySequence::Quit));
-    bindPanel(foldersHistory_, {modern(Qt::Key_H)});
-    for (int i = 0; i < 10; ++i)
-        bindPanel(openBookmarks_[i], {QKeySequence(Qt::ALT | (Qt::Key_0 + i))});
     for (int i : {0, 3})
         viewActions_[i]->setShortcut(QKeySequence(Qt::CTRL | (Qt::Key_1 + i)));
     auto *focusPath = new QAction(this);

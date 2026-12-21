@@ -101,9 +101,6 @@ QtFileManagerCommands::TransportCapabilities QtFileManagerCommands::ReadTranspor
     c.writable = c.mutationWritable && !(resource && resource->Info.encrypted);
     c.rows = w.projectedUi().table->rowCount() > 0;
     c.selection = w.projectedUi().table->selectionModel()->hasSelection();
-    UStringVector history;
-    w.app_.AppState.FolderHistory.GetList(history);
-    c.foldersHistory = !history.IsEmpty();
     return c;
 }
 
@@ -129,7 +126,6 @@ QHash<unsigned, bool> QtFileManagerCommands::Availability() {
     availability[IDM_ABOUT] = windowCommands;
     availability[OpenArchivePicker] = windowCommands && !w.backend_->busy();
     availability[ManageMounts] = windowCommands;
-    availability[IDM_FOLDERS_HISTORY] = windowCommands && !w.app_.QtOperations().active();
     availability[MountReadOnly] = false;
     const bool folderCommands = windowCommands && safeFolderQueries &&
                                 !w.projectedUi().scanningArchive && !w.projectedUi().scanningDisk;
@@ -167,9 +163,6 @@ QHash<unsigned, bool> QtFileManagerCommands::Availability() {
     if (w.projectedUi().locationUnavailable) {
         availability[IDM_OPTIONS] = windowCommands;
         availability[IDM_OPEN_ROOT_FOLDER] = windowCommands;
-        for (const auto *bookmark : w.openBookmarks_)
-            if (bookmark)
-                availability[bookmark->property("nativeCommandID").toUInt()] = windowCommands;
     }
     if (!safeFolderQueries || w.projectedUi().scanningDisk || !hasFolder)
         return availability;
@@ -244,8 +237,6 @@ bool QtFileManagerCommands::TransportAllows(unsigned id, const TransportCapabili
         return c.rows;
     case IDM_DESELECT_ALL:
         return c.selection;
-    case IDM_FOLDERS_HISTORY:
-        return c.foldersHistory;
     }
     return true;
 }

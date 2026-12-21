@@ -15,15 +15,14 @@
 
 class MainWindow;
 class QAbstractItemView;
+class QDialog;
+class QMenu;
 class QVBoxLayout;
 class QToolBar;
 class QListView;
 class QPushButton;
 class QtFavoriteStore;
-class QtFastFoldersStore;
 class QtNativePlaces;
-class QtRecentPlacesStore;
-struct QtRecentPlace;
 struct QtFavorite;
 struct QtAddressDraft;
 class QtArchiveMountManager;
@@ -35,6 +34,9 @@ class QtWindowWorkspace final : public QObject {
   public:
     explicit QtWindowWorkspace(MainWindow &window);
     void AttachPanel(unsigned panel, QVBoxLayout &layout);
+    void AttachFavoritesMenu(QMenu &menu);
+    void AttachFavoriteButton(unsigned panel, QHBoxLayout &layout);
+    void RefreshFavoriteLabels();
     void Refresh();
     void RefreshChrome();
     QJsonObject Save();
@@ -44,7 +46,6 @@ class QtWindowWorkspace final : public QObject {
                  bool showWhenPrepared = false);
     void EditLocation();
     HRESULT OpenFolderInPeer(unsigned source, std::optional<UInt32> item = {});
-    QString CurrentLocation();
     void AttachContent(unsigned panel, QVBoxLayout &layout);
     void InvalidateArchive(const QString &path, int skipPanel = -1);
     bool RefreshPublishedArchive(unsigned panel, bool interactive = false,
@@ -72,13 +73,9 @@ class QtWindowWorkspace final : public QObject {
     HRESULT Navigate(const std::function<HRESULT()> &body,
                      std::function<void(HRESULT)> finished = {},
                      NavigationHistory history = NavigationHistory::Record);
-    void ShowRecentPlaces(unsigned panel, QWidget &anchor);
+    void ShowBackHistory(unsigned panel, QWidget &anchor);
     void NavigateBreadcrumb(unsigned panel, const QString &path);
     QtNavigationFolders BrowseNavigationFolders(unsigned panel, const QString &path, bool menu);
-    void RecordVisit(const QString &path);
-    void SetBookmark(unsigned index);
-    void OpenBookmark(unsigned index);
-    CFastFolders BookmarkDisplayPaths();
     void ProtectNavigation(const QString &path = {});
     void RetainNavigationFolder();
     std::optional<HRESULT> NavigationPublication() const;
@@ -144,12 +141,15 @@ class QtWindowWorkspace final : public QObject {
         QToolBar *actions = nullptr;
         QWidget *actionRow = nullptr;
         QPushButton *retry = nullptr;
+        QPointer<QToolButton> favoriteButton;
     };
     bool Ready(bool allowSourceCall = false) const;
     void Capture(unsigned panel, bool retainView = true);
     Visit CaptureVisit(unsigned panel);
     void RestoreViewPosition(CPanel &source, QAbstractItemView &view, const Visit &visit);
     void FinishNavigation(unsigned panel, HRESULT result);
+    bool CanTravelTo(unsigned panel, int destination) const;
+    void TravelTo(int destination);
     struct ReopenLayer {
         QString format;
         std::optional<ArchivePassword> password;
@@ -167,9 +167,10 @@ class QtWindowWorkspace final : public QObject {
     bool LocationMatches(unsigned panel, const QString &path);
     void CreateActions(unsigned panel, QVBoxLayout &layout);
     void ShowArchiveChangeNotice(unsigned panel);
-    void AddFavorite();
+    void RefreshFavoriteControls();
+    void ToggleFavorite(unsigned panel);
+    void ShowFavoritesManager();
     void OpenFavorite(const QtFavorite &favorite);
-    void OpenRecentPlace(unsigned panel, const QtRecentPlace &place);
     void RestorePanel(unsigned panel, const QJsonObject &saved, std::function<void()> finished,
                       std::function<void()> canceled, const QtArchiveLocation &archive,
                       const std::function<void()> &prepared = {});
@@ -180,9 +181,9 @@ class QtWindowWorkspace final : public QObject {
     std::array<Panel, 2> panels_;
     bool changing_ = false;
     QtFavoriteStore *favorites_ = nullptr;
-    QtFastFoldersStore *fastFolders_ = nullptr;
+    QMenu *favoritesMenu_ = nullptr;
+    QPointer<QDialog> favoritesManager_;
     QtNativePlaces *nativePlaces_ = nullptr;
-    QtRecentPlacesStore *recentPlaces_ = nullptr;
     std::optional<unsigned> pendingListFocus_;
     bool switchingPane_ = false;
     quint64 focusRequest_ = 0;

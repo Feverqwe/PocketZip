@@ -22,6 +22,19 @@ QPainterPath geometry(QtCommandIcon command) {
         p.lineTo(toX, toY);
     };
     switch (command) {
+    case QtCommandIcon::Favorite:
+        p.moveTo(12, 2.5);
+        p.lineTo(15, 8.5);
+        p.lineTo(21.5, 9.5);
+        p.lineTo(17, 14.2);
+        p.lineTo(18, 21);
+        p.lineTo(12, 17.8);
+        p.lineTo(6, 21);
+        p.lineTo(7, 14.2);
+        p.lineTo(2.5, 9.5);
+        p.lineTo(9, 8.5);
+        p.closeSubpath();
+        break;
     case QtCommandIcon::Operations:
         // Project-owned clock glyph for returning to independent operations.
         p.addEllipse(QRectF(3, 3, 18, 18));
@@ -208,12 +221,6 @@ QPainterPath geometry(QtCommandIcon command) {
         line(12, 16, 12, 12);
         line(12, 8, 12.01, 8);
         break;
-    case QtCommandIcon::History:
-        p.addEllipse(QPointF(12, 12), 9, 9);
-        p.moveTo(12, 6);
-        p.lineTo(12, 12);
-        p.lineTo(16, 14);
-        break;
     case QtCommandIcon::Parent:
         p.moveTo(5, 12);
         p.lineTo(12, 5);
@@ -273,7 +280,8 @@ class CommandIconEngine final : public QIconEngine {
     CommandIconEngine(QtCommandIcon command, const QWidget *surface)
         : command_(command), surface_(surface) {}
     QIconEngine *clone() const override { return new CommandIconEngine(command_, surface_); }
-    void paint(QPainter *painter, const QRect &rect, QIcon::Mode mode, QIcon::State) override {
+    void paint(QPainter *painter, const QRect &rect, QIcon::Mode mode,
+               QIcon::State state) override {
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing);
         const qreal extent = qMin(rect.width(), rect.height());
@@ -285,7 +293,10 @@ class CommandIconEngine final : public QIconEngine {
         const auto palette = surface_ ? surface_->palette() : QApplication::palette();
         painter->setPen(
             QPen(palette.color(group, role), 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-        painter->setBrush(Qt::NoBrush);
+        if (command_ == QtCommandIcon::Favorite && state == QIcon::On)
+            painter->setBrush(palette.color(group, role));
+        else
+            painter->setBrush(Qt::NoBrush);
         painter->drawPath(geometry(command_));
         painter->restore();
     }

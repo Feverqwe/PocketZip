@@ -355,7 +355,6 @@ void QtFileManagerCommands::OpenRootFolder() {
     window_.goRoot(true, MainWindow::RootLocation::Drives);
 }
 void QtFileManagerCommands::OpenParentFolder() { window_.goParent(); }
-void QtFileManagerCommands::FoldersHistory() { window_.showFoldersHistory(); }
 void QtFileManagerCommands::RefreshView() {
     auto &panel = window_.app_.GetFocusedPanel();
     const unsigned owner = window_.projectedPanel_;
@@ -377,8 +376,6 @@ void QtFileManagerCommands::RefreshView() {
     panel.OnReload(window_.projectedUi().path->isModified());
 }
 void QtFileManagerCommands::OptionsDialog() { window_.showSettings(); }
-void QtFileManagerCommands::OpenBookmark(unsigned index) { window_.openBookmark(index); }
-void QtFileManagerCommands::SetBookmark(unsigned index) { window_.saveBookmark(index); }
 
 // Original CApp dispatch retains the program-menu plugin until invocation and
 // releases it through the same source ExecuteFileCommand branch afterward.

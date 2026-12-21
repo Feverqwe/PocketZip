@@ -10,8 +10,6 @@
 #ifndef IDCLOSE
 static const unsigned IDCLOSE = 8;
 #endif
-static const unsigned k_MenuID_OpenBookmark = 830;
-static const unsigned k_MenuID_SetBookmark = 810;
 
 const char *GetHashMethodForCommand(unsigned id) {
     switch (id) {
@@ -147,9 +145,6 @@ bool OnMenuCommand(unsigned id, IQtFileManagerMenuCommandServices &g_App) {
     case IDM_OPEN_PARENT_FOLDER:
         g_App.OpenParentFolder();
         break;
-    case IDM_FOLDERS_HISTORY:
-        g_App.FoldersHistory();
-        break;
     case IDM_VIEW_REFRESH:
         g_App.RefreshView();
         break;
@@ -162,16 +157,8 @@ bool OnMenuCommand(unsigned id, IQtFileManagerMenuCommandServices &g_App) {
     case IDM_ABOUT:
         g_App.AboutDialog();
         break;
-    default: {
-        if (id >= k_MenuID_OpenBookmark && id <= k_MenuID_OpenBookmark + 9) {
-            g_App.OpenBookmark(id - k_MenuID_OpenBookmark);
-            return true;
-        } else if (id >= k_MenuID_SetBookmark && id <= k_MenuID_SetBookmark + 9) {
-            g_App.SetBookmark(id - k_MenuID_SetBookmark);
-            return true;
-        }
+    default:
         return false;
-    }
     }
     return true;
 }

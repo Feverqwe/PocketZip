@@ -3,7 +3,6 @@
 // Source application composition and panel integration; copy workflows belong to AppCopy.
 #include "filemanager/App.h"
 #include "7zip/UI/FileManager/resource.h"
-#include "filemanager/AppState.h"
 #include "filemanager/external/qtexternalfilesession.h"
 #include "filemanager/panels/Panel.h"
 #include "filemanager/panels/qtpaneldragmodel.h"
@@ -188,7 +187,7 @@ HRESULT CApp::CreateOnePanel(unsigned panelIndex, const UString &mainPath, const
         return _presentation->CreatePanel(panel, panelIndex);
     });
     return Panels[panelIndex].Create(_window, _window, id, path, arcFormat,
-                                     &m_PanelCallbackImp[panelIndex], &AppState, needOpenArc,
+                                     &m_PanelCallbackImp[panelIndex], needOpenArc,
                                      openRes, deferLoad);
 }
 
@@ -218,7 +217,6 @@ HRESULT CApp::Create(QWidget *window, const UString &mainPath, const UString &ar
     unsigned i;
     for (i = 0; i < kNumPanelsMax; i++)
         Panels[i].PanelCreated = false;
-    AppState.Read(_settingsPath);
     SetListSettings();
     if (LastFocusedPanel >= kNumPanelsMax)
         LastFocusedPanel = 0;
@@ -280,7 +278,6 @@ HRESULT CApp::SwitchOnOffOnePanel() {
 }
 
 void CApp::Save() {
-    AppState.Save(_settingsPath);
     CListMode listMode;
     listMode.Read(_settingsPath);
     for (unsigned i = 0; i < kNumPanelsMax; i++) {
@@ -306,17 +303,6 @@ void CApp::ReleaseApp() {
     // It's for unloading COM dll's: don't change it.
     for (i = 0; i < kNumPanelsMax; i++)
         Panels[i].ReleasePanel();
-}
-
-void CFolderHistory::Normalize() {
-    const unsigned kMaxSize = 100;
-    if (Strings.Size() > kMaxSize)
-        Strings.DeleteFrom(kMaxSize);
-}
-
-void CFolderHistory::AddString(const UString &s) {
-    AddUniqueStringToHeadOfList(Strings, s);
-    Normalize();
 }
 
 CPanel::CPanel(const QString &prefix, const CObjectVector<CPanelItem> &items)

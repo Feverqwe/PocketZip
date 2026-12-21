@@ -25,7 +25,7 @@
 
 HRESULT CPanel::Create(QWidget *mainWindow, QWidget *parentWindow, UINT id,
                        const UString &currentFolderPrefix, const UString &arcFormat,
-                       CPanelCallback *panelCallback, CAppState *appState, bool needOpenArc,
+                       CPanelCallback *panelCallback, bool needOpenArc,
                        COpenResult &openRes, bool deferLoad) {
     _mainWindow = mainWindow;
     _parentWindow = parentWindow;
@@ -33,7 +33,6 @@ HRESULT CPanel::Create(QWidget *mainWindow, QWidget *parentWindow, UINT id,
     _processNotify = true;
     _processStatusBar = true;
     _panelCallback = panelCallback;
-    _appState = appState;
     _baseID = id;
     _comboBoxID = _baseID + 3;
     _statusBarID = _comboBoxID + 1;
@@ -94,11 +93,10 @@ bool CPanel::HasExternalWorkers() const {
     return false;
 }
 
-void CPanel::RebindWindowHost(QWidget *window, CPanelCallback *callback, CAppState *state) {
+void CPanel::RebindWindowHost(QWidget *window, CPanelCallback *callback) {
     _mainWindow = window;
     _parentWindow = window;
     _panelCallback = callback;
-    _appState = state;
     _createPresentation = {};
 }
 

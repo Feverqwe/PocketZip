@@ -634,10 +634,6 @@
             <translation>Обновлять автоматически</translation>
         </message>
         <message>
-            <source>Recent places…</source>
-            <translation>Недавние места…</translation>
-        </message>
-        <message>
             <source>Ascending</source>
             <translation>По возрастанию</translation>
         </message>
@@ -7432,7 +7428,6 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
 </context>
 <context>
     <name>QtWindowWorkspace</name>
-    <message><source>No recent places yet.</source><translation>Недавних мест пока нет.</translation></message>
     <message><source>The archive changed. Reopen it to see the saved changes. The previous view is available for copying.</source><translation>Архив изменился. Откройте его заново, чтобы увидеть сохранённые изменения. Из прежнего представления можно копировать файлы.</translation></message>
     <message><source>Archive unavailable: %1. You can still copy from the previous view.</source><translation>Архив недоступен: %1. Из открытого списка по-прежнему можно копировать файлы.</translation></message>
     <message><source>The original panel is closed.</source><translation>Исходная панель закрыта.</translation></message>
@@ -7485,32 +7480,8 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
         <translation>Открыть в новом окне</translation>
     </message>
     <message>
-        <source>Rename favorite</source>
-        <translation>Переименовать закладку</translation>
-    </message>
-    <message>
-        <source>Remove favorite</source>
-        <translation>Удалить из избранного</translation>
-    </message>
-    <message>
-        <source>Add current location</source>
-        <translation>Добавить текущее расположение</translation>
-    </message>
-    <message>
         <source>Places sidebar</source>
         <translation>Боковая панель мест</translation>
-    </message>
-    <message>
-        <source>Saved places</source>
-        <translation>Сохранённые места</translation>
-    </message>
-    <message>
-        <source>Add favorite</source>
-        <translation>Добавить в избранное</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>Название</translation>
     </message>
     <message>
         <source>Opening canceled: %1</source>
@@ -7523,6 +7494,26 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
     <message>
         <source>Create</source>
         <translation>Создать</translation>
+    </message>
+    <message>
+        <source>Add to Favorites</source>
+        <translation>Добавить в избранное</translation>
+    </message>
+    <message>
+        <source>Remove from Favorites</source>
+        <translation>Удалить из избранного</translation>
+    </message>
+    <message>
+        <source>Manage Favorites…</source>
+        <translation>Управление избранным…</translation>
+    </message>
+    <message>
+        <source>Manage Favorites</source>
+        <translation>Управление избранным</translation>
+    </message>
+    <message>
+        <source>No favorites yet</source>
+        <translation>В избранном пока ничего нет</translation>
     </message>
 </context>
 <context>
@@ -7745,7 +7736,6 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
         <message><source>Open file context menu</source><translation>Открыть контекстное меню файла</translation></message>
         <message><source>Preview › Find</source><translation>Просмотр › Поиск</translation></message>
         <message><source>Preview › Go to offset</source><translation>Просмотр › Переход к смещению</translation></message>
-        <message><source>Open numbered bookmark</source><translation>Открыть закладку по номеру</translation></message>
         <message><source>Preview focused file</source><translation>Просмотреть файл под курсором</translation></message>
         <message><source>Copy in the same folder…</source><translation>Копировать в той же папке…</translation></message>
         <message><source>Move within the same folder…</source><translation>Переместить в той же папке…</translation></message>

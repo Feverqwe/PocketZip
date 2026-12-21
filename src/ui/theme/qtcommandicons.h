@@ -26,7 +26,7 @@ enum class QtCommandIcon {
     Network,
     Volumes,
     Operations,
-    History,
+    Favorite,
     WrapLines
 };
 

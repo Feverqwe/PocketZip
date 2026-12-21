@@ -52,9 +52,7 @@ void CollectCommands(const QList<QAction *> &actions, const QString &prefix, QSe
         if (QMenu *menu = action->menu()) {
             CollectCommands(menu->actions(), label + QStringLiteral(" › "), seen, commands,
                             shortcutsOnly);
-        } else if (!action->text().isEmpty() &&
-                   (!shortcutsOnly || (!action->shortcut().isEmpty() &&
-                                       !action->objectName().startsWith("openBookmark")))) {
+        } else if (!action->text().isEmpty() && (!shortcutsOnly || !action->shortcut().isEmpty())) {
             seen.insert(action);
             commands.append({action, label, action->shortcut().toString(QKeySequence::NativeText)});
         }
@@ -71,7 +69,7 @@ void MainWindow::showCommandBrowser(bool shortcutsOnly) {
     QList<PaletteCommand> commands;
     QSet<QAction *> seen;
     CollectCommands(menuBar()->actions(), {}, seen, commands, shortcutsOnly);
-    CollectCommands({foldersHistory_, findChild<QAction *>("focusPathAction")}, {}, seen, commands,
+    CollectCommands({findChild<QAction *>("focusPathAction")}, {}, seen, commands,
                     shortcutsOnly);
     if (shortcutsOnly) {
         const auto add = [&](const char *label, const QKeySequence &key) {
@@ -81,10 +79,6 @@ void MainWindow::showCommandBrowser(bool shortcutsOnly) {
         add("Open file context menu", QKeySequence(QtApplicationKeys::ContextMenu));
         add("Preview › Find", QKeySequence::keyBindings(QKeySequence::Find).value(0));
         add("Preview › Go to offset", QKeySequence(QtApplicationKeys::PreviewOffset));
-        const auto first = openBookmarks_[0]->shortcut().toString(QKeySequence::NativeText);
-        const auto last = openBookmarks_[9]->shortcut().toString(QKeySequence::NativeText);
-        commands.append(
-            {{}, PaletteText("Open numbered bookmark"), first + QStringLiteral(" … ") + last});
     }
     std::ranges::sort(commands, [](const auto &left, const auto &right) {
         return QString::localeAwareCompare(left.label, right.label) < 0;

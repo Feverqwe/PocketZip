@@ -9,7 +9,6 @@
 #include "Windows/FileName.h"
 #include "Windows/PropVariant.h"
 #include "archive/opening/archivecontainerpath.h"
-#include "filemanager/AppState.h"
 #include "filemanager/FormatUtils.h"
 #include "filemanager/panels/Panel.h"
 #include "filemanager/providers/FSDrives.h"
@@ -464,13 +463,4 @@ UString GetFolderPath(IFolderFolder *folder) {
                 return (wchar_t *)prop.bstrVal;
     }
     return UString();
-}
-
-void CPanel::SetBookmark(CFastFolders &fastFolders, unsigned index,
-                         const UString &currentFolderPrefix) {
-    fastFolders.SetString(index, currentFolderPrefix);
-}
-
-UString CPanel::OpenBookmark(CFastFolders &fastFolders, unsigned index) {
-    return fastFolders.GetString(index);
 }

@@ -272,7 +272,6 @@ add_library(pocketzip_panel
     src/filemanager/panels/PanelFolderOperations.h
     src/filemanager/views/qtlistview.cpp
     src/filemanager/views/qtlistview.h
-    src/filemanager/AppState.h
     src/dialogs/listview/qtreportdata.cpp
     src/dialogs/listview/qtreportdata.h
     src/dialogs/password/PasswordDialog.cpp

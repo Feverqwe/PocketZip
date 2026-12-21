@@ -1,6 +1,5 @@
 #include "filemanager/qtfilemanagercommands.h"
 #include "filemanager/window/mainwindow.h"
-#include "filemanager/window/qtfavoritestore.h"
 #include "filemanager/window/qtfileclipboard.h"
 #include "filemanager/window/qtmainwindowchrome.h"
 #include "filemanager/window/qtnavigationbar.h"
@@ -9,9 +8,7 @@
 #include "filemanager/window/qtworkspaceapplication.h"
 #include "filemanager/window/qtworkspacetheme.h"
 #include "localization/qtlangcontrols.h"
-#include "ui/controls/qtmenutext.h"
 #include "ui/theme/qtcommandicons.h"
-#include <QScopedValueRollback>
 
 namespace {
 void RefreshCommandCaption(QToolBar &toolbar, QAction &proxy, const QAction &source) {
@@ -89,36 +86,10 @@ void QtWindowWorkspace::AttachContent(unsigned panel, QVBoxLayout &layout) {
     layout.addWidget(ui.navigationNotice);
     ui.navigationNotice->hide();
     layout.addWidget(window_.panelUi_[panel].viewStack, 1);
-    if (!window_.findChild<QMenu *>("savedPlacesMenu")) {
-        auto *favorites = window_.findChild<QMenu *>("favoritesMenu");
-        auto *add = new QAction(tr("Add current location"), favorites);
-        add->setObjectName("addFavoriteAction");
-        QtBindLocalText(add, "QtWindowWorkspace",
-                        QT_TRANSLATE_NOOP("QtWindowWorkspace", "Add current location"));
-        favorites->insertAction(favorites->actions().first(), add);
-        connect(add, &QAction::triggered, this, &QtWindowWorkspace::AddFavorite);
-        auto *saved = favorites->addMenu(tr("Saved places"));
-        saved->setObjectName("savedPlacesMenu");
-        saved->menuAction()->setProperty("nativeCommandID", 1 << 16);
-        QtBindLocalText(saved->menuAction(), "QtWindowWorkspace",
-                        QT_TRANSLATE_NOOP("QtWindowWorkspace", "Saved places"));
-        connect(saved, &QMenu::aboutToShow, this, [this, saved] {
-            saved->clear();
-            for (int row = 0; row < favorites_->rowCount(); ++row) {
-                const auto entry = favorites_->Favorite(row);
-                auto *action = saved->addAction(QtLiteralMenuText(entry.label));
-                action->setToolTip(QtLiteralToolTip(entry.path));
-                connect(action, &QAction::triggered, this, [this, id = entry.id] {
-                    const auto index = favorites_->IndexForId(id);
-                    if (index.isValid())
-                        OpenFavorite(favorites_->Favorite(index.row()));
-                });
-            }
-        });
-    }
 }
 
 void QtWindowWorkspace::RefreshChrome() {
+    RefreshFavoriteControls();
     for (unsigned panel = 0; panel < 2; ++panel) {
         const auto &state = panels_[panel];
         if (!state.actions || !window_.commands_ || !window_.panelUi_[panel].table)
@@ -141,8 +112,6 @@ void QtWindowWorkspace::RefreshChrome() {
         const auto native = window_.commands_->AvailabilityForPanel(panel);
         const auto clipboard = window_.clipboard_->AvailabilityForPanel(panel);
         auto *container = window_.panelUi_[panel].container;
-        if (auto *recent = window_.panelUi_[panel].recentPlaces)
-            recent->setEnabled(!window_.app_.QtOperations().active());
         if (auto *button = container->findChild<QAbstractButton *>(
                 QStringLiteral("panelParentButton%1").arg(panel)))
             button->setEnabled(native.value(window_.up_->property("nativeCommandID").toUInt()));
@@ -167,63 +136,4 @@ void QtWindowWorkspace::RefreshChrome() {
             RefreshCommandCaption(*state.actions, *action, *source);
         }
     }
-}
-
-void QtWindowWorkspace::AddFavorite() {
-    if (!Ready())
-        return;
-    const QString path = CurrentLocation();
-    const auto &location = panels_[window_.projectedPanel_].location;
-    const auto nativeIdentity = location.nativePlaceIdentity;
-    const auto archive = location.archiveLocation;
-    const bool diskFolder = window_.app_.GetFocusedPanel().IsFSFolder();
-    const QString defaultName = path.isEmpty() && nativeIdentity == "locations"
-                                    ? tr("Locations")
-                                    : QFileInfo(QDir::cleanPath(path)).fileName();
-    bool accepted = false;
-    const QString label = QInputDialog::getText(&window_, tr("Add favorite"), tr("Name"),
-                                                QLineEdit::Normal, defaultName, &accepted);
-    if (accepted && !label.trimmed().isEmpty())
-        favorites_->Add(path, label.trimmed(), nativeIdentity, archive, diskFolder);
-}
-
-void QtWindowWorkspace::OpenFavorite(const QtFavorite &favorite) {
-    if (!Ready())
-        return;
-    const unsigned panel = window_.projectedPanel_;
-    const auto interaction = interactionRevision_;
-    const auto failure = std::make_shared<QString>();
-    const auto previous =
-        !window_.projectedUi().locationUnavailable && window_.app_.Panels[panel].GetFolder()
-            ? std::optional(CaptureVisit(panel))
-            : std::nullopt;
-    Navigate(
-        [&]() -> HRESULT {
-            if (favorite.diskFolder && !QFileInfo(QDir::cleanPath(favorite.path)).isDir())
-                return S_FALSE;
-            return OpenRecordedLocation(panel, favorite.path, favorite.nativeIdentity,
-                                        favorite.archive, failure.get());
-        },
-        [this, panel, favorite, previous, interaction, failure](HRESULT result) {
-            if (result == E_ABORT || window_.app_.QtOperations().closed())
-                return;
-            if (result == S_OK) {
-                FocusListAfterLocationOpen(panel, interaction);
-                return;
-            }
-            auto &location = panels_[panel].location;
-            if (previous) {
-                if (location.cursor < 0) {
-                    location.visits.push_back(*previous);
-                    location.cursor = 0;
-                } else if (location.visits[location.cursor].SameLocation(*previous))
-                    location.visits[location.cursor] = *previous;
-            }
-            location.nativePlaceIdentity = favorite.nativeIdentity;
-            location.archiveLocation = favorite.archive;
-            location.diskFolder = favorite.diskFolder;
-            CompleteLocationOpen(panel, favorite.path, result, *failure);
-            window_.refreshActions();
-            FocusListAfterLocationOpen(panel, interaction);
-        });
 }

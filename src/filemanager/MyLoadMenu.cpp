@@ -11,7 +11,6 @@
 #include "filemanager/panels/qtpanelpluginservices.h"
 #include "filemanager/qtfilemenuservices.h"
 #include "localization/LangUtils.h"
-#include "ui/controls/qtmenutext.h"
 #include <QAction>
 #include <QMenu>
 #include <QMenuBar>
@@ -104,8 +103,7 @@ static void MenuLangString(UInt32 id, UString &dest) {
     if (dest.IsEmpty())
         NWindows::MyLoadString(id, dest);
 }
-static void MyChangeMenu(const QList<QAction *> &menu, unsigned menuID, unsigned level,
-                         unsigned menuIndex) {
+static void MyChangeMenu(const QList<QAction *> &menu, unsigned level) {
     for (unsigned i = 0; i < unsigned(menu.size()); i++) {
         QAction *item = menu[int(i)];
         const UInt32 id = item->property("nativeCommandID").toUInt();
@@ -115,17 +113,9 @@ static void MyChangeMenu(const QList<QAction *> &menu, unsigned menuID, unsigned
             UInt32 langID = id;
             if (langID >= (1 << 16))
                 continue;
-            if (langID == 0) {
-                if (level == 0) {
-                    if (i < Z7_ARRAY_SIZE(k_LangID_TopMenuItems))
-                        langID = k_LangID_TopMenuItems[i];
-                } else if (level == 1) {
-                    if (menuID == IDM_FAVORITES || (menuID == 0 && menuIndex == 3))
-                        langID = IDM_ADD_TO_FAVORITES;
-                }
-            }
-            if (langID != IDM_ADD_TO_FAVORITES)
-                MyChangeMenu(subMenu->actions(), langID, level + 1, i);
+            if (langID == 0 && level == 0 && i < Z7_ARRAY_SIZE(k_LangID_TopMenuItems))
+                langID = k_LangID_TopMenuItems[i];
+            MyChangeMenu(subMenu->actions(), level + 1);
             if (langID == 0)
                 continue;
             MenuLangString(langID, newString);
@@ -167,39 +157,10 @@ void MyLoadMenu(QMenuBar &menu, bool needResetMenu) {
     // A reset changes text in place rather than destroying HMENU/QAction
     // objects. This preserves active shortcuts, signals and current state.
     if (needResetMenu || g_LangID != L"-")
-        MyChangeMenu(menu.actions(), 0, 0, 0);
+        MyChangeMenu(menu.actions(), 0);
 }
 
-void MyReloadFileMenu(const QList<QAction *> &sourceActions) {
-    MyChangeMenu(sourceActions, IDM_FILE, 1, 0);
-}
-
-// Source OnMenuActivating bookmark branch; keep the existing Qt actions.
-void MyLoadBookmarks(QAction *const *openActions, QAction *const *setActions, CFastFolders paths) {
-    unsigned i;
-    for (i = 0; i < 10; i++) {
-        UString s = LangString(IDS_BOOKMARK);
-        s.Add_Space();
-        const char c = (char)(L'0' + i);
-        s.Add_Char(c);
-        setActions[i]->setText(QString::fromWCharArray(s));
-    }
-    for (i = 0; i < 10; i++) {
-        const UString fullPath = paths.GetString(i);
-        UString s = fullPath;
-        const int kMaxSize = 100;
-        const int kFirstPartSize = kMaxSize / 2;
-        if (s.Len() > kMaxSize) {
-            s.Delete(kFirstPartSize, s.Len() - kMaxSize);
-            s.Insert(kFirstPartSize, L" ... ");
-        }
-        if (s.IsEmpty())
-            s = '-';
-        openActions[i]->setText(QtLiteralMenuText(QString::fromWCharArray(s)));
-        openActions[i]->setToolTip(fullPath.IsEmpty() ? QString("-")
-                                                      : QString::fromWCharArray(fullPath));
-    }
-}
+void MyReloadFileMenu(const QList<QAction *> &sourceActions) { MyChangeMenu(sourceActions, 1); }
 
 void CFileMenu::Load(IQtFileMenuServices &destMenu, unsigned startPos) {
     unsigned numRealItems = startPos;

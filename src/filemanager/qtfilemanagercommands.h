@@ -72,13 +72,10 @@ class QtFileManagerCommands final : public IQtFileManagerMenuCommandServices {
     void SortItemsWithPropID(unsigned propID) override;
     void OpenRootFolder() override;
     void OpenParentFolder() override;
-    void FoldersHistory() override;
     void RefreshView() override;
     void SwitchOnOffOnePanel() override;
     void OptionsDialog() override;
     void AboutDialog() override;
-    void OpenBookmark(unsigned index) override;
-    void SetBookmark(unsigned index) override;
 
   private:
     bool CanSwitchPanels() const;
@@ -102,7 +99,7 @@ class QtFileManagerCommands final : public IQtFileManagerMenuCommandServices {
         bool one = false, oneFile = false, operated = false, focused = false;
         bool focusedFile = false, previewFile = false, folderSize = false, selectedParent = false;
         bool openOutside = false;
-        bool rows = false, selection = false, foldersHistory = false;
+        bool rows = false, selection = false;
     };
     TransportCapabilities ReadTransportCapabilities();
     bool TransportAllows(unsigned id, const TransportCapabilities &capabilities) const;

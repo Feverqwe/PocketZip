@@ -23,7 +23,6 @@ void MainWindow::reloadLangItems() {
         if (tab >= 0)
             action->setText(action->text().left(tab));
     }
-    refreshBookmarks();
     QtReloadLangTexts(*this);
     for (FileTable *files : findChildren<FileTable *>())
         files->refreshLanguageText();
@@ -56,8 +55,10 @@ void MainWindow::reloadLangItems() {
         if (panelUi_[i].container)
             app_.Panels[i].Refresh_StatusBar();
     }
-    if (workspace_)
+    if (workspace_) {
+        workspace_->RefreshFavoriteLabels();
         workspace_->Refresh();
+    }
 }
 
 void MainWindow::changeEvent(QEvent *event) {
