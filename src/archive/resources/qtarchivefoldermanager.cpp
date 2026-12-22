@@ -307,24 +307,23 @@ HRESULT QtArchiveFolderManager::COpenServices::Open(CArchiveLink &link,
     COM_TRY_END
 }
 
-CArchiveFolderManager *QtArchiveFolderManager::AssociationManager() {
-    const auto catalog = _backend.codecCatalog();
-    if (!catalog || catalog->result() != S_OK)
-        return nullptr;
-    if (_associationCatalog != catalog) {
-        _associationManager.reset();
-        _associationCatalog = catalog;
-        _associationManager = std::make_unique<CArchiveFolderManager>(catalog->nativeCodecs());
+CArchiveFolderManager &QtArchiveFolderManager::AssociationManager() {
+    auto catalog = _backend.codecCatalog();
+    if (catalog && catalog->result() != S_OK)
+        catalog.reset();
+    if (!_associationManager || _associationCatalog != catalog) {
+        _associationManager = std::make_unique<CArchiveFolderManager>(
+            catalog ? &catalog->nativeCodecs() : nullptr);
+        _associationCatalog = std::move(catalog);
     }
-    return _associationManager.get();
+    return *_associationManager;
 }
 
 Z7_COM7F_IMF(QtArchiveFolderManager::GetExtensions(BSTR *extensions)) {
     if (!extensions)
         return E_INVALIDARG;
     *extensions = nullptr;
-    auto *manager = AssociationManager();
-    return manager ? manager->GetExtensions(extensions) : E_FAIL;
+    return AssociationManager().GetExtensions(extensions);
 }
 
 Z7_COM7F_IMF(QtArchiveFolderManager::GetIconPath(const wchar_t *ext, BSTR *iconPath,
@@ -333,8 +332,7 @@ Z7_COM7F_IMF(QtArchiveFolderManager::GetIconPath(const wchar_t *ext, BSTR *iconP
         return E_INVALIDARG;
     *iconPath = nullptr;
     *iconIndex = 0;
-    auto *manager = AssociationManager();
-    return manager ? manager->GetIconPath(ext, iconPath, iconIndex) : E_FAIL;
+    return AssociationManager().GetIconPath(ext, iconPath, iconIndex);
 }
 
 std::unique_ptr<IQtProgressTransport>

@@ -22,7 +22,7 @@ class QtArchiveFolderManager final : public QObject,
     ArchiveBackend &_backend;
     std::shared_ptr<const ArchiveCodecCatalog> _associationCatalog;
     std::unique_ptr<CArchiveFolderManager> _associationManager;
-    CArchiveFolderManager *AssociationManager();
+    CArchiveFolderManager &AssociationManager();
     HRESULT WaitForCodecCatalog(std::shared_ptr<const ArchiveCodecCatalog> &catalog,
                                 IProgress *progress);
     HRESULT OpenFolderFileImpl(IInStream *stream, const wchar_t *path, const wchar_t *format,

@@ -58,16 +58,12 @@ bool CCodecIcons::FindIconIndex(const UString &ext, int &iconIndex) const {
 void CArchiveFolderManager::LoadFormats() {
     if (WasLoaded)
         return;
-    // LoadGlobalCodecs is replaced by the already validated retained catalog.
+#ifdef _WIN32
+    // External icon tables are available once codec discovery has completed.
     CodecIconsVector.Clear();
-    FOR_VECTOR(i, _codecs->Libs) {
-#ifdef _WIN32
-        CodecIconsVector.AddNew().LoadIcons(_codecs->Libs[i].Lib.Get_HMODULE());
-#else
-        CodecIconsVector.AddNew();
-#endif
-    }
-#ifdef _WIN32
+    if (_codecs)
+        FOR_VECTOR(i, _codecs->Libs)
+            CodecIconsVector.AddNew().LoadIcons(_codecs->Libs[i].Lib.Get_HMODULE());
     InternalIcons.LoadIcons(GetModuleHandleW(NULL));
 #else
     InternalIcons.LoadIcons(NULL);

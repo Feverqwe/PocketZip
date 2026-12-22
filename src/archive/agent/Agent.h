@@ -266,7 +266,7 @@ struct CCodecIcons {
 };
 
 class CArchiveFolderManager {
-    const CCodecs *_codecs;
+    const CCodecs *_codecs = nullptr;
     IQtAgentOpenServices *_openServices = nullptr;
     CObjectVector<CCodecIcons> CodecIconsVector;
     CCodecIcons InternalIcons;
@@ -274,9 +274,9 @@ class CArchiveFolderManager {
     void LoadFormats();
 
   public:
-    explicit CArchiveFolderManager(const CCodecs &codecs) : _codecs(&codecs) {}
+    explicit CArchiveFolderManager(const CCodecs *codecs) : _codecs(codecs) {}
     explicit CArchiveFolderManager(IQtAgentOpenServices &services)
-        : _codecs(nullptr), _openServices(&services) {}
+        : _openServices(&services) {}
     HRESULT OpenFolderFile(IInStream *inStream, const wchar_t *filePath, const wchar_t *arcFormat,
                            IFolderFolder **resultFolder, IProgress *progress);
     HRESULT GetExtensions(BSTR *extensions);
