@@ -20,6 +20,7 @@ void QtKeepScrollBarsOutside(QAbstractScrollArea &area);
 void QtSizeIconButton(QPushButton &button);
 void QtFitScrollableDialog(QWidget &window);
 void QtTrackScrollableDialogHeight(QWidget &window);
+void QtRefitDialogForNewContent(QWidget &window);
 void QtRefitDialogOnToggle(QWidget &window, QAbstractButton &toggle);
 void QtKeepScrollableDialogCompact(QWidget &window);
 // Opt in only for contextual forms, never modeless reports or operation progress.

@@ -3,6 +3,7 @@
 #include "dialogs/compress/createarchivedialog.h"
 #include "localization/qtlangcontrols.h"
 #include "ui/controls/qtdisclosure.h"
+#include "ui/controls/qtformcontrols.h"
 #include "ui/controls/qtsecretedit.h"
 #include "ui/dialogs/qtdialoglayout.h"
 
@@ -47,7 +48,7 @@ void CreateArchiveDialog::createEncryptionOptions(QVBoxLayout *form) {
     password->BindRevealControl(*showPassword_);
     confirmation->BindRevealControl(*showPassword_);
     encryptionForm_->addRow(showPassword_);
-    encryption_ = new QComboBox(group);
+    encryption_ = new QtFormComboBox(group);
     encryption_->setObjectName("archiveEncryption");
     encryptionForm_->addRow("Encryption method:", encryption_);
     auto *methodLabel = qobject_cast<QLabel *>(encryptionForm_->labelForField(encryption_));

@@ -9,6 +9,7 @@ class QtMemoryLimitSpin final : public QAbstractSpinBox {
     quint32 _maximum = 64;
     void stepBy(int steps) override;
     StepEnabled stepEnabled() const override;
+    void wheelEvent(QWheelEvent *event) override;
 
   public:
     explicit QtMemoryLimitSpin(QWidget *parent = nullptr);

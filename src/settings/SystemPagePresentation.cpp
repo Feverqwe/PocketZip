@@ -2,6 +2,7 @@
 #include "localization/qtlangcontrols.h"
 #include "settings/SystemPage.h"
 #include "ui/controls/qtdisclosure.h"
+#include "ui/controls/qtformcontrols.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include <QApplication>
 #include <QCheckBox>
@@ -127,7 +128,7 @@ void CSystemPage::SimplifyPresentation() {
         heading, "SettingsRedesign",
         QT_TRANSLATE_NOOP("SettingsRedesign", "Choose file types to open with PocketZip."));
     fields->addWidget(heading);
-    _formatSearch = new QLineEdit(this);
+    _formatSearch = new QtFormLineEdit(this);
     _formatSearch->setObjectName("associationSearch");
     _formatSearch->setClearButtonEnabled(true);
     QtBindLocalText(_formatSearch, "SettingsRedesign",

@@ -8,6 +8,7 @@
 #include "localization/ResourceString.h"
 #include "localization/qtlangcontrols.h"
 #include "settings/RegistryUtils.h"
+#include "ui/controls/qtformcontrols.h"
 #include <QComboBox>
 #include <QLabel>
 #include <QVBoxLayout>
@@ -21,7 +22,7 @@ CLangPage::CLangPage(const QString &settingsPath, QWidget *parent, const QString
     label->setProperty("sourceControlID", IDT_LANG_LANG);
     QtBindResourceText(label, IDT_LANG_LANG, "Language:");
     layout->addWidget(label);
-    _langCombo = new QComboBox(this);
+    _langCombo = new QtFormComboBox(this);
     _langCombo->setObjectName("languageChoice");
     _langCombo->setProperty("sourceControlID", IDC_LANG_LANG);
     label->setBuddy(_langCombo);

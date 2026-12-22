@@ -1,3 +1,4 @@
+#include "ui/controls/qtformcontrols.h"
 #include "ui/controls/qtinlinefoldername.h"
 #include "localization/qtlangcontrols.h"
 #include "ui/dialogs/qtdialoglayout.h"
@@ -7,7 +8,7 @@
 #include <utility>
 
 QtInlineFolderName::QtInlineFolderName(QWidget *parent)
-    : QWidget(parent), name_(new QLineEdit(this)), error_(new QtWrappingLabel(this)) {
+    : QWidget(parent), name_(new QtFormLineEdit(this)), error_(new QtWrappingLabel(this)) {
     setObjectName("inlineCreateFolder");
     auto *row = new QVBoxLayout(this);
     row->setContentsMargins(12, 6, 12, 6);

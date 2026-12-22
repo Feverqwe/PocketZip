@@ -1,5 +1,6 @@
 #include "filemanager/window/mainwindow.h"
 #include "ui/controls/qtapplicationkeys.h"
+#include "ui/controls/qtformcontrols.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include "ui/dialogs/qtdialogscreenservices.h"
 #include <QDialog>
@@ -93,7 +94,7 @@ void MainWindow::showCommandBrowser(bool shortcutsOnly) {
         shortcutsOnly ? new QDialogButtonBox(QDialogButtonBox::Close, &dialog) : nullptr;
     auto *layout = buttons ? QtCreateDialogLayout(dialog, *buttons)
                            : QtCreateDialogLayout(dialog, QtDialogContent::Fixed);
-    auto *search = new QLineEdit(&dialog);
+    auto *search = new QtFormLineEdit(&dialog);
     search->setAccessibleName(PaletteText(shortcutsOnly ? "Search shortcuts" : "Search commands"));
     search->setPlaceholderText(search->accessibleName());
     layout->addWidget(search);

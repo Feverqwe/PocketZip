@@ -35,12 +35,8 @@ void CreateArchiveDialog::BindLanguage() {
     QtBindResourceText(threads_, IDT_COMPRESS_THREADS, "Number of CPU &threads:", true);
     QtBindLocalText(memUse_, "ArchiveRedesign",
                     QT_TRANSLATE_NOOP("ArchiveRedesign", "Compression memory limit:"), true);
-    QtBindLocalText(memUse_->parentWidget(), "ArchiveRedesign",
-                    QT_TRANSLATE_NOOP("ArchiveRedesign", "Compression memory limit:"), true);
-    for (auto *form : findChildren<QFormLayout *>())
-        if (auto *label = form->labelForField(memUse_->parentWidget()))
-            QtBindLocalText(label, "ArchiveRedesign",
-                            QT_TRANSLATE_NOOP("ArchiveRedesign", "Compression memory limit:"));
+    QtBindLocalText(expertCompression_->labelForField(memUse_), "ArchiveRedesign",
+                    QT_TRANSLATE_NOOP("ArchiveRedesign", "Compression memory limit:"));
     row(parameters_, IDT_COMPRESS_PARAMETERS, "Parameters:");
     for (const auto &entry :
          {qMakePair(password_, QT_TRANSLATE_NOOP("ArchiveRedesign", "Password")),

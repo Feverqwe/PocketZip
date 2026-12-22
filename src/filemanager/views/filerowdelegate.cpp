@@ -1,6 +1,7 @@
 #include "filemanager/panels/qtpanellist.h"
 #include "filemanager/views/filetable.h"
 #include "filemanager/window/qtworkspacetheme.h"
+#include "ui/controls/qtformcontrols.h"
 #include "ui/theme/qtsemanticcolors.h"
 #include <QApplication>
 #include <QEvent>
@@ -140,6 +141,8 @@ class FileRowDelegate final : public QStyledItemDelegate {
         auto *editor = QStyledItemDelegate::createEditor(parentWidget, option, index);
         if (editor && qobject_cast<QTableView *>(parent()))
             editor->setAttribute(Qt::WA_MacSmallSize);
+        if (auto *line = qobject_cast<QLineEdit *>(editor))
+            QtApplyEditorInsets(*line, QtEditorPlacement::Embedded);
         return editor;
     }
 #endif
@@ -194,9 +197,13 @@ class FileRowDelegate final : public QStyledItemDelegate {
             editor->testAttribute(Qt::WA_MacShowFocusRect)) {
             // Cocoa paints QFocusFrame outside the editor. Keep its vertical
             // margin inside the row, including the first visible row.
-            const int margin =
+            const int verticalMargin =
                 editor->style()->pixelMetric(QStyle::PM_FocusFrameVMargin, nullptr, editor);
-            editor->setGeometry(editor->geometry().adjusted(0, margin, 0, -margin));
+            const int horizontalMargin =
+                editor->style()->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, editor);
+            const QRect cell = option.rect.adjusted(horizontalMargin, verticalMargin,
+                                                    -horizontalMargin, -verticalMargin);
+            editor->setGeometry(editor->geometry().intersected(cell));
         }
 #endif
     }

@@ -1,10 +1,22 @@
+#include "ui/controls/qtformcontrols.h"
 #include "ui/controls/qtmemorylimitspin.h"
 #include <QLineEdit>
+#include <QWheelEvent>
 #include <algorithm>
 
 QtMemoryLimitSpin::QtMemoryLimitSpin(QWidget *parent) : QAbstractSpinBox(parent) {
+    if (focusPolicy() == Qt::WheelFocus)
+        setFocusPolicy(Qt::StrongFocus);
+    QtApplyEditorInsets(*lineEdit(), QtEditorPlacement::Embedded);
     lineEdit()->setObjectName("extractMemoryEdit");
     connect(lineEdit(), &QLineEdit::textChanged, this, &QtMemoryLimitSpin::textChanged);
+}
+
+void QtMemoryLimitSpin::wheelEvent(QWheelEvent *event) {
+    if (hasFocus() || lineEdit()->hasFocus())
+        QAbstractSpinBox::wheelEvent(event);
+    else
+        event->ignore();
 }
 
 void QtMemoryLimitSpin::setRange(quint32 minimum, quint32 maximum) {

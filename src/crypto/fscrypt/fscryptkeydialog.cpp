@@ -1,4 +1,5 @@
 #include "crypto/fscrypt/fscryptkeydialog.h"
+#include "ui/controls/qtformcontrols.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include <QCheckBox>
 #include <QComboBox>
@@ -94,16 +95,16 @@ void FscryptKeyDialog::addKey() {
     Row row{};
     row.group = new QGroupBox(this);
     auto *form = QtCreateDialogForm(row.group);
-    row.version = new QComboBox(row.group);
+    row.version = new QtFormComboBox(row.group);
     row.version->setObjectName("fscryptVersion");
     row.version->addItems({QStringLiteral("fscrypt v2"), QStringLiteral("fscrypt v1")});
     form->addRow(tr("Key version:"), row.version);
-    row.key = new QLineEdit(row.group);
+    row.key = new QtFormLineEdit(row.group);
     row.key->setObjectName("fscryptMasterKey");
     row.key->setEchoMode(show_->isChecked() ? QLineEdit::Normal : QLineEdit::Password);
     row.key->setPlaceholderText(tr("32–128 hexadecimal characters"));
     form->addRow(tr("Master key (hex):"), row.key);
-    row.descriptor = new QLineEdit(row.group);
+    row.descriptor = new QtFormLineEdit(row.group);
     row.descriptor->setObjectName("fscryptDescriptor");
     row.descriptor->setPlaceholderText(tr("16 hexadecimal characters"));
     row.descriptorLabel = new QLabel(tr("Key descriptor (hex):"), row.group);

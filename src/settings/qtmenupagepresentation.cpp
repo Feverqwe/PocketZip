@@ -4,6 +4,7 @@
 #include "localization/qtlangcontrols.h"
 #include "platform/shell/qtmenupageservices.h"
 #include "settings/MenuPage.h"
+#include "ui/controls/qtformcontrols.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include "ui/dialogs/qtdialogunits.h"
 #include <QCheckBox>
@@ -53,7 +54,7 @@ void CMenuPage::BuildPresentation(bool zoneSupported) {
     zoneLabel->setWordWrap(true);
     zoneLabel->setProperty("sourceControlID", IDT_SYSTEM_ZONE);
     QtBindResourceText(zoneLabel, IDT_SYSTEM_ZONE, "Propagate Zone.Id stream:");
-    _zoneCombo = new QComboBox(this);
+    _zoneCombo = new QtFormComboBox(this);
     _zoneCombo->setObjectName("menuZone");
     _zoneCombo->setProperty("sourceControlID", IDC_SYSTEM_ZONE);
     _zoneCombo->setEnabled(zoneSupported);

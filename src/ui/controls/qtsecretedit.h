@@ -1,11 +1,11 @@
 #pragma once
-#include <QLineEdit>
+#include "ui/controls/qtformcontrols.h"
 #include <QPointer>
 
 class QAbstractButton;
 
 // Presentation only: the dialog retains ownership of the secret and its request.
-class QtSecretEdit final : public QLineEdit {
+class QtSecretEdit final : public QtFormLineEdit {
   public:
     explicit QtSecretEdit(QWidget *parent = nullptr);
     void BindRevealControl(QAbstractButton &control);

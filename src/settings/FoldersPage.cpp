@@ -10,6 +10,7 @@
 #include "dialogs/browse/BrowseDialog.h"
 #include "filemanager/panels/Panel.h"
 #include "localization/qtlangcontrols.h"
+#include "ui/controls/qtformcontrols.h"
 #include "ui/dialogs/qtdialogunits.h"
 #include <QButtonGroup>
 #include <QGridLayout>
@@ -42,7 +43,7 @@ CFoldersPage::CFoldersPage(const QString &settingsPath, QWidget *parent)
         _workModes->addButton(button, int(kWorkModeButtons[i]));
         layout->addWidget(button, int(i) + 1, 0, 1, 2);
     }
-    m_WorkPath = new QLineEdit(this);
+    m_WorkPath = new QtFormLineEdit(this);
     workingLabel->setBuddy(_workModes->button(IDR_FOLDERS_WORK_SYSTEM));
     m_WorkPath->setObjectName("workPath");
     QtBindLangText(m_WorkPath, IDR_FOLDERS_WORK_SPECIFIED, "Specified working folder", true);

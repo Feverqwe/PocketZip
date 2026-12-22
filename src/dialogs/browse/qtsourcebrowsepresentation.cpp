@@ -13,6 +13,7 @@
 #include "localization/qtlangbuttonbox.h"
 #include "localization/qtlangcontrols.h"
 #include "settings/ViewSettings.h"
+#include "ui/controls/qtformcontrols.h"
 #include "ui/controls/qtinlinefoldername.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include "ui/dialogs/qtdialogscreenservices.h"
@@ -168,7 +169,7 @@ CBrowseDialog::Controls CBrowseDialog::CreateControls() {
     _list->header()->setSortIndicator(0, Qt::AscendingOrder);
     _list->installEventFilter(this);
     layout->addWidget(_list, 1);
-    _pathEdit = new QLineEdit(this);
+    _pathEdit = new QtFormLineEdit(this);
     _pathEdit->setObjectName("browsePath");
     auto *pathLabel = new QLabel(this);
     pathLabel->setObjectName("browsePathLabel");
@@ -177,7 +178,7 @@ CBrowseDialog::Controls CBrowseDialog::CreateControls() {
     pathLabel->setBuddy(_pathEdit);
     layout->addWidget(pathLabel);
     layout->addWidget(_pathEdit);
-    _filterCombo = new QComboBox(this);
+    _filterCombo = new QtFormComboBox(this);
     _filterCombo->setObjectName("browseFilter");
     _filterCombo->setAttribute(Qt::WA_LayoutUsesWidgetRect);
     auto *filterLabel = new QLabel(this);

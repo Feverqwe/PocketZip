@@ -1,6 +1,7 @@
 #include "mount/qtmountsettings.h"
 #include "archive/backend/archivebackend.h"
 #include "archive/resources/archivereadonlyview.h"
+#include "ui/controls/qtformcontrols.h"
 #include "ui/controls/qtsourcesummary.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include "ui/theme/qtcommandicons.h"
@@ -118,7 +119,7 @@ void MountSettingsDialog::BuildControls(const QString &label, const QString &arc
     preparationHint_->setVisible(checkReader);
     layout->addWidget(preparationHint_);
     form_ = QtCreateDialogForm();
-    quota_ = new QSpinBox(this);
+    quota_ = new QtFormSpinBox(this);
     quota_->setObjectName("mountCacheLimit");
     quota_->setMinimumWidth(160);
     quota_->setRange(16, 1048576);
@@ -126,7 +127,7 @@ void MountSettingsDialog::BuildControls(const QString &label, const QString &arc
     quota_->setSuffix(QCoreApplication::translate("QtArchiveMountManager", " MiB"));
     form_->addRow(QCoreApplication::translate("QtArchiveMountManager", "Temporary cache limit:"),
                   quota_);
-    password_ = new QLineEdit(archivePassword, this);
+    password_ = new QtFormLineEdit(archivePassword, this);
     password_->setObjectName("mountArchivePassword");
     password_->setMinimumWidth(160);
     password_->setEchoMode(QLineEdit::Password);

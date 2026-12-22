@@ -59,8 +59,8 @@ void CreateArchiveDialog::SetMemUseCombo() {
     const QSignalBlocker blocked(memUse_);
     memUse_->clear();
     const bool enable = NCompressDialog::GetFormatInfo(registryFormat_).MemUse_();
-    findChild<QWidget *>("compressionMemoryGroup")->setVisible(enable);
-    findChild<QWidget *>("compressionDecompressionGroup")->setVisible(enable);
+    expertCompression_->setRowVisible(memUse_, enable);
+    expertCompression_->setRowVisible(findChild<QWidget *>("compressionMemoryGroup"), enable);
     memUse_->setEnabled(enable);
     if (!enable)
         return;
@@ -113,10 +113,8 @@ void CreateArchiveDialog::MethodChanged() {
     wordSize_->setEnabled(wordSize_->count() > 1);
     solidBlock_->setEnabled(solidBlock_->count() > 1);
     for (auto *field : {dictionary_, wordSize_, solidBlock_})
-        if (auto *form = qobject_cast<QFormLayout *>(field->parentWidget()->layout()))
-            form->setRowVisible(field, field->count() > 0);
-    if (auto *form =
-            qobject_cast<QFormLayout *>(threads_->parentWidget()->parentWidget()->layout()))
-        form->setRowVisible(threads_->parentWidget(), threads_->count() > 0);
+        expertCompression_->setRowVisible(field, field->count() > 0);
+    expertCompression_->setRowVisible(threads_->parentWidget(), threads_->count() > 0);
+    expertCompression_->invalidate();
     SetMemoryUsage();
 }

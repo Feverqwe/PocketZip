@@ -206,6 +206,8 @@ add_library(pocketzip_panel
     src/ui/controls/qtresponsiverow.h
     src/ui/controls/qtwrappingcheckbox.cpp
     src/ui/controls/qtwrappingcheckbox.h
+    src/ui/controls/qtformcontrols.cpp
+    src/ui/controls/qtformcontrols.h
     src/ui/controls/qtsecretedit.cpp
     src/ui/controls/qtsecretedit.h
     src/ui/controls/qtsourcesummary.cpp

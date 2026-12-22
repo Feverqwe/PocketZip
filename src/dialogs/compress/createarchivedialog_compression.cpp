@@ -2,34 +2,35 @@
 #include "dialogs/compress/CompressDialog.h"
 #include "dialogs/compress/createarchivedialog.h"
 #include "localization/qtlangcontrols.h"
+#include "ui/controls/qtformcontrols.h"
 #include "ui/dialogs/qtdialoglayout.h"
 
 void CreateArchiveDialog::createCompressionOptions(QFormLayout *form) {
     // The desktop CompressDialog.rc has plain controls in the left column.
     QWidget *compression = form->parentWidget();
     QFormLayout *compressionForm = form;
-    level_ = new QComboBox(compression);
+    level_ = new QtFormComboBox(compression);
     level_->setObjectName("compressionLevel");
     compressionForm->addRow("Compression &level:", level_);
-    method_ = new QComboBox(compression);
+    method_ = new QtFormComboBox(compression);
     method_->setObjectName("compressionMethod");
     compressionForm->addRow("Compression &method:", method_);
-    dictionary_ = new QComboBox(compression);
+    dictionary_ = new QtFormComboBox(compression);
     dictionary_->setObjectName("compressionDictionary");
     dictionary_->addItem("Auto", 0);
     compressionForm->addRow("&Dictionary size:", dictionary_);
-    wordSize_ = new QComboBox(compression);
+    wordSize_ = new QtFormComboBox(compression);
     wordSize_->setObjectName("compressionWordSize");
     wordSize_->addItem("Auto", 0);
     compressionForm->addRow("&Word size:", wordSize_);
-    solidBlock_ = new QComboBox(compression);
+    solidBlock_ = new QtFormComboBox(compression);
     solidBlock_->setObjectName("compressionSolidBlock");
     solidBlock_->addItem("Auto", 0);
     compressionForm->addRow("Solid Block size:", solidBlock_);
     auto *cpuRow = new QWidget(compression);
     auto *cpuLayout = new QHBoxLayout(cpuRow);
     cpuLayout->setContentsMargins(0, 0, 0, 0);
-    threads_ = new QComboBox(cpuRow);
+    threads_ = new QtFormComboBox(cpuRow);
     threads_->setObjectName("compressionThreads");
     hardwareThreads_ = new QLabel(cpuRow);
     hardwareThreads_->setObjectName("compressionHardwareThreads");
@@ -37,26 +38,22 @@ void CreateArchiveDialog::createCompressionOptions(QFormLayout *form) {
     cpuLayout->addWidget(hardwareThreads_);
     cpuRow->setFocusProxy(threads_);
     compressionForm->addRow("Number of CPU threads:", cpuRow);
-    memoryUsage_ = new QLabel(compression);
+    memUse_ = new QtFormComboBox(compression);
+    memUse_->setObjectName("compressionMemoryLimit");
+    compressionForm->addRow("Compression memory limit:", memUse_);
+    memoryUsage_ = new QtWrappingLabel(compression);
     memoryUsage_->setObjectName("compressionMemoryUsage");
+    memoryUsage_->setTextFormat(Qt::PlainText);
     memoryUsage_->setWordWrap(true);
     auto *memoryGroup = new QWidget(compression);
     memoryGroup->setObjectName("compressionMemoryGroup");
     auto *memoryForm = QtCreateDialogForm();
     memoryGroup->setLayout(memoryForm);
-    auto *memoryRow = new QWidget(memoryGroup);
-    auto *memoryLayout = new QHBoxLayout(memoryRow);
-    memoryLayout->setContentsMargins(0, 0, 0, 0);
-    memUse_ = new QComboBox(memoryRow);
-    memUse_->setObjectName("compressionMemoryLimit");
-    memoryLayout->addWidget(memUse_, 1);
-    memoryRow->setFocusProxy(memUse_);
-    memoryForm->addRow("Compression memory limit:", memoryRow);
     auto *memoryHint = new QHBoxLayout;
     auto *usageLabel = new QLabel(memoryGroup);
     QtBindLocalText(usageLabel, "ArchiveRedesign",
                     QT_TRANSLATE_NOOP("ArchiveRedesign", "Compression:"));
-    memoryHint->addWidget(usageLabel);
+    memoryHint->addWidget(usageLabel, 0, Qt::AlignTop);
     memoryHint->addWidget(memoryUsage_, 1);
     decompressionMemory_ = new QLabel(compression);
     decompressionMemory_->setObjectName("compressionDecompressionMemory");

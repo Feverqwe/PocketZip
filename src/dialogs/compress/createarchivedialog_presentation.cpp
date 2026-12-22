@@ -5,6 +5,7 @@
 #include "localization/qtlangbuttonbox.h"
 #include "localization/qtlangcontrols.h"
 #include "settings/ViewSettings.h"
+#include "ui/controls/qtformcontrols.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include <QEvent>
 #include <QScrollArea>
@@ -13,7 +14,10 @@
 
 QPushButton *CreateArchiveDialog::createArchiveDestination(QFormLayout *fieldLayout) {
     auto *archiveField = fieldLayout->parentWidget();
-    archiveFolder_ = new QLineEdit(archiveField);
+    archiveFolder_ = new QtFormLineEdit(archiveField);
+#ifdef Q_OS_MACOS
+    archiveFolder_->setAttribute(Qt::WA_LayoutUsesWidgetRect);
+#endif
     archiveFolder_->setText(QDir::toNativeSeparators(archiveNameState_.DirPrefix));
     archiveFolder_->setObjectName("archiveFolder");
     archiveFolder_->setToolTip(archiveFolder_->text());
@@ -25,9 +29,10 @@ QPushButton *CreateArchiveDialog::createArchiveDestination(QFormLayout *fieldLay
     archiveRow->setObjectName("archivePathRow");
     auto *archiveLayout = new QHBoxLayout(archiveRow);
     archiveLayout->setContentsMargins(0, 0, 0, 0);
-    archivePath_ = new QComboBox(this);
+    auto *editable = new QtFormComboBox(this);
+    editable->enableTextEditing();
+    archivePath_ = editable;
     archivePath_->setObjectName("archivePath");
-    archivePath_->setEditable(true);
     archivePath_->setCompleter(nullptr);
     archivePath_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     archivePath_->setMinimumContentsLength(20);
@@ -71,9 +76,9 @@ void CreateArchiveDialog::configureFormMetrics() {
 #ifdef Q_OS_MACOS
     for (auto *check : findChildren<QCheckBox *>())
         check->setMinimumHeight(check->sizeHint().height());
-    for (auto *combo : findChildren<QComboBox *>())
-        combo->setMinimumHeight(combo->sizeHint().height());
 #endif
+    for (auto *combo : findChildren<QComboBox *>())
+        combo->setMinimumHeight(combo->minimumSizeHint().height());
     modeButton_->setMinimumWidth(modeButton_->sizeHint().width());
 }
 
@@ -82,7 +87,7 @@ void CreateArchiveDialog::createArchiveForm(QVBoxLayout *layout) {
     auto *form = QtCreateDialogForm();
     basic->setLayout(form);
     auto *browse = createArchiveDestination(form);
-    format_ = new QComboBox(basic);
+    format_ = new QtFormComboBox(basic);
     format_->setObjectName("archiveFormat");
     populateArchiveFormats();
     if (!codecs_) {
@@ -95,13 +100,13 @@ void CreateArchiveDialog::createArchiveForm(QVBoxLayout *layout) {
     archiveNameState_.SetArchiveName(suggestedArchiveName_);
     name_->setText(archiveNameState_.m_ArchivePath);
     {
-        updateMode_ = new QComboBox(this);
+        updateMode_ = new QtFormComboBox(this);
         updateMode_->setObjectName("archiveUpdateMode");
         updateMode_->addItem("Add and replace files", int(NCompressDialog::NUpdateMode::kAdd));
         updateMode_->addItem("Update and add files", int(NCompressDialog::NUpdateMode::kUpdate));
         updateMode_->addItem("Freshen existing files", int(NCompressDialog::NUpdateMode::kFresh));
     }
-    pathMode_ = new QComboBox(this);
+    pathMode_ = new QtFormComboBox(this);
     pathMode_->setObjectName("archivePathMode");
     pathMode_->addItem("Relative pathnames", int(NWildcard::k_RelatPath));
     pathMode_->addItem("Full pathnames", int(NWildcard::k_FullPath));

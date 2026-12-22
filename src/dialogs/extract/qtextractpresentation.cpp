@@ -5,6 +5,7 @@
 #include "localization/qtlangbuttonbox.h"
 #include "localization/qtlangcontrols.h"
 #include "ui/controls/qtdisclosure.h"
+#include "ui/controls/qtformcontrols.h"
 #include "ui/controls/qtsecretedit.h"
 #include "ui/controls/qtsourcesummary.h"
 #include "ui/dialogs/qtdialoglayout.h"
@@ -61,11 +62,12 @@ void CExtractDialog::BuildPresentation() {
     destinationLabel->setWordWrap(true);
     QtBindResourceText(destinationLabel, IDT_EXTRACT_EXTRACT_TO, "E&xtract to:");
     auto *pathRow = new QHBoxLayout;
-    _path = new QComboBox(this);
+    auto *editable = new QtFormComboBox(this);
+    editable->enableTextEditing();
+    _path = editable;
     _path->setObjectName("extractDestination");
     QtBindLangText(_path, IDT_EXTRACT_EXTRACT_TO, "Extract to:", true);
     destinationLabel->setBuddy(_path);
-    _path->setEditable(true);
     _path->setCompleter(nullptr);
     _path->setInsertPolicy(QComboBox::NoInsert);
     // Return in the editor submits the dialog. Only a history selection
@@ -87,6 +89,7 @@ void CExtractDialog::BuildPresentation() {
     _destinationError->setObjectName("extractDestinationError");
     _destinationError->setTextFormat(Qt::PlainText);
     _destinationError->setWordWrap(true);
+    _destinationError->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     _destinationError->hide();
 
     auto *modeColumn = new QVBoxLayout;
@@ -98,7 +101,7 @@ void CExtractDialog::BuildPresentation() {
     _nameEnable->setObjectName("extractNameEnable");
     QtBindLocalText(_nameEnable, "ArchiveRedesign",
                     QT_TRANSLATE_NOOP("ArchiveRedesign", "Create subfolder"));
-    _pathName = new QLineEdit(this);
+    _pathName = new QtFormLineEdit(this);
     _pathName->setObjectName("extractPathName");
     _pathName->setProperty("languagePlaceholder", true);
     QtBindLocalText(_pathName, "ExtractDialog",
@@ -113,6 +116,7 @@ void CExtractDialog::BuildPresentation() {
     _destinationPreview->setObjectName("extractDestinationPreview");
     _destinationPreview->setTextFormat(Qt::PlainText);
     _destinationPreview->setWordWrap(true);
+    _destinationPreview->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     _destinationPreview->hide();
     layout->addWidget(_destinationPreview);
     layout->addWidget(_destinationError);
@@ -128,7 +132,7 @@ void CExtractDialog::BuildPresentation() {
     pathLabel->setAttribute(Qt::WA_LayoutUsesWidgetRect);
     pathLabel->setWordWrap(true);
     QtBindResourceText(pathLabel, IDT_EXTRACT_PATH_MODE, "Path mode:");
-    _pathMode = new QComboBox(this);
+    _pathMode = new QtFormComboBox(this);
     _pathMode->setAttribute(Qt::WA_LayoutUsesWidgetRect);
     _pathMode->setObjectName("extractPathMode");
     QtBindLangText(_pathMode, IDT_EXTRACT_PATH_MODE, "Path mode", true);
@@ -142,7 +146,7 @@ void CExtractDialog::BuildPresentation() {
     overwriteLabel->setAttribute(Qt::WA_LayoutUsesWidgetRect);
     overwriteLabel->setWordWrap(true);
     QtBindResourceText(overwriteLabel, IDT_EXTRACT_OVERWRITE_MODE, "Overwrite mode:");
-    _overwriteMode = new QComboBox(this);
+    _overwriteMode = new QtFormComboBox(this);
     _overwriteMode->setAttribute(Qt::WA_LayoutUsesWidgetRect);
     _overwriteMode->setObjectName("extractOverwriteMode");
     QtBindLangText(_overwriteMode, IDT_EXTRACT_OVERWRITE_MODE, "Overwrite mode", true);
@@ -155,8 +159,7 @@ void CExtractDialog::BuildPresentation() {
     modeColumn->addLayout(modes);
     modeColumn->addWidget(_elimDup);
 
-    auto *passwordGroup = new QGroupBox(this);
-    passwordGroup->setFlat(true);
+    auto *passwordGroup = new QWidget(this);
     QtBindLangText(passwordGroup, IDG_PASSWORD, "Password", true);
     _passwordEnable = new QCheckBox(this);
     _passwordEnable->setObjectName("extractPasswordEnabled");
@@ -164,13 +167,22 @@ void CExtractDialog::BuildPresentation() {
                     QT_TRANSLATE_NOOP("ArchiveRedesign", "Use a password"));
     auto *passwordSection = QtCreateDisclosureLayout();
     passwordSection->addWidget(_passwordEnable);
-    auto *passwordLayout = new QVBoxLayout(passwordGroup);
+    auto *passwordLayout = QtCreateDisclosureLayout();
+    passwordLayout->setContentsMargins(
+        _passwordEnable->style()->pixelMetric(QStyle::PM_IndicatorWidth, nullptr,
+                                               _passwordEnable) +
+            _passwordEnable->style()->pixelMetric(QStyle::PM_CheckBoxLabelSpacing, nullptr,
+                                                   _passwordEnable),
+        0, 0, 0);
+    passwordGroup->setLayout(passwordLayout);
     auto *password = new QtSecretEdit(passwordGroup);
+    password->setAttribute(Qt::WA_LayoutUsesWidgetRect);
     _passwordControl = password;
     _passwordControl->setObjectName("extractPassword");
     QtBindLangText(_passwordControl, IDG_PASSWORD, "Password", true);
     passwordLayout->addWidget(_passwordControl);
     _showPassword = new QCheckBox(passwordGroup);
+    _showPassword->setAttribute(Qt::WA_LayoutUsesWidgetRect);
     QtBindResourceText(_showPassword, IDX_PASSWORD_SHOW, "Show Password");
     _showPassword->setObjectName("extractShowPassword");
     password->BindRevealControl(*_showPassword);

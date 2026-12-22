@@ -5,6 +5,7 @@
 #include "dialogs/compress/qtcompressoptionsdialog.h"
 #include "localization/qtlangcontrols.h"
 #include "ui/controls/qtdisclosure.h"
+#include "ui/controls/qtformcontrols.h"
 #include "ui/controls/qtresponsiverow.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include "ui/theme/qtuitheme.h"
@@ -118,12 +119,17 @@ void CreateArchiveDialog::createLifecycleOptions(QFormLayout *form) {
 #endif
     layout->addWidget(sharedFiles_);
     form->addRow(group);
+#ifndef Q_OS_WIN
+    // The entire row is unavailable here. An empty spanning widget still
+    // leaves a row of spacing in the file settings group.
+    form->setRowVisible(group, false);
+#endif
     // OnInit leaves this checkbox available for all update modes. The original
     // UpdateArchive owner validates incompatible action sets after confirmation.
 }
 
 void CreateArchiveDialog::createCommandLineOptions(QFormLayout *form) {
-    parameters_ = new QLineEdit(this);
+    parameters_ = new QtFormLineEdit(this);
     parameters_->setObjectName("archiveParameters");
     const auto &options = Get_FormatOptions().Options;
     parameters_->setText(QString::fromWCharArray(options.Ptr(), options.Len()));

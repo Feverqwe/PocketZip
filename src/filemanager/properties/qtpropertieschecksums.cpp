@@ -1,5 +1,6 @@
 #include "filemanager/properties/qtpropertieschecksums.h"
 #include "localization/qtlangcontrols.h"
+#include "ui/controls/qtformcontrols.h"
 #include <QGridLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -17,7 +18,7 @@ QtPropertiesChecksums::QtPropertiesChecksums(const QStringList &methods, Calcula
         const auto row = values_.size();
         auto *label = new QLabel(method, this);
         label->setTextFormat(Qt::PlainText);
-        auto *value = new QLineEdit(this);
+        auto *value = new QtFormLineEdit(this);
         value->setObjectName("checksumValue-" + method);
         value->setAccessibleName(method);
         value->setReadOnly(true);

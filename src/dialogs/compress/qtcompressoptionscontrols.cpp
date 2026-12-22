@@ -2,6 +2,7 @@
 #include "7zip/UI/GUI/CompressDialogRes.h"
 #include "localization/LangUtils.h"
 #include "localization/qtlangcontrols.h"
+#include "ui/controls/qtformcontrols.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include <QCheckBox>
 #include <QComboBox>
@@ -137,7 +138,7 @@ void CQtCompressOptionsPanel::buildControls() {
     precisionLabel->setWordWrap(true);
     registerControl(IDT_COMPRESS_TIME_PREC, "IDT_COMPRESS_TIME_PREC", precisionLabel);
     QtBindResourceText(precisionLabel, IDT_COMPRESS_TIME_PREC, "Timestamp precision:");
-    auto *precision = new QComboBox(time);
+    auto *precision = new QtFormComboBox(time);
     precision->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     precision->setMinimumContentsLength(12);
     precision->setAttribute(Qt::WA_LayoutUsesWidgetRect);

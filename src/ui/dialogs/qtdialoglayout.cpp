@@ -170,7 +170,7 @@ class DialogContentScroll final : public QScrollArea {
     DialogContentScroll(QWidget *parent, bool keyboardScrollable)
         : QScrollArea(parent), keyboardScrollable_(keyboardScrollable) {
         connect(verticalScrollBar(), &QScrollBar::rangeChanged, this,
-                [this] { updateScrollbarSpace(); });
+                [this] { updateScrollbarSpace(); }, Qt::QueuedConnection);
     }
     QSize minimumSizeHint() const override {
         QSize hint = QScrollArea::minimumSizeHint();
@@ -257,6 +257,11 @@ class DialogHeightController final : public QObject {
     }
 
     void fit();
+    void refitForNewContent() {
+        userHeight_ = 0;
+        firstFramePending_ = true;
+        schedule();
+    }
     void schedule() {
         if (pending_)
             return;
@@ -287,7 +292,18 @@ static QVBoxLayout *CreateDialogLayout(QWidget &window, QWidget *footer, QtDialo
         auto *body = new DialogBody(&window);
         content->setContentsMargins(0, 0, 0, 0);
         auto *bodyLayout = new QVBoxLayout(body);
+#ifdef Q_OS_MACOS
+        // Cocoa draws the focus frame outside the control, in the viewport.
+        // Keep room for it even when the form is scrolled to either end.
+        const int focusHorizontal =
+            body->style()->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, body);
+        const int focusVertical =
+            body->style()->pixelMetric(QStyle::PM_FocusFrameVMargin, nullptr, body);
+        bodyLayout->setContentsMargins(focusHorizontal, focusVertical,
+                                       focusHorizontal, focusVertical);
+#else
         bodyLayout->setContentsMargins(0, 0, 0, 0);
+#endif
         bodyLayout->setSpacing(0);
         bodyLayout->setSizeConstraint(QLayout::SetMinAndMaxSize);
         bodyLayout->addLayout(content);
@@ -414,6 +430,11 @@ void QtFitScrollableDialog(QWidget &window) {
 void QtTrackScrollableDialogHeight(QWidget &window) {
     if (!HeightController(window))
         (new DialogHeightController(window, false))->schedule();
+}
+
+void QtRefitDialogForNewContent(QWidget &window) {
+    if (auto *controller = HeightController(window))
+        controller->refitForNewContent();
 }
 
 void QtRefitDialogOnToggle(QWidget &window, QAbstractButton &toggle) {

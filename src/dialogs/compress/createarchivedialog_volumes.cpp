@@ -5,12 +5,14 @@
 #include "filemanager/SplitUtils.h"
 #include "localization/qtlangcontrols.h"
 #include "ui/controls/qtdisclosure.h"
+#include "ui/controls/qtformcontrols.h"
 #include <QLineEdit>
 
 void CreateArchiveDialog::createVolumeOptions(QFormLayout *form) {
-    volume_ = new QComboBox(this);
+    auto *editable = new QtFormComboBox(this);
+    editable->enableTextEditing();
+    volume_ = editable;
     volume_->setObjectName("archiveVolumeSize");
-    volume_->setEditable(true);
     volume_->setCompleter(nullptr);
     volume_->setInsertPolicy(QComboBox::NoInsert);
     AddVolumeItems(*volume_);

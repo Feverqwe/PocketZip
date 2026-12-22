@@ -1,8 +1,10 @@
 #include "dialogs/compress/createarchivedialog.h"
 #include "dialogs/compress/qtcompressoptionsdialog.h"
 #include "localization/qtlangcontrols.h"
+#include "ui/dialogs/qtdialoglayout.h"
 #include "ui/theme/qtuitheme.h"
 #include <QScrollArea>
+#include <QScrollBar>
 
 void CreateArchiveDialog::setExpertMode(bool expert) {
     if (expertMode_ == expert)
@@ -35,9 +37,16 @@ void CreateArchiveDialog::setExpertMode(bool expert) {
     configureFormMetrics();
     setTabOrder(format_, level_);
     setTabOrder(level_, expert ? static_cast<QWidget *>(method_) : passwordEnabled_);
-    const int expertPreferred = expertContent_->sizeHint().width() + 2 * QtUiTheme::dialogInset;
+    const auto *scroll = findChild<QScrollArea *>("dialogContentScroll");
+    // The full-width form should still fit in two columns when a vertical
+    // scrollbar takes some of the initial width on a short screen.
+    const auto bodyMargins = scroll->widget()->layout()->contentsMargins();
+    const int expertPreferred = expertContent_->sizeHint().width() + 2 * QtUiTheme::dialogInset +
+                                scroll->verticalScrollBar()->sizeHint().width() +
+                                bodyMargins.left() + bodyMargins.right();
     const int preferredWidth = expert ? qMax(qMax(simpleWidth_, 850), expertPreferred) : 510;
     const int modeWidth = expert ? expertWidth_ : simpleWidth_;
+    QtRefitDialogForNewContent(*this);
     resize(modeWidth > 0 ? modeWidth : preferredWidth, height());
     updateRedesignSummary();
     modeButton_->setFocus(Qt::OtherFocusReason);

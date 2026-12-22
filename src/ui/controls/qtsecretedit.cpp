@@ -21,7 +21,7 @@ struct EditPosition {
 };
 } // namespace
 
-QtSecretEdit::QtSecretEdit(QWidget *parent) : QLineEdit(parent) {
+QtSecretEdit::QtSecretEdit(QWidget *parent) : QtFormLineEdit(parent) {
     setEchoMode(QLineEdit::Password);
 }
 

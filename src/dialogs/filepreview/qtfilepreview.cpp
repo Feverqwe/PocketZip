@@ -2,6 +2,7 @@
 #include "localization/qtlangcontrols.h"
 #include "settings/RegistryUtils.h"
 #include "ui/controls/qtapplicationkeys.h"
+#include "ui/controls/qtformcontrols.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include "ui/theme/qtcommandicons.h"
 
@@ -247,9 +248,9 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
                                      const QString &settingsPath, QWidget *parent)
     : QDialog(parent, Qt::Window), read_(std::move(read)), size_(size),
       mode_(new QButtonGroup(this)), wrap_(new QToolButton(this)), zoom_(new QToolButton(this)),
-      tools_(new QStackedWidget(this)), query_(new QLineEdit(this)),
-      offsetInput_(new QLineEdit(this)), content_(new QPlainTextEdit(this)),
-      hexLayout_{std::max(8, int(QString::number(std::max<qint64>(0, size - 1), 16).size())), 16},
+      tools_(new QStackedWidget(this)), query_(new QtFormLineEdit(this)),
+      offsetInput_(new QtFormLineEdit(this)), content_(new QPlainTextEdit(this)),
+      hexLayout_{qMax(8, int(QString::number(std::max<qint64>(0, size - 1), 16).size())), 16},
       hexColors_(new HexRowColors(*content_, hexLayout_.addressWidth)),
       status_(new QtWrappingLabel(this)), previous_(new QToolButton(this)),
       next_(new QToolButton(this)),
@@ -370,7 +371,7 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
     layout->addLayout(footer);
 
     QByteArray sample;
-    mode_->button(Read(0, std::min(size_, kPageSize), sample) && LooksLikeText(sample) ? 0 : 1)
+    mode_->button(Read(0, qMin(size_, kPageSize), sample) && LooksLikeText(sample) ? 0 : 1)
         ->setChecked(true);
     UpdateWrap();
     query_->setPlaceholderText(IsRaw() ? Tr("Find text") : Tr("Find bytes, e.g. 4D 5A"));
@@ -499,7 +500,7 @@ void FilePreviewDialog::RenderHexPage() {
     const qreal available = width() - 2 * content_->document()->documentMargin() -
                             style()->pixelMetric(QStyle::PM_ScrollBarExtent);
     const int characters = int(available / content_->fontMetrics().horizontalAdvance(u'0'));
-    hexLayout_.rowBytes = std::max(1, (characters - hexLayout_.addressWidth - 4) / 13) * kByteGroup;
+    hexLayout_.rowBytes = qMax(1, (characters - hexLayout_.addressWidth - 4) / 13) * kByteGroup;
     content_->setPlainText(RenderHex(hexPage_, offset_, hexLayout_));
 }
 
@@ -566,7 +567,7 @@ bool FilePreviewDialog::Read(qint64 offset, qint64 length, QByteArray &bytes) {
 
 void FilePreviewDialog::ShowPage(qint64 offset, qint64 match) {
     search_.stop();
-    const auto length = std::min(kPageSize, size_ - offset);
+    const auto length = qMin(kPageSize, size_ - offset);
     // Keep UTF-8 scalars and CRLF intact at Raw page boundaries.
     const auto before = IsRaw() ? std::min<qint64>(3, offset) : 0;
     const auto after = IsRaw() ? std::min<qint64>(3, size_ - offset - length) : 0;
@@ -662,7 +663,7 @@ void FilePreviewDialog::SearchBlock() {
         return;
     }
     QByteArray bytes;
-    const auto length = std::min(remaining, kSearchBlock + needle_.size() - 1);
+    const auto length = qMin(remaining, kSearchBlock + needle_.size() - 1);
     if (!Read(searchOffset_, length, bytes)) {
         search_.stop();
         return;
@@ -672,7 +673,7 @@ void FilePreviewDialog::SearchBlock() {
         const auto address = searchOffset_ + found;
         ShowPage(address - address % kByteGroup, address);
     } else {
-        searchOffset_ += std::min(kSearchBlock, remaining);
+        searchOffset_ += qMin(kSearchBlock, remaining);
     }
 }
 } // namespace

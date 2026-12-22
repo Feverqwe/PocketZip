@@ -1,6 +1,7 @@
 #include "7zip/UI/FileManager/SettingsPageRes.h"
 #include "localization/qtlangcontrols.h"
 #include "settings/SettingsPage.h"
+#include "ui/controls/qtformcontrols.h"
 #include "ui/controls/qtmemorylimitspin.h"
 #include <QCheckBox>
 #include <QComboBox>
@@ -28,7 +29,7 @@ void CSettingsPage::BuildControls() {
     appearanceLabel->setObjectName("appearanceLabel");
     QtBindLocalText(appearanceLabel, "SettingsRedesign",
                     QT_TRANSLATE_NOOP("SettingsRedesign", "Appearance"));
-    _appearance = new QComboBox(this);
+    _appearance = new QtFormComboBox(this);
     _appearance->setObjectName("appearanceChoice");
     appearanceLabel->setBuddy(_appearance);
     reloadAppearanceText();
@@ -45,7 +46,7 @@ void CSettingsPage::BuildControls() {
     archiveFormatLabel->setWordWrap(true);
     QtBindLocalText(archiveFormatLabel, "SettingsRedesign",
                     QT_TRANSLATE_NOOP("SettingsRedesign", "Default archive format"));
-    _archiveFormat = new QComboBox(this);
+    _archiveFormat = new QtFormComboBox(this);
     _archiveFormat->setObjectName("defaultArchiveFormat");
     _archiveFormat->addItem("ZIP", QStringLiteral("zip"));
     _archiveFormat->addItem("7z", QStringLiteral("7z"));
@@ -126,13 +127,13 @@ void CSettingsPage::BuildNewWindowControls(QVBoxLayout *layout) {
     label->setWordWrap(true);
     QtBindLocalText(label, "SettingsRedesign",
                     QT_TRANSLATE_NOOP("SettingsRedesign", "Startup folder"));
-    _newWindowLocation = new QComboBox(this);
+    _newWindowLocation = new QtFormComboBox(this);
     _newWindowLocation->setObjectName("newWindowLocationChoice");
     label->setBuddy(_newWindowLocation);
     using Location = QtNewWindowSettings::Location;
     for (auto location : {Location::Current, Location::Computer, Location::Home, Location::Custom})
         _newWindowLocation->addItem({}, int(location));
-    _newWindowPath = new QLineEdit(this);
+    _newWindowPath = new QtFormLineEdit(this);
     _newWindowPath->setObjectName("newWindowFolderPath");
     _newWindowPath->setProperty("languagePlaceholder", true);
     QtBindLocalText(_newWindowPath, "SettingsRedesign",
