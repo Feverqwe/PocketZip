@@ -120,6 +120,10 @@ pocketzip_add_port_component(pocketzip_main_window src/filemanager/window/mainwi
     src/filemanager/qtfilemanagerdraginput.cpp
     src/filemanager/qtfilemenuprojection.cpp
     ${pocketzip_window_mount_sources})
+if(APPLE)
+    target_sources(pocketzip_main_window PRIVATE src/filemanager/window/qtmacwindowtabs_mac.mm)
+    target_link_libraries(pocketzip_main_window PRIVATE "-framework AppKit")
+endif()
 if(APPLE OR WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_libraries(pocketzip_main_window PRIVATE pocketzip_mount_ui)
 endif()

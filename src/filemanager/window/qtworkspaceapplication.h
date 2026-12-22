@@ -31,7 +31,10 @@ class QtWorkspaceApplication final : public QObject {
     void PrepareStartup(QtFileManagerStartup &startup) const;
     void Restore(MainWindow &first);
     bool StartWithoutPath(MainWindow &first, bool showWhenReady = false);
-    void NewWindowFrom(MainWindow &source);
+    void NewWindowFrom(MainWindow &source, bool asTab = false);
+#ifdef Q_OS_MACOS
+    bool NativeTabsEnabled() const { return nativeTabsEnabled_; }
+#endif
     void Save();
     void ArchivePublished(const QString &archive, const CPanel *updated = nullptr);
     void FilesystemPublished(const QStringList &directories, const MainWindow *exclude = nullptr);
@@ -40,7 +43,11 @@ class QtWorkspaceApplication final : public QObject {
 
   private:
     bool Restore(MainWindow &first, const QJsonObject &startPanel, bool showWhenReady = false);
-    void OpenWindow(const QJsonObject &state, std::array<QtArchiveLocation, 2> archives = {});
+    void OpenWindow(const QJsonObject &state, std::array<QtArchiveLocation, 2> archives = {},
+                    MainWindow *tabSource = nullptr);
+#ifdef Q_OS_MACOS
+    bool nativeTabsEnabled_ = false;
+#endif
     void ApplyWhenReady(MainWindow &window, const QJsonObject &state,
                         const std::array<QtArchiveLocation, 2> &archives, bool showWhenReady);
     std::vector<QPointer<MainWindow>> windows_;

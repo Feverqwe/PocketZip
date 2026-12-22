@@ -7437,6 +7437,7 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
 </context>
 <context>
     <name>QtWindowWorkspace</name>
+    <message><source>New tab</source><translation>Новая вкладка</translation></message>
     <message><source>The archive changed. Reopen it to see the saved changes. The previous view is available for copying.</source><translation>Архив изменился. Откройте его заново, чтобы увидеть сохранённые изменения. Из прежнего представления можно копировать файлы.</translation></message>
     <message><source>Archive unavailable: %1. You can still copy from the previous view.</source><translation>Архив недоступен: %1. Из открытого списка по-прежнему можно копировать файлы.</translation></message>
     <message><source>The original panel is closed.</source><translation>Исходная панель закрыта.</translation></message>

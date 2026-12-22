@@ -6,6 +6,9 @@
 #include "filemanager/window/qtfavoritestore.h"
 #include "filemanager/window/qtnativeplaces.h"
 #include "filemanager/window/qtnavigationbar.h"
+#ifdef Q_OS_MACOS
+#include "filemanager/window/qtworkspaceapplication.h"
+#endif
 #include <QScrollBar>
 
 QtWindowWorkspace::QtWindowWorkspace(MainWindow &window) : QObject(&window), window_(window) {
@@ -92,6 +95,18 @@ void QtWindowWorkspace::Refresh() {
             ui.navigation->SetLocation(locationState.path, address->LocationSegments());
         }
     }
+#ifdef Q_OS_MACOS
+    if (auto *application = QtWorkspaceApplication::Find();
+        application && application->NativeTabsEnabled()) {
+        const unsigned panel = window_.statusPanel_;
+        auto *address = window_.panelUi_[panel].path;
+        if (address && window_.app_.Panels[panel].ShouldProcessNotifications()) {
+            const auto &segments = address->LocationSegments();
+            window_.setWindowTitle(segments.empty() ? QStringLiteral("PocketZip")
+                                                    : ToQString(segments.back().label));
+        }
+    }
+#endif
     RefreshChrome();
 }
 

@@ -9,6 +9,10 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#ifdef Q_OS_MACOS
+#include "filemanager/window/qtmacwindowtabs.h"
+#include <QWindow>
+#endif
 
 namespace {
 void PrepareWorkspaceLayout(QtFileManagerStartup &startup, const QJsonObject &state) {
@@ -64,6 +68,9 @@ void QtWorkspaceApplication::FileListSettingsChanged(const MainWindow &source) {
 QtWorkspaceApplication::QtWorkspaceApplication(QApplication &application) : QObject(&application) {
     setObjectName(QStringLiteral("pocketzipWorkspaceApplication"));
     connect(&application, &QCoreApplication::aboutToQuit, this, [this] { Save(); });
+#ifdef Q_OS_MACOS
+    nativeTabsEnabled_ = application.platformName() == QStringLiteral("cocoa");
+#endif
     InitializeTaskResults();
 }
 
@@ -77,6 +84,10 @@ void QtWorkspaceApplication::Register(MainWindow &window) {
         if (existing == &window)
             return;
     windows_.push_back(&window);
+#ifdef Q_OS_MACOS
+    if (nativeTabsEnabled_)
+        QtConfigureMacWindowTabs(window, *window.findChild<QAction *>("newTabAction"));
+#endif
     // A newly requested file context resumes ordinary session persistence.
     quitting_ = false;
 }
@@ -142,7 +153,7 @@ void QtWorkspaceApplication::ApplyWhenReady(MainWindow &window, const QJsonObjec
     timer->start();
 }
 
-void QtWorkspaceApplication::NewWindowFrom(MainWindow &source) {
+void QtWorkspaceApplication::NewWindowFrom(MainWindow &source, bool asTab) {
     const auto &ui = source.projectedUi();
     if (!source.workspace_->Ready() && !ui.scanningDisk && !ui.scanningArchive)
         return;
@@ -171,11 +182,12 @@ void QtWorkspaceApplication::NewWindowFrom(MainWindow &source) {
         panels.replace(index, panel);
     }
     state["panels"] = panels;
-    OpenWindow(state, std::move(archives));
+    OpenWindow(state, std::move(archives), asTab ? &source : nullptr);
 }
 
 void QtWorkspaceApplication::OpenWindow(const QJsonObject &state,
-                                        std::array<QtArchiveLocation, 2> archives) {
+                                        std::array<QtArchiveLocation, 2> archives,
+                                        [[maybe_unused]] MainWindow *tabSource) {
     QtFileManagerStartup startup;
     PrepareWorkspaceLayout(startup, state);
     std::unique_ptr<ArchiveBackend> backend;
@@ -190,6 +202,17 @@ void QtWorkspaceApplication::OpenWindow(const QJsonObject &state,
     backend->setParent(window);
     backend.release();
     window->setAttribute(Qt::WA_DeleteOnClose);
+#ifdef Q_OS_MACOS
+    if (nativeTabsEnabled_ && tabSource) {
+        connect(window->windowHandle(), &QWindow::visibleChanged, window,
+                [window, source = QPointer<MainWindow>(tabSource)](bool visible) {
+                    if (visible && source && !source->app_.QtOperations().closed() &&
+                        !window->app_.QtOperations().closed())
+                        QtAddMacWindowTab(*source, *window);
+                },
+                Qt::ConnectionType(Qt::QueuedConnection | Qt::SingleShotConnection));
+    }
+#endif
     if (window->backend_->codecCatalog() || window->backend_->codecDiscoveryDeferred())
         ApplyWhenReady(*window, state, archives, true);
     else {

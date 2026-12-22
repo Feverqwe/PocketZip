@@ -95,6 +95,22 @@ void MainWindow::configureShortcuts() {
     auto *file = findChild<QMenu *>("fileMenu");
     file->insertAction(file->actions().first(), newWindow);
     file->addAction(closeWindow);
+#ifdef Q_OS_MACOS
+    if (auto *application = QtWorkspaceApplication::Find();
+        application && application->NativeTabsEnabled()) {
+        auto *newTab = new QAction(this);
+        newTab->setObjectName("newTabAction");
+        QtBindLocalText(newTab, "QtWindowWorkspace",
+                        QT_TRANSLATE_NOOP("QtWindowWorkspace", "New tab"));
+        newTab->setProperty("workspaceCommand", true);
+        newTab->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_T));
+        panelShortcutActions_.append(newTab);
+        addAction(newTab);
+        file->insertAction(newWindow, newTab);
+        connect(newTab, &QAction::triggered, this,
+                [this, application] { application->NewWindowFrom(*this, true); });
+    }
+#endif
     if (auto *application = QtWorkspaceApplication::Find()) {
         disconnect(exitAction_, &QAction::triggered, this, nullptr);
         connect(exitAction_, &QAction::triggered, application, &QtWorkspaceApplication::Quit);
