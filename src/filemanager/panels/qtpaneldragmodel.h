@@ -152,6 +152,7 @@ class CDropTarget {
     void LoadNames_From_DataObject(const UStringVector &paths, bool is7zip);
     void PositionCursor(int x, int y);
     bool IsFsFolderPath() const;
+    bool CanCopyToFilesystem() const;
     bool IsItSameDrive() const;
     DWORD GetEffect(DWORD keyState, DWORD allowedEffect) const;
     UString GetTargetPath() const;
@@ -161,7 +162,7 @@ class CDropTarget {
     HRESULT DragLeave();
     HRESULT Drop(CDataObject *dataObject, DWORD keyState, int x, int y, DWORD *effect,
                  std::optional<CSelectedState> *refreshSelection = nullptr,
-                 bool *published = nullptr);
+                 bool *published = nullptr, bool copyHere = false);
     CPanel *TargetPanel() const { return m_Panel; }
     bool IsAppTarget() const { return m_IsAppTarget; }
     bool IsMenuDrop() const { return m_IsRightButton; }

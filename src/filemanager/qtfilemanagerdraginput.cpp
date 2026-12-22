@@ -195,10 +195,20 @@ bool QtFileManagerDrag::HandleDropEvent(QWidget &widget, QEvent &event) {
             return true;
         }
     }
-    if (event.type() == QEvent::Drop && result == S_OK && effect) {
+    const auto *destination = target.TargetPanel();
+    if (result == S_OK && !effect && (allowedEffects & DROPEFFECT_COPY) && !(keys & MK_ALT) &&
+        destination && destination->IsArcFolder() && destination->IsThereReadOnlyFolder()) {
+        // Opening an external path needs no write access to the current archive.
+        const QString path = PathToOpen(data, keys);
+        if (!path.isEmpty()) {
+            effect = DROPEFFECT_COPY;
+            if (event.type() == QEvent::Drop)
+                result = HandleDroppedPathChoice(path, effect, allowedEffects).value_or(E_ABORT);
+        }
+    } else if (event.type() == QEvent::Drop && result == S_OK && effect) {
         if (target.IsMenuDrop())
             effect = allowedEffects;
-        result = ExecuteDrop(data, keys, position, effect);
+        result = ExecuteDrop(data, keys, position, effect, allowedEffects);
     }
     if (result == S_OK && effect) {
         drop.setDropAction(effect == DROPEFFECT_MOVE ? Qt::MoveAction : Qt::CopyAction);

@@ -10,7 +10,8 @@
 #include <QScopedValueRollback>
 
 QtFileManagerDrag::DroppedPathAction
-QtFileManagerDrag::ChooseDroppedPathAction(const QString &path) {
+QtFileManagerDrag::ChooseDroppedPathAction(const QString &path, const QString &archiveAction,
+                                           bool canCopy) {
     QMessageBox dialog(
         QMessageBox::Question, QCoreApplication::translate("DroppedPath", "Choose an action"),
         QCoreApplication::translate("DroppedPath", "What would you like to do with “%1”?")
@@ -22,15 +23,25 @@ QtFileManagerDrag::ChooseDroppedPathAction(const QString &path) {
         ->setText(QFileInfo(path).isDir()
                       ? QCoreApplication::translate("DroppedPath", "Open folder")
                       : QCoreApplication::translate("DroppedPath", "Open archive"));
-    auto *compress = dialog.addButton(
-        QCoreApplication::translate("ArchiveRedesign", "Create archive"), QMessageBox::ActionRole);
-    compress->setObjectName("compressDroppedPath");
+    QPushButton *copy = nullptr;
+    if (canCopy) {
+        copy = dialog.addButton(QCoreApplication::translate("DroppedPath", "Copy here"),
+                                QMessageBox::ActionRole);
+        copy->setObjectName("copyDroppedPath");
+    }
+    QPushButton *compress = nullptr;
+    if (!archiveAction.isEmpty()) {
+        compress = dialog.addButton(archiveAction, QMessageBox::ActionRole);
+        compress->setObjectName("compressDroppedPath");
+    }
     dialog.setDefaultButton(QMessageBox::Cancel);
     dialog.setEscapeButton(QMessageBox::Cancel);
     dialog.exec();
     if (dialog.clickedButton() == dialog.button(QMessageBox::Open))
         return DroppedPathAction::Open;
-    if (dialog.clickedButton() == compress)
+    if (copy && dialog.clickedButton() == copy)
+        return DroppedPathAction::CopyHere;
+    if (compress && dialog.clickedButton() == compress)
         return DroppedPathAction::Compress;
     return DroppedPathAction::Cancel;
 }

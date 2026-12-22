@@ -31,13 +31,16 @@ class QtFileManagerDrag final : public QObject,
     bool eventFilter(QObject *, QEvent *) override;
 
   private:
-    enum class DroppedPathAction { Open, Compress, Cancel };
+    enum class DroppedPathAction { Open, CopyHere, Compress, Cancel };
     bool HandleDropEvent(QWidget &, QEvent &);
-    HRESULT ExecuteDrop(CDataObject *, DWORD keys, const QPoint &position, DWORD &effect);
+    HRESULT ExecuteDrop(CDataObject *, DWORD keys, const QPoint &position, DWORD &effect,
+                        DWORD allowedEffects);
     // An empty result continues the original Drop/Add path.
-    std::optional<HRESULT> HandleDroppedPathChoice(CDataObject *, DWORD keys, DWORD &effect);
+    std::optional<HRESULT> HandleDroppedPathChoice(const QString &path, DWORD &effect,
+                                                   DWORD allowedEffects, bool *copyHere = nullptr);
     QString PathToOpen(CDataObject *, DWORD keys) const;
-    DroppedPathAction ChooseDroppedPathAction(const QString &path);
+    DroppedPathAction ChooseDroppedPathAction(const QString &path, const QString &archiveAction,
+                                              bool canCopy);
     CDataObject *ReadData(const QMimeData &);
     bool HandleRightDrag(QWidget &, QEvent &);
     void ResetDropTarget();

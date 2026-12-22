@@ -69,6 +69,11 @@ bool CDropTarget::IsFsFolderPath() const {
         return true;
     return m_Panel->IsFSDrivesFolder() && m_Panel->m_DropHighlighted_SelectionIndex >= 0;
 }
+bool CDropTarget::CanCopyToFilesystem() const {
+    return m_Panel && m_Panel->IsFsOrPureDrivesFolder() &&
+           (IsFsFolderPath() || (m_IsAppTarget && m_Panel->IsFSFolder()));
+}
+
 bool CDropTarget::IsItSameDrive() const {
     if (!m_Panel)
         return false;
@@ -280,7 +285,8 @@ HRESULT CDropTarget::DragLeave() {
     }
 }
 HRESULT CDropTarget::Drop(CDataObject *dataObject, DWORD keyState, int x, int y, DWORD *effect,
-                          std::optional<CSelectedState> *refreshSelection, bool *published) {
+                          std::optional<CSelectedState> *refreshSelection, bool *published,
+                          bool copyHere) {
     if (refreshSelection)
         refreshSelection->reset();
     if (published)
@@ -305,7 +311,15 @@ HRESULT CDropTarget::Drop(CDataObject *dataObject, DWORD keyState, int x, int y,
         UInt32 cmd = NDragMenu::k_None;
         UInt32 cmdEffect = DROPEFFECT_NONE;
         bool menu_WasShown = false;
-        if (m_IsRightButton && m_Panel) {
+        if (copyHere) {
+            if (m_DropIsAllowed && m_PanelDropIsAllowed && CanCopyToFilesystem() &&
+                (*effect & DROPEFFECT_COPY)) {
+                cmd = NDragMenu::k_Copy_Base;
+                opEffect = cmdEffect = DROPEFFECT_COPY;
+            } else {
+                cmd = NDragMenu::k_Cancel;
+            }
+        } else if (m_IsRightButton && m_Panel) {
             UInt32 flagsMask;
             if (m_Panel->IsArcFolder())
                 flagsMask = UInt32(1) << NDragMenu::k_Copy_ToArc;

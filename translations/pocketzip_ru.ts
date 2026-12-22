@@ -185,6 +185,8 @@
         <name>DroppedPath</name>
         <message><source>Open folder</source><translation>Открыть папку</translation></message>
         <message><source>Open archive</source><translation>Открыть архив</translation></message>
+        <message><source>Copy here</source><translation>Копировать сюда</translation></message>
+        <message><source>Add to archive</source><translation>Добавить в архив</translation></message>
         <message>
             <source>Choose an action</source>
             <translation>Выберите действие</translation>

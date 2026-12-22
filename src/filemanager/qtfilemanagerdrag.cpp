@@ -151,8 +151,10 @@ bool QtFileManagerDrag::IsSameDrive(const UString &destination,
     return true;
 }
 HRESULT QtFileManagerDrag::ExecuteDrop(CDataObject *data, DWORD keys, const QPoint &position,
-                                       DWORD &effect) {
-    if (const auto result = HandleDroppedPathChoice(data, keys, effect))
+                                       DWORD &effect, DWORD allowedEffects) {
+    bool copyHere = false;
+    if (const auto result =
+            HandleDroppedPathChoice(PathToOpen(data, keys), effect, allowedEffects, &copyHere))
         return *result;
     auto &target = window_.app_.DropTarget();
     CPanel *const owner = target.TargetPanel();
@@ -162,7 +164,7 @@ HRESULT QtFileManagerDrag::ExecuteDrop(CDataObject *data, DWORD keys, const QPoi
     {
         QScopedValueRollback<bool> source(window_.sourceArchiveProgress_, true);
         result = target.Drop(data, keys, position.x(), position.y(), &effect, &refreshSelection,
-                             &published);
+                             &published, copyHere);
     }
     if (refreshSelection)
         for (unsigned index = 0; index < kNumPanelsMax; ++index)
@@ -183,18 +185,34 @@ HRESULT QtFileManagerDrag::ExecuteDrop(CDataObject *data, DWORD keys, const QPoi
     return result;
 }
 
-std::optional<HRESULT> QtFileManagerDrag::HandleDroppedPathChoice(CDataObject *data, DWORD keys,
-                                                                  DWORD &effect) {
-    const QString path = PathToOpen(data, keys);
+std::optional<HRESULT> QtFileManagerDrag::HandleDroppedPathChoice(const QString &path,
+                                                                  DWORD &effect,
+                                                                  DWORD allowedEffects,
+                                                                  bool *copyHere) {
     if (path.isEmpty())
         return std::nullopt;
     auto &target = window_.app_.DropTarget();
     CPanel *const panel = target.TargetPanel();
+    QString archiveAction;
+    const bool canCopy =
+        copyHere && (allowedEffects & DROPEFFECT_COPY) && target.CanCopyToFilesystem();
+    if (copyHere) {
+        const bool updateTarget = !target.IsAppTarget() && !target.IsFsFolderPath() &&
+                                  (panel->IsArcFolder() || panel->DoesItSupportOperations());
+        archiveAction = updateTarget
+                            ? QCoreApplication::translate("DroppedPath", "Add to archive")
+                            : QCoreApplication::translate("ArchiveRedesign", "Create archive");
+    }
     DroppedPathAction choice;
     {
         QtAppOperationState::CallScope call(window_.app_.QtOperations());
         CPanel::CDisableTimerProcessing2 timer(panel);
-        choice = ChooseDroppedPathAction(path);
+        choice = ChooseDroppedPathAction(path, archiveAction, canCopy);
+    }
+    if (choice == DroppedPathAction::CopyHere && copyHere) {
+        *copyHere = true;
+        effect = DROPEFFECT_COPY;
+        return std::nullopt;
     }
     if (choice == DroppedPathAction::Compress)
         return std::nullopt;
@@ -225,8 +243,7 @@ QString QtFileManagerDrag::PathToOpen(CDataObject *data, DWORD keys) const {
     const auto &target = window_.app_.DropTarget();
     if (active_ || data != &external_ || target.IsMenuDrop() || (keys & (MK_RBUTTON | MK_MBUTTON)))
         return {};
-    const CPanel *panel = target.TargetPanel();
-    if (!panel || !panel->IsFSFolder())
+    if (!target.TargetPanel())
         return {};
     UInt32 flags = 0;
     if (data->ReadTransferFlags(flags))
@@ -238,16 +255,15 @@ QString QtFileManagerDrag::PathToOpen(CDataObject *data, DWORD keys) const {
     const QFileInfo file(path);
     if (file.isSymLink() || (!file.isFile() && !file.isDir()))
         return {};
-    if (file.isFile() && !file.suffix().isEmpty() &&
-        window_.backend_->bundledArchiveProbe(path, {}))
+    if (file.isDir() ||
+        (!file.suffix().isEmpty() && window_.backend_->bundledArchiveProbe(path, {})))
         return path;
     if (!window_.ensureArchiveCodecs())
         return {};
     const auto catalog = window_.backend_->codecCatalog();
     if (!catalog || catalog->result() != S_OK)
         return {};
-    if (!file.isDir() &&
-        (!file.isFile() || catalog->nativeCodecs().FindFormatForArchiveName(names.Front()) < 0))
+    if (catalog->nativeCodecs().FindFormatForArchiveName(names.Front()) < 0)
         return {};
     const auto &formats = catalog->nativeCodecs().Formats;
     FOR_VECTOR(i, formats)
