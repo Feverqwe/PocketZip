@@ -10,6 +10,11 @@ NSString *native(const QString &value) {
     return [NSString stringWithUTF8String:value.toUtf8().constData()];
 }
 QString qt(NSString *value) { return value ? QString::fromUtf8(value.UTF8String) : QString(); }
+bool isOtherApplication(NSURL *url) {
+    NSString *identifier = [NSBundle bundleWithURL:url].bundleIdentifier;
+    return identifier.length != 0 &&
+           ![identifier isEqualToString:[NSBundle mainBundle].bundleIdentifier];
+}
 } // namespace
 QString QtMacOwnBundlePath() { return qt([NSBundle mainBundle].bundlePath); }
 QString QtMacOwnBundleIdentifier() { return qt([NSBundle mainBundle].bundleIdentifier); }
@@ -33,6 +38,25 @@ long QtMacReadAssociation(const QString &extension, QtMacAssociationState &state
         return 0;
     }
     return 50;
+}
+QString QtMacReplacementApplication(const QString &typeIdentifier, const QString &previousPath) {
+    if (@available(macOS 12.0, *)) {
+        if (!previousPath.isEmpty()) {
+            NSURL *previous = [NSURL fileURLWithPath:native(previousPath)];
+            if (isOtherApplication(previous))
+                return previousPath;
+        }
+        UTType *type = [UTType typeWithIdentifier:native(typeIdentifier)];
+        if (type) {
+            NSArray<NSURL *> *applications =
+                [[NSWorkspace sharedWorkspace] URLsForApplicationsToOpenContentType:type];
+            for (NSURL *url in applications) {
+                if (isOtherApplication(url))
+                    return qt(url.path);
+            }
+        }
+    }
+    return {};
 }
 long QtMacSetAssociation(const QString &extension, const QString &applicationPath) {
     if (@available(macOS 12.0, *)) {

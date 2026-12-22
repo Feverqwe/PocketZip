@@ -3,6 +3,8 @@
 #include <QIcon>
 #include <QString>
 
+inline constexpr LONG kAssociationNoReplacement = 1155; // ERROR_NO_ASSOCIATION
+
 // Platform services borrowed by the source System page. Registration is called
 // only by an explicit Apply; tests inject a service without system side effects.
 class IQtAssociationServices {

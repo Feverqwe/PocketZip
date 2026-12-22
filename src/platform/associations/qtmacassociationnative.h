@@ -12,4 +12,5 @@ QString QtMacOwnBundleIdentifier();
 QString QtMacCurrentUserName();
 bool QtMacCanSetAssociation();
 long QtMacReadAssociation(const QString &extension, QtMacAssociationState &state);
+QString QtMacReplacementApplication(const QString &typeIdentifier, const QString &previousPath);
 long QtMacSetAssociation(const QString &extension, const QString &applicationPath);

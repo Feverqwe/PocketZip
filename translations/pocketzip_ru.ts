@@ -1324,6 +1324,10 @@ Are you sure you want to split archive into such volumes?</source>
             <source>Unable to change the association (error %1).</source>
             <translation>Не удалось изменить ассоциацию (ошибка %1).</translation>
         </message>
+        <message>
+            <source>No other installed application can open this file type. PocketZip remains the default.</source>
+            <translation>Среди установленных приложений этот тип файлов может открыть только PocketZip. Он останется приложением по умолчанию.</translation>
+        </message>
     </context>
     <context>
         <name>PanelSelection</name>

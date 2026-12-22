@@ -63,17 +63,19 @@ class MacAssociationPlatform final : public IQtAssociationPlatform {
         const auto detected = QtMacReadAssociation(extension, state);
         if (detected != 0)
             return detected;
+        const bool ours = state.bundle == QtMacOwnBundleIdentifier();
+        if (ours == associate)
+            return 0;
         QSettings history(QDir(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation))
                               .filePath("association-history.ini"),
                           QSettings::IniFormat);
-        const QString target =
-            associate ? QtMacOwnBundlePath()
-                      : previous_.value(state.type, history.value(state.type).toString());
+        const QString previous = previous_.value(state.type, history.value(state.type).toString());
+        const QString target = associate ? QtMacOwnBundlePath()
+                                         : QtMacReplacementApplication(state.type, previous);
         if (target.isEmpty())
-            return 50; // macOS has no API for an empty default handler.
+            return kAssociationNoReplacement;
         const auto result = QtMacSetAssociation(extension, target);
-        if (result == 0 && associate && !state.path.isEmpty() &&
-            state.path != QtMacOwnBundlePath()) {
+        if (result == 0 && associate && !state.path.isEmpty()) {
             previous_[state.type] = state.path;
             history.setValue(state.type, state.path);
             history.sync();

@@ -94,14 +94,19 @@ bool QtFmOptionsDialog::apply() {
     const LONG associationError = _systemPage->OnApply();
     setEnabled(true);
     if (associationError != 0) {
-        const QString message =
-            associationError == 1237
-                ? QCoreApplication::translate("OptionsDialog",
-                                              "An association changed outside the application. "
-                                              "Review the refreshed state and try again.")
-                : QCoreApplication::translate("OptionsDialog",
-                                              "Unable to change the association (error %1).")
-                      .arg(associationError);
+        QString message;
+        if (associationError == 1237)
+            message = QCoreApplication::translate("OptionsDialog",
+                                                  "An association changed outside the application. "
+                                                  "Review the refreshed state and try again.");
+        else if (associationError == kAssociationNoReplacement)
+            message = QCoreApplication::translate(
+                "OptionsDialog", "No other installed application can open this file type. "
+                                 "PocketZip remains the default.");
+        else
+            message = QCoreApplication::translate("OptionsDialog",
+                                                  "Unable to change the association (error %1).")
+                          .arg(associationError);
         QMessageBox::critical(this, QCoreApplication::translate("OptionsDialog", "PocketZip"),
                               message);
     }
