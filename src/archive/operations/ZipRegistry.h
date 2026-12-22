@@ -8,8 +8,6 @@
 #include <QString>
 
 // Shared native history deduplication for archive creation and extraction.
-void AddUniqueArchivePath(CObjectVector<QString> &list, const QString &path);
-
 struct CContextMenuInfo {
     CBoolPair Cascaded;
     CBoolPair MenuIcons;
@@ -84,7 +82,6 @@ struct CInfo {
     CBoolPair HardLinks;
     CBoolPair SymLinks;
     CBoolPair PreserveATime;
-    CObjectVector<QString> ArcPaths;
     CObjectVector<CFormatOptions> Formats;
     void Save(const QString &path) const;
     void Load(const QString &path);
@@ -103,7 +100,6 @@ struct CInfo {
     bool OverwriteMode_Force;
     CBoolPair SplitDest;
     CBoolPair ShowPassword;
-    CObjectVector<QString> Paths;
     CBoolPair ElimDup;
     CBoolPair NtSecurity;
     void Save(const QString &path) const;

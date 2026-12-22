@@ -1,12 +1,11 @@
 // Adapted from 7-Zip CPP/7zip/UI/FileManager/SplitUtils.cpp (0766b73).
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
-// The combo box uses Qt; parser and volume-count bodies retain upstream types.
 // SplitUtils.cpp
 
 #include "filemanager/SplitUtils.h"
 #include "settings/ViewSettings.h"
 
-#include <QComboBox>
+#include <QStringList>
 
 #include "Common/StringToInt.h"
 
@@ -95,7 +94,9 @@ static const char *const k_Sizes[] = {
                   // , "1457664 - 3.5\" floppy"
 };
 
-void AddVolumeItems(QComboBox &combo) {
-    for (unsigned i = 0; i < Z7_ARRAY_SIZE(k_Sizes); i++)
-        combo.addItem(QString::fromLatin1(k_Sizes[i]));
+QStringList VolumeSizePresets() {
+    QStringList values;
+    for (const char *size : k_Sizes)
+        values.append(QString::fromLatin1(size));
+    return values;
 }

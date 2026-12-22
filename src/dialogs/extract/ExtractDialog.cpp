@@ -41,7 +41,6 @@ static constexpr CExtractModeItem kOverwriteModes[] = {
     {NExtract::NOverwriteMode::kSkip, IDS_EXTRACT_OVERWRITE_SKIP_EXISTING},
     {NExtract::NOverwriteMode::kRename, IDS_EXTRACT_OVERWRITE_RENAME}};
 static constexpr int kModeCaptionRole = Qt::UserRole + 1;
-static const unsigned kHistorySize = 16;
 
 QString InvalidOutputDirectory() {
     return QCoreApplication::translate("PocketZipDiagnostics", "Incorrect output directory path");
@@ -112,7 +111,7 @@ static void AddComboItems(QComboBox &combo, std::span<const CExtractModeItem> mo
 }
 } // namespace
 
-CExtractDialog::CExtractDialog(const QString &initialPath, const QStringList &history,
+CExtractDialog::CExtractDialog(const QString &initialPath,
                                QWidget *parent,
                                std::function<QString(const QString &)> destinationErrorForPath)
     : QDialog(parent), _destinationErrorForPath(std::move(destinationErrorForPath)),
@@ -121,7 +120,7 @@ CExtractDialog::CExtractDialog(const QString &initialPath, const QStringList &hi
     QtTaskPresentation::Watch(*this, QtOperationPhase::Draft);
     ElimDup.Val = true;
     BuildPresentation();
-    OnInit(history);
+    OnInit();
     UpdateAdvancedSummary();
     resize(QSize(520, sizeHint().height()).expandedTo(minimumSizeHint()));
     _path->setFocus();
@@ -183,13 +182,8 @@ QString CExtractDialog::settingsPath() {
     return QDir(directory).filePath("toolbar.ini");
 }
 
-void CExtractDialog::OnInit(const QStringList &history) {
+void CExtractDialog::OnInit() {
     _info.Load(settingsPath());
-    if (!history.isEmpty()) {
-        _info.Paths.Clear();
-        for (const QString &s : history)
-            _info.Paths.Add(s);
-    }
     if (_info.PathMode == NExtract::NPathMode::kCurPaths)
         _info.PathMode = NExtract::NPathMode::kFullPaths;
     if (!PathMode_Force && _info.PathMode_Force)
@@ -207,23 +201,7 @@ void CExtractDialog::OnInit(const QStringList &history) {
         _pathName->setText(pathName);
     } else
         _pathName->setEnabled(false);
-    _path->setEditText(pathPrefix);
-    for (unsigned i = 0; i < _info.Paths.Size() && i < kHistorySize; i++)
-        _path->addItem(_info.Paths[i]);
-    // Qt addItem selects the first item in an editable empty combo. Restore typed text.
-    _path->setCurrentIndex(-1);
-    _path->setEditText(pathPrefix);
-    connect(_path, &QComboBox::activated, this, [this](int index) {
-        if (!_nameEnable->isChecked()) {
-            _pathName->clear();
-            return;
-        }
-        QString parent, name;
-        const QString destination = DestinationDraft(_path->itemText(index));
-        SplitExtractionDestination(destination, parent, name);
-        _path->setEditText(parent);
-        _pathName->setText(name);
-    });
+    _path->setText(pathPrefix);
     AddComboItems(*_pathMode, kPathModes, PathMode);
     AddComboItems(*_overwriteMode, kOverwriteModes, OverwriteMode);
 }
@@ -254,7 +232,7 @@ void CExtractDialog::changeEvent(QEvent *event) {
 }
 
 void CExtractDialog::OnButtonSetPath() {
-    const QString draft = DestinationDraft(_path->currentText());
+    const QString draft = DestinationDraft(_path->text());
     FString initial;
     if (!ResolveOutputDirectory(draft, initial) ||
         !OutputDirectoryStructureError(QDir::cleanPath(ToQString(fs2us(initial)))).isEmpty()) {
@@ -269,8 +247,7 @@ void CExtractDialog::OnButtonSetPath() {
     UString path;
     if (MyBrowseForFolder(this, ToUString(QtLangText(IDS_EXTRACT_SET_FOLDER)), fs2us(initial),
                           path)) {
-        _path->setCurrentIndex(-1);
-        _path->setEditText(ToQString(path));
+        _path->setText(ToQString(path));
         FString resolved;
         if (!ValidateDestination(resolved))
             return;
@@ -279,7 +256,7 @@ void CExtractDialog::OnButtonSetPath() {
 }
 
 bool CExtractDialog::ValidateDestination(FString &resolvedDestination) {
-    const QString base = DestinationDraft(_path->currentText());
+    const QString base = DestinationDraft(_path->text());
     const QString requested = ToQString(DraftDestination());
     const auto directoryError = [this](const QString &candidate, FString *resolvedPath = nullptr,
                                        bool checkOutputPolicy = true) -> QString {
@@ -307,7 +284,7 @@ bool CExtractDialog::ValidateDestination(FString &resolvedDestination) {
         auto *editor =
             _nameEnable->isChecked() && baseError.isEmpty() && directoryError(base) != error
                 ? _pathName
-                : _path->lineEdit();
+                : _path;
         editor->setFocus();
         editor->selectAll();
         QTimer::singleShot(0, this, [this, editor] {
@@ -317,8 +294,7 @@ bool CExtractDialog::ValidateDestination(FString &resolvedDestination) {
             const auto bounds = [scroll](QWidget *widget) {
                 return QRect(widget->mapTo(scroll->widget(), QPoint()), widget->size());
             };
-            const QRect field =
-                bounds(editor == _pathName ? static_cast<QWidget *>(editor) : _path);
+            const QRect field = bounds(editor);
             const QRect combined = field.united(bounds(_destinationError));
             const int height = scroll->viewport()->height();
             const QRect target = combined.height() <= height ? combined : field;
@@ -376,14 +352,9 @@ void CExtractDialog::OnOK() {
         _info.SplitDest.Def = true;
         _info.SplitDest.Val = splitDest;
     }
-    _info.Paths.Clear();
     UString acceptedPath = fs2us(resolvedDestination);
     NWindows::NFile::NName::NormalizeDirPathPrefix(acceptedPath);
     DirPath = ToQString(acceptedPath);
-    AddUniqueArchivePath(_info.Paths, DirPath);
-    for (int i = 0; i < _path->count() && _info.Paths.Size() < kHistorySize; ++i) {
-        AddUniqueArchivePath(_info.Paths, DestinationDraft(_path->itemText(i)));
-    }
     _info.Save(settingsPath());
     QDialog::accept();
 }
@@ -396,7 +367,7 @@ QString CExtractDialog::destination() const {
 }
 
 UString CExtractDialog::DraftDestination() const {
-    const QString base = _path->currentText();
+    const QString base = _path->text();
     const QString name = _nameEnable->isChecked() ? _pathName->text() : QString();
     if (base.contains(QChar::Null) || name.contains(QChar::Null))
         return {};
@@ -411,7 +382,7 @@ UString CExtractDialog::DraftDestination() const {
 void CExtractDialog::RefreshDestinationPreview() {
     FString resolved;
     const bool show = _nameEnable->isChecked() &&
-                      !DestinationDraft(_path->currentText()).isEmpty() &&
+                      !DestinationDraft(_path->text()).isEmpty() &&
                       ResolveOutputDirectory(ToQString(DraftDestination()), resolved);
     if (show) {
         const QString path = QDir::toNativeSeparators(QDir::cleanPath(ToQString(fs2us(resolved))));

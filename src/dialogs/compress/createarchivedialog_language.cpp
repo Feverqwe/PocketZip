@@ -18,7 +18,7 @@ void CreateArchiveDialog::BindLanguage() {
                 QtBindResourceText(label, id, caption);
     };
     for (auto *widget :
-         {static_cast<QWidget *>(archivePath_), findChild<QWidget *>("archivePathRow"),
+         {static_cast<QWidget *>(name_), findChild<QWidget *>("archivePathRow"),
           static_cast<QWidget *>(findChild<QLabel *>("archiveLabel"))})
         QtBindLocalText(widget, "ArchiveRedesign",
                         QT_TRANSLATE_NOOP("ArchiveRedesign", "Archive name"),

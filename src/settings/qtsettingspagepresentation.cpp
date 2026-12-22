@@ -1,6 +1,8 @@
 #include "7zip/UI/FileManager/SettingsPageRes.h"
+#include "dialogs/browse/BrowseDialog.h"
 #include "localization/qtlangcontrols.h"
 #include "settings/SettingsPage.h"
+#include "settings/ViewSettings.h"
 #include "ui/controls/qtformcontrols.h"
 #include "ui/controls/qtmemorylimitspin.h"
 #include <QCheckBox>
@@ -9,6 +11,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPushButton>
 #include <QSignalBlocker>
 #include <QVBoxLayout>
 
@@ -133,7 +136,10 @@ void CSettingsPage::BuildNewWindowControls(QVBoxLayout *layout) {
     using Location = QtNewWindowSettings::Location;
     for (auto location : {Location::Current, Location::Computer, Location::Home, Location::Custom})
         _newWindowLocation->addItem({}, int(location));
-    _newWindowPath = new QtFormLineEdit(this);
+    auto *pathRow = new QWidget(this);
+    auto *pathLayout = new QHBoxLayout(pathRow);
+    pathLayout->setContentsMargins(0, 0, 0, 0);
+    _newWindowPath = new QtFormLineEdit(pathRow);
     _newWindowPath->setObjectName("newWindowFolderPath");
     _newWindowPath->setProperty("languagePlaceholder", true);
     QtBindLocalText(_newWindowPath, "SettingsRedesign",
@@ -141,10 +147,21 @@ void CSettingsPage::BuildNewWindowControls(QVBoxLayout *layout) {
     QtBindLocalToolTip(
         _newWindowPath, "SettingsRedesign",
         QT_TRANSLATE_NOOP("SettingsRedesign", "If the folder is missing, open the home folder."));
-    _newWindowPath->hide();
+    pathLayout->addWidget(_newWindowPath, 1);
+    auto *browse = new QPushButton(pathRow);
+    browse->setAutoDefault(false);
+    QtBindLocalText(browse, "ArchiveRedesign", QT_TRANSLATE_NOOP("ArchiveRedesign", "Browse…"));
+    pathLayout->addWidget(browse);
+    pathRow->hide();
     layout->addWidget(label);
     layout->addWidget(_newWindowLocation);
-    layout->addWidget(_newWindowPath);
+    layout->addWidget(pathRow);
+    connect(browse, &QPushButton::clicked, this, [this, label] {
+        const QString path = _newWindowPath->text();
+        UString selected;
+        if (MyBrowseForFolder(this, ToUString(label->text()), ToUString(path), selected))
+            _newWindowPath->setText(ToQString(selected));
+    });
     reloadNewWindowText();
 
     const auto changed = [this] {
@@ -153,9 +170,8 @@ void CSettingsPage::BuildNewWindowControls(QVBoxLayout *layout) {
             Changed();
         }
     };
-    connect(_newWindowLocation, &QComboBox::currentIndexChanged, this, [this, changed] {
-        _newWindowPath->setVisible(_newWindowLocation->currentData().toInt() ==
-                                   int(Location::Custom));
+    connect(_newWindowLocation, &QComboBox::currentIndexChanged, this, [this, changed, pathRow] {
+        pathRow->setVisible(_newWindowLocation->currentData().toInt() == int(Location::Custom));
         changed();
     });
     connect(_newWindowPath, &QLineEdit::textChanged, this, changed);

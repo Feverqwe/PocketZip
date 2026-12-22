@@ -120,12 +120,11 @@ class CreateArchiveDialog : public QDialog {
     QStringList selected_;
     QStringList requiredSources_;
     QLineEdit *name_ = nullptr;
-    QComboBox *archivePath_ = nullptr;
     QLineEdit *archiveFolder_ = nullptr;
     QComboBox *format_ = nullptr;
     QComboBox *updateMode_ = nullptr;
     QComboBox *pathMode_ = nullptr;
-    QComboBox *volume_ = nullptr;
+    QLineEdit *volume_ = nullptr;
     QLineEdit *parameters_ = nullptr;
     bool hasMetadataOptions_ = false;
     QCheckBox *sharedFiles_ = nullptr;

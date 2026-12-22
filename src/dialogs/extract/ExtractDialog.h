@@ -16,7 +16,7 @@ class QLabel;
 
 class CExtractDialog : public QDialog {
     Q_OBJECT
-    QComboBox *_path = nullptr;
+    QLineEdit *_path = nullptr;
     QLabel *_destinationError = nullptr;
     QLabel *_destinationPreview = nullptr;
     QLineEdit *_pathName = nullptr;
@@ -41,12 +41,11 @@ class CExtractDialog : public QDialog {
     void RefreshSourceSummary();
     void RefreshDestinationPreview();
     NExtract::CInfo _info;
-    void OnInit(const QStringList &history);
+    void OnInit();
     void OnOK();
     bool ValidateDestination(FString &resolvedDestination);
     UString DraftDestination() const;
     void OnButtonSetPath();
-    bool eventFilter(QObject *watched, QEvent *event) override;
     void changeEvent(QEvent *event) override;
     void showEvent(QShowEvent *event) override;
     static QString settingsPath();
@@ -55,8 +54,7 @@ class CExtractDialog : public QDialog {
     void GetButton_Bools(QCheckBox *button, CBoolPair &b1, CBoolPair &b2);
 
   public:
-    CExtractDialog(const QString &initialPath, const QStringList &history,
-                   QWidget *parent = nullptr,
+    explicit CExtractDialog(const QString &initialPath, QWidget *parent = nullptr,
                    std::function<QString(const QString &)> destinationErrorForPath = {});
     QString DirPath;
     UString ArcPath;

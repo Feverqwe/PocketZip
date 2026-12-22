@@ -57,9 +57,6 @@ void CreateArchiveDialog::createOptionSections(QVBoxLayout *layout, QFormLayout 
     fileForm->addRow("Path mode:", pathMode_);
     createLifecycleOptions(fileForm);
     createVolumeOptions(fileForm);
-    const auto volumeCaption = QT_TRANSLATE_NOOP("ArchiveRedesign", "Volume size");
-    QtBindLocalText(fileForm->labelForField(volume_), "ArchiveRedesign", volumeCaption);
-    QtBindLocalText(volume_, "ArchiveRedesign", volumeCaption, true);
     expertRight_->addWidget(files);
 
     auto *details = new QWidget(expertContent_);
@@ -229,7 +226,7 @@ void CreateArchiveDialog::updateRedesignSummary() {
         summary.append(pathMode_->currentText());
     if (sharedFiles_->isEnabled() && sharedFiles_->isChecked())
         summary.append(sharedFiles_->text());
-    if (volume_->isEnabled() && !volume_->currentText().trimmed().isEmpty())
+    if (volume_->isEnabled() && !volume_->text().trimmed().isEmpty())
         summary.append(QCoreApplication::translate("ArchiveRedesign", "Volumes enabled"));
     if (hasMetadataOptions_)
         summary.append(QCoreApplication::translate("ArchiveRedesign", "Metadata and time"));

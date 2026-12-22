@@ -205,7 +205,7 @@ HRESULT ExtractGUI(
                 return E_FAIL;
             }
             NName::NormalizeDirPathPrefix(outputDirFull);
-            CExtractDialog dialog(ToQString(fs2us(outputDirFull)), {}, hwndParent,
+            CExtractDialog dialog(ToQString(fs2us(outputDirFull)), hwndParent,
                                   destinationError);
             if (archivePathsFull.Size() == 1)
                 dialog.ArcPath = archivePathsFull[0];

@@ -10,29 +10,15 @@
 #include "ui/controls/qtsourcesummary.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include "ui/theme/qtcommandicons.h"
-#include <QAbstractItemView>
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
-#include <QKeyEvent>
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QToolButton>
 #include <QVBoxLayout>
-
-bool CExtractDialog::eventFilter(QObject *watched, QEvent *event) {
-    if (event->type() == QEvent::KeyPress && (watched == _path || watched == _path->lineEdit()) &&
-        !_path->view()->isVisible()) {
-        const int key = static_cast<QKeyEvent *>(event)->key();
-        if (key == Qt::Key_Return || key == Qt::Key_Enter) {
-            accept();
-            return true;
-        }
-    }
-    return QDialog::eventFilter(watched, event);
-}
 
 void CExtractDialog::BuildPresentation() {
     setObjectName("extractDialog");
@@ -62,24 +48,14 @@ void CExtractDialog::BuildPresentation() {
     destinationLabel->setWordWrap(true);
     QtBindResourceText(destinationLabel, IDT_EXTRACT_EXTRACT_TO, "E&xtract to:");
     auto *pathRow = new QHBoxLayout;
-    auto *editable = new QtFormComboBox(this);
-    editable->enableTextEditing();
-    _path = editable;
+    _path = new QtFormLineEdit(this);
     _path->setObjectName("extractDestination");
     QtBindLangText(_path, IDT_EXTRACT_EXTRACT_TO, "Extract to:", true);
     destinationLabel->setBuddy(_path);
-    _path->setCompleter(nullptr);
-    _path->setInsertPolicy(QComboBox::NoInsert);
-    // Return in the editor submits the dialog. Only a history selection
-    // should replace the separately entered subfolder.
-    _path->installEventFilter(this);
-    _path->lineEdit()->installEventFilter(this);
-    _path->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    _path->setMinimumContentsLength(12);
-
     pathRow->addWidget(_path, 1);
     auto *browse = new QPushButton(this);
     browse->setObjectName("extractBrowseButton");
+    browse->setAutoDefault(false);
     QtBindLocalText(browse, "ArchiveRedesign", QT_TRANSLATE_NOOP("ArchiveRedesign", "Browse…"));
     pathRow->addWidget(browse);
     auto *destination = QtCreateDialogForm();
@@ -124,7 +100,7 @@ void CExtractDialog::BuildPresentation() {
         _destinationError->hide();
         RefreshDestinationPreview();
     };
-    connect(_path, &QComboBox::editTextChanged, this, refreshDestination);
+    connect(_path, &QLineEdit::textChanged, this, refreshDestination);
     connect(_pathName, &QLineEdit::textChanged, this, refreshDestination);
     connect(_nameEnable, &QCheckBox::toggled, this, refreshDestination);
     auto *pathLabel = new QLabel(this);

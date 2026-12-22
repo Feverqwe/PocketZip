@@ -3,36 +3,9 @@
 #include "archive/operations/ZipRegistry.h"
 #include "Common/StringConvert.h"
 #include "Common/StringToInt.h"
-#include "platform/temp/qtownedtempidentity.h"
-#include <QDir>
-#include <QFileInfo>
 #include <QMutex>
 #include <QMutexLocker>
 #include <QSettings>
-
-// Adapted from 7-Zip UI/GUI/ExtractDialog.cpp; both dialog histories use it.
-void AddUniqueArchivePath(CObjectVector<QString> &list, const QString &path) {
-    const QString normalized = QDir::cleanPath(QDir::fromNativeSeparators(path));
-    const UString source(normalized.toStdWString().c_str());
-    FOR_VECTOR(i, list) {
-        const QString previousPath = QDir::cleanPath(QDir::fromNativeSeparators(list[i]));
-        if (normalized == previousPath)
-            return;
-        if (!source.IsEqualTo_NoCase(UString(previousPath.toStdWString().c_str())))
-            continue;
-        const QFileInfo current(normalized), previous(previousPath);
-        if (current.exists() != previous.exists())
-            continue;
-        if (!current.exists())
-            return;
-        const QString currentIdentity = QtOwnedTempLegacyIdentity(current.canonicalFilePath());
-        const QString previousIdentity = QtOwnedTempLegacyIdentity(previous.canonicalFilePath());
-        if (currentIdentity.isEmpty() || previousIdentity.isEmpty() ||
-            currentIdentity == previousIdentity)
-            return;
-    }
-    list.Add(path);
-}
 
 // Source g_CS serializes whole settings operations, including group replacement.
 static QMutex g_CS;
@@ -296,10 +269,6 @@ void CInfo::Save(const QString &path) const {
     Key_Set_BoolPair_Delete_IfNotDef(optionsKey, "SymLinks", SymLinks);
     Key_Set_BoolPair_Delete_IfNotDef(optionsKey, "PreserveATime", PreserveATime);
     optionsKey.endGroup();
-    QStringList arcPaths;
-    FOR_VECTOR(i, ArcPaths)
-    arcPaths.append(ArcPaths[i]);
-    optionsKey.setValue("Compression/ArcHistory", arcPaths);
     optionsKey.beginGroup(QLatin1String(kOptionsKeyName));
     // Only this ported options group is replaced. Other application settings survive.
     optionsKey.remove(QString());
@@ -327,7 +296,6 @@ void CInfo::Save(const QString &path) const {
 
 void CInfo::Load(const QString &path) {
     QMutexLocker lock(&g_CS);
-    ArcPaths.Clear();
     Formats.Clear();
     Level = 5;
     ArcType = QStringLiteral("7z");
@@ -346,8 +314,6 @@ void CInfo::Load(const QString &path) {
     optionsKey.endGroup();
     if (optionsKey.contains("Compression/Archiver"))
         ArcType = optionsKey.value("Compression/Archiver").toString();
-    for (const QString &s : optionsKey.value("Compression/ArcHistory").toStringList())
-        ArcPaths.Add(s);
     optionsKey.beginGroup(QLatin1String(kOptionsKeyName));
     const QStringList formatIDs = optionsKey.childGroups();
     for (int i = 0; i < formatIDs.size(); i++) {
@@ -425,10 +391,6 @@ void CInfo::Save(const QString &path) const {
     Key_Set_BoolPair(key, "ShowPassword", ShowPassword);
     Key_Set_BoolPair(key, "ElimDup", ElimDup);
     Key_Set_BoolPair(key, "Security", NtSecurity);
-    QStringList paths;
-    FOR_VECTOR(i, Paths)
-    paths.append(Paths[i]);
-    key.setValue("PathHistory", paths);
 }
 
 void CInfo::Load(const QString &path) {
@@ -440,16 +402,10 @@ void CInfo::Load(const QString &path) {
     SplitDest.Val = true;
     SplitDest.Def = false;
     ShowPassword.Init();
-    Paths.Clear();
     QSettings key(path, QSettings::IniFormat);
-    // Migration of the former Qt history; all further writes use the upstream group.
-    const QStringList legacyPaths = key.value("history/extract").toStringList();
     key.beginGroup("Extraction");
-    const QStringList paths = key.value("PathHistory", legacyPaths).toStringList();
     Key_Get_BoolPair(key, "ElimDup", ElimDup);
     Key_Get_BoolPair(key, "Security", NtSecurity);
-    for (const QString &s : paths)
-        Paths.Add(s);
     UInt32 v;
     if (Key_Get_UInt32_IfOk(key, "ExtractMode", v) && v <= NPathMode::kAbsPaths) {
         PathMode = (NPathMode::EEnum)v;

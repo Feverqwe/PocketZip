@@ -29,34 +29,27 @@ QPushButton *CreateArchiveDialog::createArchiveDestination(QFormLayout *fieldLay
     archiveRow->setObjectName("archivePathRow");
     auto *archiveLayout = new QHBoxLayout(archiveRow);
     archiveLayout->setContentsMargins(0, 0, 0, 0);
-    auto *editable = new QtFormComboBox(this);
-    editable->enableTextEditing();
-    archivePath_ = editable;
-    archivePath_->setObjectName("archivePath");
-    archivePath_->setCompleter(nullptr);
-    archivePath_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    archivePath_->setMinimumContentsLength(20);
-    archivePath_->setInsertPolicy(QComboBox::NoInsert);
-    for (unsigned i = 0; i < m_RegistryInfo.ArcPaths.Size() && i < 20; i++)
-        archivePath_->addItem(m_RegistryInfo.ArcPaths[i]);
-    name_ = archivePath_->lineEdit();
+    name_ = new QtFormLineEdit(archiveRow);
     name_->setObjectName("archiveName");
-    connect(name_, &QLineEdit::textChanged, this,
-            [this](const QString &name) { archiveNameState_.m_ArchivePath = name; });
-    archiveLayout->addWidget(archivePath_, 1);
+    connect(name_, &QLineEdit::textChanged, this, [this](const QString &name) {
+        archiveNameState_.m_ArchivePath = name;
+        name_->setToolTip(name);
+    });
+    archiveLayout->addWidget(name_, 1);
     auto *folderRow = new QWidget(archiveField);
     auto *folderLayout = new QHBoxLayout(folderRow);
     folderLayout->setContentsMargins(0, 0, 0, 0);
     folderLayout->addWidget(archiveFolder_, 1);
     auto *browse = new QPushButton(folderRow);
     browse->setObjectName("archiveBrowse");
+    browse->setAutoDefault(false);
     browse->setAttribute(Qt::WA_LayoutUsesWidgetRect);
     QtBindLocalText(browse, "ArchiveRedesign", QT_TRANSLATE_NOOP("ArchiveRedesign", "Browse…"));
     folderLayout->addWidget(browse);
-    archiveRow->setFocusProxy(archivePath_);
+    archiveRow->setFocusProxy(name_);
     auto *archiveLabel = new QLabel("&Archive:", this);
     archiveLabel->setObjectName("archiveLabel");
-    archiveLabel->setBuddy(archivePath_);
+    archiveLabel->setBuddy(name_);
     archiveLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     auto *folderLabel = new QLabel(archiveField);
     folderLabel->setObjectName("archiveFolderLabel");
@@ -67,8 +60,7 @@ QPushButton *CreateArchiveDialog::createArchiveDestination(QFormLayout *fieldLay
                     QT_TRANSLATE_NOOP("ArchiveRedesign", "Destination folder"), true);
     fieldLayout->addRow(archiveLabel, archiveRow);
     fieldLayout->addRow(folderLabel, folderRow);
-    QWidget::setTabOrder(archivePath_, archiveFolder_);
-    QWidget::setTabOrder(archiveFolder_, browse);
+    QWidget::setTabOrder({name_, archiveFolder_, browse});
     return browse;
 }
 
@@ -157,17 +149,6 @@ void CreateArchiveDialog::createArchiveForm(QVBoxLayout *layout) {
         } else {
             archiveFolder_->setFocus();
         }
-    });
-    connect(archivePath_, &QComboBox::activated, this, [this](int index) {
-        CCompressDialog path = archiveNameState_;
-        const QString selectedPath = archivePath_->itemText(index);
-        path.Format = format_->currentText();
-        path.ArcPath_WasChanged(selectedPath);
-        format_->setCurrentText(path.Format);
-        path.SetArcPathFields(selectedPath);
-        archiveNameState_.DirPrefix = path.DirPrefix;
-        archiveFolder_->setText(QDir::toNativeSeparators(path.DirPrefix));
-        name_->setText(path.m_ArchivePath);
     });
 }
 

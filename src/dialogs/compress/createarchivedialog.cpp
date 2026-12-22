@@ -53,8 +53,10 @@ CreateArchiveDialog::CreateArchiveDialog(const QString &directory,
     configureFormMetrics();
     resize(qMax(510, minimumSizeHint().width()), sizeHint().height());
     QtTrackScrollableDialogHeight(*this);
-    // The original modal's first editable combo receives initial dialog focus
-    // and selects its text. Qt's scroll hierarchy needs an explicit adapter.
     name_->setFocus(Qt::OtherFocusReason);
-    name_->selectAll();
+    const QString name = QDir::fromNativeSeparators(name_->text());
+    const qsizetype start = name.lastIndexOf(u'/') + 1;
+    const qsizetype dot = name.lastIndexOf(u'.');
+    const qsizetype end = dot > start ? dot : name.size();
+    name_->setSelection(int(start), int(end - start));
 }

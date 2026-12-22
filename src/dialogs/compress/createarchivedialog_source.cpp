@@ -216,7 +216,7 @@ void CreateArchiveDialog::validateBrowsedDestination() {
     if (archivePath().isEmpty())
         return;
     NCompressDialog::CInfo volumeInfo;
-    if (volume_->isEnabled() && CCompressDialog::OnOK(volume_->currentText(), volumeInfo) ==
+    if (volume_->isEnabled() && CCompressDialog::OnOK(volume_->text(), volumeInfo) ==
                                     CCompressDialog::kIncorrectVolumeSize)
         return;
     const QtTaskPresentation::QuestionScope validation;
@@ -267,7 +267,7 @@ void CreateArchiveDialog::validateAndAccept() {
     SaveOptionsInMem();
     NCompressDialog::CInfo volumeInfo;
     const auto volumeResult = volume_->isEnabled()
-                                  ? CCompressDialog::OnOK(volume_->currentText(), volumeInfo)
+                                  ? CCompressDialog::OnOK(volume_->text(), volumeInfo)
                                   : CCompressDialog::kVolumeOK;
     if (volumeResult == CCompressDialog::kIncorrectVolumeSize) {
         checkVolumeSizes(volumeResult, volumeInfo);
@@ -297,12 +297,9 @@ void CreateArchiveDialog::validateAndAccept() {
         (volumeResult == CCompressDialog::kConfirmSmallVolume && !sourcesAvailable()))
         return;
     auto request = readRequest(acceptedPath);
-    CCompressDialog path;
-    path.m_ArchivePath = acceptedPath;
-    path.Format = format_->currentText();
-    path.ShowPassword = showPassword_ && showPassword_->isChecked();
-    path.EncryptHeaders = encryptHeaders_ && encryptHeaders_->isChecked();
-    path.OnOK(m_RegistryInfo);
+    m_RegistryInfo.ArcType = format_->currentText();
+    m_RegistryInfo.ShowPassword = showPassword_ && showPassword_->isChecked();
+    m_RegistryInfo.EncryptHeaders = encryptHeaders_ && encryptHeaders_->isChecked();
     m_RegistryInfo.Save(compressionSettingsPath());
     accepted_ = std::move(request);
     accept();
@@ -343,7 +340,7 @@ CompressionOptions CreateArchiveDialog::compressionOptions() const {
         options.SetArcMTime = fo.SetArcMTime;
     }
     if (volume_ && volume_->isEnabled())
-        CCompressDialog::OnOK(volume_->currentText(), options);
+        CCompressDialog::OnOK(volume_->text(), options);
     if (updateMode_)
         options.UpdateMode =
             static_cast<NCompressDialog::NUpdateMode::EEnum>(updateMode_->currentData().toInt());

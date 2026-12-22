@@ -24,16 +24,8 @@ QtFormComboBox::QtFormComboBox(QWidget *parent) : QComboBox(parent) {
         setFocusPolicy(Qt::StrongFocus);
 }
 
-void QtFormComboBox::enableTextEditing() {
-    setEditable(true);
-    QtApplyEditorInsets(*lineEdit(), QtEditorPlacement::Embedded);
-}
-
 void QtFormComboBox::wheelEvent(QWheelEvent *event) {
-    if (hasFocus() || (lineEdit() && lineEdit()->hasFocus()))
-        QComboBox::wheelEvent(event);
-    else
-        event->ignore();
+    event->ignore();
 }
 
 QtFormSpinBox::QtFormSpinBox(QWidget *parent) : QSpinBox(parent) {
@@ -43,8 +35,5 @@ QtFormSpinBox::QtFormSpinBox(QWidget *parent) : QSpinBox(parent) {
 }
 
 void QtFormSpinBox::wheelEvent(QWheelEvent *event) {
-    if (hasFocus() || lineEdit()->hasFocus())
-        QSpinBox::wheelEvent(event);
-    else
-        event->ignore();
+    event->ignore();
 }

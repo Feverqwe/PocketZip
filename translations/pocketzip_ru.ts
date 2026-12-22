@@ -267,6 +267,10 @@
     <context>
         <name>ArchiveRedesign</name>
         <message>
+            <source>Presets</source>
+            <translation>Шаблоны</translation>
+        </message>
+        <message>
             <source>Volume size</source>
             <translation>Размер томов</translation>
         </message>

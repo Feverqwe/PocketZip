@@ -13,10 +13,7 @@ QtMemoryLimitSpin::QtMemoryLimitSpin(QWidget *parent) : QAbstractSpinBox(parent)
 }
 
 void QtMemoryLimitSpin::wheelEvent(QWheelEvent *event) {
-    if (hasFocus() || lineEdit()->hasFocus())
-        QAbstractSpinBox::wheelEvent(event);
-    else
-        event->ignore();
+    event->ignore();
 }
 
 void QtMemoryLimitSpin::setRange(quint32 minimum, quint32 maximum) {

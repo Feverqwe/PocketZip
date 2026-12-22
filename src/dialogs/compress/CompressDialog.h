@@ -179,5 +179,4 @@ class CCompressDialog {
     using BrowseFileHandler =
         std::function<bool(CBrowseInfo &, const CObjectVector<CBrowseFilterInfo> &)>;
     bool OnButtonSetArchive(QWidget *parent, const BrowseFileHandler &browse = {});
-    void OnOK(NCompression::CInfo &registry) const;
 };

@@ -20,7 +20,6 @@
 #include <QLocale>
 #include <QMessageBox>
 
-static const unsigned kHistorySize = 20;
 
 // Original PrintMemUsage body: Qt text return replaces SetItemText; the caller
 // supplies the parsed memory spec and the source system-information fields.
@@ -535,23 +534,6 @@ CCompressDialog::EVolumeResult CCompressDialog::OnOK(const QString &volumeText,
             return kConfirmSmallVolume;
     }
     return kVolumeOK;
-}
-
-void CCompressDialog::OnOK(NCompression::CInfo &registry) const {
-    CObjectVector<QString> arcPaths;
-    QString s;
-    if (!GetFinalPath_Smart(s))
-        return;
-    AddUniqueArchivePath(arcPaths, s);
-    registry.EncryptHeaders = EncryptHeaders;
-    registry.ArcType = Format;
-    registry.ShowPassword = ShowPassword;
-    FOR_VECTOR(i, registry.ArcPaths) {
-        if (arcPaths.Size() >= kHistorySize)
-            break;
-        AddUniqueArchivePath(arcPaths, registry.ArcPaths[i]);
-    }
-    registry.ArcPaths = arcPaths;
 }
 
 namespace NCompressDialog {
