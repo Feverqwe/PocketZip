@@ -1,9 +1,7 @@
 #include "dialogs/compress/createarchivedialog.h"
 #include "settings/RegistryUtils.h"
-#include "ui/controls/qtdisclosure.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include "ui/lifecycle/qttaskpresentation.h"
-#include <QToolButton>
 
 CreateArchiveDialog::CreateArchiveDialog(const QString &directory,
                                          const QStringList &initialSources, QWidget *parent,

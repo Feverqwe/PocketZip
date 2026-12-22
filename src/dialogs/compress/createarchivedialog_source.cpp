@@ -14,7 +14,6 @@
 #include "fileops/native/correctfspath.h"
 #include "fileops/transfer/qttransfertargetname.h"
 #include "settings/ViewSettings.h"
-#include "ui/controls/qtdisclosure.h"
 #include "ui/lifecycle/qttaskpresentation.h"
 #include <QCoreApplication>
 #include <QDirIterator>
@@ -228,7 +227,6 @@ void CreateArchiveDialog::validateAndAccept() {
     const QtTaskPresentation::QuestionScope validation;
     accepted_.reset();
     if (!updateProtectionControls()) {
-        passwordSection_->setExpanded(true);
         revealField(*passwordEnabled_);
         return;
     }
@@ -241,7 +239,6 @@ void CreateArchiveDialog::validateAndAccept() {
     if (password_) {
         const bool protect = password_->isEnabled();
         if (protect && password_->text().isEmpty()) {
-            passwordSection_->setExpanded(true);
             ShowErrorMessageHwndResQt(this, IDD_PASSWORD);
             revealField(*password_);
             return;
@@ -254,7 +251,6 @@ void CreateArchiveDialog::validateAndAccept() {
             const UInt32 id = error == CCompressDialog::kPasswordUseAscii  ? IDS_PASSWORD_USE_ASCII
                               : error == CCompressDialog::kPasswordTooLong ? IDS_PASSWORD_TOO_LONG
                                                                            : IDS_PASSWORD_NOT_MATCH;
-            passwordSection_->setExpanded(true);
             ShowErrorMessageHwndResQt(this, id);
             auto *field =
                 error == CCompressDialog::kPasswordNotMatch ? passwordConfirmation_ : password_;

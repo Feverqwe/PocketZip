@@ -1,10 +1,8 @@
 #include "dialogs/compress/createarchivedialog.h"
 #include "dialogs/compress/qtcompressoptionsdialog.h"
 #include "localization/qtlangcontrols.h"
-#include "ui/controls/qtdisclosure.h"
 #include "ui/theme/qtuitheme.h"
 #include <QScrollArea>
-#include <QToolButton>
 
 void CreateArchiveDialog::setExpertMode(bool expert) {
     if (expertMode_ == expert)
@@ -12,34 +10,21 @@ void CreateArchiveDialog::setExpertMode(bool expert) {
 
     auto &previousWidth = expertMode_ ? expertWidth_ : simpleWidth_;
     previousWidth = width();
-    if (expert)
-        passwordExpanded_ = passwordSection_->isExpanded();
     expertMode_ = expert;
 
     auto *from = expert ? simpleCompression_ : expertCompression_;
     auto *to = expert ? expertCompression_ : simpleCompression_;
     const auto level = from->takeRow(level_);
-    if (expert) {
-        to->insertRow(0, levelLabel_, level_);
-        levelLabel_->show();
-    } else {
-        to->addRow(level_);
-        levelLabel_->hide();
-    }
+    to->insertRow(expert ? 0 : to->rowCount(), level.labelItem->widget(),
+                  level.fieldItem->widget());
     delete level.labelItem;
     delete level.fieldItem;
-    level_->show();
+    to->setRowVisible(level_, level_->count() > 1);
 
-    if (expert) {
+    if (expert)
         expertRight_->insertWidget(1, passwordSection_);
-        expertRight_->insertWidget(2, protectionWarning_);
-    } else {
-        auto *simple = static_cast<QVBoxLayout *>(simpleContent_->layout());
-        simple->insertWidget(0, passwordSection_);
-        simple->insertWidget(1, protectionWarning_);
-    }
-    passwordSection_->button()->setVisible(!expert);
-    passwordSection_->setExpanded(expert || passwordExpanded_);
+    else
+        static_cast<QVBoxLayout *>(simpleContent_->layout())->insertWidget(0, passwordSection_);
     updateProtectionControls();
     simpleContent_->setVisible(!expert);
     expertContent_->setVisible(expert);
@@ -48,8 +33,8 @@ void CreateArchiveDialog::setExpertMode(bool expert) {
                     expert ? QT_TRANSLATE_NOOP("ArchiveRedesign", "Simple mode")
                            : QT_TRANSLATE_NOOP("ArchiveRedesign", "Expert mode"));
     configureFormMetrics();
-    setTabOrder(format_, expert ? static_cast<QWidget *>(level_) : passwordSection_->button());
-    setTabOrder(level_, method_);
+    setTabOrder(format_, level_);
+    setTabOrder(level_, expert ? static_cast<QWidget *>(method_) : passwordEnabled_);
     const int expertPreferred = expertContent_->sizeHint().width() + 2 * QtUiTheme::dialogInset;
     const int preferredWidth = expert ? qMax(qMax(simpleWidth_, 850), expertPreferred) : 510;
     const int modeWidth = expert ? expertWidth_ : simpleWidth_;

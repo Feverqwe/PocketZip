@@ -279,10 +279,6 @@
             <translation>Простой режим</translation>
         </message>
         <message>
-            <source>Compression level</source>
-            <translation>Степень сжатия</translation>
-        </message>
-        <message>
             <source>Metadata and time…</source>
             <translation>Метаданные и время…</translation>
         </message>
@@ -293,10 +289,6 @@
         <message>
             <source>Custom compression settings</source>
             <translation>Особые параметры сжатия</translation>
-        </message>
-        <message>
-            <source>Enabled</source>
-            <translation>Включена</translation>
         </message>
         <message>
             <source>Show archives</source>

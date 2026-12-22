@@ -20,14 +20,7 @@ void CreateArchiveDialog::createOptionSections(QVBoxLayout *layout, QFormLayout 
     layout->addWidget(simpleContent_);
     createEncryptionOptions(simple);
 
-    auto *levelField = new QWidget(simpleContent_);
-    simpleCompression_ = QtCreateDialogForm(levelField);
-    simpleCompression_->setContentsMargins(0, 0, 0, 0);
-    additionalOptions_ = new QtDisclosure(levelField, simpleContent_);
-    additionalOptions_->setObjectName("archiveAdditionalSection");
-    QtBindLocalText(additionalOptions_->button(), "ArchiveRedesign",
-                    QT_TRANSLATE_NOOP("ArchiveRedesign", "Compression level"));
-    simple->addWidget(additionalOptions_);
+    simpleCompression_ = basic;
     expertSummary_ = new QtWrappingLabel(simpleContent_);
     expertSummary_->setWordWrap(true);
     expertSummary_->setTextFormat(Qt::PlainText);
@@ -45,11 +38,11 @@ void CreateArchiveDialog::createOptionSections(QVBoxLayout *layout, QFormLayout 
     expertCompression_ = QtCreateDialogForm(compression);
     createCompressionOptions(expertCompression_);
     const auto level = expertCompression_->takeRow(level_);
-    levelLabel_ = level.labelItem->widget();
-    levelLabel_->hide();
-    simpleCompression_->addRow(level.fieldItem->widget());
+    simpleCompression_->addRow(level.labelItem->widget(), level.fieldItem->widget());
     delete level.labelItem;
     delete level.fieldItem;
+    setTabOrder(format_, level_);
+    setTabOrder(level_, passwordEnabled_);
 
     auto *right = new QWidget(expertContent_);
     expertRight_ = QtCreateDisclosureLayout();
@@ -219,13 +212,10 @@ void CreateArchiveDialog::updateAdvancedSummary() {
 }
 
 void CreateArchiveDialog::updateRedesignSummary() {
-    if (!additionalOptions_ || !volume_ || !parameters_)
+    if (!volume_ || !parameters_)
         return;
     auto *levelForm = expertMode_ ? expertCompression_ : simpleCompression_;
     levelForm->setRowVisible(level_, level_->count() > 1);
-    additionalOptions_->setVisible(level_->count() > 1);
-    const bool nondefaultLevel = level_->count() > 1 && level_->currentData().toUInt() != 5;
-    additionalOptions_->setSummary(nondefaultLevel ? level_->currentText() : QString());
     QStringList summary;
     if (updateMode_->currentData().toInt() != NCompressDialog::NUpdateMode::kAdd)
         summary.append(updateMode_->currentText());

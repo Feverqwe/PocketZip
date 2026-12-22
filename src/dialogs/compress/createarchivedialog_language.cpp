@@ -27,7 +27,6 @@ void CreateArchiveDialog::BindLanguage() {
     row(updateMode_, IDT_COMPRESS_UPDATE_MODE, "&Update mode:");
     row(pathMode_, IDT_COMPRESS_PATH_MODE, "Path mode:");
     row(level_, IDT_COMPRESS_LEVEL, "Compression &level:");
-    QtBindResourceText(levelLabel_, IDT_COMPRESS_LEVEL, "Compression &level:");
     row(method_, IDT_COMPRESS_METHOD, "Compression &method:");
     row(dictionary_, IDT_COMPRESS_DICTIONARY, "&Dictionary size:");
     row(wordSize_, IDT_COMPRESS_ORDER, "&Word size:");

@@ -5,18 +5,17 @@
 #include "ui/controls/qtdisclosure.h"
 #include "ui/controls/qtsecretedit.h"
 #include "ui/dialogs/qtdialoglayout.h"
-#include <QToolButton>
 
 void CreateArchiveDialog::createEncryptionOptions(QVBoxLayout *form) {
-    passwordEnabled_ = new QCheckBox(form->parentWidget());
+    passwordSection_ = new QWidget(form->parentWidget());
+    passwordEnabled_ = new QCheckBox(passwordSection_);
     passwordEnabled_->setObjectName("archivePasswordEnabled");
     QtBindLocalText(passwordEnabled_, "ArchiveRedesign",
                     QT_TRANSLATE_NOOP("ArchiveRedesign", "Protect with a password"));
-    auto *content = new QWidget(form->parentWidget());
     auto *section = QtCreateDisclosureLayout();
-    content->setLayout(section);
+    passwordSection_->setLayout(section);
     section->addWidget(passwordEnabled_);
-    protectionWarning_ = new QtWrappingLabel(form->parentWidget());
+    protectionWarning_ = new QtWrappingLabel(passwordSection_);
     protectionWarning_->setObjectName("archiveProtectionWarning");
     protectionWarning_->setTextFormat(Qt::PlainText);
     protectionWarning_->setWordWrap(true);
@@ -26,8 +25,8 @@ void CreateArchiveDialog::createEncryptionOptions(QVBoxLayout *form) {
         QT_TRANSLATE_NOOP("ArchiveRedesign",
                           "This format does not support password protection. Choose another "
                           "format or turn off password protection."));
-    form->addWidget(protectionWarning_);
-    auto *group = new QGroupBox(this);
+    section->addWidget(protectionWarning_);
+    auto *group = new QGroupBox(passwordSection_);
     group->setObjectName("archiveEncryptionGroup");
     group->setFlat(true);
     QtBindLocalText(group, "ArchiveRedesign",
@@ -58,11 +57,7 @@ void CreateArchiveDialog::createEncryptionOptions(QVBoxLayout *form) {
     encryptHeaders_->setChecked(m_RegistryInfo.EncryptHeaders);
     encryptionForm_->addRow(encryptHeaders_);
     section->addWidget(group);
-    passwordSection_ = new QtDisclosure(content, form->parentWidget());
-    passwordSection_->setObjectName("archivePasswordSection");
-    QtBindLocalText(passwordSection_->button(), "ArchiveRedesign",
-                    QT_TRANSLATE_NOOP("ArchiveRedesign", "Password"));
-    form->insertWidget(0, passwordSection_);
+    form->addWidget(passwordSection_);
     group->hide();
     connect(passwordEnabled_, &QCheckBox::toggled, this, [this] { updateProtectionControls(); });
     // A source-supplied password or programmatic restoration must never stay
@@ -76,8 +71,6 @@ void CreateArchiveDialog::createEncryptionOptions(QVBoxLayout *form) {
             revealField(*password_);
     });
     connect(showPassword_, &QCheckBox::toggled, this, &CreateArchiveDialog::UpdatePasswordControl);
-    connect(encryption_, &QComboBox::currentIndexChanged, this,
-            &CreateArchiveDialog::updateProtectionControls);
     SetEncryptionMethod();
     UpdatePasswordControl();
 }
@@ -103,19 +96,9 @@ bool CreateArchiveDialog::updateProtectionControls() {
     auto *passwordFields = password_->parentWidget();
     const bool showFields = supported && requested;
     passwordSection_->setVisible(supported || requested);
-    if (unavailable)
-        passwordSection_->setExpanded(true);
-    passwordEnabled_->setVisible(supported || requested);
     passwordFields->setEnabled(showFields);
     passwordFields->setVisible(showFields);
     protectionWarning_->setVisible(unavailable);
-    QString summary;
-    if (showFields) {
-        summary = QCoreApplication::translate("ArchiveRedesign", "Enabled");
-        if (!encryption_->currentText().isEmpty())
-            summary += QStringLiteral(" · ") + encryption_->currentText();
-    }
-    passwordSection_->setSummary(summary);
     if (buttons_)
         buttons_->button(QDialogButtonBox::Ok)
             ->setEnabled(format_->currentIndex() >= 0 && !unavailable);
