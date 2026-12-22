@@ -6,7 +6,7 @@ class QLabel;
 
 // Read-only contextual values. Captions use the ordinary live-language binding;
 // values remain literal, selectable text, including archive entry names/paths.
-class QtMetadataRows final : public QWidget {
+class QtMetadataRows : public QWidget {
   public:
     enum class ValueLayout { Inline, Stacked };
     struct Row {
@@ -15,9 +15,10 @@ class QtMetadataRows final : public QWidget {
     };
     explicit QtMetadataRows(QWidget *parent = nullptr, int captionWidth = 0);
     Row AddLiteralRow(const QString &caption, const QString &value, const QString &name = {},
-                      ValueLayout layout = ValueLayout::Inline);
+                      ValueLayout layout = ValueLayout::Inline, QWidget *action = nullptr);
     QLabel *AddRow(const char *context, const char *caption, const QString &value,
-                   const QString &name = {}, ValueLayout layout = ValueLayout::Inline);
+                   const QString &name = {}, ValueLayout layout = ValueLayout::Inline,
+                   QWidget *action = nullptr);
 
   private:
     QGridLayout *rows_;

@@ -24,6 +24,7 @@
 #include <QShowEvent>
 #include <QStyle>
 #include <QToolButton>
+#include <QToolTip>
 #include <QVBoxLayout>
 
 namespace {
@@ -55,7 +56,8 @@ QString scopeName(const QtPropertyReport::Group &group) {
 QtPropertiesWindow::QtPropertiesWindow(QtPropertyReport report, QWidget *parent,
                                        std::function<QWidget *()> returnFocus,
                                        const QStringList &checksumMethods,
-                                       QtPropertiesChecksums::Calculate calculate)
+                                       QtPropertiesChecksums::Calculate calculate,
+                                       CalculateSize calculateSize)
     : QDialog(parent, Qt::Window), report_(std::move(report)),
       returnFocus_(std::move(returnFocus)) {
     setObjectName("selectedPropertiesDialog");
@@ -85,8 +87,37 @@ QtPropertiesWindow::QtPropertiesWindow(QtPropertyReport report, QWidget *parent,
     location_ =
         primary->AddRow("PropertiesWindow", QT_TRANSLATE_NOOP("PropertiesWindow", "Location"), {},
                         "propertiesLocation", QtMetadataRows::ValueLayout::Stacked);
+    if (calculateSize && ReportedSize().isEmpty()) {
+        calculateSize_ = new QPushButton(primary);
+        calculateSize_->setObjectName("calculatePropertiesSize");
+        calculateSize_->setAutoDefault(false);
+        QtBindLocalText(calculateSize_, "PropertiesWindow",
+                        QT_TRANSLATE_NOOP("PropertiesWindow", "Calculate"));
+        connect(calculateSize_, &QPushButton::clicked, this,
+                [this, calculateSize = std::move(calculateSize)] {
+                    const QPointer<QtPropertiesWindow> owner(this);
+                    calculateSize_->setEnabled(false);
+                    UInt64 bytes = 0;
+                    const HRESULT result = calculateSize(this, bytes);
+                    if (!owner)
+                        return;
+                    calculateSize_->setEnabled(true);
+                    if (result == S_OK) {
+                        calculatedSize_ = bytes;
+                        Refresh();
+                        size_->setFocus();
+                        return;
+                    }
+                    calculateSize_->setFocus();
+                    if (result != E_ABORT)
+                        QToolTip::showText(
+                            calculateSize_->mapToGlobal(calculateSize_->rect().bottomLeft()),
+                            text(QT_TRANSLATE_NOOP("PropertiesWindow", "Calculation failed")),
+                            calculateSize_);
+                });
+    }
     size_ = primary->AddRow("PropertiesWindow", QT_TRANSLATE_NOOP("PropertiesWindow", "Size"), {},
-                            "propertiesSize");
+                            "propertiesSize", QtMetadataRows::ValueLayout::Inline, calculateSize_);
     modified_ =
         primary->AddRow("PropertiesWindow", QT_TRANSLATE_NOOP("PropertiesWindow", "Modified"), {},
                         "propertiesModified");
@@ -110,7 +141,8 @@ QtPropertiesWindow::QtPropertiesWindow(QtPropertyReport report, QWidget *parent,
         BuildGroup(i, true, *layout);
     }
     if (!checksumMethods.isEmpty() && calculate) {
-        checksums_ = new QtPropertiesChecksums(checksumMethods, std::move(calculate), this);
+        checksums_ =
+            new QtPropertiesChecksums(checksumMethods, std::move(calculate), this, kCaptionWidth);
         auto *section = new QtDisclosure(checksums_, this);
         section->setObjectName("propertiesChecksumActions");
         section->setExpanded(false);
@@ -190,8 +222,7 @@ QString QtPropertiesWindow::SummaryType() const {
             return text(QT_TRANSLATE_NOOP("PropertiesWindow", "File inside archive"));
     return text(QT_TRANSLATE_NOOP("PropertiesWindow", "File"));
 }
-QString QtPropertiesWindow::SummarySize() const {
-    const auto notCalculated = QT_TRANSLATE_NOOP("PropertiesWindow", "Not calculated");
+QString QtPropertiesWindow::ReportedSize() const {
     const auto scope = report_.items.isEmpty() ? Scope::Folder : Scope::Selection;
     for (const auto &group : report_.groups)
         if (group.scope == scope) {
@@ -199,9 +230,18 @@ QString QtPropertiesWindow::SummarySize() const {
             if (!value.isEmpty())
                 return value;
         }
+    return {};
+}
+QString QtPropertiesWindow::SummarySize() const {
+    if (calculatedSize_)
+        return QtRegionalFormat::bytes(*calculatedSize_);
+    const QString reported = ReportedSize();
+    if (!reported.isEmpty())
+        return reported;
     const bool folder = report_.items.isEmpty() || report_.items.first().directory.value_or(false);
-    return folder || report_.items.size() > 1 ? text(notCalculated)
-                                              : QtRegionalFormat::bytes(std::nullopt);
+    return folder || report_.items.size() > 1
+               ? text(QT_TRANSLATE_NOOP("PropertiesWindow", "Not calculated"))
+               : QtRegionalFormat::bytes(std::nullopt);
 }
 QString QtPropertiesWindow::SummaryModified() const {
     if (report_.items.size() > 1)
@@ -329,6 +369,13 @@ void QtPropertiesWindow::Refresh() {
             if (report_.items.size() <= 1)
                 modified_->setToolTip(PropertyValue(group, kpidMTime, true));
         }
+    if (calculateSize_) {
+        calculateSize_->setAccessibleDescription(
+            text(QT_TRANSLATE_NOOP("PropertiesWindow", "Size")));
+        calculateSize_->setVisible(!calculatedSize_);
+    }
+    if (calculatedSize_)
+        size_->setToolTip(QtRegionalFormat::exactBytes(*calculatedSize_));
     if (selectedNames_) {
         QStringList names;
         for (const auto &item : report_.items)

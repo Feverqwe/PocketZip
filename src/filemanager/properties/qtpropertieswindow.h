@@ -7,6 +7,7 @@
 
 class QLabel;
 class QPlainTextEdit;
+class QPushButton;
 class QtSourceSummary;
 class QtDisclosure;
 class QVBoxLayout;
@@ -14,10 +15,13 @@ class QVBoxLayout;
 class QtPropertiesWindow final : public QDialog {
     Q_OBJECT
   public:
+    using CalculateSize = std::function<HRESULT(QWidget *, UInt64 &)>;
+
     explicit QtPropertiesWindow(QtPropertyReport report, QWidget *parent = nullptr,
                                 std::function<QWidget *()> returnFocus = {},
                                 const QStringList &checksumMethods = {},
-                                QtPropertiesChecksums::Calculate calculate = {});
+                                QtPropertiesChecksums::Calculate calculate = {},
+                                CalculateSize calculateSize = {});
     QString Information() const;
     void done(int result) override;
 
@@ -39,6 +43,8 @@ class QtPropertiesWindow final : public QDialog {
     std::function<QWidget *()> returnFocus_;
     QtSourceSummary *summary_ = nullptr;
     QLabel *location_ = nullptr, *size_ = nullptr, *modified_ = nullptr;
+    QPushButton *calculateSize_ = nullptr;
+    std::optional<UInt64> calculatedSize_;
     QPlainTextEdit *selectedNames_ = nullptr;
     QtPropertiesChecksums *checksums_ = nullptr;
     QList<ValueRow> rows_;
@@ -48,6 +54,7 @@ class QtPropertiesWindow final : public QDialog {
     QString SummaryName() const;
     QString SummaryType() const;
     QString SummarySize() const;
+    QString ReportedSize() const;
     QString SummaryModified() const;
     QString SummaryLocation() const;
     QString Caption(unsigned row, QtPropertyReport::Scope scope, bool compact = false) const;

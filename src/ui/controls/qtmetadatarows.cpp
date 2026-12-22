@@ -4,6 +4,7 @@
 #include "ui/theme/qtuitheme.h"
 #include <QEvent>
 #include <QGridLayout>
+#include <QHBoxLayout>
 #include <QLabel>
 
 QtMetadataRows::QtMetadataRows(QWidget *parent, int captionWidth)
@@ -15,14 +16,15 @@ QtMetadataRows::QtMetadataRows(QWidget *parent, int captionWidth)
 }
 
 QLabel *QtMetadataRows::AddRow(const char *context, const char *caption, const QString &value,
-                               const QString &name, ValueLayout layout) {
-    const auto row = AddLiteralRow({}, value, name, layout);
+                               const QString &name, ValueLayout layout, QWidget *action) {
+    const auto row = AddLiteralRow({}, value, name, layout, action);
     QtBindLocalText(row.caption, context, caption);
     return row.value;
 }
 
 QtMetadataRows::Row QtMetadataRows::AddLiteralRow(const QString &caption, const QString &value,
-                                                  const QString &name, ValueLayout layout) {
+                                                  const QString &name, ValueLayout layout,
+                                                  QWidget *action) {
     auto *label = new QtWrappingLabel(this);
     label->setTextFormat(Qt::PlainText);
     label->setWordWrap(true);
@@ -49,7 +51,16 @@ QtMetadataRows::Row QtMetadataRows::AddLiteralRow(const QString &caption, const 
         rows_->addWidget(text, row + 1, 0, 1, 2);
     } else {
         rows_->addWidget(label, row, 0, Qt::AlignTop);
-        rows_->addWidget(text, row, 1);
+        if (action) {
+            auto *valueRow = new QHBoxLayout;
+            text->setSizePolicy(QSizePolicy::Preferred, policy.verticalPolicy());
+            valueRow->addWidget(text);
+            valueRow->addWidget(action);
+            valueRow->addStretch();
+            rows_->addLayout(valueRow, row, 1);
+        } else {
+            rows_->addWidget(text, row, 1);
+        }
     }
     return {label, text};
 }

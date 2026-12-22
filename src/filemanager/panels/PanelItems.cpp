@@ -18,6 +18,7 @@
 #include "ui/progress/ProgressDialog2.h"
 #include <QCoreApplication>
 #include <QElapsedTimer>
+#include <limits>
 #include <vector>
 
 static const UInt32 kParentIndex = (UInt32)-1;
@@ -82,6 +83,15 @@ class FolderSizeOperation final : public CProgressThreadVirt {
         CancellationMayLeaveChanges = false;
     }
 
+    HRESULT AddSizes(UInt64 &size) const {
+        for (const auto &measurement : results_) {
+            if (measurement.Size > std::numeric_limits<UInt64>::max() - size)
+                return E_FAIL;
+            size += measurement.Size;
+        }
+        return S_OK;
+    }
+
     bool ApplyResults(NFsFolder::CFSFolder &folder, const CRecordVector<UInt32> &indices) const {
         for (unsigned i = 0; i < results_.size(); ++i)
             folder.ApplyItemFullSize(indices[i], results_[i]);
@@ -89,6 +99,17 @@ class FolderSizeOperation final : public CProgressThreadVirt {
     }
 };
 } // namespace
+
+HRESULT CPanel::MeasureFilesystemFolders(const FStringVector &paths, QWidget *parent,
+                                        UInt64 &size) {
+    if (paths.IsEmpty())
+        return S_OK;
+    FolderSizeOperation operation(paths);
+    const auto title = QCoreApplication::translate("ArchiveDirectory", "Calculating folder size…");
+    RINOK(operation.Create(ToUString(title), parent))
+    RINOK(operation.Result)
+    return operation.AddSizes(size);
+}
 
 UInt32 CPanel::GetFocusedFileIndex() const {
     const int focusedItem = _selectionList.GetFocusedItem();

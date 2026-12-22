@@ -629,6 +629,8 @@ class CPanel : public QObject {
     UString GetItemFullPath(unsigned index) const;
     bool IsItem_Folder(UInt32 index) const;
     bool CanCalculateFilesystemItemSize(UInt32 index) const;
+    static HRESULT MeasureFilesystemFolders(const FStringVector &paths, QWidget *parent,
+                                           UInt64 &size);
     bool IsItem_Deleted(unsigned itemIndex) const;
     QColor OnCustomDraw(unsigned realIndex) const;
     int CompareItemIndices(UInt32 first, UInt32 second, PROPID sortID,

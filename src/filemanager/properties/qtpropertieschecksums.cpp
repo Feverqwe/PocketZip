@@ -1,30 +1,18 @@
 #include "filemanager/properties/qtpropertieschecksums.h"
 #include "localization/qtlangcontrols.h"
-#include "ui/controls/qtformcontrols.h"
-#include <QGridLayout>
 #include <QLabel>
-#include <QLineEdit>
 #include <QPointer>
 #include <QPushButton>
 #include <QToolTip>
 
 QtPropertiesChecksums::QtPropertiesChecksums(const QStringList &methods, Calculate calculate,
-                                             QWidget *parent)
-    : QWidget(parent) {
-    auto *layout = new QGridLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setColumnStretch(1, 1);
+                                             QWidget *parent, int captionWidth)
+    : QtMetadataRows(parent, captionWidth) {
     for (const auto &method : methods) {
-        const auto row = values_.size();
-        auto *label = new QLabel(method, this);
-        label->setTextFormat(Qt::PlainText);
-        auto *value = new QtFormLineEdit(this);
-        value->setObjectName("checksumValue-" + method);
-        value->setAccessibleName(method);
-        value->setReadOnly(true);
-        value->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
-        value->hide();
         auto *button = new QPushButton(this);
+        auto *value = AddLiteralRow(method, {}, "checksumValue-" + method,
+                                    ValueLayout::Inline, button).value;
+        value->hide();
         button->setObjectName("calculateChecksum-" + method);
         button->setAccessibleDescription(method);
         button->setAutoDefault(false);
@@ -51,12 +39,8 @@ QtPropertiesChecksums::QtPropertiesChecksums(const QStringList &methods, Calcula
             value->setText(*result);
             button->hide();
             value->show();
-            value->setCursorPosition(0);
             value->setFocus();
         });
-        layout->addWidget(label, row, 0);
-        layout->addWidget(value, row, 1);
-        layout->addWidget(button, row, 1, Qt::AlignLeft);
         values_.append({method, value});
     }
 }
