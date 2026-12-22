@@ -75,8 +75,7 @@ void QtExternalFileTask::Refresh() {
 
 void QtExternalFileTask::Show() {
     state_->observationPresentation.stop();
-    const bool opening = !state_->dialog;
-    if (opening) {
+    if (!state_->dialog) {
         auto *dialog = new QDialog;
         state_->dialog = dialog;
         dialog->setAttribute(Qt::WA_DeleteOnClose);
@@ -140,12 +139,7 @@ void QtExternalFileTask::Show() {
         locations->setObjectName("externalFileLocations");
         QtBindLocalText(locations->button(), "QtExternalFileTask",
                         QT_TRANSLATE_NOOP("QtExternalFileTask", "Temporary copy location"));
-        connect(locations->button(), &QToolButton::toggled, this, [this, dialog] {
-            QTimer::singleShot(0, this, [this, window = QPointer(dialog)] {
-                if (window)
-                    QtRefitScrollableDialog(*window, state_->detailsSize);
-            });
-        });
+        QtRefitDialogOnToggle(*dialog, *locations->button());
         body->addWidget(locations);
         connect(confirmed, &QCheckBox::toggled, this, &QtExternalFileTask::Refresh);
         connect(check, &QPushButton::clicked, this, [this] { CheckChanges(); });
@@ -157,10 +151,6 @@ void QtExternalFileTask::Show() {
     if (state_->dialog->isMinimized())
         state_->dialog->showNormal();
     state_->dialog->show();
-    if (opening) {
-        QtFitScrollableDialog(*state_->dialog);
-        state_->detailsSize = state_->dialog->size();
-    }
     state_->dialog->raise();
     state_->dialog->activateWindow();
 }

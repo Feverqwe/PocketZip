@@ -36,13 +36,10 @@ class CExtractDialog : public QDialog {
     QStringList _archiveSources;
     bool _validateSourcePaths = false;
     bool _allContents = true;
-    QSize _initialPresentationSize;
-    bool _initialPresentation = true;
     void BuildPresentation();
     void UpdateAdvancedSummary();
     void RefreshSourceSummary();
     void RefreshDestinationPreview();
-    void RefitDefaultPresentation();
     NExtract::CInfo _info;
     void OnInit(const QStringList &history);
     void OnOK();

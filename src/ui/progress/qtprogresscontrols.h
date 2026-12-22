@@ -41,13 +41,10 @@ class CQtProgressDialog : public QDialog {
     QLabel *_destination = nullptr;
     QWidget *_locations = nullptr;
     QPointer<QDialog> _stopQuestion;
-    QSize _initialSize;
-    bool _firstShow = true;
     void AddControl(unsigned id, const char *name, QWidget *widget);
     void BuildPresentation();
 
   protected:
-    void showEvent(QShowEvent *event) override;
     void ShowProgressPercent(const QString &percent);
     void ShowMessages(bool visible);
     void FitResultContents();

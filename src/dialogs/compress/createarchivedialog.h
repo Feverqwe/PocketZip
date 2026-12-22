@@ -24,7 +24,6 @@
 #include <optional>
 
 class QtDisclosure;
-class QScrollArea;
 
 class CreateArchiveDialog : public QDialog {
     Q_OBJECT
@@ -54,12 +53,8 @@ class CreateArchiveDialog : public QDialog {
     };
     AcceptedRequest readRequest(const QString &target) const;
     void showEvent(QShowEvent *event) override;
-    static QScrollArea *createOptionsScrollArea(QWidget *parent);
-    int formHeight(QScrollArea &scroll, int width) const;
-    void fitFormHeight(QScrollArea &scroll, int minimumHeight);
-    void resizeForAdditionalOptions(QScrollArea &scroll, bool expanded);
-    QPushButton *createArchiveDestination(QVBoxLayout *windowLayout);
-    void createArchiveForm(QVBoxLayout *layout, QVBoxLayout *windowLayout);
+    QPushButton *createArchiveDestination(QFormLayout *form);
+    void createArchiveForm(QVBoxLayout *layout);
     void createOptionSections(QVBoxLayout *layout, QFormLayout *basic);
     QtDisclosure *createSourcesSection(QWidget *parent);
     void configureFormMetrics();
@@ -72,10 +67,10 @@ class CreateArchiveDialog : public QDialog {
     void configureMetadataSource(CCompressDialog &source) const;
     void applyMetadataSource(CCompressDialog &source, const CCompressDialog &initial,
                              const NCompression::CFormatOptions &profile);
-    struct ExpertDraft;
-    std::unique_ptr<ExpertDraft> captureExpertDraft();
-    void restoreExpertDraft(const ExpertDraft &draft);
-    void showExpertOptions(QWidget *focus = nullptr);
+    void setExpertMode(bool expert);
+    void editMetadata();
+    void revealField(QWidget &field);
+
     void prepareMetadataSource(CCompressDialog &source) const;
     void updateAdvancedSummary();
     bool checkVolumeSizes(CCompressDialog::EVolumeResult result,
@@ -133,9 +128,6 @@ class CreateArchiveDialog : public QDialog {
     QComboBox *volume_ = nullptr;
     QLineEdit *parameters_ = nullptr;
     bool hasMetadataOptions_ = false;
-    QtDisclosure *compressionSection_ = nullptr;
-    QtDisclosure *filesSection_ = nullptr;
-    QtDisclosure *parametersSection_ = nullptr;
     QCheckBox *sharedFiles_ = nullptr;
     QComboBox *encryption_ = nullptr;
     QComboBox *level_ = nullptr;
@@ -158,7 +150,18 @@ class CreateArchiveDialog : public QDialog {
     QCheckBox *passwordEnabled_ = nullptr;
     QLabel *protectionWarning_ = nullptr;
     QtDisclosure *additionalOptions_ = nullptr;
-    int collapsedOptionsHeight_ = 0;
+    QtDisclosure *passwordSection_ = nullptr;
+    QPushButton *modeButton_ = nullptr;
+    QWidget *simpleContent_ = nullptr;
+    QVBoxLayout *expertRight_ = nullptr;
+    QFormLayout *expertCompression_ = nullptr;
+    QFormLayout *simpleCompression_ = nullptr;
+    QWidget *levelLabel_ = nullptr;
+    QLabel *expertSummary_ = nullptr;
+    bool expertMode_ = false;
+    bool passwordExpanded_ = false;
+    int simpleWidth_ = 0;
+    int expertWidth_ = 0;
     QWidget *expertContent_ = nullptr;
     QFormLayout *encryptionForm_ = nullptr;
     QDialogButtonBox *buttons_ = nullptr;

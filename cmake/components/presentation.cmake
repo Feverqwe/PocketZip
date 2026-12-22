@@ -51,7 +51,7 @@ set_target_properties(pocketzip_native_keys PROPERTIES AUTOMOC OFF AUTOUIC OFF)
 add_library(pocketzip_text_report STATIC
     src/ui/reports/qttextreport.cpp src/ui/reports/qttextreport.h)
 target_include_directories(pocketzip_text_report PUBLIC src)
-target_link_libraries(pocketzip_text_report PUBLIC Qt6::Widgets)
+target_link_libraries(pocketzip_text_report PUBLIC Qt6::Widgets PRIVATE pocketzip_dialog_screen)
 set_target_properties(pocketzip_text_report PROPERTIES AUTOMOC OFF AUTOUIC OFF)
 
 include(${PROJECT_SOURCE_DIR}/src/platform/process/module.cmake)

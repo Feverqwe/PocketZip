@@ -75,18 +75,8 @@ QtArchiveMountManager::QtArchiveMountManager(QWidget *owner) : QDialog(owner), o
     auto *frame = static_cast<QVBoxLayout *>(layout());
     frame->insertWidget(frame->indexOf(scroll_), empty_, 1);
     connect(footer, &QDialogButtonBox::rejected, this, &QDialog::reject);
-}
-
-void QtArchiveMountManager::showEvent(QShowEvent *event) {
-    const bool fit = std::exchange(firstShow_, false) && !testAttribute(Qt::WA_Resized);
-    QDialog::showEvent(event);
-    if (!fit)
-        return;
-    resize(780, minimumSizeHint().height());
-    if (sessions_.isEmpty())
-        QtNormalizeDialogSize(*this, true);
-    else
-        QtFitScrollableDialog(*this);
+    resize(780, sizeHint().height());
+    QtTrackScrollableDialogHeight(*this);
 }
 
 void QtArchiveMountManager::retranslate() {
@@ -213,12 +203,6 @@ void QtArchiveMountManager::removeSession(QtArchiveMountSession &session) {
     }
     session.deleteLater();
     refresh();
-    if (isVisible() && !isMaximized()) {
-        if (sessions_.isEmpty())
-            resize(width(), sizeHint().height());
-        else
-            QtFitScrollableDialog(*this);
-    }
 }
 
 void QtArchiveMountManager::showManager() {

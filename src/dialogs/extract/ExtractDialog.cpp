@@ -124,7 +124,6 @@ CExtractDialog::CExtractDialog(const QString &initialPath, const QStringList &hi
     OnInit(history);
     UpdateAdvancedSummary();
     resize(QSize(520, sizeHint().height()).expandedTo(minimumSizeHint()));
-    _initialPresentationSize = size();
     _path->setFocus();
 }
 
@@ -236,14 +235,6 @@ void CExtractDialog::showEvent(QShowEvent *event) {
     QtReloadLangTexts(*this);
     QDialog::showEvent(event);
     UpdateAdvancedSummary();
-    if (_initialPresentation) {
-        _initialPresentation = false;
-        QTimer::singleShot(0, this, &CExtractDialog::RefitDefaultPresentation);
-    }
-}
-
-void CExtractDialog::RefitDefaultPresentation() {
-    QtRefitScrollableDialog(*this, _initialPresentationSize);
 }
 
 void CExtractDialog::changeEvent(QEvent *event) {
@@ -259,7 +250,6 @@ void CExtractDialog::changeEvent(QEvent *event) {
         UpdateAdvancedSummary();
         RefreshSourceSummary();
         RefreshDestinationPreview();
-        QTimer::singleShot(0, this, &CExtractDialog::RefitDefaultPresentation);
     }
 }
 
@@ -429,5 +419,4 @@ void CExtractDialog::RefreshDestinationPreview() {
             QCoreApplication::translate("ExtractDialog", "Final folder: %1").arg(path));
     }
     _destinationPreview->setVisible(show);
-    RefitDefaultPresentation();
 }

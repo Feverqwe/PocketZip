@@ -66,7 +66,9 @@ QtTaskResultDialog::QtTaskResultDialog(const char *summaryText, const QString &r
                     QT_TRANSLATE_NOOP("QtTaskResultDialog", "Operation result"));
     auto *actions = new QtLangButtonBox(QDialogButtonBox::Close, this);
     actions->setObjectName("taskResultActions");
-    auto *body = QtCreateDialogLayout(*this, *actions);
+    auto *body = QtCreateDialogLayout(*this, *actions,
+                                      reportText.isEmpty() ? QtDialogContent::KeyboardScrollable
+                                                           : QtDialogContent::Fixed);
     auto *summary = new QtWrappingLabel(this);
     summary->setObjectName("taskResultSummary");
     summary->setTextFormat(Qt::PlainText);
@@ -85,6 +87,6 @@ QtTaskResultDialog::QtTaskResultDialog(const char *summaryText, const QString &r
         body->addWidget(report, 1);
         QtSizeTextReportDialog(*this, *report, QSize(600, 380));
     } else
-        layout()->setSizeConstraint(QLayout::SetFixedSize);
+        QtKeepScrollableDialogCompact(*this);
     connect(actions, &QDialogButtonBox::rejected, this, &QDialog::reject);
 }

@@ -267,6 +267,38 @@
     <context>
         <name>ArchiveRedesign</name>
         <message>
+            <source>Volume size</source>
+            <translation>Размер томов</translation>
+        </message>
+        <message>
+            <source>Expert mode</source>
+            <translation>Экспертный режим</translation>
+        </message>
+        <message>
+            <source>Simple mode</source>
+            <translation>Простой режим</translation>
+        </message>
+        <message>
+            <source>Compression level</source>
+            <translation>Степень сжатия</translation>
+        </message>
+        <message>
+            <source>Metadata and time…</source>
+            <translation>Метаданные и время…</translation>
+        </message>
+        <message>
+            <source>Volumes enabled</source>
+            <translation>Разделение на тома</translation>
+        </message>
+        <message>
+            <source>Custom compression settings</source>
+            <translation>Особые параметры сжатия</translation>
+        </message>
+        <message>
+            <source>Enabled</source>
+            <translation>Включена</translation>
+        </message>
+        <message>
             <source>Show archives</source>
             <translation>Показать архивы</translation>
         </message>

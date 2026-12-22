@@ -25,9 +25,9 @@ void CreateArchiveDialog::createVolumeOptions(QFormLayout *form) {
 bool CreateArchiveDialog::checkVolumeSizes(CCompressDialog::EVolumeResult result,
                                            const NCompressDialog::CInfo &info) {
     if (result == CCompressDialog::kIncorrectVolumeSize) {
-        additionalOptions_->setExpanded(true);
+        setExpertMode(true);
         ShowErrorMessageHwndResQt(this, IDS_INCORRECT_VOLUME_SIZE);
-        volume_->setFocus();
+        revealField(*volume_);
         volume_->lineEdit()->selectAll();
         return false;
     }
@@ -36,8 +36,8 @@ bool CreateArchiveDialog::checkVolumeSizes(CCompressDialog::EVolumeResult result
             this, "PocketZip",
             QString::fromWCharArray(MyFormatNew(IDS_SPLIT_CONFIRM, info.VolumeSizes.Back())),
             QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel) != QMessageBox::Yes) {
-        additionalOptions_->setExpanded(true);
-        volume_->setFocus();
+        setExpertMode(true);
+        revealField(*volume_);
         volume_->lineEdit()->selectAll();
         return false;
     }

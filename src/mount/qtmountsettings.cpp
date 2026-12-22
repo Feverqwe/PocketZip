@@ -15,7 +15,6 @@
 #include <QLineEdit>
 #include <QProgressBar>
 #include <QPushButton>
-#include <QResizeEvent>
 #include <QSpinBox>
 #include <QThread>
 #include <QTimer>
@@ -44,8 +43,6 @@ class MountSettingsDialog final : public QDialog {
     void PreparationFinished();
     void UpdatePreparation();
     void ShowCache(bool required);
-    void FitContents();
-    void resizeEvent(QResizeEvent *event) override;
 
   public:
     using QDialog::QDialog;
@@ -155,24 +152,12 @@ void MountSettingsDialog::BuildControls(const QString &label, const QString &arc
     connect(buttons_, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons_, &QDialogButtonBox::rejected, this, &QDialog::reject);
     resize(520, sizeHint().height());
-    FitContents();
+    QtKeepScrollableDialogCompact(*this);
 }
 
 void MountSettingsDialog::ShowCache(bool required) {
     form_->setRowVisible(quota_, required);
     cacheHint_->setVisible(required);
-}
-
-void MountSettingsDialog::resizeEvent(QResizeEvent *event) {
-    QDialog::resizeEvent(event);
-    if (isVisible() && event->size().width() != event->oldSize().width())
-        QMetaObject::invokeMethod(this, &MountSettingsDialog::FitContents, Qt::QueuedConnection);
-}
-
-void MountSettingsDialog::FitContents() {
-    setMaximumHeight(QWIDGETSIZE_MAX);
-    QtFitScrollableDialog(*this);
-    setMaximumHeight(height());
 }
 
 void MountSettingsDialog::Prepare(IUnknown *resource, const QString &password,
@@ -224,11 +209,7 @@ void MountSettingsDialog::UpdatePreparation() {
     detail_->setText(detail_->fontMetrics().elidedText(snapshot.CurrentPath, Qt::ElideMiddle,
                                                        detail_->contentsRect().width()));
     const bool showPath = !snapshot.CurrentPath.isEmpty();
-    if (showPath == detail_->isHidden()) {
-        detail_->setVisible(showPath);
-        if (isVisible())
-            FitContents();
-    }
+    detail_->setVisible(showPath);
 }
 
 void MountSettingsDialog::PreparationFinished() {
@@ -248,7 +229,6 @@ void MountSettingsDialog::PreparationFinished() {
                                ? QCoreApplication::translate("QtArchiveMountManager",
                                                              "Could not check file access.")
                                : preparation_->Error);
-        FitContents();
         return;
     }
     ShowCache(preparation_->CacheRequired);
@@ -256,7 +236,6 @@ void MountSettingsDialog::PreparationFinished() {
     elapsed_->hide();
     phase_ = Phase::Ready;
     start_->setEnabled(true);
-    FitContents();
 }
 
 void MountSettingsDialog::accept() {

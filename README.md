@@ -3,6 +3,9 @@
 PocketZip is a two-panel file and archive manager for Windows, macOS and Linux.
 It opens archives and disk images as folders and creates and updates 7z and ZIP archives.
 
+The archive creation dialog offers a simple view for everyday use and an expert
+view for detailed compression settings. Both views work with the same draft.
+
 [Download](https://github.com/Feverqwe/PocketZip/releases) ·
 [Issues](https://github.com/Feverqwe/PocketZip/issues) ·
 [Security reports](SECURITY.md)

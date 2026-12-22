@@ -15,13 +15,12 @@ class ResponsiveLayout final : public QLayout {
                 result.append(item);
         return result;
     }
-    bool columnsFit(const QList<QLayoutItem *> &items, int width) const {
+    int preferredWidth(const QList<QLayoutItem *> &items) const {
         int columnWidth = 0;
         for (auto *item : items)
-            columnWidth = qMax(columnWidth, item->minimumSize().width());
-        const int required =
-            int(items.size()) * columnWidth + qMax(0, int(items.size()) - 1) * spacing();
-        return required <= width;
+            columnWidth = qMax(columnWidth, item->sizeHint().expandedTo(item->minimumSize()).width());
+        const int count = int(items.size());
+        return count * columnWidth + qMax(0, count - 1) * spacing();
     }
     static int itemHeight(QLayoutItem &item, int width) {
         const int preferred =
@@ -62,15 +61,8 @@ class ResponsiveLayout final : public QLayout {
     }
     QSize sizeHint() const override {
         const auto items = visibleItems();
-        QSize result(0, 0);
-        for (auto *item : items) {
-            const QSize hint = item->sizeHint().expandedTo(item->minimumSize());
-            result.setWidth(qMax(result.width(), hint.width()));
-            result.setHeight(qMax(result.height(), hint.height()));
-        }
-        result.rwidth() *= int(items.size());
-        result.rwidth() += qMax(0, int(items.size()) - 1) * spacing();
-        return result;
+        const int width = preferredWidth(items);
+        return {width, heightForWidth(width)};
     }
     bool hasHeightForWidth() const override { return true; }
     int heightForWidth(int width) const override {
@@ -80,7 +72,7 @@ class ResponsiveLayout final : public QLayout {
         const int count = int(items.size());
         if (!count)
             return 0;
-        const bool columns = columnsFit(items, width);
+        const bool columns = width >= preferredWidth(items);
         const int childWidth = columns ? (width - (count - 1) * spacing()) / count : width;
         int height = 0;
         for (auto *item : items) {
@@ -102,7 +94,7 @@ class ResponsiveLayout final : public QLayout {
         if (!count)
             return;
         const QRect area = contentsRect();
-        const bool columns = columnsFit(items, area.width());
+        const bool columns = area.width() >= preferredWidth(items);
         const int childWidth =
             columns ? (area.width() - (count - 1) * spacing()) / count : area.width();
         int x = area.left(), y = area.top();

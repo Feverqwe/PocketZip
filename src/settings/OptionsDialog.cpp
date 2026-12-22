@@ -1,3 +1,4 @@
+#include "ui/dialogs/qtdialogscreenservices.h"
 // Adapted from 7-Zip OptionsDialog.cpp (0766b733fe3e06dd2a7f9a3cfbf2108ac73abd17).
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 // Qt task pages retain the source state/apply owners.
@@ -73,6 +74,7 @@ QtFmOptionsDialog::QtFmOptionsDialog(const QString &settingsPath, QWidget *paren
     updateApplyButton();
     resize(QSize(fontMetrics().averageCharWidth() * 95, fontMetrics().lineSpacing() * 32)
                .expandedTo(minimumSizeHint()));
+    QtNormalizeDialogSize(*this, false);
     pages->focusInitialControl();
 }
 

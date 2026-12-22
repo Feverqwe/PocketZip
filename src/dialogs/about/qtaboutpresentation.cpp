@@ -98,8 +98,4 @@ void CAboutDialog::BuildDetails(QVBoxLayout &layout) {
     QtBindLocalText(section->button(), "AboutDialog",
                     QT_TRANSLATE_NOOP("AboutDialog", "Build information"));
     layout.addWidget(section);
-    connect(section->button(), &QToolButton::toggled, this, [this] {
-        if (isVisible())
-            QMetaObject::invokeMethod(this, &CAboutDialog::FitContents, Qt::QueuedConnection);
-    });
 }

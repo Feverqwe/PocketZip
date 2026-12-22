@@ -201,11 +201,7 @@ void CExtractDialog::BuildPresentation() {
     QtBindLocalText(_advancedSection->button(), "ArchiveRedesign",
                     QT_TRANSLATE_NOOP("ArchiveRedesign", "Advanced settings"));
     layout->addWidget(_advancedSection);
-    connect(_advancedSection->button(), &QToolButton::toggled, this,
-            &CExtractDialog::RefitDefaultPresentation);
-    connect(_sourcesSection->button(), &QToolButton::toggled, this,
-            &CExtractDialog::RefitDefaultPresentation);
-    connect(_passwordEnable, &QCheckBox::toggled, this, &CExtractDialog::RefitDefaultPresentation);
+    QtTrackScrollableDialogHeight(*this);
     layout->addStretch();
     connect(buttons, &QDialogButtonBox::accepted, this, &CExtractDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);

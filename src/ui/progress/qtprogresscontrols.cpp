@@ -114,14 +114,6 @@ CQtProgressDialog::CQtProgressDialog(QWidget *parent) : QDialog(parent) {
     _unitX = units.horizontalScale();
     _clock.start();
     BuildPresentation();
-    _initialSize = size();
-}
-
-void CQtProgressDialog::showEvent(QShowEvent *event) {
-    const bool fit = std::exchange(_firstShow, false) && size() == _initialSize;
-    QDialog::showEvent(event);
-    if (fit)
-        QtFitScrollableDialog(*this);
 }
 
 QWidget *CQtProgressDialog::GetItem(unsigned id) const { return _controls.value(id); }

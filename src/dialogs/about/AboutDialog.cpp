@@ -8,9 +8,6 @@
 #include "ui/dialogs/qtdialoglayout.h"
 #include <QEvent>
 #include <QLabel>
-#include <QResizeEvent>
-#include <QTimer>
-#include <utility>
 
 CAboutDialog::CAboutDialog(QWidget *parent) : QDialog(parent) {
     setObjectName("aboutDialog");
@@ -19,25 +16,7 @@ CAboutDialog::CAboutDialog(QWidget *parent) : QDialog(parent) {
     OnInit();
     ensurePolished();
     resize(QSize(520, sizeHint().height()).expandedTo(minimumSizeHint()));
-    initialPresentationSize_ = size();
-}
-
-void CAboutDialog::showEvent(QShowEvent *event) {
-    QDialog::showEvent(event);
-    if (std::exchange(initialPresentation_, false) && size() == initialPresentationSize_)
-        FitContents();
-}
-
-void CAboutDialog::FitContents() {
-    setMaximumHeight(QWIDGETSIZE_MAX);
-    QtFitScrollableDialog(*this);
-    setMaximumHeight(height());
-}
-
-void CAboutDialog::resizeEvent(QResizeEvent *event) {
-    QDialog::resizeEvent(event);
-    if (!initialPresentation_ && event->size().width() != event->oldSize().width())
-        FitContents();
+    QtKeepScrollableDialogCompact(*this);
 }
 
 QString CAboutDialog::ValueOrUnknown(const QString &value) const {
@@ -67,7 +46,4 @@ void CAboutDialog::changeEvent(QEvent *event) {
         for (const auto &detail : buildDetails_)
             detail.label->setText(ValueOrUnknown(detail.value));
     }
-    if (isVisible() &&
-        (event->type() == QEvent::LanguageChange || event->type() == QEvent::FontChange))
-        QTimer::singleShot(0, this, &CAboutDialog::FitContents);
 }

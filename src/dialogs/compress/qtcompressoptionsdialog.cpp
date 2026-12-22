@@ -14,7 +14,8 @@ COptionsDialog::COptionsDialog(CCompressDialog *source) : panel_(new COptionsPan
     buttons->SetAcceptText("DialogRedesign", QT_TRANSLATE_NOOP("DialogRedesign", "Save"));
     connect(buttons, &QDialogButtonBox::accepted, this, &COptionsDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    QtCreateDialogLayout(*this, *buttons)->addWidget(panel_);
+    QtCreateDialogLayout(*this, *buttons, QtDialogContent::Scrollable)->addWidget(panel_);
+    QtTrackScrollableDialogHeight(*this);
 }
 
 int COptionsDialog::Create(QWidget *parent) {

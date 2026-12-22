@@ -1,3 +1,4 @@
+#include "ui/dialogs/qtdialogscreenservices.h"
 #include "ui/reports/qttextreport.h"
 #include <QApplication>
 #include <QClipboard>
@@ -21,6 +22,7 @@ void QtConfigureTextReport(QPlainTextEdit &edit, const QFont &baseFont) {
 void QtSizeTextReportDialog(QDialog &dialog, const QPlainTextEdit &edit, const QSize &preferred) {
     dialog.ensurePolished();
     dialog.resize(preferred.expandedTo(dialog.minimumSizeHint()));
+    QtNormalizeDialogSize(dialog, false);
     // Measure short reports without laying out a second copy of a large log.
     if (edit.document()->characterCount() > 4096)
         return;

@@ -5,97 +5,91 @@
 #include "dialogs/compress/qtcompressoptionsdialog.h"
 #include "localization/qtlangcontrols.h"
 #include "ui/controls/qtdisclosure.h"
+#include "ui/controls/qtresponsiverow.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include "ui/theme/qtuitheme.h"
 #include <QPlainTextEdit>
 #include <QToolButton>
 
 void CreateArchiveDialog::createOptionSections(QVBoxLayout *layout, QFormLayout *basic) {
-    const auto form = [this] {
-        auto *result = QtCreateDialogForm();
-        (new QWidget(this))->setLayout(result);
-        return result;
-    };
-    auto *additional = form();
-    additionalOptions_ = new QtDisclosure(additional->parentWidget(), layout->parentWidget());
+    basic->addRow("Archive format:", format_);
+
+    simpleContent_ = new QWidget(layout->parentWidget());
+    auto *simple = QtCreateDisclosureLayout();
+    simpleContent_->setLayout(simple);
+    layout->addWidget(simpleContent_);
+    createEncryptionOptions(simple);
+
+    auto *levelField = new QWidget(simpleContent_);
+    simpleCompression_ = QtCreateDialogForm(levelField);
+    simpleCompression_->setContentsMargins(0, 0, 0, 0);
+    additionalOptions_ = new QtDisclosure(levelField, simpleContent_);
     additionalOptions_->setObjectName("archiveAdditionalSection");
     QtBindLocalText(additionalOptions_->button(), "ArchiveRedesign",
-                    QT_TRANSLATE_NOOP("ArchiveRedesign", "Additional options"));
-    layout->addWidget(additionalOptions_);
-    expertContent_ = new QWidget(this);
+                    QT_TRANSLATE_NOOP("ArchiveRedesign", "Compression level"));
+    simple->addWidget(additionalOptions_);
+    expertSummary_ = new QtWrappingLabel(simpleContent_);
+    expertSummary_->setWordWrap(true);
+    expertSummary_->setTextFormat(Qt::PlainText);
+    expertSummary_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    simple->addWidget(expertSummary_);
+
+    expertContent_ = new QWidget(layout->parentWidget());
     expertContent_->setObjectName("archiveExpertContent");
-    auto *expert = new QVBoxLayout(expertContent_);
-    expert->setContentsMargins(0, 0, 0, 0);
-    expert->setSpacing(QtUiTheme::sectionSpacing);
-    auto *compression = form();
-    compression->setContentsMargins(0, 0, 0, 0);
-    compression->parentWidget()->setObjectName("archiveCompressionColumn");
-    basic->addRow("Archive format:", format_);
-    createCompressionOptions(compression);
-    const auto level = compression->takeRow(level_);
-    additional->addRow(level.labelItem->widget(), level.fieldItem->widget());
-    level_->show();
+    auto *expert = QtCreateDisclosureLayout();
+    expertContent_->setLayout(expert);
+    auto *compression = new QGroupBox(expertContent_);
+    compression->setObjectName("archiveCompressionColumn");
+    QtBindLocalText(compression, "ArchiveRedesign",
+                    QT_TRANSLATE_NOOP("ArchiveRedesign", "Compression settings"));
+    expertCompression_ = QtCreateDialogForm(compression);
+    createCompressionOptions(expertCompression_);
+    const auto level = expertCompression_->takeRow(level_);
+    levelLabel_ = level.labelItem->widget();
+    levelLabel_->hide();
+    simpleCompression_->addRow(level.fieldItem->widget());
     delete level.labelItem;
     delete level.fieldItem;
-    compressionSection_ = new QtDisclosure(compression->parentWidget(), expertContent_);
-    compressionSection_->setObjectName("archiveCompressionSection");
-    QtBindLocalText(compressionSection_->button(), "ArchiveRedesign",
-                    QT_TRANSLATE_NOOP("ArchiveRedesign", "Compression settings"));
-    compressionSection_->setExpanded(true);
-    expert->addWidget(compressionSection_);
 
-    auto *files = form();
-    files->setContentsMargins(0, 0, 0, 0);
-    files->addRow("Update mode:", updateMode_);
-    files->addRow("Path mode:", pathMode_);
-    createLifecycleOptions(files);
-    filesSection_ = new QtDisclosure(files->parentWidget(), expertContent_);
-    filesSection_->setObjectName("archiveFilesSection");
-    QtBindLocalText(filesSection_->button(), "ArchiveRedesign",
-                    QT_TRANSLATE_NOOP("ArchiveRedesign", "File settings"));
-    filesSection_->setExpanded(true);
-    expert->addWidget(filesSection_);
-    createVolumeOptions(additional);
-    auto *edit = new QPushButton(additional->parentWidget());
-    edit->setObjectName("archiveExpertOptions");
-    edit->setEnabled(format_->currentIndex() >= 0);
-    connect(format_, &QComboBox::currentIndexChanged, edit,
-            [edit](int index) { edit->setEnabled(index >= 0); });
-    QtBindLocalText(edit, "ArchiveRedesign",
-                    QT_TRANSLATE_NOOP("ArchiveRedesign", "Expert options…"));
-    additional->addRow(edit);
-    connect(edit, &QPushButton::clicked, this, [this] { showExpertOptions(); });
-    auto *metadata = new QPushButton(additional->parentWidget());
+    auto *right = new QWidget(expertContent_);
+    expertRight_ = QtCreateDisclosureLayout();
+    right->setLayout(expertRight_);
+    expertRight_->setAlignment(Qt::AlignTop);
+    auto *files = new QGroupBox(right);
+    files->setObjectName("archiveFilesSection");
+    QtBindLocalText(files, "ArchiveRedesign", QT_TRANSLATE_NOOP("ArchiveRedesign", "File settings"));
+    auto *fileForm = QtCreateDialogForm(files);
+    fileForm->addRow("Update mode:", updateMode_);
+    fileForm->addRow("Path mode:", pathMode_);
+    createLifecycleOptions(fileForm);
+    createVolumeOptions(fileForm);
+    const auto volumeCaption = QT_TRANSLATE_NOOP("ArchiveRedesign", "Volume size");
+    QtBindLocalText(fileForm->labelForField(volume_), "ArchiveRedesign", volumeCaption);
+    QtBindLocalText(volume_, "ArchiveRedesign", volumeCaption, true);
+    expertRight_->addWidget(files);
+
+    auto *details = new QWidget(expertContent_);
+    auto *detailForm = QtCreateDialogForm(details);
+    detailForm->setContentsMargins(0, 0, 0, 0);
+    createCommandLineOptions(detailForm);
+    expertRight_->addWidget(details);
+    auto *metadata = new QPushButton(expertContent_);
     metadata->setObjectName("archiveMetadataOptions");
-    metadata->setEnabled(format_->currentIndex() >= 0);
+    metadata->setAutoDefault(false);
+    QtBindLocalText(metadata, "ArchiveRedesign",
+                    QT_TRANSLATE_NOOP("ArchiveRedesign", "Metadata and time…"));
+    connect(metadata, &QPushButton::clicked, this, &CreateArchiveDialog::editMetadata);
     connect(format_, &QComboBox::currentIndexChanged, metadata,
             [metadata](int index) { metadata->setEnabled(index >= 0); });
-    QtBindLocalText(metadata, "ArchiveRedesign",
-                    QT_TRANSLATE_NOOP("ArchiveRedesign", "Metadata and time"));
-    additional->addRow(metadata);
-    connect(metadata, &QPushButton::clicked, this, [this] {
-        CCompressDialog source;
-        configureMetadataSource(source);
-        const CCompressDialog initial = source;
-        NCompression::CFormatOptions profile = Get_FormatOptions();
-        source.FormatOptions = &profile;
-        COptionsDialog dialog(&source);
-        if (dialog.Create(this) == QDialog::Accepted) {
-            applyMetadataSource(source, initial, profile);
-            updateAdvancedSummary();
-        }
-    });
-    additional->addRow(createSourcesSection(additional->parentWidget()));
-    expert->insertWidget(0, createSourcesSection(expertContent_));
-    auto *commandLine = form();
-    commandLine->setContentsMargins(0, 0, 0, 0);
-    createCommandLineOptions(commandLine);
-    parametersSection_ = new QtDisclosure(commandLine->parentWidget(), expertContent_);
-    parametersSection_->setObjectName("archiveParametersSection");
-    QtBindLocalText(parametersSection_->button(), "ArchiveRedesign",
-                    QT_TRANSLATE_NOOP("ArchiveRedesign", "Method properties"));
-    parametersSection_->setExpanded(true);
-    expert->addWidget(parametersSection_);
+    metadata->setEnabled(format_->currentIndex() >= 0);
+    expertRight_->addWidget(metadata, 0, Qt::AlignLeading);
+    if (!selected_.isEmpty())
+        expertRight_->addWidget(createSourcesSection(right));
+    auto *columns = new QtResponsiveRow({compression, right}, expertContent_);
+    columns->layout()->setSpacing(QtUiTheme::sectionSpacing);
+    columns->layout()->setAlignment(compression, Qt::AlignTop);
+    expert->addWidget(columns);
+    layout->addWidget(expertContent_);
     expertContent_->hide();
 }
 
@@ -227,26 +221,28 @@ void CreateArchiveDialog::updateAdvancedSummary() {
 void CreateArchiveDialog::updateRedesignSummary() {
     if (!additionalOptions_ || !volume_ || !parameters_)
         return;
-    if (auto *form = qobject_cast<QFormLayout *>(level_->parentWidget()->layout()))
-        form->setRowVisible(level_, level_->count() > 1);
-    const QString modified = QCoreApplication::translate("ArchiveRedesign", "Modified");
-    bool compressionModified = memUse_->isEnabled() && Get_MemUse_Spec().IsDefined;
-    for (auto *combo : {method_, dictionary_, wordSize_, solidBlock_, threads_})
-        if (combo->isEnabled() && combo->currentIndex() > 0)
-            compressionModified = true;
-    bool filesModified = updateMode_->currentData().toInt() != NCompressDialog::NUpdateMode::kAdd ||
-                         pathMode_->currentData().toInt() != NWildcard::k_RelatPath;
-    filesModified |= sharedFiles_->isEnabled() && sharedFiles_->isChecked();
-    compressionSection_->setSummary(compressionModified ? modified : QString());
-    filesSection_->setSummary(filesModified ? modified : QString());
-    parametersSection_->setSummary(parameters_->text().isEmpty() ? QString() : modified);
+    auto *levelForm = expertMode_ ? expertCompression_ : simpleCompression_;
+    levelForm->setRowVisible(level_, level_->count() > 1);
+    additionalOptions_->setVisible(level_->count() > 1);
+    const bool nondefaultLevel = level_->count() > 1 && level_->currentData().toUInt() != 5;
+    additionalOptions_->setSummary(nondefaultLevel ? level_->currentText() : QString());
     QStringList summary;
-    if (level_->count() > 1)
-        summary.append(level_->currentText());
+    if (updateMode_->currentData().toInt() != NCompressDialog::NUpdateMode::kAdd)
+        summary.append(updateMode_->currentText());
+    if (pathMode_->currentData().toInt() != NWildcard::k_RelatPath)
+        summary.append(pathMode_->currentText());
+    if (sharedFiles_->isEnabled() && sharedFiles_->isChecked())
+        summary.append(sharedFiles_->text());
     if (volume_->isEnabled() && !volume_->currentText().trimmed().isEmpty())
-        summary.append(volume_->currentText());
-    if (compressionModified || filesModified || hasMetadataOptions_ ||
-        (parameters_->isEnabled() && !parameters_->text().isEmpty()))
-        summary.append(modified);
-    additionalOptions_->setSummary(summary.join(QStringLiteral(" · ")));
+        summary.append(QCoreApplication::translate("ArchiveRedesign", "Volumes enabled"));
+    if (hasMetadataOptions_)
+        summary.append(QCoreApplication::translate("ArchiveRedesign", "Metadata and time"));
+    bool custom = memUse_->isEnabled() && Get_MemUse_Spec().IsDefined;
+    for (auto *combo : {method_, dictionary_, wordSize_, solidBlock_, threads_})
+        custom |= combo->isEnabled() && combo->currentIndex() > 0;
+    // Method properties can contain arbitrary user text. Summarize their presence.
+    if (custom || (parameters_->isEnabled() && !parameters_->text().trimmed().isEmpty()))
+        summary.append(QCoreApplication::translate("ArchiveRedesign", "Custom compression settings"));
+    expertSummary_->setText(summary.join(QStringLiteral(" · ")));
+    expertSummary_->setVisible(!summary.isEmpty());
 }

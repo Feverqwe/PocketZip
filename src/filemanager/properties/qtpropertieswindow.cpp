@@ -23,12 +23,10 @@
 #include <QPushButton>
 #include <QShowEvent>
 #include <QStyle>
-#include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
 
 namespace {
-constexpr int kInitialHeight = 440;
 constexpr int kCaptionWidth = 130;
 using Scope = QtPropertyReport::Scope;
 QString text(const char *source) { return QCoreApplication::translate("PropertiesWindow", source); }
@@ -121,9 +119,8 @@ QtPropertiesWindow::QtPropertiesWindow(QtPropertyReport report, QWidget *parent,
         layout->addWidget(section);
     }
     Refresh();
-    resize(520, kInitialHeight);
-    QtFitScrollableDialog(*this, kInitialHeight);
-    initialFrame_ = size();
+    resize(520, sizeHint().height());
+    QtTrackScrollableDialogHeight(*this);
     QtRegionalSettings::Observe(*this, [this] { Refresh(); });
 }
 
@@ -383,19 +380,6 @@ void QtPropertiesWindow::changeEvent(QEvent *event) {
         summary_)
         Refresh();
     QDialog::changeEvent(event);
-}
-void QtPropertiesWindow::showEvent(QShowEvent *event) {
-    QDialog::showEvent(event);
-    if (!firstShow_)
-        return;
-    firstShow_ = false;
-    if (size() != initialFrame_)
-        return;
-    const auto initial = size();
-    QTimer::singleShot(0, this, [this, initial] {
-        if (size() == initial)
-            QtFitScrollableDialog(*this, kInitialHeight);
-    });
 }
 void QtPropertiesWindow::done(int result) {
     const bool restoreFocus = isActiveWindow();

@@ -69,8 +69,6 @@ bool CPasswordDialog::OnInit(const QString &archive, bool opening) {
     connect(buttons, &QDialogButtonBox::accepted, this, &CPasswordDialog::OnOK);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     resize(QSize(360, sizeHint().height()).expandedTo(minimumSizeHint()));
-    if (!archive.isEmpty())
-        QtFitScrollableDialog(*this);
     QtKeepScrollableDialogCompact(*this);
     _passwordEdit->setFocus();
     return true;

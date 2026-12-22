@@ -104,7 +104,7 @@ QtDeleteConfirmation::QtDeleteConfirmation(Request request, QWidget *parent)
     refreshText();
     ensurePolished();
     resize(560, minimumSizeHint().height());
-    QtKeepScrollableDialogCompact(*this, 420);
+    QtKeepScrollableDialogCompact(*this);
 }
 
 void QtDeleteConfirmation::buildPresentation() {

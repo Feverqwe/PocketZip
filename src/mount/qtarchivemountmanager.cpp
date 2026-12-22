@@ -62,10 +62,8 @@ void QtArchiveMountManager::refresh() {
     using Status = QtArchiveMountSession::Status;
     empty_->setVisible(sessions_.isEmpty());
     scroll_->setVisible(!sessions_.isEmpty());
-    bool addedRow = false;
     for (auto &entry : sessions_) {
         if (!entry.row) {
-            addedRow = true;
             entry.row = new QtMountRow(
                 QtCommandSymbol(entry.folder ? QtCommandIcon::Folder : QtCommandIcon::Archive),
                 this);
@@ -82,8 +80,6 @@ void QtArchiveMountManager::refresh() {
         entry.row->SetData(rowData(entry));
         entry.row->show();
     }
-    if (addedRow && isVisible() && !isMaximized())
-        QtFitScrollableDialog(*this);
     if (!closingOwner_)
         return;
     if (std::any_of(sessions_.cbegin(), sessions_.cend(), [](const Session &entry) {

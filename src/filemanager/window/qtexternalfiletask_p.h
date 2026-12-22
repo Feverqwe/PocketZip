@@ -33,7 +33,6 @@ struct QtExternalFileTask::State {
     QPointer<QPushButton> check;
     QPointer<QPushButton> save;
     QPointer<QPushButton> close;
-    QSize detailsSize;
     QString prefix;
     QString directoryIdentity;
     const char *message = nullptr;

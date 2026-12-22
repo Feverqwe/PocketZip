@@ -20,15 +20,12 @@ class CAboutDialog : public QDialog {
 
   protected:
     void changeEvent(QEvent *event) override;
-    void resizeEvent(QResizeEvent *event) override;
-    void showEvent(QShowEvent *event) override;
 
   private:
     void BuildPresentation();
     void BuildIdentity(QVBoxLayout &layout);
     void BuildUpstream(QVBoxLayout &layout);
     void BuildDetails(QVBoxLayout &layout);
-    void FitContents();
     QString ValueOrUnknown(const QString &value) const;
     struct BuildDetail {
         QString value;
@@ -36,8 +33,6 @@ class CAboutDialog : public QDialog {
     };
     QVector<BuildDetail> buildDetails_;
     QtSourceSummary *identity_ = nullptr;
-    QSize initialPresentationSize_;
-    bool initialPresentation_ = true;
 };
 
 #endif

@@ -27,6 +27,7 @@ void CreateArchiveDialog::BindLanguage() {
     row(updateMode_, IDT_COMPRESS_UPDATE_MODE, "&Update mode:");
     row(pathMode_, IDT_COMPRESS_PATH_MODE, "Path mode:");
     row(level_, IDT_COMPRESS_LEVEL, "Compression &level:");
+    QtBindResourceText(levelLabel_, IDT_COMPRESS_LEVEL, "Compression &level:");
     row(method_, IDT_COMPRESS_METHOD, "Compression &method:");
     row(dictionary_, IDT_COMPRESS_DICTIONARY, "&Dictionary size:");
     row(wordSize_, IDT_COMPRESS_ORDER, "&Word size:");
@@ -42,7 +43,6 @@ void CreateArchiveDialog::BindLanguage() {
             QtBindLocalText(label, "ArchiveRedesign",
                             QT_TRANSLATE_NOOP("ArchiveRedesign", "Compression memory limit:"));
     row(parameters_, IDT_COMPRESS_PARAMETERS, "Parameters:");
-    row(volume_, IDT_SPLIT_TO_VOLUMES, "Split to &volumes, bytes:");
     for (const auto &entry :
          {qMakePair(password_, QT_TRANSLATE_NOOP("ArchiveRedesign", "Password")),
           qMakePair(passwordConfirmation_,
@@ -63,7 +63,7 @@ void CreateArchiveDialog::BindLanguage() {
 }
 
 QString CreateArchiveDialog::LevelText(unsigned level) {
-    // Source SetLevel2 uses these language IDs beside the unchanged numeric level.
+    // The engine level remains in item data while the picker displays its name.
     const UInt32 levels[] = {IDS_METHOD_STORE,
                              IDS_METHOD_FASTEST,
                              0,
@@ -74,10 +74,9 @@ QString CreateArchiveDialog::LevelText(unsigned level) {
                              IDS_METHOD_MAXIMUM,
                              0,
                              IDS_METHOD_ULTRA};
-    QString text = QString::number(level);
     if (level < Z7_ARRAY_SIZE(levels) && levels[level])
-        text += " - " + QtLangText(levels[level]);
-    return text;
+        return QtLangText(levels[level]);
+    return QString::number(level);
 }
 
 void CreateArchiveDialog::ReloadLanguageItems() {
@@ -120,7 +119,8 @@ void CreateArchiveDialog::changeEvent(QEvent *event) {
             SetMemoryUsage();
             updateRedesignSummary();
         }
-        configureFormMetrics();
+        QMetaObject::invokeMethod(this, &CreateArchiveDialog::configureFormMetrics,
+                                  Qt::QueuedConnection);
     }
     QDialog::changeEvent(event);
 }

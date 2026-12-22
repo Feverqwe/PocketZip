@@ -23,7 +23,6 @@ class QtPropertiesWindow final : public QDialog {
 
   protected:
     void changeEvent(QEvent *event) override;
-    void showEvent(QShowEvent *event) override;
 
   private:
     struct ValueRow {
@@ -44,8 +43,6 @@ class QtPropertiesWindow final : public QDialog {
     QtPropertiesChecksums *checksums_ = nullptr;
     QList<ValueRow> rows_;
     QList<Section> sections_;
-    bool firstShow_ = true;
-    QSize initialFrame_;
     void BuildGroup(qsizetype index, bool comments, QVBoxLayout &layout);
     void Refresh();
     QString SummaryName() const;

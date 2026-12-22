@@ -26,12 +26,10 @@ class FscryptKeyDialog final : public QDialog {
     QCheckBox *show_;
     QLabel *error_;
     QPushButton *open_;
-    QSize initialSize_;
     QString description_;
     void addKey();
     void updateState();
     QString serialize(QString *error) const;
-    void showEvent(QShowEvent *event) override;
 
   public:
     explicit FscryptKeyDialog(QWidget *parent = nullptr);

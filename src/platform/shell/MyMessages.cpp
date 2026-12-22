@@ -4,17 +4,49 @@
 
 #include "archive/callbacks/qtguimessages.h"
 #include "localization/LangUtils.h"
+#include "localization/qtlangbuttonbox.h"
+#include "ui/dialogs/qtdialoglayout.h"
+#include "ui/reports/qttextreport.h"
+#include <QApplication>
 #include <QMessageBox>
+#include <QPlainTextEdit>
+#include <QScreen>
+#include <QVBoxLayout>
 
 bool g_DisableUserQuestions = false;
 
 void ShowErrorMessageQt(QWidget *parent, const wchar_t *message) {
-    if (!g_DisableUserQuestions) {
-        QMessageBox box(QMessageBox::Critical, QStringLiteral("PocketZip"),
-                        QString::fromWCharArray(message), QMessageBox::Ok, parent);
+    if (g_DisableUserQuestions)
+        return;
+
+    const QString text = QString::fromWCharArray(message);
+    const auto *screen = parent ? parent->screen() : QApplication::primaryScreen();
+    const QSize available = screen->availableGeometry().size();
+    const QFontMetrics metrics(parent ? parent->font() : QApplication::font());
+    const int width = qMin(600, available.width() * 2 / 3);
+    const QRect textBounds = metrics.boundingRect(QRect(0, 0, width, available.height()),
+                                                   Qt::TextWordWrap, text);
+    if (textBounds.height() <= available.height() / 2 && textBounds.width() <= width) {
+        QMessageBox box(QMessageBox::Critical, QStringLiteral("PocketZip"), text,
+                        QMessageBox::Ok, parent);
         box.setTextFormat(Qt::PlainText);
         box.exec();
+        return;
     }
+
+    QDialog report(parent);
+    report.setWindowTitle(QStringLiteral("PocketZip"));
+    auto *buttons = new QtLangButtonBox(QDialogButtonBox::Ok, &report);
+    auto *body = QtCreateDialogLayout(report, *buttons);
+    auto *details = new QPlainTextEdit(&report);
+    QtConfigureTextReport(*details, report.font());
+    details->setLineWrapMode(QPlainTextEdit::WidgetWidth);
+    details->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+    details->setPlainText(text);
+    body->addWidget(details);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &report, &QDialog::accept);
+    QtSizeTextReportDialog(report, *details, QSize(width, available.height() * 2 / 3));
+    report.exec();
 }
 
 void ShowErrorMessageHwndResQt(QWidget *parent, UInt32 resID) {

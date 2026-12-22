@@ -73,15 +73,11 @@ void CreateArchiveDialog::createCompressionOptions(QFormLayout *form) {
                     QT_TRANSLATE_NOOP("ArchiveRedesign", "Extraction:"));
     decompressionRow->addWidget(decompressionLabel);
     decompressionRow->addWidget(decompressionMemory_, 1);
-    memoryHint->addWidget(decompressionGroup);
-    QFont hintFont = font();
-    if (hintFont.pointSizeF() > 0)
-        hintFont.setPointSizeF(hintFont.pointSizeF() * 0.9);
-    for (auto *label : {usageLabel, memoryUsage_, decompressionLabel, decompressionMemory_}) {
-        label->setFont(hintFont);
-        label->setForegroundRole(QPalette::PlaceholderText);
-    }
+
+    for (auto *label : {usageLabel, memoryUsage_, decompressionLabel, decompressionMemory_})
+        label->setForegroundRole(QPalette::WindowText);
     memoryForm->addRow(memoryHint);
+    memoryForm->addRow(decompressionGroup);
     compressionForm->addRow(memoryGroup);
     registryFormat_ = format_->currentText();
     connect(format_, &QComboBox::currentTextChanged, this, [this] {

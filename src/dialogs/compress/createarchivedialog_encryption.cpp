@@ -5,14 +5,16 @@
 #include "ui/controls/qtdisclosure.h"
 #include "ui/controls/qtsecretedit.h"
 #include "ui/dialogs/qtdialoglayout.h"
-#include <QScrollArea>
+#include <QToolButton>
 
 void CreateArchiveDialog::createEncryptionOptions(QVBoxLayout *form) {
     passwordEnabled_ = new QCheckBox(form->parentWidget());
     passwordEnabled_->setObjectName("archivePasswordEnabled");
     QtBindLocalText(passwordEnabled_, "ArchiveRedesign",
                     QT_TRANSLATE_NOOP("ArchiveRedesign", "Protect with a password"));
+    auto *content = new QWidget(form->parentWidget());
     auto *section = QtCreateDisclosureLayout();
+    content->setLayout(section);
     section->addWidget(passwordEnabled_);
     protectionWarning_ = new QtWrappingLabel(form->parentWidget());
     protectionWarning_->setObjectName("archiveProtectionWarning");
@@ -24,7 +26,7 @@ void CreateArchiveDialog::createEncryptionOptions(QVBoxLayout *form) {
         QT_TRANSLATE_NOOP("ArchiveRedesign",
                           "This format does not support password protection. Choose another "
                           "format or turn off password protection."));
-    section->addWidget(protectionWarning_);
+    form->addWidget(protectionWarning_);
     auto *group = new QGroupBox(this);
     group->setObjectName("archiveEncryptionGroup");
     group->setFlat(true);
@@ -56,7 +58,11 @@ void CreateArchiveDialog::createEncryptionOptions(QVBoxLayout *form) {
     encryptHeaders_->setChecked(m_RegistryInfo.EncryptHeaders);
     encryptionForm_->addRow(encryptHeaders_);
     section->addWidget(group);
-    form->addLayout(section);
+    passwordSection_ = new QtDisclosure(content, form->parentWidget());
+    passwordSection_->setObjectName("archivePasswordSection");
+    QtBindLocalText(passwordSection_->button(), "ArchiveRedesign",
+                    QT_TRANSLATE_NOOP("ArchiveRedesign", "Password"));
+    form->insertWidget(0, passwordSection_);
     group->hide();
     connect(passwordEnabled_, &QCheckBox::toggled, this, [this] { updateProtectionControls(); });
     // A source-supplied password or programmatic restoration must never stay
@@ -65,7 +71,13 @@ void CreateArchiveDialog::createEncryptionOptions(QVBoxLayout *form) {
         if (!value.isEmpty())
             passwordEnabled_->setChecked(true);
     });
+    connect(passwordEnabled_, &QCheckBox::clicked, this, [this](bool enabled) {
+        if (enabled && password_->isVisible())
+            revealField(*password_);
+    });
     connect(showPassword_, &QCheckBox::toggled, this, &CreateArchiveDialog::UpdatePasswordControl);
+    connect(encryption_, &QComboBox::currentIndexChanged, this,
+            &CreateArchiveDialog::updateProtectionControls);
     SetEncryptionMethod();
     UpdatePasswordControl();
 }
@@ -90,24 +102,23 @@ bool CreateArchiveDialog::updateProtectionControls() {
     const bool unavailable = requested && !supported;
     auto *passwordFields = password_->parentWidget();
     const bool showFields = supported && requested;
-    const bool changesHeight = protectionWarning_->isHidden() == unavailable ||
-                               passwordFields->isHidden() == showFields ||
-                               passwordEnabled_->isHidden() == (supported || requested);
-    auto *scroll = changesHeight && isVisible()
-                       ? findChild<QScrollArea *>("archiveOptionsScrollArea")
-                       : nullptr;
-    const bool shrink = scroll && height() <= formHeight(*scroll, width());
-    // Preserve the user's choice across format changes. Only an explicit
-    // uncheck may remove protection from a previously protected draft.
+    passwordSection_->setVisible(supported || requested);
+    if (unavailable)
+        passwordSection_->setExpanded(true);
     passwordEnabled_->setVisible(supported || requested);
     passwordFields->setEnabled(showFields);
     passwordFields->setVisible(showFields);
     protectionWarning_->setVisible(unavailable);
+    QString summary;
+    if (showFields) {
+        summary = QCoreApplication::translate("ArchiveRedesign", "Enabled");
+        if (!encryption_->currentText().isEmpty())
+            summary += QStringLiteral(" · ") + encryption_->currentText();
+    }
+    passwordSection_->setSummary(summary);
     if (buttons_)
         buttons_->button(QDialogButtonBox::Ok)
             ->setEnabled(format_->currentIndex() >= 0 && !unavailable);
-    if (scroll)
-        fitFormHeight(*scroll, shrink ? 0 : height());
     return !unavailable;
 }
 

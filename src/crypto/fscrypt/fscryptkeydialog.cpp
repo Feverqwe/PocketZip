@@ -86,15 +86,8 @@ FscryptKeyDialog::FscryptKeyDialog(QWidget *parent) : QDialog(parent) {
     });
     addKey();
     resize(560, minimumSizeHint().height());
-    initialSize_ = size();
+    QtTrackScrollableDialogHeight(*this);
     rows_.first().key->setFocus();
-}
-
-void FscryptKeyDialog::showEvent(QShowEvent *event) {
-    const bool fit = size() == std::exchange(initialSize_, {});
-    QDialog::showEvent(event);
-    if (fit)
-        QtFitScrollableDialog(*this);
 }
 
 void FscryptKeyDialog::addKey() {

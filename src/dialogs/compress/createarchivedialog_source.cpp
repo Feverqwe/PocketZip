@@ -228,18 +228,22 @@ void CreateArchiveDialog::validateAndAccept() {
     const QtTaskPresentation::QuestionScope validation;
     accepted_.reset();
     if (!updateProtectionControls()) {
-        passwordEnabled_->setFocus();
+        passwordSection_->setExpanded(true);
+        revealField(*passwordEnabled_);
         return;
     }
     if (parameters_ && parameters_->text().contains(QChar::Null)) {
-        showExpertOptions(parameters_);
+        setExpertMode(true);
+        ShowErrorMessageQt(this, NWindows::NError::MyFormatMessage(E_INVALIDARG));
+        revealField(*parameters_);
         return;
     }
     if (password_) {
         const bool protect = password_->isEnabled();
         if (protect && password_->text().isEmpty()) {
+            passwordSection_->setExpanded(true);
             ShowErrorMessageHwndResQt(this, IDD_PASSWORD);
-            password_->setFocus();
+            revealField(*password_);
             return;
         }
         const auto error = CCompressDialog::CheckPassword(
@@ -250,16 +254,18 @@ void CreateArchiveDialog::validateAndAccept() {
             const UInt32 id = error == CCompressDialog::kPasswordUseAscii  ? IDS_PASSWORD_USE_ASCII
                               : error == CCompressDialog::kPasswordTooLong ? IDS_PASSWORD_TOO_LONG
                                                                            : IDS_PASSWORD_NOT_MATCH;
+            passwordSection_->setExpanded(true);
             ShowErrorMessageHwndResQt(this, id);
             auto *field =
                 error == CCompressDialog::kPasswordNotMatch ? passwordConfirmation_ : password_;
-            field->setFocus();
+            revealField(*field);
             field->selectAll();
             return;
         }
     }
     if (!checkMemoryUsage()) {
-        showExpertOptions(memUse_);
+        setExpertMode(true);
+        revealField(*memUse_);
         return;
     }
     SaveOptionsInMem();

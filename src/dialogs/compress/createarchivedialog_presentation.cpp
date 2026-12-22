@@ -11,47 +11,15 @@
 #include <QScrollBar>
 #include <QStyle>
 
-namespace {
-class ArchiveFormScrollArea final : public QScrollArea {
-  public:
-    explicit ArchiveFormScrollArea(QWidget *parent) : QScrollArea(parent) {}
-
-  protected:
-    bool eventFilter(QObject *object, QEvent *event) override {
-        const bool result = QScrollArea::eventFilter(object, event);
-        if (object == widget() && event->type() == QEvent::LayoutRequest) {
-            // Native metrics and translated labels can settle after show.
-            // Keep the gutter outside the form even when its minimum grows.
-            setMinimumWidth(widget()->minimumSizeHint().width() +
-                            verticalScrollBar()->sizeHint().width());
-            if (window()->layout())
-                window()->layout()->activate();
-        }
-        return result;
-    }
-};
-} // namespace
-
-QScrollArea *CreateArchiveDialog::createOptionsScrollArea(QWidget *parent) {
-    auto *scroll = new ArchiveFormScrollArea(parent);
-    scroll->setObjectName("archiveOptionsScrollArea");
-    scroll->setWidgetResizable(true);
-    scroll->setFrameShape(QFrame::NoFrame);
-    QtKeepScrollBarsOutside(*scroll);
-    return scroll;
-}
-
-QPushButton *CreateArchiveDialog::createArchiveDestination(QVBoxLayout *windowLayout) {
-    auto *archiveField = new QWidget(this);
-    archiveField->setObjectName("archiveNameField");
-    auto *fieldLayout = QtCreateDialogForm();
-    archiveField->setLayout(fieldLayout);
-    fieldLayout->setContentsMargins(0, 0, windowLayout->contentsMargins().left(), 0);
+QPushButton *CreateArchiveDialog::createArchiveDestination(QFormLayout *fieldLayout) {
+    auto *archiveField = fieldLayout->parentWidget();
     archiveFolder_ = new QLineEdit(archiveField);
     archiveFolder_->setText(QDir::toNativeSeparators(archiveNameState_.DirPrefix));
     archiveFolder_->setObjectName("archiveFolder");
+    archiveFolder_->setToolTip(archiveFolder_->text());
     connect(archiveFolder_, &QLineEdit::textChanged, this, [this](const QString &folder) {
         archiveNameState_.DirPrefix = QDir::fromNativeSeparators(folder);
+        archiveFolder_->setToolTip(folder);
     });
     auto *archiveRow = new QWidget(this);
     archiveRow->setObjectName("archivePathRow");
@@ -94,7 +62,6 @@ QPushButton *CreateArchiveDialog::createArchiveDestination(QVBoxLayout *windowLa
                     QT_TRANSLATE_NOOP("ArchiveRedesign", "Destination folder"), true);
     fieldLayout->addRow(archiveLabel, archiveRow);
     fieldLayout->addRow(folderLabel, folderRow);
-    windowLayout->addWidget(archiveField);
     QWidget::setTabOrder(archivePath_, archiveFolder_);
     QWidget::setTabOrder(archiveFolder_, browse);
     return browse;
@@ -104,18 +71,17 @@ void CreateArchiveDialog::configureFormMetrics() {
 #ifdef Q_OS_MACOS
     for (auto *check : findChildren<QCheckBox *>())
         check->setMinimumHeight(check->sizeHint().height());
+    for (auto *combo : findChildren<QComboBox *>())
+        combo->setMinimumHeight(combo->sizeHint().height());
 #endif
-    // Keep the value row steady when the memory figures use one or two lines.
-    memoryUsage_->setMinimumHeight(2 * memoryUsage_->fontMetrics().lineSpacing());
-    for (auto *label : findChildren<QLabel *>())
-        label->setWordWrap(true);
+    modeButton_->setMinimumWidth(modeButton_->sizeHint().width());
 }
 
-void CreateArchiveDialog::createArchiveForm(QVBoxLayout *layout, QVBoxLayout *windowLayout) {
+void CreateArchiveDialog::createArchiveForm(QVBoxLayout *layout) {
     auto *basic = new QWidget(layout->parentWidget());
     auto *form = QtCreateDialogForm();
     basic->setLayout(form);
-    auto *browse = createArchiveDestination(windowLayout);
+    auto *browse = createArchiveDestination(form);
     format_ = new QComboBox(basic);
     format_->setObjectName("archiveFormat");
     populateArchiveFormats();
@@ -141,7 +107,6 @@ void CreateArchiveDialog::createArchiveForm(QVBoxLayout *layout, QVBoxLayout *wi
     pathMode_->addItem("Full pathnames", int(NWildcard::k_FullPath));
     pathMode_->addItem("Absolute paths", int(NWildcard::k_AbsPath));
     layout->addWidget(basic);
-    createEncryptionOptions(layout);
     createOptionSections(layout, form);
     for (auto *combo : findChildren<QComboBox *>())
         connect(combo, &QComboBox::currentTextChanged, this,
@@ -206,8 +171,19 @@ void CreateArchiveDialog::createFooter(QVBoxLayout *layout) {
     buttons_ = buttons;
     buttons->SetAcceptText("ArchiveRedesign",
                            QT_TRANSLATE_NOOP("ArchiveRedesign", "Create archive"));
-    layout->addWidget(buttons_);
-    updateProtectionControls();
+    auto *footer = new QWidget(this);
+    auto *row = new QHBoxLayout(footer);
+    row->setContentsMargins(0, 0, 0, 0);
+    modeButton_ = new QPushButton(footer);
+    modeButton_->setObjectName("archiveExpertOptions");
+    modeButton_->setAutoDefault(false);
+    QtBindLocalText(modeButton_, "ArchiveRedesign",
+                    QT_TRANSLATE_NOOP("ArchiveRedesign", "Expert mode"));
+    connect(modeButton_, &QPushButton::clicked, this, [this] { setExpertMode(!expertMode_); });
+    row->addWidget(modeButton_);
+    row->addStretch();
+    row->addWidget(buttons_);
+    layout->addWidget(footer);
 
     connect(buttons_, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(buttons_, &QDialogButtonBox::accepted, this, &CreateArchiveDialog::validateAndAccept);

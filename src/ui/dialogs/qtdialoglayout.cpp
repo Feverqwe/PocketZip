@@ -1,5 +1,4 @@
 #include "ui/dialogs/qtdialoglayout.h"
-#include "ui/dialogs/qtdialogscreenservices.h"
 #include "ui/dialogs/qtdialogsurface.h"
 #include "ui/theme/qtuitheme.h"
 #include <QAbstractButton>
@@ -19,6 +18,7 @@
 #include <QTextOption>
 #include <QVBoxLayout>
 #include <QWidget>
+#include <QWindow>
 #include <QtMath>
 #include <memory>
 
@@ -141,7 +141,7 @@ class DialogContentScroll final : public QScrollArea {
             // after show. Propagate it to the enclosing form before clipping.
             updateGeometry();
             if (window()->layout())
-                window()->layout()->activate();
+                window()->layout()->invalidate();
         }
         return result;
     }
@@ -174,11 +174,17 @@ class DialogContentScroll final : public QScrollArea {
     }
     QSize minimumSizeHint() const override {
         QSize hint = QScrollArea::minimumSizeHint();
-        if (widget())
-            hint.setWidth(qMax(hint.width(), widget()->minimumSizeHint().width() +
-                                                 2 * frameWidth() + scrollbarExtent()));
+        if (!widget())
+            return hint;
+        const int contentWidth = widget()->minimumSizeHint().width() +
+                                 2 * frameWidth() + scrollbarExtent();
+        const int workWidth = window()->screen()->availableGeometry().width() -
+                              2 * QtUiTheme::dialogInset -
+                              (window()->frameGeometry().width() - window()->width());
+        hint.setWidth(qMax(hint.width(), qMin(contentWidth, workWidth)));
         return hint;
     }
+
     QSize sizeHint() const override {
         if (!widget())
             return QScrollArea::sizeHint();
@@ -187,40 +193,86 @@ class DialogContentScroll final : public QScrollArea {
     }
 };
 
-class CompactDialogHeight final : public QObject {
+class DialogHeightController final : public QObject {
     QWidget &window_;
-    const int maximumHeight_;
+    const bool compact_;
+    int userHeight_ = 0;
     bool pending_ = false;
+    bool fitting_ = false;
+    bool fitted_ = false;
+    bool firstFramePending_ = false;
+    QMetaObject::Connection workAreaConnection_;
+
+    void watchScreen(QScreen *screen) {
+        disconnect(workAreaConnection_);
+        if (screen)
+            workAreaConnection_ = connect(screen, &QScreen::availableGeometryChanged, this,
+                                          &DialogHeightController::workAreaChanged);
+        workAreaChanged();
+    }
+
+    void workAreaChanged() {
+        firstFramePending_ = true;
+        if (auto *scroll = window_.findChild<QScrollArea *>("dialogContentScroll",
+                                                           Qt::FindDirectChildrenOnly))
+            scroll->updateGeometry();
+        schedule();
+    }
 
     bool eventFilter(QObject *, QEvent *event) override {
         const auto type = event->type();
-        const bool widthChanged =
-            type == QEvent::Resize && static_cast<QResizeEvent *>(event)->size().width() !=
-                                          static_cast<QResizeEvent *>(event)->oldSize().width();
-        if (!pending_ && (type == QEvent::Show || type == QEvent::FontChange ||
-                          type == QEvent::LanguageChange || widthChanged)) {
-            pending_ = true;
-            QMetaObject::invokeMethod(
-                this,
-                [this] {
-                    pending_ = false;
-                    if (!window_.isVisible())
-                        return;
-                    window_.setMaximumHeight(QWIDGETSIZE_MAX);
-                    QtFitScrollableDialog(window_, maximumHeight_);
-                    window_.setMaximumHeight(window_.height());
-                },
-                Qt::QueuedConnection);
+        if (type == QEvent::Show) {
+            // Qt delivers this before mapping the native window. Measure the
+            // body now, then settle any decoration or sheet offset once shown.
+            firstFramePending_ = true;
+            fit();
+            if (auto *handle = window_.windowHandle()) {
+                connect(handle, &QWindow::screenChanged, this,
+                        &DialogHeightController::watchScreen, Qt::UniqueConnection);
+                watchScreen(handle->screen());
+            }
         }
+        if (type == QEvent::WindowStateChange)
+            firstFramePending_ = true;
+        if (type == QEvent::Resize && !fitting_ && window_.isVisible() &&
+            !window_.isMaximized() && !window_.isFullScreen()) {
+            const auto *resize = static_cast<QResizeEvent *>(event);
+            if (fitted_ && !compact_ && !firstFramePending_ &&
+                resize->size().height() != resize->oldSize().height())
+                userHeight_ = resize->size().height();
+        }
+        if (!fitting_ && (type == QEvent::Show || type == QEvent::LayoutRequest ||
+                          type == QEvent::FontChange || type == QEvent::LanguageChange ||
+                          type == QEvent::WindowStateChange || type == QEvent::Resize))
+            schedule();
         return false;
     }
 
   public:
-    CompactDialogHeight(QWidget &window, int maximumHeight)
-        : QObject(&window), window_(window), maximumHeight_(maximumHeight) {
+    DialogHeightController(QWidget &window, bool compact)
+        : QObject(&window), window_(window), compact_(compact) {
+        window_.setProperty("dialogHeightController",
+                            QVariant::fromValue(static_cast<QObject *>(this)));
         window_.installEventFilter(this);
     }
+
+    void fit();
+    void schedule() {
+        if (pending_)
+            return;
+        pending_ = true;
+        QMetaObject::invokeMethod(this, [this] {
+            pending_ = false;
+            fit();
+            firstFramePending_ = false;
+        }, Qt::QueuedConnection);
+    }
 };
+
+DialogHeightController *HeightController(QWidget &window) {
+    return static_cast<DialogHeightController *>(
+        window.property("dialogHeightController").value<QObject *>());
+}
 } // namespace
 
 static QVBoxLayout *CreateDialogLayout(QWidget &window, QWidget *footer, QtDialogContent mode) {
@@ -245,7 +297,7 @@ static QVBoxLayout *CreateDialogLayout(QWidget &window, QWidget *footer, QtDialo
         scroll->setObjectName("dialogContentScroll");
         scroll->setFrameShape(QFrame::NoFrame);
         scroll->setWidgetResizable(true);
-        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
         scroll->setFocusPolicy(Qt::NoFocus);
         scroll->setWidget(body);
         frame->addWidget(scroll, 1);
@@ -283,52 +335,96 @@ void QtKeepScrollBarsOutside(QAbstractScrollArea &area) {
     area.horizontalScrollBar()->setStyle(style);
 }
 
-static void FitScrollableDialog(QWidget &window, int maximumHeight, int minimumHeight) {
-    auto *scroll = window.findChild<QScrollArea *>("dialogContentScroll");
-    if (!scroll || !scroll->widget())
+static void FitScrollableDialog(QWidget &window, int userHeight, bool compact = false) {
+    auto *scroll = window.findChild<QScrollArea *>("dialogContentScroll",
+                                                   Qt::FindDirectChildrenOnly);
+    if (!scroll || !scroll->widget() || window.isMaximized() || window.isFullScreen())
         return;
-    window.layout()->activate();
-    scroll->widget()->resize(scroll->viewport()->width(), scroll->widget()->height());
-    scroll->widget()->layout()->invalidate();
-    scroll->widget()->layout()->activate();
-    scroll->updateGeometry();
-    window.layout()->invalidate();
-    window.layout()->activate();
-    const int bodyHeight = scroll->widget()->heightForWidth(scroll->viewport()->width());
     const QRect workArea = window.screen()->availableGeometry();
     const QRect frame = window.frameGeometry();
-    const bool onScreen = window.isVisible() && workArea.intersects(frame);
-    if (onScreen)
-        maximumHeight = qMin(maximumHeight, workArea.height() - frame.height() + window.height());
-    const int wanted = qMax(minimumHeight, bodyHeight + window.height() - scroll->height());
-    const int height = qMin(maximumHeight, wanted);
-    window.resize(window.width(), qMax(window.minimumSizeHint().height(), height));
-    if (onScreen && window.frameGeometry().bottom() > workArea.bottom())
-        window.move(window.x(), qMax(workArea.top(), window.y() + workArea.bottom() -
-                                                         window.frameGeometry().bottom()));
-    QtNormalizeDialogSize(window, false);
-}
+    const QSize decorations = frame.size() - window.size();
+    if (workArea.isValid() && window.width() + decorations.width() > workArea.width())
+        window.resize(workArea.width() - decorations.width(), window.height());
 
-void QtFitScrollableDialog(QWidget &window, int maximumHeight) {
-    FitScrollableDialog(window, maximumHeight, 0);
-}
+    window.layout()->activate();
+    auto *body = scroll->widget();
+    body->layout()->activate();
+    const int bodyWidth = scroll->contentsRect().width();
+    const int bodyHeight = qMax(body->heightForWidth(bodyWidth),
+                               body->minimumSizeHint().height());
 
-void QtRefitScrollableDialog(QWidget &window, QSize &defaultSize) {
-    if (window.isVisible() && !window.isMaximized() && window.size() == defaultSize) {
-        QtFitScrollableDialog(window);
-        defaultSize = window.size();
+    bool sheet = false;
+#ifdef Q_OS_MACOS
+    sheet = window.parentWidget() &&
+            (window.windowType() == Qt::Sheet || window.windowModality() == Qt::WindowModal);
+#endif
+    const auto *handle = window.windowHandle();
+    const bool nativeVisible = handle && handle->isVisible();
+    int maximumHeight = QWIDGETSIZE_MAX;
+    if (workArea.isValid()) {
+        int workHeight = workArea.height();
+        if (sheet && nativeVisible)
+            workHeight = workArea.bottom() + 1 - qMax(frame.top(), workArea.top());
+        maximumHeight = workHeight - decorations.height();
+    }
+    const int horizontalBar = scroll->horizontalScrollBar()->isVisible()
+                                  ? scroll->horizontalScrollBar()->height()
+                                  : 0;
+    const int naturalHeight = scroll->isHidden()
+                                  ? window.layout()->minimumSize().height()
+                                  : bodyHeight + window.height() - scroll->height() + horizontalBar;
+    const int wanted = userHeight > 0 ? userHeight : naturalHeight;
+    const int height = qMax(window.minimumSizeHint().height(), qMin(maximumHeight, wanted));
+    if (compact) {
+        if (window.minimumHeight() != height || window.maximumHeight() != height) {
+            window.setMinimumHeight(qMin(window.minimumHeight(), height));
+            window.setMaximumHeight(height);
+            window.setMinimumHeight(height);
+        }
+    } else {
+        window.resize(window.width(), height);
+    }
+    if (nativeVisible && workArea.isValid() && !sheet) {
+        const QRect resized = window.frameGeometry();
+        const int x = qBound(workArea.left(), resized.left(),
+                             qMax(workArea.left(), workArea.right() + 1 - resized.width()));
+        const int y = qBound(workArea.top(), resized.top(),
+                             qMax(workArea.top(), workArea.bottom() + 1 - resized.height()));
+        if (QPoint(x, y) != resized.topLeft())
+            window.move(window.pos() + QPoint(x, y) - resized.topLeft());
     }
 }
 
-void QtRefitDialogOnToggle(QWidget &window, QAbstractButton &toggle) {
-    QObject::connect(&toggle, &QAbstractButton::toggled, &window, [&window](bool expanded) {
-        if (window.isVisible() && !window.isMaximized())
-            FitScrollableDialog(window, QWIDGETSIZE_MAX, expanded ? window.height() : 0);
-    });
+void DialogHeightController::fit() {
+    if (!window_.isVisible() || fitting_)
+        return;
+    fitting_ = true;
+    FitScrollableDialog(window_, userHeight_, compact_);
+    fitted_ = true;
+    fitting_ = false;
 }
 
-void QtKeepScrollableDialogCompact(QWidget &window, int maximumHeight) {
-    new CompactDialogHeight(window, maximumHeight);
+void QtFitScrollableDialog(QWidget &window) {
+    if (auto *controller = HeightController(window))
+        controller->fit();
+    else
+        FitScrollableDialog(window, 0);
+}
+
+void QtTrackScrollableDialogHeight(QWidget &window) {
+    if (!HeightController(window))
+        (new DialogHeightController(window, false))->schedule();
+}
+
+void QtRefitDialogOnToggle(QWidget &window, QAbstractButton &toggle) {
+    QtTrackScrollableDialogHeight(window);
+    QObject::connect(&toggle, &QAbstractButton::toggled, &window,
+                     [&window] { HeightController(window)->schedule(); });
+}
+
+void QtKeepScrollableDialogCompact(QWidget &window) {
+    if (!HeightController(window))
+        (new DialogHeightController(window, true))->schedule();
 }
 
 void QtSizeIconButton(QPushButton &button) {

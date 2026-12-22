@@ -28,7 +28,6 @@ class QtArchiveMountManager final : public QDialog {
     QLabel *empty_;
     QPointer<QtMountRow> pendingFocus_;
     bool closingOwner_ = false;
-    bool firstShow_ = true;
     void bindSession(QtArchiveMountSession &session);
     void refresh();
     QtMountRowData rowData(const Session &entry) const;
@@ -41,7 +40,6 @@ class QtArchiveMountManager final : public QDialog {
 
   protected:
     void changeEvent(QEvent *event) override;
-    void showEvent(QShowEvent *event) override;
 
   public:
     explicit QtArchiveMountManager(QWidget *owner);
