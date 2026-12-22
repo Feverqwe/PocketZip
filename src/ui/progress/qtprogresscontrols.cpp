@@ -28,13 +28,13 @@
 QCursor QtWaitCursor() {
 #ifdef Q_OS_MACOS
     static const QCursor cursor = [] {
-        QPixmap image(40, 40);
+        QPixmap image(28, 28);
         image.setDevicePixelRatio(2);
         image.fill(Qt::transparent);
         QPainter painter(&image);
         painter.setRenderHint(QPainter::Antialiasing);
-        const QRectF ring(3, 3, 14, 14);
-        painter.setPen(QPen(QColor(0, 0, 0, 160), 4));
+        const QRectF ring(2.5, 2.5, 9, 9);
+        painter.setPen(QPen(QColor(0, 0, 0, 160), 3));
         painter.drawEllipse(ring);
         QConicalGradient colors(ring.center(), 90);
         colors.setColorAt(0, QColor("#ff625f"));
@@ -43,10 +43,10 @@ QCursor QtWaitCursor() {
         colors.setColorAt(0.6, QColor("#4fc8ea"));
         colors.setColorAt(0.8, QColor("#a584ff"));
         colors.setColorAt(1, QColor("#ff625f"));
-        painter.setPen(QPen(QBrush(colors), 3));
+        painter.setPen(QPen(QBrush(colors), 2));
         painter.drawEllipse(ring);
         painter.end();
-        return QCursor(image, 10, 10);
+        return QCursor(image, 7, 7);
     }();
     return cursor;
 #else
