@@ -321,6 +321,7 @@ void FilePanelModel::sort(int column, Qt::SortOrder order) {
     const PROPID property = view_.propertyId(column);
     const bool raw =
         view_.usesSourceColumns() ? panel->_isRawSortProp != 0 : view_.isRawProperty(column);
+    const bool ascending = order == Qt::AscendingOrder;
     QVector<int> permutation(rows_.size());
     std::iota(permutation.begin(), permutation.end(), 0);
     std::stable_sort(permutation.begin(), permutation.end(), [&](int a, int b) {
@@ -329,10 +330,10 @@ void FilePanelModel::sort(int column, Qt::SortOrder order) {
         if (first.sourceIndex == quint32(-1) || second.sourceIndex == quint32(-1))
             return first.sourceIndex != second.sourceIndex && first.sourceIndex == quint32(-1);
         if (first.directory != second.directory)
-            return first.directory;
+            return first.directory == ascending;
         const int compared =
             panel->CompareItemIndices(first.sourceIndex, second.sourceIndex, property, raw);
-        return order == Qt::AscendingOrder ? compared < 0 : compared > 0;
+        return ascending ? compared < 0 : compared > 0;
     });
     emit layoutAboutToBeChanged({}, QAbstractItemModel::VerticalSortHint);
     const QModelIndexList oldIndices = persistentIndexList();
