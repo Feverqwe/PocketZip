@@ -7,7 +7,6 @@
 #include "filemanager/window/qtworkspaceapplication.h"
 #include "fileops/native/FileDir.h"
 #include "settings/ViewSettings.h"
-#include "ui/controls/qtapplicationkeys.h"
 #include <QFile>
 #include <QScopedValueRollback>
 
@@ -134,12 +133,17 @@ void MainWindow::activateRow(int row, Qt::KeyboardModifiers modifiers) {
         return;
     if (row < 0 || row >= projectedUi().table->rowCount())
         return;
-    if (modifiers == QtApplicationKeys::OpenFolderInNewWindow) {
+#ifdef Q_OS_MACOS
+    constexpr bool asTab = true;
+#else
+    constexpr bool asTab = false;
+#endif
+    if (modifiers == Qt::ControlModifier) {
         const auto item = projectedUi().table->model()->index(row, 0);
         const UInt32 index = item.data(QtPanelList::SourceIndexRole).toUInt();
         if (auto *application = QtWorkspaceApplication::Find();
             application && workspace_->CanOpenFolderInNewWindow(projectedPanel_, index)) {
-            application->NewWindowFrom(*this, false, index);
+            application->NewWindowFrom(*this, asTab, index);
             return;
         }
     }

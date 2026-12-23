@@ -11,7 +11,6 @@
 #include "filemanager/window/qtapppresentation.h"
 #include "filemanager/window/qtfileclipboard.h"
 #include "localization/qtlangcontrols.h"
-#include "ui/controls/qtapplicationkeys.h"
 #include "ui/dialogs/qtdialogscreenservices.h"
 #include <QClipboard>
 #include <QFileInfo>
@@ -48,8 +47,7 @@ class FolderOpenMenu final : public QMenu {
         openText_ = open.text();
         openKeys_ = open.shortcuts();
 #endif
-        SetAlternate(
-            QApplication::keyboardModifiers().testFlag(QtApplicationKeys::OpenFolderInNewWindow));
+        SetAlternate(QApplication::keyboardModifiers().testFlag(Qt::AltModifier));
         qApp->installEventFilter(this);
     }
 
@@ -57,10 +55,7 @@ class FolderOpenMenu final : public QMenu {
     bool eventFilter(QObject *watched, QEvent *event) override {
         if (open_ && isVisible() &&
             (event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease)) {
-            constexpr auto modifierKey = QtApplicationKeys::OpenFolderInNewWindow == Qt::AltModifier
-                                             ? Qt::Key_Alt
-                                             : Qt::Key_Shift;
-            if (static_cast<QKeyEvent *>(event)->key() == modifierKey) {
+            if (static_cast<QKeyEvent *>(event)->key() == Qt::Key_Alt) {
                 SetAlternate(event->type() == QEvent::KeyPress);
                 return true;
             }
