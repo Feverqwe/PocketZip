@@ -205,6 +205,9 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
     wrap_->setChecked(true);
     wrap_->setIcon(QtCommandSymbol(QtCommandIcon::WrapLines, wrap_));
     wrap_->setIconSize(QSize(16, 16));
+    auto wrapSizePolicy = wrap_->sizePolicy();
+    wrapSizePolicy.setRetainSizeWhenHidden(true);
+    wrap_->setSizePolicy(wrapSizePolicy);
     query_->setAccessibleName(Tr("Search"));
     query_->setMaxLength(1024);
     offsetInput_->setAccessibleName(Tr("Byte offset"));
