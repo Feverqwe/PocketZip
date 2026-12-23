@@ -1,5 +1,9 @@
 include(${PROJECT_SOURCE_DIR}/src/platform/locale/module.cmake)
 
+set(QHEXVIEW_BUILD_EXAMPLE OFF)
+set(QHEXVIEW_ENABLE_DIALOGS OFF)
+add_subdirectory(third_party/qhexview EXCLUDE_FROM_ALL)
+
 add_library(pocketzip_regional_format STATIC
     src/ui/formatting/qtregionalformat.cpp src/ui/formatting/qtregionalformat.h)
 target_include_directories(pocketzip_regional_format PUBLIC src)
@@ -280,7 +284,7 @@ add_library(pocketzip_panel
     src/filemanager/panels/PanelListNotify.cpp
     src/filemanager/panels/Panel.h)
 target_link_libraries(pocketzip_panel PRIVATE pocketzip_dialog_screen pocketzip_location pocketzip_panel_selection pocketzip_text_report
-    PUBLIC pocketzip_ui_theme)
+    QHexView PUBLIC pocketzip_ui_theme)
 # Resource callbacks can pull the panel's archive progress transport in after
 # the first two scans of this existing static-library cycle.
 set_property(TARGET pocketzip_panel PROPERTY LINK_INTERFACE_MULTIPLICITY 3)

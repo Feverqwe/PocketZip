@@ -30,6 +30,7 @@ sources. Retain their copyright and license notices when redistributing them.
 | Shared AES key/block primitives | Igor Pavlov's public-domain 7-Zip SDK AES; existing GPL Linux modes and local adapters retain their licenses. |
 | Release, packaging and Qt setup tooling | GPL-2.0-or-later; [retained notice and provenance](#tooling-notice), [GPL text](third_party/linux/LICENSES/preferred/GPL-2.0). |
 | Lucide command/navigation icons | SVG geometry adapted to native Qt paths; [ISC and Feather MIT notices](third_party/lucide/LICENSE). |
+| QHexView | [v5.1.1 source](https://github.com/Dax89/QHexView/tree/c548bc0d55d74bf3610f622a126cc18f32b6f18b), copyright Dax89, [MIT license](third_party/qhexview/LICENSE). |
 
 Qt and other runtime dependencies keep their own licenses.
 The linked Qt Remote Objects module uses Qt's LGPL-3.0 licensing option

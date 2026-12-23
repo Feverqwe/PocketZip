@@ -13,7 +13,9 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QFontMetricsF>
 #include <QHBoxLayout>
+#include <QHexView/qhexview.h>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
@@ -26,16 +28,15 @@
 #include <QScreen>
 #include <QScrollBar>
 #include <QSettings>
+#include <QShortcut>
 #include <QStackedWidget>
 #include <QStringDecoder>
 #include <QStyle>
-#include <QSyntaxHighlighter>
 #include <QTextCursor>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <algorithm>
-#include <cmath>
 #include <utility>
 
 namespace {
@@ -52,72 +53,6 @@ QString Tr(const char *text) { return QCoreApplication::translate("FilePreview",
 QString Hex(qint64 number, int width) {
     return QStringLiteral("%1").arg(number, width, 16, QLatin1Char('0')).toUpper();
 }
-
-struct HexLayout {
-    int addressWidth;
-    int rowBytes;
-
-    int byteColumn(int column) const { return addressWidth + 2 + 2 * column + column / kByteGroup; }
-    int asciiColumn() const { return byteColumn(rowBytes - 1) + 5; }
-    int bytePosition(qint64 index) const {
-        const int rowLength = asciiColumn() + rowBytes + 1;
-        return static_cast<int>(index / rowBytes) * rowLength +
-               byteColumn(static_cast<int>(index % rowBytes));
-    }
-};
-
-QString RenderHex(QByteArrayView bytes, qint64 offset, HexLayout layout) {
-    QString result;
-    for (qsizetype row = 0; row < bytes.size(); row += layout.rowBytes) {
-        result += Hex(offset + row, layout.addressWidth) + QStringLiteral("  ");
-        const auto count = std::min<qsizetype>(layout.rowBytes, bytes.size() - row);
-        for (qsizetype column = 0; column < layout.rowBytes; ++column) {
-            if (column && column % kByteGroup == 0)
-                result += u' ';
-            if (column < count)
-                result += Hex(static_cast<unsigned char>(bytes[row + column]), 2);
-            else
-                result += QStringLiteral("  ");
-        }
-        result += QStringLiteral(" │ ");
-        for (qsizetype column = 0; column < count; ++column) {
-            const auto byte = static_cast<unsigned char>(bytes[row + column]);
-            result += byte >= 32 && byte < 127 ? QChar(byte) : QChar(u'.');
-        }
-        result += u'\n';
-    }
-    return result;
-}
-
-class HexRowColors : public QSyntaxHighlighter {
-  public:
-    HexRowColors(QPlainTextEdit &editor, int addressWidth)
-        : QSyntaxHighlighter(editor.document()), editor_(editor), addressWidth_(addressWidth) {}
-    bool active = false;
-
-  protected:
-    void highlightBlock(const QString &text) override {
-        if (!active || text.isEmpty())
-            return;
-        QTextCharFormat row;
-        if (currentBlock().blockNumber() % 2) {
-            const auto background = editor_.palette().color(QPalette::Base);
-            const auto foreground = editor_.palette().color(QPalette::Text);
-            constexpr float tint = 0.06f;
-            row.setBackground(
-                QColor::fromRgbF(std::lerp(background.redF(), foreground.redF(), tint),
-                                 std::lerp(background.greenF(), foreground.greenF(), tint),
-                                 std::lerp(background.blueF(), foreground.blueF(), tint)));
-        }
-        setFormat(0, text.size(), row);
-        row.setForeground(editor_.palette().color(QPalette::PlaceholderText));
-        setFormat(0, addressWidth_, row);
-    }
-
-  private:
-    QPlainTextEdit &editor_;
-    const int addressWidth_;
-};
 
 QString DecodeUtf8Scalar(QByteArrayView bytes, qsizetype position, int &length) {
     const auto byte = static_cast<unsigned char>(bytes[position]);
@@ -213,9 +148,7 @@ class FilePreviewDialog : public QDialog {
     void ShowTools(QLineEdit *field);
     void HideTools();
     void SetStatus(const QString &message = {});
-    void RenderHexPage();
     void ReflowHexPage();
-    void SelectHexBytes(qint64 relative, qsizetype count);
     bool IsRaw() const { return mode_->checkedId() == 0; }
 
     FilePreviewRead read_;
@@ -232,10 +165,9 @@ class FilePreviewDialog : public QDialog {
     QStackedWidget *tools_;
     QLineEdit *query_;
     QLineEdit *offsetInput_;
+    QStackedWidget *viewers_;
     QPlainTextEdit *content_;
-    HexLayout hexLayout_;
-    HexRowColors *hexColors_;
-    QByteArray hexPage_;
+    QHexView *hexView_;
     QString range_;
     QLabel *status_;
     QToolButton *previous_;
@@ -249,9 +181,8 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
     : QDialog(parent, Qt::Window), read_(std::move(read)), size_(size),
       mode_(new QButtonGroup(this)), wrap_(new QToolButton(this)), zoom_(new QToolButton(this)),
       tools_(new QStackedWidget(this)), query_(new QtFormLineEdit(this)),
-      offsetInput_(new QtFormLineEdit(this)), content_(new QPlainTextEdit(this)),
-      hexLayout_{qMax(8, int(QString::number(std::max<qint64>(0, size - 1), 16).size())), 16},
-      hexColors_(new HexRowColors(*content_, hexLayout_.addressWidth)),
+      offsetInput_(new QtFormLineEdit(this)), viewers_(new QStackedWidget(this)),
+      content_(new QPlainTextEdit(viewers_)), hexView_(new QHexView(viewers_)),
       status_(new QtWrappingLabel(this)), previous_(new QToolButton(this)),
       next_(new QToolButton(this)),
       settingsPath_(settingsPath.isEmpty() ? FmSettingsPath() : settingsPath) {
@@ -284,6 +215,19 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
     content_->document()->setDocumentMargin(9);
     content_->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
     content_->setAccessibleName(Tr("File contents"));
+    hexView_->setObjectName(QStringLiteral("previewHex"));
+    hexView_->setAccessibleName(Tr("File contents"));
+    hexView_->setReadOnly(true);
+    hexView_->setFrameShape(QFrame::NoFrame);
+    const auto addressDigits = QString::number(std::max<qint64>(0, size - 1), 16).size();
+    hexView_->setAddressWidth(qMax(8, int(addressDigits)));
+    hexView_->setGroupLength(kByteGroup);
+    hexView_->setCursorMode(QHexCursor::Mode::Overwrite);
+    auto *copyHex = new QShortcut(QKeySequence::Copy, hexView_);
+    copyHex->setContext(Qt::WidgetShortcut);
+    connect(copyHex, &QShortcut::activated, hexView_, [this] { hexView_->copy(true); });
+    viewers_->addWidget(content_);
+    viewers_->addWidget(hexView_);
     status_->setTextFormat(Qt::PlainText);
     status_->setWordWrap(true);
     status_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
@@ -365,7 +309,7 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     layout->setMenuBar(SetUpMenuBar(*showFind, *showOffset));
-    layout->addWidget(content_, 1);
+    layout->addWidget(viewers_, 1);
     layout->addWidget(separator());
     layout->addWidget(tools_);
     layout->addLayout(footer);
@@ -398,13 +342,13 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
     connect(find, &QPushButton::clicked, this, &FilePreviewDialog::FindNext);
     connect(query_, &QLineEdit::returnPressed, this, &FilePreviewDialog::FindNext);
     connect(&search_, &QTimer::timeout, this, &FilePreviewDialog::SearchBlock);
-    content_->setFocus();
+    viewers_->currentWidget()->setFocus();
 }
 
 void FilePreviewDialog::UpdateWrap() {
     wrap_->setVisible(IsRaw());
     wrapAction_->setEnabled(IsRaw());
-    hexColors_->active = !IsRaw();
+    viewers_->setCurrentWidget(IsRaw() ? static_cast<QWidget *>(content_) : hexView_);
     content_->setLineWrapMode(IsRaw() && wrap_->isChecked() ? QPlainTextEdit::WidgetWidth
                                                             : QPlainTextEdit::NoWrap);
 }
@@ -494,23 +438,7 @@ void FilePreviewDialog::ApplyTextSize() {
     auto font = content_->font();
     font.setPointSize(textSize_);
     content_->setFont(font);
-}
-
-void FilePreviewDialog::RenderHexPage() {
-    const qreal available = width() - 2 * content_->document()->documentMargin() -
-                            style()->pixelMetric(QStyle::PM_ScrollBarExtent);
-    const int characters = int(available / content_->fontMetrics().horizontalAdvance(u'0'));
-    hexLayout_.rowBytes = qMax(1, (characters - hexLayout_.addressWidth - 4) / 13) * kByteGroup;
-    content_->setPlainText(RenderHex(hexPage_, offset_, hexLayout_));
-}
-
-void FilePreviewDialog::SelectHexBytes(qint64 relative, qsizetype count) {
-    const auto lastByte = std::min<qint64>(hexPage_.size() - 1, relative + count - 1);
-    QTextCursor cursor(content_->document());
-    cursor.setPosition(hexLayout_.bytePosition(relative));
-    cursor.setPosition(hexLayout_.bytePosition(lastByte) + 2, QTextCursor::KeepAnchor);
-    content_->setTextCursor(cursor);
-    content_->ensureCursorVisible();
+    hexView_->setFont(font);
 }
 
 void FilePreviewDialog::resizeEvent(QResizeEvent *event) {
@@ -519,15 +447,28 @@ void FilePreviewDialog::resizeEvent(QResizeEvent *event) {
 }
 
 void FilePreviewDialog::ReflowHexPage() {
-    if (IsRaw() || hexPage_.isEmpty())
+    if (IsRaw())
         return;
-    const auto row = content_->cursorForPosition(QPoint(0, 0)).blockNumber();
-    const auto byte = qint64(row) * hexLayout_.rowBytes;
-    RenderHexPage();
-    if (match_ >= offset_ && match_ - offset_ < hexPage_.size())
-        SelectHexBytes(match_ - offset_, std::max<qsizetype>(1, needle_.size()));
-    else
-        content_->verticalScrollBar()->setValue(static_cast<int>(byte / hexLayout_.rowBytes));
+
+    const qreal available = width() - style()->pixelMetric(QStyle::PM_ScrollBarExtent);
+    const int columns = int(available / QFontMetricsF(hexView_->font()).horizontalAdvance(u' '));
+    const int addressAndPadding = hexView_->addressWidth() + 5;
+    const int groupWidth = 3 * kByteGroup + 1;
+    const auto rowBytes = unsigned(qMax(1, (columns - addressAndPadding) / groupWidth) * kByteGroup);
+    if (rowBytes == hexView_->lineLength())
+        return;
+
+    auto *cursor = hexView_->hexCursor();
+    const auto caret = cursor->offset();
+    const auto first = cursor->selectionStartOffset();
+    const auto anchor = caret == first ? cursor->selectionEndOffset() : first;
+    auto *scroll = hexView_->verticalScrollBar();
+    const qint64 top = qint64(scroll->value()) * hexView_->lineLength();
+
+    hexView_->setLineLength(rowBytes);
+    cursor->move(anchor);
+    cursor->select(caret);
+    scroll->setValue(int(top / rowBytes));
 }
 
 void FilePreviewDialog::ShowTools(QLineEdit *field) {
@@ -539,7 +480,7 @@ void FilePreviewDialog::ShowTools(QLineEdit *field) {
 
 void FilePreviewDialog::HideTools() {
     tools_->hide();
-    content_->setFocus();
+    viewers_->currentWidget()->setFocus();
 }
 
 void FilePreviewDialog::keyPressEvent(QKeyEvent *event) {
@@ -582,11 +523,11 @@ void FilePreviewDialog::ShowPage(qint64 offset, qint64 match) {
     match_ = needle_.isEmpty() ? -1 : match;
     offset_ = offset;
     if (IsRaw()) {
-        hexPage_.clear();
         content_->setPlainText(RenderRaw(page, start == 0));
     } else {
-        hexPage_ = std::move(bytes);
-        RenderHexPage();
+        hexView_->setBaseAddress(start);
+        hexView_->setData(bytes);
+        ReflowHexPage();
     }
     previous_->setEnabled(offset > 0);
     next_->setEnabled(start + pageSize < size_);
@@ -598,8 +539,8 @@ void FilePreviewDialog::ShowPage(qint64 offset, qint64 match) {
     const auto relative = match - start;
     if (relative < 0 || relative >= pageSize)
         return;
-    QTextCursor cursor(content_->document());
     if (IsRaw()) {
+        QTextCursor cursor(content_->document());
         const auto position = RenderRaw(page.first(relative), start == 0).size();
         const auto selected = RenderRaw(
             page.sliced(relative, std::min<qint64>(needle_.size(), page.size() - relative)), false);
@@ -607,14 +548,15 @@ void FilePreviewDialog::ShowPage(qint64 offset, qint64 match) {
                                              content_->document()->characterCount() - 1);
         cursor.setPosition(static_cast<int>(position));
         cursor.setPosition(static_cast<int>(end), QTextCursor::KeepAnchor);
+        content_->setTextCursor(cursor);
+        content_->ensureCursorVisible();
     } else {
-        SelectHexBytes(relative, std::max<qsizetype>(1, needle_.size()));
-        if (!needle_.isEmpty())
-            SetStatus(Tr("Match at offset %1").arg(match));
-        return;
+        auto *cursor = hexView_->hexCursor();
+        const auto count = qMin<qint64>(qMax<qsizetype>(1, needle_.size()), pageSize - relative);
+        const auto lastByte = relative + count - 1;
+        cursor->move(lastByte);
+        cursor->select(relative);
     }
-    content_->setTextCursor(cursor);
-    content_->ensureCursorVisible();
     if (!needle_.isEmpty())
         SetStatus(Tr("Match at offset %1").arg(match));
 }
