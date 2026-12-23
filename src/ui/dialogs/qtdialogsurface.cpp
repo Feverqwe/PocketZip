@@ -2,6 +2,7 @@
 #include "ui/theme/qtuitheme.h"
 #include <QApplication>
 #include <QEvent>
+#include <QMessageBox>
 #include <QStyleHints>
 #include <QWidget>
 
@@ -26,6 +27,12 @@ class DialogSurface final : public QObject {
             palette.setColor(group, QPalette::WindowText, text);
             palette.setColor(group, QPalette::Text, text);
             palette.setColor(group, QPalette::ButtonText, text);
+            if (qobject_cast<QMessageBox *>(&window_)) {
+                palette.setColor(group, QPalette::Button, colors.secondary);
+                palette.setColor(group, QPalette::Mid, colors.stroke);
+                palette.setColor(group, QPalette::Midlight, colors.hover);
+                palette.setColor(group, QPalette::Highlight, colors.accent);
+            }
         }
         if (window_.palette() != palette)
             window_.setPalette(palette);
@@ -44,6 +51,18 @@ class DialogSurface final : public QObject {
         connect(QApplication::styleHints(), &QStyleHints::colorSchemeChanged, this,
                 [this] { Apply(); });
         Apply();
+#ifdef Q_OS_MACOS
+        if (qobject_cast<QMessageBox *>(&window_)) {
+            // Cocoa can draw inactive message-box captions in black even
+            // when the application uses a dark Qt palette.
+            window_.setStyleSheet(QStringLiteral(
+                "QPushButton { color: palette(button-text); background: palette(button);"
+                " border: 1px solid palette(mid); border-radius: 6px; padding: 5px 12px; }"
+                "QLabel#qt_msgbox_informativelabel { font-weight: normal; }"
+                "QPushButton:hover { background: palette(midlight); }"
+                "QPushButton:default, QPushButton:focus { border-color: palette(highlight); }"));
+        }
+#endif
     }
 };
 } // namespace

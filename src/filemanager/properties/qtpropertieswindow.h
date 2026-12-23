@@ -6,7 +6,7 @@
 #include <functional>
 
 class QLabel;
-class QPlainTextEdit;
+class QtItemNames;
 class QPushButton;
 class QtSourceSummary;
 class QtDisclosure;
@@ -36,7 +36,6 @@ class QtPropertiesWindow final : public QDialog {
     };
     struct Section {
         qsizetype group;
-        bool comments;
         QtDisclosure *control;
     };
     QtPropertyReport report_;
@@ -45,11 +44,14 @@ class QtPropertiesWindow final : public QDialog {
     QLabel *location_ = nullptr, *size_ = nullptr, *modified_ = nullptr;
     QPushButton *calculateSize_ = nullptr;
     std::optional<UInt64> calculatedSize_;
-    QPlainTextEdit *selectedNames_ = nullptr;
+    QtItemNames *selectedNames_ = nullptr;
     QtPropertiesChecksums *checksums_ = nullptr;
     QList<ValueRow> rows_;
     QList<Section> sections_;
-    void BuildGroup(qsizetype index, bool comments, QVBoxLayout &layout);
+    bool IsPrimaryComment(QtPropertyReport::Scope scope, unsigned row) const;
+    void AddPropertyRow(QtMetadataRows &values, QtPropertyReport::Scope scope,
+                        unsigned row, QtMetadataRows::ValueLayout layout);
+    void BuildGroup(qsizetype index, QVBoxLayout &layout);
     void Refresh();
     QString SummaryName() const;
     QString SummaryType() const;
@@ -61,5 +63,5 @@ class QtPropertiesWindow final : public QDialog {
     QString Value(unsigned row) const;
     QString PropertyValue(const QtPropertyReport::Group &group, UInt32 id,
                           bool detail = false) const;
-    QString GroupTitle(const QtPropertyReport::Group &group, bool comments) const;
+    QString GroupTitle(const QtPropertyReport::Group &group) const;
 };

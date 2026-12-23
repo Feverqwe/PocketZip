@@ -1,16 +1,17 @@
 #pragma once
+#include "ui/reports/qtreporttable.h"
 #include <QIcon>
 #include <QWidget>
 
 class QLabel;
 class QAction;
-class QPlainTextEdit;
 class QPushButton;
 class QtDisclosure;
 class QtSourceSummary;
 
 struct QtMountRowData {
-    QString name, sourcePath, mountPath, status, error, report;
+    QString name, sourcePath, mountPath, status, error;
+    QList<QtReportRow> report;
     bool canOpen = false, canUnmount = false, canForce = false, canRemove = false;
     bool preparing = false;
 };
@@ -36,7 +37,7 @@ class QtMountRow final : public QWidget {
   private:
     QtSourceSummary *source_;
     QLabel *error_;
-    QPlainTextEdit *report_;
+    QtReportTable *report_;
     QtDisclosure *details_;
     QPushButton *open_, *copy_, *unmount_, *force_, *remove_;
     QAction *removeAction_;

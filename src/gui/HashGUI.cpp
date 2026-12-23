@@ -281,16 +281,14 @@ HRESULT HashCalcGUI(DECL_EXTERNAL_CODECS_LOC_VARS const NWildcard::CCensor &cens
 
 void ShowHashResults(const CPropNameValPairs &propPairs, QWidget *hwnd, HRESULT status,
                      const UStringVector *messages) {
-    QStringList lines;
+    QList<QtReportRow> rows;
     FOR_VECTOR(i, propPairs) {
         const CProperty &pair = propPairs[i];
-        lines.append(QString::fromWCharArray(pair.Name) + QStringLiteral(": ") +
-                     QString::fromWCharArray(pair.Value));
+        rows.append({QString::fromWCharArray(pair.Name), QString::fromWCharArray(pair.Value)});
     }
     if (messages && !messages->IsEmpty()) {
-        lines.append(QString());
         FOR_VECTOR(i, *messages)
-        lines.append(QString::fromWCharArray((*messages)[i]));
+        rows.append({{}, QString::fromWCharArray((*messages)[i])});
     }
     const char *summary;
     if (status == S_OK)
@@ -300,7 +298,7 @@ void ShowHashResults(const CPropNameValPairs &propPairs, QWidget *hwnd, HRESULT 
     else
         summary =
             QT_TRANSLATE_NOOP("QtTaskResultDialog", "Some checksums could not be calculated.");
-    QtTaskResultDialog dialog(summary, lines.join('\n'), hwnd);
+    QtTaskResultDialog dialog(summary, rows, hwnd);
     dialog.setObjectName("checksumOperationResult");
     dialog.setAttribute(Qt::WA_DeleteOnClose, false);
     dialog.exec();

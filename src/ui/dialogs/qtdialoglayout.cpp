@@ -275,7 +275,7 @@ class DialogHeightController final : public QObject {
         window_.installEventFilter(this);
     }
 
-    void fit();
+    void fit(bool beforeShow = false);
     void refitForNewContent() {
         userHeight_ = 0;
         firstFramePending_ = true;
@@ -431,8 +431,8 @@ static void FitScrollableDialog(QWidget &window, int userHeight, bool compact = 
     }
 }
 
-void DialogHeightController::fit() {
-    if (!window_.isVisible() || fitting_)
+void DialogHeightController::fit(bool beforeShow) {
+    if ((!window_.isVisible() && !beforeShow) || fitting_)
         return;
     fitting_ = true;
     FitScrollableDialog(window_, userHeight_, compact_);
@@ -442,7 +442,7 @@ void DialogHeightController::fit() {
 
 void QtFitScrollableDialog(QWidget &window) {
     if (auto *controller = HeightController(window))
-        controller->fit();
+        controller->fit(true);
     else
         FitScrollableDialog(window, 0);
 }

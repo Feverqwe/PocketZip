@@ -3,6 +3,7 @@
 #include "localization/qtlangcontrols.h"
 #include "ui/dialogs/qtdialogscreenservices.h"
 #include <QDialogButtonBox>
+#include <QPushButton>
 #include <QVBoxLayout>
 
 COptionsDialog::COptionsDialog(CCompressDialog *source) : panel_(new COptionsPanel(source, this)) {
@@ -12,6 +13,7 @@ COptionsDialog::COptionsDialog(CCompressDialog *source) : panel_(new COptionsPan
     auto *buttons = new QtLangButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     buttons->setObjectName("compressOptionsButtons");
     buttons->SetAcceptText("DialogRedesign", QT_TRANSLATE_NOOP("DialogRedesign", "Save"));
+    buttons->button(QDialogButtonBox::Ok)->setFocus(Qt::OtherFocusReason);
     connect(buttons, &QDialogButtonBox::accepted, this, &COptionsDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     QtCreateDialogLayout(*this, *buttons, QtDialogContent::Scrollable)->addWidget(panel_);
@@ -35,8 +37,6 @@ void COptionsDialog::setVisible(bool visible) {
         QtNormalizeDialogPosition(*this);
     }
     QDialog::setVisible(visible);
-    if (initialize)
-        focusControl(this, true, Qt::OtherFocusReason);
 }
 
 void COptionsDialog::accept() {

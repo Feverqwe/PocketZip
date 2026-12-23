@@ -9,11 +9,10 @@
 #include "ui/controls/qtmetadatarows.h"
 #include "ui/controls/qtsourcesummary.h"
 #include "ui/dialogs/qtdialoglayout.h"
-#include <QApplication>
+#include "ui/theme/qtcommandicons.h"
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QStyle>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -99,7 +98,7 @@ void QtExternalFileTask::Show() {
             button->setAutoDefault(false);
         auto *body = QtCreateDialogLayout(*dialog, *actions, QtDialogContent::Scrollable);
         auto *source =
-            new QtSourceSummary(qApp->style()->standardIcon(QStyle::SP_FileIcon),
+            new QtSourceSummary(QtCommandSymbol(QtCommandIcon::File, dialog),
                                 QFileInfo(ToQString(state_->file.RelPath)).fileName(),
                                 state_->prefix + '\n' + ToQString(state_->file.RelPath), dialog);
         source->setObjectName("externalFileIdentity");
@@ -237,7 +236,7 @@ int QtExternalFileTask::AskForUpdate() {
     later->setDefault(true);
     later->setFocus();
     auto *body = QtCreateDialogLayout(question, *actions);
-    body->addWidget(new QtSourceSummary(qApp->style()->standardIcon(QStyle::SP_FileIcon),
+    body->addWidget(new QtSourceSummary(QtCommandSymbol(QtCommandIcon::File, &question),
                                         QFileInfo(ToQString(state_->file.RelPath)).fileName(),
                                         state_->prefix + '\n' + ToQString(state_->file.RelPath),
                                         &question));

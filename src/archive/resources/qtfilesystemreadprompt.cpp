@@ -7,15 +7,17 @@
 #include "archive/opening/OpenArchive.h"
 #include "archive/resources/archivereadpolicy.h"
 #include "ui/diagnostics/qtdiagnostictext.h"
+#include "ui/dialogs/qtdialogsurface.h"
 #include "ui/progress/ProgressDialog2.h"
 #include <QCoreApplication>
 #include <QMessageBox>
 #include <QPushButton>
 
 bool ConfirmLimitedFilesystemRead(QWidget *parent, const QString &limitations) {
+    const auto heading =
+        QCoreApplication::translate("qtdevicecommands", "Open read-only with limitations?");
     QMessageBox warning(
-        QMessageBox::Warning,
-        QCoreApplication::translate("qtdevicecommands", "Open read-only with limitations?"),
+        QMessageBox::Warning, heading,
         QCoreApplication::translate(
             "qtdevicecommands",
             "You can copy readable files, but unsupported features or unfinished recovery may "
@@ -24,12 +26,14 @@ bool ConfirmLimitedFilesystemRead(QWidget *parent, const QString &limitations) {
             "the filesystem."),
         QMessageBox::Cancel, parent);
     warning.setObjectName("filesystemReadLimitationsWarning");
+    QtApplyDialogSurface(warning);
     warning.setTextFormat(Qt::PlainText);
     QStringList translated;
     for (const QString &line : limitations.split('\n'))
         translated.append(
             QString::fromWCharArray(QtArchiveDiagnosticText(UString(line.toStdWString().c_str()))));
-    warning.setInformativeText(translated.join('\n'));
+    warning.setInformativeText(warning.text() + QStringLiteral("\n\n") + translated.join('\n'));
+    warning.setText(heading);
     auto *open = warning.addButton(
         QCoreApplication::translate("qtdevicecommands", "Open read-only"), QMessageBox::AcceptRole);
     open->setObjectName("deviceOpenWithoutRecoveryButton");
@@ -78,9 +82,10 @@ HRESULT ConfirmLimitedRead(CProgressDialog *dialog, IOpenCallbackUI *callback,
     RINOK(RunCallbackDialog(*dialog, [&] {
         if (!archiveWarning)
             return ConfirmLimitedFilesystemRead(dialog, limitations) ? S_OK : E_ABORT;
+        const auto heading =
+            QCoreApplication::translate("qtfilesystemreadprompt", "Open archive with limitations?");
         QMessageBox warning(
-            QMessageBox::Warning,
-            QCoreApplication::translate("qtfilesystemreadprompt", "Open archive with limitations?"),
+            QMessageBox::Warning, heading,
             QCoreApplication::translate(
                 "qtfilesystemreadprompt",
                 "The archive may be damaged or incomplete. You can copy readable files, but some "
@@ -88,8 +93,10 @@ HRESULT ConfirmLimitedRead(CProgressDialog *dialog, IOpenCallbackUI *callback,
                 "integrity checks. Nothing will be written to the source archive."),
             QMessageBox::Cancel, dialog);
         warning.setObjectName("archiveReadLimitationsWarning");
+        QtApplyDialogSurface(warning);
         warning.setTextFormat(Qt::PlainText);
-        warning.setInformativeText(limitations);
+        warning.setInformativeText(warning.text() + QStringLiteral("\n\n") + limitations);
+        warning.setText(heading);
         auto *open =
             warning.addButton(QCoreApplication::translate("qtdevicecommands", "Open read-only"),
                               QMessageBox::AcceptRole);

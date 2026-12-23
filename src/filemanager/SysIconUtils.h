@@ -7,6 +7,7 @@
 #include "Common/MyWindows.h"
 #include "common/collections/MyVector.h"
 #include <QIcon>
+#include <QImage>
 #include <QMap>
 #include <QString>
 #include <QVector>
@@ -48,6 +49,9 @@ struct CExtToIconMap {
     int QueryIconIndex(DWORD attrib, const QString &fileName);
     void EnsureDefaultIcon();
     QVector<QIcon> _icons;
+#ifdef Q_OS_MACOS
+    QImage _nativeGenericFileIcon;
+#endif
     QMap<QPair<QString, DWORD>, int> _pathIcons;
     QMap<QString, int> _platformIcons;
 #ifdef _WIN32

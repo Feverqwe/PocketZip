@@ -6,10 +6,9 @@
 #include "localization/LangUtils.h"
 #include "localization/qtlangbuttonbox.h"
 #include "ui/dialogs/qtdialoglayout.h"
-#include "ui/reports/qttextreport.h"
+#include "ui/reports/qtreporttable.h"
 #include <QApplication>
 #include <QMessageBox>
-#include <QPlainTextEdit>
 #include <QScreen>
 #include <QVBoxLayout>
 
@@ -38,14 +37,11 @@ void ShowErrorMessageQt(QWidget *parent, const wchar_t *message) {
     report.setWindowTitle(QStringLiteral("PocketZip"));
     auto *buttons = new QtLangButtonBox(QDialogButtonBox::Ok, &report);
     auto *body = QtCreateDialogLayout(report, *buttons);
-    auto *details = new QPlainTextEdit(&report);
-    QtConfigureTextReport(*details, report.font());
-    details->setLineWrapMode(QPlainTextEdit::WidgetWidth);
-    details->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
-    details->setPlainText(text);
+    auto *details = new QtReportTable(&report);
+    details->SetRows(QtReportTable::MessageRows(text));
     body->addWidget(details);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &report, &QDialog::accept);
-    QtSizeTextReportDialog(report, *details, QSize(width, available.height() * 2 / 3));
+    details->FitDialog(report, QSize(width, available.height() * 2 / 3));
     report.exec();
 }
 

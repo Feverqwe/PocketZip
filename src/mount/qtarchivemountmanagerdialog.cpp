@@ -136,10 +136,11 @@ QtMountRowData QtArchiveMountManager::rowData(const Session &entry) const {
         details << row.error;
     details << session.skippedEntries() << entry.issues;
     if (!details.isEmpty()) {
-        details.prepend(tr("Read-only access"));
-        details.prepend(row.mountPath);
-        details.prepend(row.sourcePath);
-        row.report = details.join('\n');
+        row.report = {{tr("Source"), row.sourcePath},
+                      {tr("Mount path"), row.mountPath},
+                      {{}, tr("Read-only access")}};
+        for (const auto &detail : details)
+            row.report.append(QtReportTable::MessageRows(detail));
     }
     return row;
 }

@@ -6,7 +6,6 @@
 #include "ui/dialogs/qtdialoglayout.h"
 #include <QAction>
 #include <QApplication>
-#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QStyleOptionFocusRect>
 #include <QStylePainter>
@@ -27,13 +26,11 @@ QtMountRow::QtMountRow(const QIcon &icon, QWidget *parent) : QWidget(parent) {
     error_->setTextFormat(Qt::PlainText);
     error_->setWordWrap(true);
     body->addWidget(error_);
-    report_ = new QPlainTextEdit(this);
+    report_ = new QtReportTable(this);
     report_->setObjectName("mountDetails");
-    report_->setReadOnly(true);
     QtBindLocalText(report_, "QtArchiveMountManager",
                     QT_TRANSLATE_NOOP("QtArchiveMountManager", "Mount details"), true);
-    report_->setLineWrapMode(QPlainTextEdit::WidgetWidth);
-    report_->setMinimumHeight(fontMetrics().lineSpacing() * 3);
+    report_->setMinimumHeight(fontMetrics().lineSpacing() * 8);
     details_ = new QtDisclosure(report_, this);
     QtBindLocalText(details_->button(), "QtArchiveMountManager",
                     QT_TRANSLATE_NOOP("QtArchiveMountManager", "Mount details"));
@@ -75,8 +72,7 @@ void QtMountRow::SetData(const QtMountRowData &row) {
     source_->SetDescription(row.status);
     error_->setText(row.error);
     error_->setVisible(!row.error.isEmpty());
-    if (report_->toPlainText() != row.report)
-        report_->setPlainText(row.report);
+    report_->SetRows(row.report);
     details_->setVisible(!row.report.isEmpty());
     open_->setEnabled(row.canOpen);
     open_->setToolTip(row.mountPath);

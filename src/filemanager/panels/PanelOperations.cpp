@@ -17,11 +17,10 @@
 #include "localization/LangUtils.h"
 #include "platform/trash/qttrashoperation.h"
 #include "platform/trash/qttrashservice.h"
+#include "ui/theme/qtcommandicons.h"
 
 #include <QCoreApplication>
 #include <QDir>
-#include <QFileIconProvider>
-#include <QFileInfo>
 #include <QHash>
 #include <QSet>
 #include <utility>
@@ -32,11 +31,10 @@ static bool ConfirmDeleteItems(const CPanel &panel, const CRecordVector<UInt32> 
     request.mode = mode;
     request.location = ToQString(panel.GetCurrentFolderPrefix());
     if (indices.Size() == 1) {
-        QFileIconProvider icons;
-        request.icon = panel.IsFSFolder()
-                           ? icons.icon(QFileInfo(ToQString(panel.GetItemFullPath(indices[0]))))
-                           : icons.icon(panel.IsItem_Folder(indices[0]) ? QFileIconProvider::Folder
-                                                                        : QFileIconProvider::File);
+        request.icon =
+            QtCommandSymbol(panel.IsItem_Folder(indices[0]) ? QtCommandIcon::Folder
+                                                           : QtCommandIcon::File,
+                            panel.GetParent());
     }
     FOR_VECTOR(i, indices) {
         request.names.append(ToQString(panel.GetItemRelPath2(indices[i])));

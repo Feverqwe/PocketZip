@@ -9,7 +9,7 @@
 #include "ui/controls/qtresponsiverow.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include "ui/theme/qtuitheme.h"
-#include <QPlainTextEdit>
+#include "ui/controls/qtitemnames.h"
 #include <QToolButton>
 
 void CreateArchiveDialog::createOptionSections(QVBoxLayout *layout, QFormLayout *basic) {
@@ -85,10 +85,9 @@ void CreateArchiveDialog::createOptionSections(QVBoxLayout *layout, QFormLayout 
 }
 
 QtDisclosure *CreateArchiveDialog::createSourcesSection(QWidget *parent) {
-    auto *sources = new QPlainTextEdit(selected_.join('\n'), parent);
+    auto *sources = new QtItemNames(QAbstractItemView::ExtendedSelection, parent);
+    sources->SetNames(selected_);
     sources->setObjectName("archiveSources");
-    sources->setReadOnly(true);
-    sources->setMinimumHeight(fontMetrics().lineSpacing() * 4);
     QtBindLocalText(sources, "ArchiveRedesign", QT_TRANSLATE_NOOP("ArchiveRedesign", "Sources"),
                     true);
     auto *sourceSection = new QtDisclosure(sources, parent);

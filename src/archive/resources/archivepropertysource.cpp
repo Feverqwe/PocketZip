@@ -42,7 +42,11 @@ HRESULT ArchivePropertySource::GetProperty(PROPID id, PROPVARIANT *value) const 
             prop = UInt64(info.physicalSize);
         else if (id == kpidOffset)
             prop.Set_Int64(info.offset);
-        else if (id >= 0x10000 && id - 0x10000 < unsigned(info.properties.size())) {
+        else if (id == kpidComment) {
+            const auto comment = info.properties.constFind(QStringLiteral("Comment"));
+            if (comment != info.properties.cend())
+                prop = comment.value().toStdWString().c_str();
+        } else if (id >= 0x10000 && id - 0x10000 < unsigned(info.properties.size())) {
             auto i = info.properties.cbegin();
             std::advance(i, id - 0x10000);
             prop = i.value().toStdWString().c_str();
@@ -73,7 +77,7 @@ HRESULT ArchivePropertySource::GetInfo(UInt32 index, BSTR *name, PROPID *id, VAR
     std::advance(i, index);
     const std::wstring key = i.key().toStdWString();
     *name = ::SysAllocStringLen(key.c_str(), unsigned(key.size()));
-    *id = 0x10000 + index;
+    *id = i.key() == QStringLiteral("Comment") ? PROPID(kpidComment) : 0x10000 + index;
     *type = VT_BSTR;
     return *name ? S_OK : E_OUTOFMEMORY;
 }

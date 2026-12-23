@@ -94,6 +94,8 @@ void MainWindow::createFileExtras(QMenu *menu) {
     extract_->setIcon(QtCommandSymbol(QtCommandIcon::Extract));
     test_->setIcon(QtCommandSymbol(QtCommandIcon::Test));
     remove_->setIcon(QtCommandSymbol(QtCommandIcon::Delete));
+    for (auto *action : {toolbarAdd_, extract_, test_, remove_})
+        action->setIconVisibleInMenu(false);
 }
 
 void MainWindow::createViewModes(QMenu *viewMenu) {

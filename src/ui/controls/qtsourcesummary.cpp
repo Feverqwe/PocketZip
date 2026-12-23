@@ -18,8 +18,6 @@ QtSourceSummary::QtSourceSummary(const QIcon &icon, const QString &name, const Q
     auto *row = new QHBoxLayout(this);
     row->setContentsMargins(12, 10, 12, 10);
     row->setSpacing(12);
-    symbol_->setPixmap(icon.pixmap(24, 24));
-    symbol_->setFixedSize(24, 24);
     row->addWidget(symbol_, 0, Qt::AlignTop);
     auto *text = new QVBoxLayout;
     text->setContentsMargins(0, 0, 0, 0);
@@ -48,6 +46,7 @@ QtSourceSummary::QtSourceSummary(const QIcon &icon, const QString &name, const Q
     detail_->hide();
     name_->setFont(QtUiTheme::emphasizedText(name_->font()));
     row->addLayout(text, 1);
+    RefreshIdentity();
     SetSource(name, path);
     SetSelected(false);
 }
@@ -57,7 +56,8 @@ void QtSourceSummary::SetSelected(bool selected) {
     name_->setForegroundRole(selected ? QPalette::HighlightedText : QPalette::Text);
     description_->setForegroundRole(selected ? QPalette::HighlightedText
                                              : QPalette::PlaceholderText);
-    detail_->setForegroundRole(selected ? QPalette::HighlightedText : QPalette::PlaceholderText);
+    detail_->setForegroundRole(selected ? QPalette::HighlightedText
+                                       : identity_ ? QPalette::Text : QPalette::PlaceholderText);
 }
 
 void QtSourceSummary::SetSource(const QString &name, const QString &path) {
@@ -96,24 +96,30 @@ void QtSourceSummary::SetSelectable(bool selectable) {
                                                   : Qt::NoTextInteraction);
 }
 
-void QtSourceSummary::SetIdentityPresentation() {
+void QtSourceSummary::SetIdentityPresentation(int iconExtent, qreal titleScale) {
     identity_ = true;
+    iconExtent_ = iconExtent;
+    titleScale_ = titleScale;
     layout()->setContentsMargins(0, 0, 0, 0);
     layout()->setSpacing(QtUiTheme::sectionSpacing);
+    name_->setAlignment(Qt::AlignLeading | Qt::AlignTop);
+    detail_->setAlignment(Qt::AlignTrailing | Qt::AlignTop);
+    if (backgroundRole() != QPalette::Highlight)
+        detail_->setForegroundRole(QPalette::Text);
     RefreshIdentity();
 }
 
 void QtSourceSummary::RefreshIdentity() {
-    const int extent = identity_ ? 48 : 24;
-    symbol_->setFixedSize(extent, extent);
-    symbol_->setPixmap(icon_.pixmap(extent, extent));
+    symbol_->setFixedSize(iconExtent_, iconExtent_);
+    symbol_->setPixmap(icon_.pixmap(QSize(iconExtent_, iconExtent_), devicePixelRatioF()));
     if (identity_) {
         QFont title = font();
         if (title.pointSizeF() > 0)
-            title.setPointSizeF(title.pointSizeF() * 1.6);
+            title.setPointSizeF(title.pointSizeF() * titleScale_);
         else
-            title.setPixelSize(qMax(1, qRound(title.pixelSize() * 1.6)));
+            title.setPixelSize(qMax(1, qRound(title.pixelSize() * titleScale_)));
         name_->setFont(QtUiTheme::emphasizedText(title));
+        detail_->setFont(QtUiTheme::emphasizedText(font()));
     }
 }
 

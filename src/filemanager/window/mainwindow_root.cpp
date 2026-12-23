@@ -4,6 +4,7 @@
 #include "filemanager/window/mainwindow.h"
 #include "filemanager/window/qtwindowworkspace.h"
 #include "localization/qtlanguageservices.h"
+#include "ui/theme/qtcommandicons.h"
 
 // Source namespace folders own item names, order and binding. This file presents
 // their IFolderFolder items in the same list used by disk and archive views.
@@ -67,10 +68,11 @@ HRESULT MainWindow::renderRootFolder(bool updateAddress) {
         row.directory = isDirectory;
         if (!isDirectory)
             row.operationPath = folderPath + nativeName;
-        row.icon = QApplication::style()->standardIcon(!isDirectory ? QStyle::SP_FileIcon
-                                                       : drives     ? QStyle::SP_DriveHDIcon
-                                                       : network    ? QStyle::SP_DirIcon
-                                                                    : QStyle::SP_ComputerIcon);
+        row.icon = isDirectory
+                       ? QApplication::style()->standardIcon(drives    ? QStyle::SP_DriveHDIcon
+                                                              : network ? QStyle::SP_DirIcon
+                                                                        : QStyle::SP_ComputerIcon)
+                       : QtCommandSymbol(QtCommandIcon::File, projectedUi().table);
 #ifdef Q_OS_WIN
         if (!panel.IsRootFolder())
             row.icon = icon;

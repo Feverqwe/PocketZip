@@ -13,7 +13,7 @@ class QtSourceSummary final : public QWidget {
     void SetSource(const QString &name, const QString &path);
     void SetDescription(const QString &description);
     void SetDetail(const QString &detail, const QString &toolTip = {});
-    void SetIdentityPresentation();
+    void SetIdentityPresentation(int iconExtent = 48, qreal titleScale = 1.6);
     void SetSelectable(bool selectable);
     int heightForWidth(int width) const override;
     bool hasHeightForWidth() const override { return true; }
@@ -26,6 +26,8 @@ class QtSourceSummary final : public QWidget {
     QIcon icon_;
     QLabel *symbol_;
     bool identity_ = false;
+    int iconExtent_ = 24;
+    qreal titleScale_ = 1;
     QLabel *name_;
     QLabel *description_;
     QLabel *detail_;

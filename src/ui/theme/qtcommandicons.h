@@ -19,6 +19,7 @@ enum class QtCommandIcon {
     Forward,
     EditLocation,
     Archive,
+    File,
     Folder,
     Computer,
     Network,

@@ -17,7 +17,7 @@ class FscryptKeyDialog final : public QDialog {
         QComboBox *version;
         QLineEdit *key;
         QLineEdit *descriptor;
-        QLabel *descriptorLabel;
+        QWidget *descriptorField;
         QPushButton *remove;
     };
     QVector<Row> rows_;

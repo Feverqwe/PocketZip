@@ -3,46 +3,26 @@
 #include "localization/qtlangcontrols.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include "ui/lifecycle/qttaskpresentation.h"
-#include "ui/reports/qttextreport.h"
 #include <QDialogButtonBox>
-#include <QPlainTextEdit>
 #include <QVBoxLayout>
 
 namespace {
-QString ReviewReportText(const QtOperationReview &review) {
+QList<QtReportRow> ReviewEntries(const QtOperationReview &review) {
     using Dialog = QtTaskResultDialog;
-    const bool cancelled = review.Result.Status == QtOperationResult::Outcome::Cancelled;
-    QStringList lines;
-    if (cancelled)
-        lines.append(Dialog::tr("The operation was cancelled."));
-    if (!review.Result.Error.isEmpty())
-        lines.append(review.Result.Error);
-    if (!review.Job.Paths.isEmpty()) {
-        lines.append(QString());
-        lines.append(Dialog::tr("Selected items"));
-        lines.append(review.Job.Paths);
-    }
-    if (!review.Job.ArchivePath.isEmpty()) {
-        lines.append(QString());
-        lines.append(Dialog::tr("Requested archive"));
-        lines.append(review.Job.ArchivePath);
-    }
-    if (!review.Job.Destination.isEmpty()) {
-        lines.append(QString());
-        lines.append(Dialog::tr("Requested destination"));
-        lines.append(review.Job.Destination);
-    }
-    if (!review.Result.ChangedDirectories.isEmpty()) {
-        lines.append(QString());
-        lines.append(Dialog::tr("Reported output folders"));
-        lines.append(review.Result.ChangedDirectories);
-    }
-    if (!review.Result.ChangedArchives.isEmpty()) {
-        lines.append(QString());
-        lines.append(Dialog::tr("Reported output archives"));
-        lines.append(review.Result.ChangedArchives);
-    }
-    return lines.join('\n');
+    QList<QtReportRow> rows;
+    const auto section = [&rows](const QString &heading, const QStringList &paths) {
+        for (qsizetype i = 0; i < paths.size(); ++i)
+            rows.append({i == 0 ? heading : QString(), paths[i]});
+    };
+    section(Dialog::tr("Selected items"), review.Job.Paths);
+    if (!review.Job.ArchivePath.isEmpty())
+        section(Dialog::tr("Requested archive"), {review.Job.ArchivePath});
+    if (!review.Job.Destination.isEmpty())
+        section(Dialog::tr("Requested destination"), {review.Job.Destination});
+    section(Dialog::tr("Reported output folders"), review.Result.ChangedDirectories);
+    section(Dialog::tr("Reported output archives"), review.Result.ChangedArchives);
+    rows.append(QtReportTable::MessageRows(review.Result.Error));
+    return rows;
 }
 } // namespace
 
@@ -52,9 +32,9 @@ QtTaskResultDialog::QtTaskResultDialog(const QtOperationReview &review)
               ? QT_TRANSLATE_NOOP("QtTaskResultDialog", "The operation was cancelled.")
               : QT_TRANSLATE_NOOP("QtTaskResultDialog",
                                   "The operation result could not be verified."),
-          ReviewReportText(review)) {}
+          ReviewEntries(review)) {}
 
-QtTaskResultDialog::QtTaskResultDialog(const char *summaryText, const QString &reportText,
+QtTaskResultDialog::QtTaskResultDialog(const char *summaryText, const QList<QtReportRow> &rows,
                                        QWidget *parent)
     : QDialog(parent) {
     setObjectName("independentTaskResultDialog");
@@ -67,25 +47,20 @@ QtTaskResultDialog::QtTaskResultDialog(const char *summaryText, const QString &r
     auto *actions = new QtLangButtonBox(QDialogButtonBox::Close, this);
     actions->setObjectName("taskResultActions");
     auto *body = QtCreateDialogLayout(*this, *actions,
-                                      reportText.isEmpty() ? QtDialogContent::KeyboardScrollable
-                                                           : QtDialogContent::Fixed);
+                                      rows.isEmpty() ? QtDialogContent::KeyboardScrollable
+                                                     : QtDialogContent::Fixed);
     auto *summary = new QtWrappingLabel(this);
     summary->setObjectName("taskResultSummary");
     summary->setTextFormat(Qt::PlainText);
     summary->setWordWrap(true);
     QtBindLocalText(summary, "QtTaskResultDialog", summaryText);
     body->addWidget(summary);
-    if (!reportText.isEmpty()) {
-        auto *report = new QPlainTextEdit(this);
+    if (!rows.isEmpty()) {
+        auto *report = new QtReportTable(this);
         report->setObjectName("taskResultReport");
-        QtConfigureTextReport(*report, font());
-        report->setLineWrapMode(QPlainTextEdit::WidgetWidth);
-        report->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
-        report->setMinimumWidth(160);
-        // Keep native diagnostic text intact, including untrusted paths.
-        report->setPlainText(reportText);
+        report->SetRows(rows);
         body->addWidget(report, 1);
-        QtSizeTextReportDialog(*this, *report, QSize(600, 380));
+        report->FitDialog(*this, QSize(600, 380));
     } else
         QtKeepScrollableDialogCompact(*this);
     connect(actions, &QDialogButtonBox::rejected, this, &QDialog::reject);

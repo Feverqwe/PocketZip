@@ -11,7 +11,7 @@
 
 class QProgressBar;
 class QLabel;
-class QPlainTextEdit;
+class QtItemNames;
 
 QCursor QtWaitCursor();
 
@@ -37,7 +37,7 @@ class CQtProgressDialog : public QDialog {
     double _unitX;
     QLabel *_percent = nullptr;
     QLabel *_source = nullptr;
-    QPlainTextEdit *_sourcePaths = nullptr;
+    QtItemNames *_sourcePaths = nullptr;
     QLabel *_destination = nullptr;
     QWidget *_locations = nullptr;
     QPointer<QDialog> _stopQuestion;

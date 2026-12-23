@@ -81,6 +81,8 @@ void MountSettingsDialog::BuildControls(const QString &label, const QString &arc
     setWindowTitle(QCoreApplication::translate("QtArchiveMountManager", "Mount read-only"));
     QtUseContextDialogModality(*this);
     buttons_ = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
+    auto *cancel = buttons_->button(QDialogButtonBox::Cancel);
+    cancel->setAutoDefault(false);
     auto *layout = QtCreateDialogLayout(*this, *buttons_, QtDialogContent::Scrollable);
     const QString name = QFileInfo(QDir::cleanPath(label)).fileName();
     auto *source = new QtSourceSummary(QtCommandSymbol(QtCommandIcon::Folder),
@@ -149,6 +151,7 @@ void MountSettingsDialog::BuildControls(const QString &label, const QString &arc
                                  QDialogButtonBox::AcceptRole);
     start_->setDefault(true);
     start_->setEnabled(phase_ == Phase::Ready);
+    (start_->isEnabled() ? start_ : cancel)->setFocus(Qt::OtherFocusReason);
     ShowCache(!checkReader);
     connect(buttons_, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons_, &QDialogButtonBox::rejected, this, &QDialog::reject);

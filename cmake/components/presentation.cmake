@@ -16,7 +16,9 @@ add_library(pocketzip_progress_sync STATIC
 target_include_directories(pocketzip_progress_sync PUBLIC src)
 target_link_libraries(pocketzip_progress_sync PUBLIC Qt6::Core pocketzip_common)
 
-add_library(pocketzip_ui_theme STATIC src/ui/theme/qtuitheme.cpp src/ui/theme/qtuitheme.h)
+add_library(pocketzip_ui_theme STATIC
+    src/ui/theme/qtuitheme.cpp src/ui/theme/qtuitheme.h
+    src/ui/theme/qtcommandicons.cpp src/ui/theme/qtcommandicons.h)
 target_include_directories(pocketzip_ui_theme PUBLIC src)
 target_link_libraries(pocketzip_ui_theme PUBLIC Qt6::Widgets)
 set_target_properties(pocketzip_ui_theme PROPERTIES AUTOMOC OFF AUTOUIC OFF)
@@ -24,7 +26,8 @@ set_target_properties(pocketzip_ui_theme PROPERTIES AUTOMOC OFF AUTOUIC OFF)
 add_library(pocketzip_system_icons STATIC
     src/filemanager/SysIconUtils.cpp src/filemanager/SysIconUtils.h)
 set_target_properties(pocketzip_system_icons PROPERTIES AUTOMOC OFF AUTOUIC OFF)
-target_link_libraries(pocketzip_system_icons PUBLIC Qt6::Widgets pocketzip_common)
+target_link_libraries(pocketzip_system_icons PUBLIC Qt6::Widgets pocketzip_common
+    PRIVATE pocketzip_ui_theme)
 if(WIN32)
     target_link_libraries(pocketzip_system_icons PUBLIC shell32 comctl32)
 endif()
@@ -51,12 +54,6 @@ if(APPLE)
     target_link_libraries(pocketzip_native_keys PRIVATE "-framework Carbon")
 endif()
 set_target_properties(pocketzip_native_keys PROPERTIES AUTOMOC OFF AUTOUIC OFF)
-
-add_library(pocketzip_text_report STATIC
-    src/ui/reports/qttextreport.cpp src/ui/reports/qttextreport.h)
-target_include_directories(pocketzip_text_report PUBLIC src)
-target_link_libraries(pocketzip_text_report PUBLIC Qt6::Widgets PRIVATE pocketzip_dialog_screen)
-set_target_properties(pocketzip_text_report PROPERTIES AUTOMOC OFF AUTOUIC OFF)
 
 include(${PROJECT_SOURCE_DIR}/src/platform/process/module.cmake)
 
@@ -105,6 +102,8 @@ add_library(pocketzip_panel
     src/gui/HashGUI.cpp
     src/dialogs/taskresult/qttaskresultdialog.cpp
     src/dialogs/taskresult/qttaskresultdialog.h
+    src/ui/reports/qtreporttable.cpp
+    src/ui/reports/qtreporttable.h
     src/gui/HashGUI.h
     src/operations/CompressCall.cpp
     src/operations/CompressCall2.cpp
@@ -216,6 +215,8 @@ add_library(pocketzip_panel
     src/ui/controls/qtsecretedit.h
     src/ui/controls/qtsourcesummary.cpp
     src/ui/controls/qtsourcesummary.h
+    src/ui/controls/qtitemnames.cpp
+    src/ui/controls/qtitemnames.h
     src/ui/controls/qtmetadatarows.cpp
     src/ui/controls/qtmetadatarows.h
     src/filemanager/panels/qtpanellist.cpp
@@ -248,8 +249,6 @@ add_library(pocketzip_panel
     src/filemanager/PropertyName.h
     src/localization/qtlangcontrols.cpp
     src/localization/qtlangcontrols.h
-    src/ui/theme/qtcommandicons.cpp
-    src/ui/theme/qtcommandicons.h
     src/filemanager/window/qtmainwindowchrome.cpp
     src/filemanager/window/qtmainwindowchrome.h
     src/filemanager/panels/qtpaneladdressedit.cpp
@@ -283,7 +282,7 @@ add_library(pocketzip_panel
     src/filemanager/providers/NetFolder.h
     src/filemanager/panels/PanelListNotify.cpp
     src/filemanager/panels/Panel.h)
-target_link_libraries(pocketzip_panel PRIVATE pocketzip_dialog_screen pocketzip_location pocketzip_panel_selection pocketzip_text_report
+target_link_libraries(pocketzip_panel PRIVATE pocketzip_dialog_screen pocketzip_location pocketzip_panel_selection
     QHexView PUBLIC pocketzip_ui_theme)
 # Resource callbacks can pull the panel's archive progress transport in after
 # the first two scans of this existing static-library cycle.

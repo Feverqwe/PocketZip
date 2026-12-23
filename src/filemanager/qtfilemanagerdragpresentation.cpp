@@ -12,15 +12,16 @@
 QtFileManagerDrag::DroppedPathAction
 QtFileManagerDrag::ChooseDroppedPathAction(const QString &path, const QString &archiveAction,
                                            bool canCopy) {
+    const QFileInfo target(path);
     QMessageBox dialog(
         QMessageBox::Question, QCoreApplication::translate("DroppedPath", "Choose an action"),
-        QCoreApplication::translate("DroppedPath", "What would you like to do with “%1”?")
-            .arg(QFileInfo(path).fileName()),
+        QCoreApplication::translate("DroppedPath", "What would you like to do?"),
         QMessageBox::Open | QMessageBox::Cancel, &window_);
     dialog.setObjectName("droppedPathAction");
     dialog.setTextFormat(Qt::PlainText);
+    dialog.setInformativeText(target.fileName());
     dialog.button(QMessageBox::Open)
-        ->setText(QFileInfo(path).isDir()
+        ->setText(target.isDir()
                       ? QCoreApplication::translate("DroppedPath", "Open folder")
                       : QCoreApplication::translate("DroppedPath", "Open archive"));
     QPushButton *copy = nullptr;

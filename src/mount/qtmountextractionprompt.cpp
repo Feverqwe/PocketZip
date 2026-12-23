@@ -6,10 +6,10 @@
 #include "ui/controls/qtsourcesummary.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include "ui/formatting/qtregionalformat.h"
+#include "ui/theme/qtcommandicons.h"
 #include <QDialogButtonBox>
 #include <QFileInfo>
 #include <QPushButton>
-#include <QStyle>
 #include <QVBoxLayout>
 
 QtMountExtractionPrompt::QtMountExtractionPrompt(const QString &source, const QString &path,
@@ -33,7 +33,7 @@ QtMountExtractionPrompt::QtMountExtractionPrompt(const QString &source, const QS
     addText(unverified ? QT_TR_NOOP("The reader reported damaged or incomplete data. Use the "
                                     "readable output for this mount?")
                        : QT_TR_NOOP("Allow PocketZip to extract files as you open them?"));
-    auto *summary = new QtSourceSummary(style()->standardIcon(QStyle::SP_FileIcon),
+    auto *summary = new QtSourceSummary(QtCommandSymbol(QtCommandIcon::File, this),
                                         QFileInfo(path).fileName(), source + '\n' + path, this);
     summary->setObjectName("mountExtractionSource");
     layout->addWidget(summary);

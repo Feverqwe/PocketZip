@@ -6,12 +6,15 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QPainter>
 
-QtMetadataRows::QtMetadataRows(QWidget *parent, int captionWidth)
-    : QWidget(parent), rows_(new QGridLayout(this)), captionWidth_(captionWidth) {
-    rows_->setContentsMargins(0, 0, 0, 0);
+QtMetadataRows::QtMetadataRows(QWidget *parent, int captionWidth, RowStyle rowStyle)
+    : QWidget(parent), rows_(new QGridLayout(this)), captionWidth_(captionWidth),
+      rowStyle_(rowStyle) {
+    const int inset = rowStyle_ == RowStyle::Alternating ? QtUiTheme::relatedSpacing : 0;
+    rows_->setContentsMargins(inset, 0, inset, 0);
     rows_->setHorizontalSpacing(12);
-    rows_->setVerticalSpacing(QtUiTheme::relatedSpacing);
+    rows_->setVerticalSpacing(rowStyle_ == RowStyle::Alternating ? 6 : QtUiTheme::relatedSpacing);
     rows_->setColumnStretch(1, 1);
 }
 
@@ -46,6 +49,8 @@ QtMetadataRows::Row QtMetadataRows::AddLiteralRow(const QString &caption, const 
     text->installEventFilter(this);
     label->setBuddy(text);
     const int row = rows_->rowCount();
+    if (rowStyle_ == RowStyle::Alternating)
+        rowStarts_.append(row);
     if (layout == ValueLayout::Stacked) {
         rows_->addWidget(label, row, 0, 1, 2, Qt::AlignTop);
         rows_->addWidget(text, row + 1, 0, 1, 2);
@@ -63,6 +68,28 @@ QtMetadataRows::Row QtMetadataRows::AddLiteralRow(const QString &caption, const 
         }
     }
     return {label, text};
+}
+
+void QtMetadataRows::paintEvent(QPaintEvent *event) {
+    QWidget::paintEvent(event);
+    if (rowStarts_.size() < 2)
+        return;
+
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(Qt::NoPen);
+    QColor shade = palette().color(QPalette::WindowText);
+    shade.setAlphaF(.055);
+    painter.setBrush(shade);
+    for (qsizetype i = 1; i < rowStarts_.size(); i += 2) {
+        const int first = rowStarts_[i];
+        const int last = i + 1 < rowStarts_.size() ? rowStarts_[i + 1] - 1
+                                                   : rows_->rowCount() - 1;
+        const QRect bounds = rows_->itemAtPosition(first, 0)->geometry().united(
+            rows_->itemAtPosition(last, 1)->geometry());
+        const QRect band(0, bounds.top() - 2, width(), bounds.height() + 4);
+        painter.drawRoundedRect(band.intersected(rect()), 5, 5);
+    }
 }
 
 bool QtMetadataRows::eventFilter(QObject *object, QEvent *event) {

@@ -3,6 +3,7 @@
 #include "filemanager/views/qtlistview.h"
 #include "localization/qtlangcontrols.h"
 #include "ui/controls/qtdisclosure.h"
+#include "ui/controls/qtitemnames.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include "ui/progress/qtprogresscontrols.h"
 #include <QAbstractTextDocumentLayout>
@@ -10,10 +11,10 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QPainter>
-#include <QPlainTextEdit>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QStyledItemDelegate>
 #include <QTextDocument>
 #include <QTimer>
@@ -115,26 +116,27 @@ void CQtProgressDialog::BuildPresentation() {
     auto *status = new QtWrappingLabel(this);
     status->setWordWrap(true);
     status->setTextFormat(Qt::PlainText);
-    status->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    status->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Maximum);
     AddControl(IDT_PROGRESS_STATUS, "IDT_PROGRESS_STATUS", status);
     outer->addWidget(status);
-    auto *row = new QHBoxLayout;
     auto *file = new QtWrappingLabel(this);
     file->setWordWrap(true);
     file->setTextFormat(Qt::PlainText);
-    file->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    file->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Maximum);
     AddControl(IDT_PROGRESS_FILE_NAME, "IDT_PROGRESS_FILE_NAME", file);
     file->hide();
-    row->addWidget(file, 1);
+    outer->addWidget(file);
+    auto *meter = new QHBoxLayout;
     _percent = new QLabel(this);
     _percent->setObjectName("progressPercent");
-    row->addWidget(_percent, 0, Qt::AlignTop);
-    outer->addLayout(row);
+    _percent->hide();
     auto *bar = new QProgressBar(this);
     bar->setTextVisible(false);
     bar->setRange(0, 0);
     AddControl(IDC_PROGRESS1, "IDC_PROGRESS1", bar);
-    outer->addWidget(bar);
+    meter->addWidget(bar, 1);
+    meter->addWidget(_percent, 0, Qt::AlignVCenter);
+    outer->addLayout(meter);
 
     auto *places = new QWidget(this);
     auto *placeLayout = new QVBoxLayout(places);
@@ -148,17 +150,16 @@ void CQtProgressDialog::BuildPresentation() {
     }
     _source->setObjectName("progressSource");
     _destination->setObjectName("progressDestination");
-    _sourcePaths = new QPlainTextEdit(places);
+    _sourcePaths = new QtItemNames(QAbstractItemView::ExtendedSelection, places);
     _sourcePaths->setObjectName("progressSourcePaths");
-    _sourcePaths->setReadOnly(true);
-    _sourcePaths->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
-    _sourcePaths->setTabChangesFocus(true);
-    _sourcePaths->setMinimumHeight(fontMetrics().lineSpacing() * 4);
+    _sourcePaths->WrapEntries();
+    QtKeepScrollBarsOutside(*_sourcePaths);
     _sourcePaths->hide();
     placeLayout->addWidget(_source);
     placeLayout->addWidget(_sourcePaths);
     placeLayout->addWidget(_destination);
     auto *locations = new QtDisclosure(places, this, nullptr, Qt::ElideMiddle);
+    locations->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
     locations->setObjectName("progressLocations");
     QtBindLocalText(locations->button(), "ProgressRedesign",
                     QT_TRANSLATE_NOOP("ProgressRedesign", "Locations"));
@@ -181,7 +182,7 @@ void CQtProgressDialog::BuildPresentation() {
     messages->setTextElideMode(Qt::ElideNone);
     messages->setMinimumHeight(fontMetrics().height() * 4);
     AddControl(IDL_PROGRESS_MESSAGES, "IDL_PROGRESS_MESSAGES", messages);
-    outer->addWidget(messages, 1);
+    outer->addWidget(messages);
     messages->hide();
     setTabOrder(pause, stop);
     resize(560, minimumSizeHint().height());
@@ -189,15 +190,15 @@ void CQtProgressDialog::BuildPresentation() {
 
 void CQtProgressDialog::FitResultContents() {
     auto *messages = static_cast<ProgressMessages *>(GetItem(IDL_PROGRESS_MESSAGES));
-    const int minimum = messages->minimumHeight();
+    layout()->activate();
     if (messages->isVisible())
-        messages->setMinimumHeight(messages->preferredResultHeight());
+        messages->setMinimumHeight(qMax(messages->minimumHeight(), messages->preferredResultHeight()));
     layout()->activate();
     auto *scroll = findChild<QScrollArea *>("dialogContentScroll");
+    scroll->verticalScrollBar()->setValue(0);
     const int bodyHeight = scroll->widget()->heightForWidth(scroll->viewport()->width());
     if (bodyHeight > scroll->viewport()->height())
         QtFitScrollableDialog(*this);
-    messages->setMinimumHeight(qMin(minimum, messages->minimumHeight()));
 }
 
 void CQtProgressDialog::ShowProgressPercent(const QString &percent) {
@@ -224,7 +225,7 @@ void CQtProgressDialog::SetLocations(const QString &source, const QString &desti
     _source->setVisible(!source.isEmpty());
     QtBindLocalText(_sourcePaths, "ProgressRedesign",
                     QT_TRANSLATE_NOOP("ProgressRedesign", "Source: %1"), true, {QString()});
-    _sourcePaths->setPlainText(multipleLines ? source : QString());
+    _sourcePaths->SetNames(multipleLines ? source.split(u'\n') : QStringList{});
     _sourcePaths->setVisible(multipleLines);
     QtBindLocalText(_destination, "ProgressRedesign",
                     QT_TRANSLATE_NOOP("ProgressRedesign", "Destination: %1"), false, {destination});

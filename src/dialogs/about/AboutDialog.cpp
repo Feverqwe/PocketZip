@@ -17,6 +17,7 @@ CAboutDialog::CAboutDialog(QWidget *parent) : QDialog(parent) {
     ensurePolished();
     resize(QSize(520, sizeHint().height()).expandedTo(minimumSizeHint()));
     QtKeepScrollableDialogCompact(*this);
+    QtFitScrollableDialog(*this);
 }
 
 QString CAboutDialog::ValueOrUnknown(const QString &value) const {

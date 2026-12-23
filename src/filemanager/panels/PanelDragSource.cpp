@@ -289,19 +289,19 @@ void CPanel::OnDrag(bool isRightButton) {
         res = dataObjectSpec->Copy_HRESULT;
     }
     if (!dataObjectSpec->CopyResultPresented && !dataObjectSpec->Messages.IsEmpty()) {
-        QStringList lines;
+        QList<QtReportRow> rows;
         FOR_VECTOR(i, dataObjectSpec->Messages)
-        lines.append(ToQString(dataObjectSpec->Messages[i]));
+        rows.append({{}, ToQString(dataObjectSpec->Messages[i])});
         const char *summary =
             QT_TRANSLATE_NOOP("QtTaskResultDialog", "The operation completed with messages.");
         if (res == E_ABORT)
             summary = QT_TRANSLATE_NOOP("QtTaskResultDialog", "The operation was cancelled.");
         else if (res != S_OK) {
             summary = QT_TRANSLATE_NOOP("QtTaskResultDialog", "The operation failed.");
-            lines.append(ToQString(HResultToMessage(res)));
+            rows.append({{}, ToQString(HResultToMessage(res))});
         }
         disableNotify.Restore();
-        QtTaskResultDialog result(summary, lines.join('\n'), GetParent());
+        QtTaskResultDialog result(summary, rows, GetParent());
         result.setAttribute(Qt::WA_DeleteOnClose, false);
         result.exec();
     } else if (!dataObjectSpec->CopyResultPresented && res != S_OK && res != E_ABORT) {

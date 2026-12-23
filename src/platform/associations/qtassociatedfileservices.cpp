@@ -22,13 +22,13 @@ void QtShowAssociationOpenError(const QString &path, QWidget *window, const QStr
                : QCoreApplication::translate("qtassociatedfileservices", "Open file");
     const QString message =
         folder
-            ? QCoreApplication::translate("qtassociatedfileservices", "Could not open folder: %1")
-            : QCoreApplication::translate("qtassociatedfileservices", "Could not open file: %1");
-    QMessageBox box(QMessageBox::Warning, title, message.arg(path), QMessageBox::Ok, window);
+            ? QCoreApplication::translate("qtassociatedfileservices", "Could not open folder")
+            : QCoreApplication::translate("qtassociatedfileservices", "Could not open file");
+    QMessageBox box(QMessageBox::Warning, title, message, QMessageBox::Ok, window);
     box.setObjectName("externalFileOpenError");
     box.setTextFormat(Qt::PlainText);
-    if (!details.isEmpty())
-        box.setInformativeText(details);
+    const QString context = details.isEmpty() ? path : path + QStringLiteral("\n\n") + details;
+    box.setInformativeText(context);
     box.exec();
 }
 

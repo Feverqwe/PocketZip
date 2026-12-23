@@ -48,10 +48,10 @@ MainWindow *OpenAssociatedArchive(const QString &path) {
                 window->show();
                 QMessageBox warning(
                     QMessageBox::Warning, QStringLiteral("PocketZip"),
-                    QCoreApplication::translate("mainwindow_archiveopening", "File not found: ") +
-                        path,
+                    QCoreApplication::translate("mainwindow_archiveopening", "File not found"),
                     QMessageBox::Ok, window);
                 warning.setTextFormat(Qt::PlainText);
+                warning.setInformativeText(path);
                 warning.exec();
                 return;
             }

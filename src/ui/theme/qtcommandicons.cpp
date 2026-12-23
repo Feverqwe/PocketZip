@@ -86,6 +86,17 @@ QPainterPath geometry(QtCommandIcon command) {
         p.lineTo(20, 8);
         line(10, 12, 14, 12);
         break;
+    case QtCommandIcon::File:
+        p.moveTo(5, 2);
+        p.lineTo(13, 2);
+        p.lineTo(19, 8);
+        p.lineTo(19, 22);
+        p.lineTo(5, 22);
+        p.closeSubpath();
+        p.moveTo(13, 2);
+        p.lineTo(13, 8);
+        p.lineTo(19, 8);
+        break;
     case QtCommandIcon::Add:
         line(5, 12, 19, 12);
         line(12, 5, 12, 19);

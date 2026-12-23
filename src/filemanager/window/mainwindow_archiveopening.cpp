@@ -125,9 +125,25 @@ HRESULT MainWindow::openArchiveAsImpl(const QFileInfo &file, const QString &type
     }
     showStatusMessage(message);
     if (result != S_OK && result != E_ABORT) {
-        QMessageBox warning(QMessageBox::Warning, QStringLiteral("PocketZip"), message,
-                            QMessageBox::Ok, this);
+        const QString path = file.absoluteFilePath();
+        const QString fallback = ToQString(MyFormatNew(IDS_CANT_OPEN_ARCHIVE, ToUString(path)));
+        QString diagnostic = message;
+        const auto firstBreak = diagnostic.indexOf(u'\n');
+        if (firstBreak >= 0 &&
+            QDir::fromNativeSeparators(diagnostic.first(firstBreak)) == path)
+            diagnostic.remove(0, firstBreak + 1);
+        else if (diagnostic.startsWith(fallback))
+            diagnostic.remove(0, fallback.size());
+        diagnostic = diagnostic.trimmed();
+        QString context = file.fileName();
+        if (!diagnostic.isEmpty())
+            context += QStringLiteral("\n\n") + diagnostic;
+        QMessageBox warning(
+            QMessageBox::Warning, QStringLiteral("PocketZip"),
+            QCoreApplication::translate("mainwindow_archiveopening", "Could not open archive"),
+            QMessageBox::Ok, this);
         warning.setTextFormat(Qt::PlainText);
+        warning.setInformativeText(context);
         warning.exec();
     }
     // Acknowledging the error is part of this transition. Only later input

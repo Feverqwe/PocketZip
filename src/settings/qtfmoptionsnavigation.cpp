@@ -160,6 +160,7 @@ void QtFmOptionsDialog::updateNavigationGeometry() {
     }
     _frame->setRowStretch(0, compact ? 0 : 1);
     _frame->setRowStretch(1, compact ? 1 : 0);
+    _frame->activate();
 }
 
 void QtFmOptionsDialog::revealControl(QWidget *control) {

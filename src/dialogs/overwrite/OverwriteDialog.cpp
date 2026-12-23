@@ -11,11 +11,10 @@
 #include "ui/dialogs/qtdialoglayout.h"
 #include "ui/dialogs/qtdialogscreenservices.h"
 #include "ui/lifecycle/qttaskpresentation.h"
+#include "ui/theme/qtcommandicons.h"
 #include <QCheckBox>
 #include <QCoreApplication>
 #include <QEvent>
-#include <QFileIconProvider>
-#include <QFileInfo>
 #include <QLabel>
 #include <QPushButton>
 #include <QTextDocument>
@@ -110,14 +109,11 @@ void COverwriteDialog::SetFileInfoControl(const NOverwriteDialog::CFileInfo &fil
                              .c_str());
         SetItemText(textID, s);
     }
-    // Qt owns native file icons. Shell extraction of a second EXE/ICO icon
-    // has no portable QFileIconProvider equivalent.
-    QFileIconProvider provider;
     const auto path = QString::fromWCharArray(fileInfo.Path);
     _controls.value(textID)->setToolTip(
         path.isEmpty() ? QString() : Qt::convertFromPlainText(path, Qt::WhiteSpacePre));
-    const auto icon = fileInfo.Is_FileSystemFile ? provider.icon(QFileInfo(path))
-                                                 : provider.icon(QFileIconProvider::File);
+    const auto icon =
+        QtCommandSymbol(fileInfo.Is_Directory ? QtCommandIcon::Folder : QtCommandIcon::File, this);
     static_cast<QLabel *>(_controls.value(iconID))->setPixmap(icon.pixmap(32, 32));
     _controls.value(iconID_2)->hide();
 }
@@ -183,7 +179,8 @@ INT_PTR COverwriteDialog::Create(QWidget *parent) {
 }
 
 void COverwriteDialog::changeEvent(QEvent *event) {
-    if (event->type() == QEvent::LanguageChange && !_controls.isEmpty()) {
+    if ((event->type() == QEvent::LanguageChange || event->type() == QEvent::PaletteChange) &&
+        _applyToRemaining) {
         SetFileInfoControl(OldFileInfo, IDT_OVERWRITE_OLD_FILE_SIZE_TIME, IDI_OVERWRITE_OLD_FILE,
                            IDI_OVERWRITE_OLD_FILE_2);
         SetFileInfoControl(NewFileInfo, IDT_OVERWRITE_NEW_FILE_SIZE_TIME, IDI_OVERWRITE_NEW_FILE,

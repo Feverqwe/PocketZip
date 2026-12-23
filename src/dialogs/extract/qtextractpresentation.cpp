@@ -7,6 +7,7 @@
 #include "ui/controls/qtdisclosure.h"
 #include "ui/controls/qtformcontrols.h"
 #include "ui/controls/qtsecretedit.h"
+#include "ui/controls/qtitemnames.h"
 #include "ui/controls/qtsourcesummary.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include "ui/theme/qtcommandicons.h"
@@ -15,7 +16,6 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -31,12 +31,10 @@ void CExtractDialog::BuildPresentation() {
     _sourceSummary->setObjectName("extractSourceSummary");
     layout->addWidget(_sourceSummary);
     _sourceSummary->hide();
-    _sourcePaths = new QPlainTextEdit(this);
+    _sourcePaths = new QtItemNames(QAbstractItemView::ExtendedSelection, this);
     _sourcePaths->setObjectName("extractArchiveSources");
     QtBindLocalText(_sourcePaths, "ArchiveRedesign",
                     QT_TRANSLATE_NOOP("ArchiveRedesign", "Sources"), true);
-    _sourcePaths->setReadOnly(true);
-    _sourcePaths->setMinimumHeight(fontMetrics().lineSpacing() * 4);
     _sourcesSection = new QtDisclosure(_sourcePaths, this);
     _sourcesSection->setObjectName("extractSourcesSection");
     QtBindLocalText(_sourcesSection->button(), "ArchiveRedesign",
@@ -213,7 +211,7 @@ void CExtractDialog::SetArchiveSources(const QStringList &sources, bool allConte
     _archiveSources = sources;
     _validateSourcePaths = validatePaths;
     _allContents = allContents;
-    _sourcePaths->setPlainText(sources.join('\n'));
+    _sourcePaths->SetNames(sources);
     _sourceSummary->setVisible(!sources.isEmpty());
     _sourcesSection->setVisible(sources.size() > 1);
     RefreshSourceSummary();

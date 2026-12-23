@@ -1,5 +1,6 @@
 #include "dialogs/delete/qtdeleteconfirmation.h"
 #include "localization/qtlangcontrols.h"
+#include "ui/controls/qtitemnames.h"
 #include "ui/controls/qtsourcesummary.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include "ui/theme/qtcommandicons.h"
@@ -9,92 +10,10 @@
 #include <QDir>
 #include <QEvent>
 #include <QFileInfo>
-#include <QKeyEvent>
 #include <QLabel>
-#include <QListView>
 #include <QPushButton>
-#include <QScrollArea>
-#include <QScrollBar>
-#include <QStringListModel>
-#include <QStyle>
-#include <QTextDocument>
 #include <QVBoxLayout>
 #include <utility>
-
-namespace {
-class DeleteNamesModel final : public QStringListModel {
-  public:
-    using QStringListModel::QStringListModel;
-
-    QVariant data(const QModelIndex &index, int role) const override {
-        if (role == Qt::ToolTipRole && index.isValid())
-            return Qt::convertFromPlainText(
-                QStringListModel::data(index, Qt::DisplayRole).toString(), Qt::WhiteSpacePre);
-        return QStringListModel::data(index, role);
-    }
-};
-
-class DeleteNamesView final : public QListView {
-  public:
-    DeleteNamesView(const QStringList &names, QWidget *parent) : QListView(parent) {
-        setObjectName("deleteSelectedNames");
-        setModel(new DeleteNamesModel(names, this));
-        setEditTriggers(QAbstractItemView::NoEditTriggers);
-        setSelectionMode(QAbstractItemView::NoSelection);
-        setUniformItemSizes(true);
-        setTextElideMode(Qt::ElideMiddle);
-        setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        updateHeight();
-    }
-
-  protected:
-    void keyPressEvent(QKeyEvent *event) override {
-        QListView::keyPressEvent(event);
-        switch (event->key()) {
-        case Qt::Key_Up:
-        case Qt::Key_Down:
-        case Qt::Key_Home:
-        case Qt::Key_End:
-        case Qt::Key_PageUp:
-        case Qt::Key_PageDown:
-            revealCurrentRow();
-            break;
-        default:
-            break;
-        }
-    }
-
-    void changeEvent(QEvent *event) override {
-        QListView::changeEvent(event);
-        if (model() &&
-            (event->type() == QEvent::FontChange || event->type() == QEvent::StyleChange))
-            updateHeight();
-    }
-
-  private:
-    void revealCurrentRow() {
-        if (!hasFocus() || !currentIndex().isValid())
-            return;
-        for (auto *parent = parentWidget(); parent; parent = parent->parentWidget()) {
-            if (auto *scroll = qobject_cast<QScrollArea *>(parent)) {
-                const QRect item = visualRect(currentIndex());
-                const int top = viewport()->mapTo(scroll->viewport(), item.topLeft()).y();
-                const int bottom = top + item.height() - 1;
-                auto *bar = scroll->verticalScrollBar();
-                if (top < 0)
-                    bar->setValue(bar->value() + top);
-                else if (bottom >= scroll->viewport()->height())
-                    bar->setValue(bar->value() + bottom - scroll->viewport()->height() + 1);
-                break;
-            }
-        }
-    }
-
-    void updateHeight() {
-        setMinimumHeight(sizeHintForRow(0) * qMin(8, model()->rowCount()) + 2 * frameWidth());
-    }
-};
-} // namespace
 
 QtDeleteConfirmation::QtDeleteConfirmation(Request request, QWidget *parent)
     : QDialog(parent), request_(std::move(request)) {
@@ -136,9 +55,9 @@ void QtDeleteConfirmation::buildPresentation() {
     heading_ = label("deleteHeading");
     heading_->setFont(QtUiTheme::emphasizedText(heading_->font()));
     const QIcon icon = !request_.icon.isNull() ? request_.icon
-                       : request_.names.size() == 1 && !request_.includesFolders
-                           ? style()->standardIcon(QStyle::SP_FileIcon)
-                           : QtCommandSymbol(QtCommandIcon::Folder);
+                       : QtCommandSymbol(request_.names.size() == 1 && !request_.includesFolders
+                                             ? QtCommandIcon::File : QtCommandIcon::Folder,
+                                         this);
     source_ = new QtSourceSummary(icon, {}, request_.location, this);
     source_->setObjectName("deleteSourceSummary");
     body->addWidget(source_);
@@ -147,8 +66,12 @@ void QtDeleteConfirmation::buildPresentation() {
     consequence_ = label("deleteConsequence");
     restriction_ = label("deleteRestriction");
     restriction_->setVisible(request_.readOnly);
-    if (request_.names.size() > 1)
-        body->addWidget(new DeleteNamesView(request_.names, this));
+    if (request_.names.size() > 1) {
+        auto *names = new QtItemNames(QAbstractItemView::NoSelection, this);
+        names->setObjectName("deleteSelectedNames");
+        names->SetNames(request_.names);
+        body->addWidget(names);
+    }
 }
 
 void QtDeleteConfirmation::refreshText() {

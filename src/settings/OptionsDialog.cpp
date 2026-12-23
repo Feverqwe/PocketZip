@@ -22,7 +22,6 @@
 #include <QDialogButtonBox>
 #include <QEvent>
 #include <QMessageBox>
-#include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
 #include <QScopeGuard>

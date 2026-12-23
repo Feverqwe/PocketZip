@@ -11,7 +11,7 @@
 
 class QtDisclosure;
 class QtSourceSummary;
-class QPlainTextEdit;
+class QtItemNames;
 class QLabel;
 
 class CExtractDialog : public QDialog {
@@ -32,7 +32,7 @@ class CExtractDialog : public QDialog {
     QtDisclosure *_advancedSection = nullptr;
     QtSourceSummary *_sourceSummary = nullptr;
     QtDisclosure *_sourcesSection = nullptr;
-    QPlainTextEdit *_sourcePaths = nullptr;
+    QtItemNames *_sourcePaths = nullptr;
     QStringList _archiveSources;
     bool _validateSourcePaths = false;
     bool _allContents = true;

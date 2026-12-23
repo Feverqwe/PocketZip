@@ -3,6 +3,7 @@
 // QFileIconProvider presents portable icons; the native Windows shell image
 // list is bridged to QIcon. Source cache policy and limits are retained.
 #include "filemanager/SysIconUtils.h"
+#include "ui/theme/qtcommandicons.h"
 #include <QFileIconProvider>
 #include <QFileInfo>
 #include <QImage>
@@ -88,7 +89,12 @@ void CExtToIconMap::EnsureDefaultIcon() {
     // The original shell image list reserves index zero for its default image.
     if (_icons.isEmpty()) {
         QFileIconProvider provider;
+#ifdef Q_OS_MACOS
+        _nativeGenericFileIcon = provider.icon(QFileIconProvider::File).pixmap(16, 16).toImage();
+        _icons.append(QtCommandSymbol(QtCommandIcon::File));
+#else
         _icons.append(provider.icon(QFileIconProvider::File));
+#endif
     }
 }
 
@@ -113,6 +119,14 @@ int CExtToIconMap::GetPathIconIndex(const UString &path, DWORD attrib) {
 #endif
     if (icon.isNull())
         return GetIconIndex(attrib, path);
+#ifdef Q_OS_MACOS
+    // Keep native icons such as bundle artwork; replace only the generic paper icon.
+    if (!(attrib & FILE_ATTRIBUTE_DIRECTORY) &&
+        icon.pixmap(16, 16).toImage() == _nativeGenericFileIcon) {
+        _pathIcons.insert(key, 0);
+        return 0;
+    }
+#endif
     const int index = _icons.size();
     _icons.append(icon);
     _pathIcons.insert(key, index);
@@ -132,6 +146,11 @@ int CExtToIconMap::GetPlatformIconIndex(const QString &key, const QIcon &icon) {
 
 int CExtToIconMap::QueryIconIndex(DWORD attrib, const QString &fileName) {
     EnsureDefaultIcon();
+#ifdef Q_OS_MACOS
+    const QFileInfo info(fileName);
+    if (!(attrib & FILE_ATTRIBUTE_DIRECTORY) && !info.exists())
+        return 0;
+#endif
     QFileIconProvider provider;
     QIcon icon;
     if (attrib & FILE_ATTRIBUTE_DIRECTORY)

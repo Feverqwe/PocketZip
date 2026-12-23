@@ -35,7 +35,7 @@
         <message><source>Enter complete hexadecimal bytes.</source><translation>Введите по две шестнадцатеричные цифры на байт.</translation></message>
         <message><source>Searching…</source><translation>Поиск…</translation></message>
         <message><source>No further matches.</source><translation>Дальше совпадений нет.</translation></message>
-        <message><source>Could not open %1 for reading.</source><translation>Не удалось открыть «%1» для чтения.</translation></message>
+        <message><source>Could not open for reading</source><translation>Не удалось открыть для чтения</translation></message>
     </context>
     <context>
         <name>InlineCreateFolder</name>
@@ -192,12 +192,13 @@
             <translation>Выберите действие</translation>
         </message>
         <message>
-            <source>What would you like to do with “%1”?</source>
-            <translation>Что сделать с «%1»?</translation>
+            <source>What would you like to do?</source>
+            <translation>Что сделать?</translation>
         </message>
     </context>
     <context>
         <name>PropertiesWindow</name>
+        <message><source>General</source><translation>Основное</translation></message>
         <message><source>Calculate</source><translation>Рассчитать</translation></message>
         <message><source>Calculation failed</source><translation>Не удалось рассчитать</translation></message>
         <message><source>Packed size</source><translation>Сжато</translation></message>
@@ -6169,6 +6170,10 @@ Use `Revert` to recover timestamp.</source>
     <context>
         <name>mainwindow_archiveopening</name>
         <message>
+            <source>Could not open archive</source>
+            <translation>Не удалось открыть архив</translation>
+        </message>
+        <message>
             <location filename="../src/filemanager/window/mainwindow_archiveopening.cpp" line="+116" />
             <source>Archive opened.</source>
             <translation>Архив открыт.</translation>
@@ -6177,6 +6182,10 @@ Use `Revert` to recover timestamp.</source>
             <location line="-44" />
             <source>File not found: </source>
             <translation>Файл не найден: </translation>
+        </message>
+        <message>
+            <source>File not found</source>
+            <translation>Файл не найден</translation>
         </message>
         <message>
             <location line="+41" />
@@ -6381,8 +6390,8 @@ Use `Revert` to recover timestamp.</source>
         </message>
         <message>
             <location filename="../src/platform/associations/qtassociatedfileservices.cpp" line="+100" />
-            <source>Could not open file: %1</source>
-            <translation>Не удалось открыть файл: %1</translation>
+            <source>Could not open file</source>
+            <translation>Не удалось открыть файл</translation>
         </message>
         <message>
             <location line="-1" />
@@ -6394,8 +6403,8 @@ Use `Revert` to recover timestamp.</source>
             <translation>Открыть папку</translation>
         </message>
         <message>
-            <source>Could not open folder: %1</source>
-            <translation>Не удалось открыть папку: %1</translation>
+            <source>Could not open folder</source>
+            <translation>Не удалось открыть папку</translation>
         </message>
     </context>
     <context>
@@ -6831,6 +6840,11 @@ Use `Revert` to recover timestamp.</source>
             <source>Volume size must be positive.</source>
             <translation>Размер тома должен быть положительным.</translation>
         </message>
+    </context>
+    <context>
+        <name>QtReportTable</name>
+        <message><source>Field</source><translation>Поле</translation></message>
+        <message><source>Value</source><translation>Значение</translation></message>
     </context>
     <context>
         <name>QtArchiveMountManager</name>

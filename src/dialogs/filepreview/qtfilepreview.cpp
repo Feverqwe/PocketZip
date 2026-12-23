@@ -4,6 +4,7 @@
 #include "ui/controls/qtapplicationkeys.h"
 #include "ui/controls/qtformcontrols.h"
 #include "ui/dialogs/qtdialoglayout.h"
+#include "ui/dialogs/qtdialogsurface.h"
 #include "ui/theme/qtcommandicons.h"
 
 #include <QAction>
@@ -14,6 +15,7 @@
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QFontMetricsF>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QHexView/qhexview.h>
 #include <QKeyEvent>
@@ -188,6 +190,7 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
       settingsPath_(settingsPath.isEmpty() ? FmSettingsPath() : settingsPath) {
     setObjectName(QStringLiteral("filePreviewDialog"));
     setWindowTitle(name);
+    QtApplyDialogSurface(*this);
     resize(680, 430);
     mode_->setObjectName(QStringLiteral("previewMode"));
     auto *raw = new QToolButton(this);
@@ -302,18 +305,16 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
     footer->addWidget(next_);
     footer->addWidget(showFind);
     footer->addWidget(showOffset);
-    const auto separator = [this] {
-        auto *line = new QFrame(this);
-        line->setFixedHeight(1);
-        line->setStyleSheet(QStringLiteral("background: palette(midlight);"));
-        return line;
-    };
+    auto *separator = new QFrame(this);
+    separator->setFrameShape(QFrame::HLine);
+    separator->setFrameShadow(QFrame::Plain);
+    separator->setForegroundRole(QPalette::Mid);
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     layout->setMenuBar(SetUpMenuBar(*showFind, *showOffset));
     layout->addWidget(viewers_, 1);
-    layout->addWidget(separator());
+    layout->addWidget(separator);
     layout->addWidget(tools_);
     layout->addLayout(footer);
 
@@ -633,10 +634,10 @@ void ShowFilePreview(const QString &path, const QString &name, const QString &se
     source->owner = std::move(owner);
     source->file.setFileName(path);
     if (!QFileInfo(path).isFile() || !source->file.open(QIODevice::ReadOnly)) {
-        QMessageBox warning(QMessageBox::Warning, Tr("Preview"), QString(), QMessageBox::Ok,
-                            parent);
+        QMessageBox warning(QMessageBox::Warning, Tr("Preview"), Tr("Could not open for reading"),
+                            QMessageBox::Ok, parent);
         warning.setTextFormat(Qt::PlainText);
-        warning.setText(Tr("Could not open %1 for reading.").arg(name));
+        warning.setInformativeText(name);
         warning.exec();
         return;
     }
