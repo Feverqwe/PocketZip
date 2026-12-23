@@ -2,11 +2,23 @@
 #include "archive/resources/qtarchivedirectoryread.h"
 #include "filemanager/qtfilemanagercommands.h"
 #include "filemanager/window/mainwindow.h"
+#include "filemanager/window/qtwindowworkspace.h"
+#include "filemanager/window/qtworkspaceapplication.h"
 #include "localization/qtlangcontrols.h"
 #include <QAction>
 #include <QMenu>
 #include <QScopedValueRollback>
 #include <QStyle>
+
+std::optional<UInt32> QtFileManagerCommands::SelectedFolderForNewWindow() const {
+    const unsigned source = window_.app_.GetFocusedPanelIndex();
+    CUIntVector indices;
+    window_.app_.Panels[source].Get_ItemIndices_Operated(indices);
+    if (indices.Size() != 1 || !QtWorkspaceApplication::Find() ||
+        !window_.workspace_->CanOpenFolderInNewWindow(source, indices[0]))
+        return std::nullopt;
+    return indices[0];
+}
 
 void QtFileManagerCommands::AttachDirectoryActions() {
     auto *menu = window_.findChild<QMenu *>("fileMenu");

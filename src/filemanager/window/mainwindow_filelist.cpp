@@ -4,8 +4,10 @@
 #include "filemanager/rename/qtrenamecontroller.h"
 #include "filemanager/window/mainwindow.h"
 #include "filemanager/window/qtwindowworkspace.h"
+#include "filemanager/window/qtworkspaceapplication.h"
 #include "fileops/native/FileDir.h"
 #include "settings/ViewSettings.h"
+#include "ui/controls/qtapplicationkeys.h"
 #include <QFile>
 #include <QScopedValueRollback>
 
@@ -132,6 +134,15 @@ void MainWindow::activateRow(int row, Qt::KeyboardModifiers modifiers) {
         return;
     if (row < 0 || row >= projectedUi().table->rowCount())
         return;
+    if (modifiers == QtApplicationKeys::OpenFolderInNewWindow) {
+        const auto item = projectedUi().table->model()->index(row, 0);
+        const UInt32 index = item.data(QtPanelList::SourceIndexRole).toUInt();
+        if (auto *application = QtWorkspaceApplication::Find();
+            application && workspace_->CanOpenFolderInNewWindow(projectedPanel_, index)) {
+            application->NewWindowFrom(*this, false, index);
+            return;
+        }
+    }
     if (modifiers == Qt::NoModifier ||
         !projectedUi().table->selectionModel()->isRowSelected(row, QModelIndex()))
         projectedUi().table->selectRow(row);

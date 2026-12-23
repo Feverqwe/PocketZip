@@ -30,6 +30,9 @@ void MainWindow::configureShortcuts() {
     auto *preview = findChild<QAction *>("previewFocusedFileAction");
     bindPanel(preview, {QKeySequence(Qt::Key_Space)});
     preview->setAutoRepeat(false);
+    auto *calculateSize = findChild<QAction *>("calculateDirectorySizeAction");
+    bindPanel(calculateSize, {modern(Qt::Key_S)});
+    calculateSize->setAutoRepeat(false);
 #ifdef Q_OS_MACOS
     bindPanel(rename_, {QKeySequence(Qt::CTRL | Qt::Key_Return)});
     bindPanel(remove_, {QKeySequence(Qt::CTRL | Qt::Key_Backspace)});

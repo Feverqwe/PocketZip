@@ -153,10 +153,20 @@ void QtWorkspaceApplication::ApplyWhenReady(MainWindow &window, const QJsonObjec
     timer->start();
 }
 
-void QtWorkspaceApplication::NewWindowFrom(MainWindow &source, bool asTab) {
+void QtWorkspaceApplication::NewWindowFrom(MainWindow &source, bool asTab,
+                                           std::optional<quint32> folder) {
     const auto &ui = source.projectedUi();
-    if (!source.workspace_->Ready() && !ui.scanningDisk && !ui.scanningArchive)
+    if (!source.workspace_->Ready(folder.has_value()) && !ui.scanningDisk && !ui.scanningArchive)
         return;
+    const unsigned focused = source.app_.GetFocusedPanelIndex();
+    std::optional<QtWindowWorkspace::Visit> target;
+    if (folder) {
+        if (!source.workspace_->CanOpenFolderInNewWindow(focused, *folder))
+            return;
+        target = source.workspace_->FolderTarget(focused, folder);
+        if (!target)
+            return;
+    }
     auto state = source.workspace_->Save();
     state.remove("geometry");
     auto panels = state.value("panels").toArray();
@@ -167,7 +177,12 @@ void QtWorkspaceApplication::NewWindowFrom(MainWindow &source, bool asTab) {
         const auto &panelUi = source.panelUi_[index];
         const auto &location = source.workspace_->panels_[index].location;
         auto panel = panels.at(index).toObject();
-        if (panelUi.scanningDisk) {
+        if (target && index == focused) {
+            archives[index] = target->archiveLocation;
+            panel["path"] = target->path;
+            panel["diskFolder"] = target->diskFolder;
+            panel.remove("nativePlace");
+        } else if (panelUi.scanningDisk) {
             panel["path"] = panelUi.directory;
         } else if (panelUi.scanningArchive) {
             const auto &sourcePanel = source.app_.Panels[index];
@@ -182,12 +197,13 @@ void QtWorkspaceApplication::NewWindowFrom(MainWindow &source, bool asTab) {
         panels.replace(index, panel);
     }
     state["panels"] = panels;
-    OpenWindow(state, std::move(archives), asTab ? &source : nullptr);
+    OpenWindow(state, std::move(archives), asTab ? &source : nullptr, target && !asTab);
 }
 
 void QtWorkspaceApplication::OpenWindow(const QJsonObject &state,
                                         std::array<QtArchiveLocation, 2> archives,
-                                        [[maybe_unused]] MainWindow *tabSource) {
+                                        [[maybe_unused]] MainWindow *tabSource,
+                                        [[maybe_unused]] bool separateWindow) {
     QtFileManagerStartup startup;
     PrepareWorkspaceLayout(startup, state);
     std::unique_ptr<ArchiveBackend> backend;
@@ -203,6 +219,8 @@ void QtWorkspaceApplication::OpenWindow(const QJsonObject &state,
     backend.release();
     window->setAttribute(Qt::WA_DeleteOnClose);
 #ifdef Q_OS_MACOS
+    if (nativeTabsEnabled_ && separateWindow)
+        QtKeepMacWindowSeparateOnShow(*window);
     if (nativeTabsEnabled_ && tabSource) {
         connect(window->windowHandle(), &QWindow::visibleChanged, window,
                 [window, source = QPointer<MainWindow>(tabSource)](bool visible) {

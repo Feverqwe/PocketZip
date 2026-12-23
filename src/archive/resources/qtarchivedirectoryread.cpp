@@ -45,6 +45,7 @@ HRESULT RunDirectoryRead(CAgentFolder &folder, bool recursive, const CUIntVector
     request.UI.ProgressDialog.MainTitle = L"PocketZip";
     request.UI.ProgressDialog.WaitMode = true;
     request.UI.ProgressDialog.CancellationMayLeaveChanges = false;
+    request.UI.ProgressDialog.CloseOnCleanCancellation = recursive;
     auto *resource = dynamic_cast<QtArchiveFileResource *>(folder.GetEngineResource());
     if (!resource)
         return E_FAIL;

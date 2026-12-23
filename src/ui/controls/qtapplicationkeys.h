@@ -11,7 +11,9 @@ inline constexpr QKeyCombination Refresh(Qt::ControlModifier, Qt::Key_R);
 inline constexpr QKeyCombination PreviewOffset(Qt::ControlModifier, Qt::Key_G);
 #ifdef Q_OS_MACOS
 inline constexpr QKeyCombination ParentFolder(Qt::ControlModifier, Qt::Key_Up);
+inline constexpr auto OpenFolderInNewWindow = Qt::AltModifier;
 #else
 inline constexpr QKeyCombination ParentFolder(Qt::AltModifier, Qt::Key_Up);
+inline constexpr auto OpenFolderInNewWindow = Qt::ShiftModifier;
 #endif
 } // namespace QtApplicationKeys

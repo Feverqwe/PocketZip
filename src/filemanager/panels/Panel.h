@@ -647,6 +647,7 @@ class CPanel : public QObject {
     HRESULT LoadListItems(bool itemsLoaded = false, HRESULT loadedResult = S_OK);
     // Original RefreshListCtrl numItems retained across Qt publication phases.
     UInt32 GetLoadedItemCount() const { return _loadedItemCount.value_or(0); }
+    bool CanOpenItemAsFolder(unsigned index) const;
     HRESULT GetItemIcon(unsigned index, QIcon &icon);
     void SaveListViewInfo(const CPropColumns &visibleColumns);
     const CPropColumns &GetColumns() const { return _columns; }
@@ -709,7 +710,6 @@ class CPanel : public QObject {
     IQtExternalFileServices *_externalFileServices = nullptr;
     std::unique_ptr<CExitEventLauncher> _exitEventLauncher;
     std::vector<std::weak_ptr<IQtExternalSessionOwner>> _externalSessions;
-    bool CanOpenItemAsFolder(unsigned index) const;
     HRESULT PreviewItem(unsigned index);
     HRESULT OpenItemInArchiveImpl(unsigned index, bool tryInternal, bool tryExternal,
                                   const wchar_t *type, bool materializeStream = false,

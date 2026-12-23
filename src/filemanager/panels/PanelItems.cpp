@@ -82,6 +82,7 @@ class FolderSizeOperation final : public CProgressThreadVirt {
         ShowCompressionInfo = false;
         WaitMode = true;
         CancellationMayLeaveChanges = false;
+        CloseOnCleanCancellation = true;
     }
 
     HRESULT AddSizes(UInt64 &size) const {

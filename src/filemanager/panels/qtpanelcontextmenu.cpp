@@ -11,17 +11,70 @@
 #include "filemanager/window/qtapppresentation.h"
 #include "filemanager/window/qtfileclipboard.h"
 #include "localization/qtlangcontrols.h"
+#include "ui/controls/qtapplicationkeys.h"
 #include "ui/dialogs/qtdialogscreenservices.h"
 #include <QClipboard>
 #include <QFileInfo>
+#include <QKeyEvent>
 #include <algorithm>
 #include <span>
+
+namespace {
+class FolderOpenMenu final : public QMenu {
+    QAction *open_ = nullptr;
+    QString openText_;
+    QList<QKeySequence> openKeys_;
+    unsigned openCommand_ = IDM_OPEN;
+
+    void SetAlternate(bool alternate) {
+        open_->setText(alternate
+                           ? QCoreApplication::translate("QtWindowWorkspace", "Open in new window")
+                           : openText_);
+        open_->setShortcuts(alternate ? QList<QKeySequence>{} : openKeys_);
+        const unsigned command =
+            alternate ? unsigned(QtFileManagerCommands::OpenFolderInNewWindow) : openCommand_;
+        open_->setProperty("nativeCommandID", command);
+    }
+
+  public:
+    using QMenu::QMenu;
+
+    void EnableAlternateOpen(QAction &open) {
+        open_ = &open;
+#ifdef Q_OS_MACOS
+        openText_ = QCoreApplication::translate("QtWindowWorkspace", "Open in new tab");
+        openCommand_ = QtFileManagerCommands::OpenFolderInNewTab;
+#else
+        openText_ = open.text();
+        openKeys_ = open.shortcuts();
+#endif
+        SetAlternate(
+            QApplication::keyboardModifiers().testFlag(QtApplicationKeys::OpenFolderInNewWindow));
+        qApp->installEventFilter(this);
+    }
+
+  protected:
+    bool eventFilter(QObject *watched, QEvent *event) override {
+        if (open_ && isVisible() &&
+            (event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease)) {
+            constexpr auto modifierKey = QtApplicationKeys::OpenFolderInNewWindow == Qt::AltModifier
+                                             ? Qt::Key_Alt
+                                             : Qt::Key_Shift;
+            if (static_cast<QKeyEvent *>(event)->key() == modifierKey) {
+                SetAlternate(event->type() == QEvent::KeyPress);
+                return true;
+            }
+        }
+        return QMenu::eventFilter(watched, event);
+    }
+};
+} // namespace
 
 struct QtPanelContextMenu::Impl {
     MainWindow &window;
     QAbstractItemView &view;
     QtAppOperationState::CallScope call;
-    QMenu popup;
+    FolderOpenMenu popup;
     QtDialogScreenServices screen;
     QtFileMenuProjection projection;
     QtFileManagerShellMenu shell;
@@ -390,6 +443,8 @@ void QtPanelContextMenu::Populate(unsigned owner) {
         if (action)
             root.addAction(action);
     QtClarifyOpenCommands(root);
+    if (open && availability.value(QtFileManagerCommands::OpenFolderInNewWindow))
+        state.popup.EnableAlternateOpen(*open);
     AppendSection(root, transfer);
     if (createFolder)
         root.addAction(createFolder);

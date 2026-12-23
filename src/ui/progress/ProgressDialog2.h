@@ -44,6 +44,7 @@ class CProgressDialog : public CQtProgressDialog {
     // A composed operation reviews its settled result after publication/rollback.
     bool DeferResultReview = false;
     bool CancellationMayLeaveChanges = true;
+    bool CloseOnCleanCancellation = false;
 
   private:
     unsigned _numPostedMessages;

@@ -7500,6 +7500,10 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
         <translation>Открыть в новом окне</translation>
     </message>
     <message>
+        <source>Open in new tab</source>
+        <translation>Открыть в новой вкладке</translation>
+    </message>
+    <message>
         <source>Places sidebar</source>
         <translation>Боковая панель мест</translation>
     </message>

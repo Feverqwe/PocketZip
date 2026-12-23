@@ -46,6 +46,7 @@ class QtWindowWorkspace final : public QObject {
                  bool showWhenPrepared = false);
     void EditLocation();
     HRESULT OpenFolderInPeer(unsigned source, std::optional<UInt32> item = {});
+    bool CanOpenFolderInNewWindow(unsigned source, UInt32 item) const;
     void AttachContent(unsigned panel, QVBoxLayout &layout);
     void InvalidateArchive(const QString &path, int skipPanel = -1);
     bool RefreshPublishedArchive(unsigned panel, bool interactive = false,
@@ -146,6 +147,7 @@ class QtWindowWorkspace final : public QObject {
     bool Ready(bool allowSourceCall = false) const;
     void Capture(unsigned panel, bool retainView = true);
     Visit CaptureVisit(unsigned panel);
+    std::optional<Visit> FolderTarget(unsigned source, std::optional<UInt32> item);
     void RestoreViewPosition(CPanel &source, QAbstractItemView &view, const Visit &visit);
     void FinishNavigation(unsigned panel, HRESULT result);
     bool CanTravelTo(unsigned panel, int destination) const;

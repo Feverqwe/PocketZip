@@ -332,10 +332,12 @@ bool CProgressDialog::OnExternalCloseMessage() {
     const bool isError = !fm.ErrorMessage.Message.IsEmpty() ||
                          (result != E_ABORT && (fm.HadErrors || FAILED(result)));
     const bool cancelled = !isError && result == E_ABORT;
+    const bool reviewCancellation =
+        cancelled && (!CloseOnCleanCancellation || !fm.OkMessage.Message.IsEmpty());
     const bool hasSuccessReport = result == S_OK && !isError && !fm.Partial && !thereAreMessages &&
                                   !fm.OkMessage.Message.IsEmpty();
     if (!DisableUserQuestions && !DeferResultReview &&
-        (isError || cancelled || fm.Partial || thereAreMessages || hasSuccessReport)) {
+        (isError || reviewCancellation || fm.Partial || thereAreMessages || hasSuccessReport)) {
         _waitCloseByCancelButton = true;
         UpdateMessagesDialog();
         const UString &detail = isError ? fm.ErrorMessage.Message : fm.OkMessage.Message;

@@ -1,10 +1,11 @@
 #include "filemanager/window/qtmacwindowtabs.h"
 
 #import <AppKit/AppKit.h>
-#import <objc/runtime.h>
 #include <QAction>
 #include <QPointer>
 #include <QWidget>
+#include <QWindow>
+#import <objc/runtime.h>
 
 @interface PocketZipTabResponder : NSResponder {
   @public
@@ -50,4 +51,15 @@ void QtAddMacWindowTab(QWidget &source, QWidget &tab) {
     if (![parent.tabbedWindows containsObject:child])
         [parent addTabbedWindow:child ordered:NSWindowAbove];
     [child makeKeyAndOrderFront:nil];
+}
+
+void QtKeepMacWindowSeparateOnShow(QWidget &widget) {
+    NativeWindow(widget).tabbingMode = NSWindowTabbingModeDisallowed;
+    QObject::connect(
+        widget.windowHandle(), &QWindow::visibleChanged, &widget,
+        [&widget](bool visible) {
+            if (visible)
+                NativeWindow(widget).tabbingMode = NSWindowTabbingModeAutomatic;
+        },
+        Qt::ConnectionType(Qt::QueuedConnection | Qt::SingleShotConnection));
 }

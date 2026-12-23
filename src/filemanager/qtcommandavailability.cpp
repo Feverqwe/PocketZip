@@ -128,6 +128,11 @@ QHash<unsigned, bool> QtFileManagerCommands::Availability() {
     availability[CalculateDirectorySize] =
         folderCommands && (panel.IsFSFolder() || availability[OpenArchivePicker]) &&
         CanCalculateDirectorySize();
+    availability[OpenFolderInNewWindow] =
+        folderCommands && SelectedFolderForNewWindow().has_value();
+#ifdef Q_OS_MACOS
+    availability[OpenFolderInNewTab] = availability[OpenFolderInNewWindow];
+#endif
     if (availability[OpenArchivePicker] && folderCommands) {
         const auto *folder = dynamic_cast<CAgentFolder *>(panel.GetFolder());
         availability[MountReadOnly] =

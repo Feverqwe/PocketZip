@@ -144,13 +144,16 @@ void QtWindowWorkspace::NavigateBreadcrumb(unsigned index, const QString &path) 
     }
 }
 
-HRESULT QtWindowWorkspace::OpenFolderInPeer(unsigned source, std::optional<UInt32> item) {
+bool QtWindowWorkspace::CanOpenFolderInNewWindow(unsigned source, UInt32 item) const {
     const auto &ui = window_.panelUi_[source];
-    const auto &operations = window_.app_.QtOperations();
-    if (changing_ || operations.closed() || operations.blocking() ||
-        window_.sourceArchiveProgress_ || QApplication::activeModalWidget() || ui.scanningDisk ||
-        ui.scanningArchive || ui.locationUnavailable)
-        return E_ABORT;
+    const auto &panel = window_.app_.Panels[source];
+    return Ready(true) && !ui.scanningDisk && !ui.scanningArchive && !ui.locationUnavailable &&
+           panel.ShouldProcessNotifications() && (panel.IsFSFolder() || panel.IsArcFolder()) &&
+           item < panel.GetLoadedItemCount() && panel.CanOpenItemAsFolder(item);
+}
+
+std::optional<QtWindowWorkspace::Visit>
+QtWindowWorkspace::FolderTarget(unsigned source, std::optional<UInt32> item) {
     auto target = CaptureVisit(source);
     const auto &panel = window_.app_.Panels[source];
     if (item && panel.IsFSFolder()) {
@@ -159,7 +162,7 @@ HRESULT QtWindowWorkspace::OpenFolderInPeer(unsigned source, std::optional<UInt3
         auto &archive = target.archiveLocation;
         if (archive.physicalPath.isEmpty() || !QFileInfo::exists(archive.physicalPath)) {
             window_.showStatusMessage(tr("Location unavailable: %1").arg(target.path));
-            return S_FALSE;
+            return std::nullopt;
         }
         if (*item == UInt32(-1))
             target.path = archive.MoveToParent();
@@ -181,8 +184,22 @@ HRESULT QtWindowWorkspace::OpenFolderInPeer(unsigned source, std::optional<UInt3
     }
     if (target.diskFolder && !QFileInfo(QDir::cleanPath(target.path)).isDir()) {
         window_.showStatusMessage(tr("Location unavailable: %1").arg(target.path));
-        return S_FALSE;
+        return std::nullopt;
     }
+    return target;
+}
+
+HRESULT QtWindowWorkspace::OpenFolderInPeer(unsigned source, std::optional<UInt32> item) {
+    const auto &ui = window_.panelUi_[source];
+    const auto &operations = window_.app_.QtOperations();
+    if (changing_ || operations.closed() || operations.blocking() ||
+        window_.sourceArchiveProgress_ || QApplication::activeModalWidget() || ui.scanningDisk ||
+        ui.scanningArchive || ui.locationUnavailable)
+        return E_ABORT;
+    const auto folder = FolderTarget(source, item);
+    if (!folder)
+        return S_FALSE;
+    const auto &target = *folder;
     const unsigned peer = 1 - source;
     const auto interaction = InteractionRevision();
     const bool listFocused = window_.focusWidget() == ui.viewStack->currentWidget();

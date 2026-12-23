@@ -35,7 +35,9 @@ class QtFileManagerCommands final : public IQtFileManagerMenuCommandServices {
         OpenFolderInOtherPanel,
         OpenSelectedFolderInOtherPanel,
         CopyToPeer,
-        PreviewFocusedFile
+        PreviewFocusedFile,
+        OpenFolderInNewWindow,
+        OpenFolderInNewTab
     };
     explicit QtFileManagerCommands(MainWindow &window);
     void AttachActions();
@@ -82,6 +84,7 @@ class QtFileManagerCommands final : public IQtFileManagerMenuCommandServices {
     void ShowMounts();
     void AttachDirectoryActions();
     bool CanCalculateDirectorySize() const;
+    std::optional<UInt32> SelectedFolderForNewWindow() const;
     void CalculateDirectorySizes();
     void OpenDevice();
     struct TransportCapabilities {

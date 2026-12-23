@@ -286,6 +286,12 @@ bool QtFileManagerCommands::ExecuteExtensionCommand(unsigned id) {
     case CalculateDirectorySize:
         CalculateDirectorySizes();
         break;
+    case OpenFolderInNewWindow:
+    case OpenFolderInNewTab:
+        if (auto *application = QtWorkspaceApplication::Find())
+            if (const auto folder = SelectedFolderForNewWindow())
+                application->NewWindowFrom(window_, id == OpenFolderInNewTab, folder);
+        break;
     case MountReadOnly:
         MountReadOnlyContainer();
         break;
