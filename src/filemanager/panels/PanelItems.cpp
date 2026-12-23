@@ -18,6 +18,7 @@
 #include "ui/progress/ProgressDialog2.h"
 #include <QCoreApplication>
 #include <QElapsedTimer>
+#include <QFileInfo>
 #include <limits>
 #include <vector>
 
@@ -250,12 +251,23 @@ bool CPanel::IsItem_AltStream(unsigned itemIndex) const {
     return GetItem_BoolProp(itemIndex, kpidIsAltStream);
 }
 
+bool CPanel::CanOpenItemAsFolder(unsigned index) const {
+    const bool filesystem = IsFSFolder();
+    if (IsItem_Folder(index))
+        return !filesystem || !IsSparseBundleName(GetItemName(index));
+    if (!filesystem)
+        return false;
+    const QFileInfo entry(ToQString(GetItemFullPath(index)));
+    return (entry.isSymbolicLink() || entry.isJunction()) && entry.isDir() &&
+           !IsSparseBundleName(ToUString(entry.fileName()));
+}
+
 void CPanel::OpenFocusedItemAsInternal(const wchar_t *type) {
     const int focusedItem = _selectionList.GetFocusedItem();
     if (focusedItem < 0)
         return;
     const unsigned realIndex = GetRealItemIndex(focusedItem);
-    if (IsItem_Folder(realIndex) && !(IsFSFolder() && IsSparseBundleName(GetItemName(realIndex))))
+    if (CanOpenItemAsFolder(realIndex))
         OpenFolder(realIndex);
     else
         OpenItem(realIndex, true, false, type);
@@ -294,8 +306,7 @@ void CPanel::OpenSelectedItems(bool tryInternal) {
     }
     FOR_VECTOR(i, indices) {
         UInt32 index = indices[i];
-        if (IsItem_Folder(index) &&
-            !(tryInternal && IsFSFolder() && IsSparseBundleName(GetItemName(index)))) {
+        if (tryInternal ? CanOpenItemAsFolder(index) : IsItem_Folder(index)) {
             if (tryInternal) {
                 OpenFolder(index);
                 break;

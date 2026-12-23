@@ -709,6 +709,7 @@ class CPanel : public QObject {
     IQtExternalFileServices *_externalFileServices = nullptr;
     std::unique_ptr<CExitEventLauncher> _exitEventLauncher;
     std::vector<std::weak_ptr<IQtExternalSessionOwner>> _externalSessions;
+    bool CanOpenItemAsFolder(unsigned index) const;
     HRESULT PreviewItem(unsigned index);
     HRESULT OpenItemInArchiveImpl(unsigned index, bool tryInternal, bool tryExternal,
                                   const wchar_t *type, bool materializeStream = false,

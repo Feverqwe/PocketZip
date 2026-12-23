@@ -29,7 +29,10 @@ void CPanel::OpenFolder(unsigned index) {
         return;
     }
     CMyComPtr<IFolderFolder> newFolder;
-    const HRESULT res = _folder->BindToFolder((unsigned)index, &newFolder);
+    // Filesystem links retain their own metadata for file operations.
+    const HRESULT res = IsFSFolder() && !IsItem_Folder(index)
+                            ? _folder->BindToFolder(GetItemRelPath(index).Ptr(), &newFolder)
+                            : _folder->BindToFolder(index, &newFolder);
     if (res != 0) {
         if (IsFSFolder())
             MessageBox_Error_2Lines_Message_HRESULT(GetItemFullPath(index), res);
