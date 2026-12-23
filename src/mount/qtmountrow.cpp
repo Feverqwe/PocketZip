@@ -34,7 +34,6 @@ QtMountRow::QtMountRow(const QIcon &icon, QWidget *parent) : QWidget(parent) {
                     QT_TRANSLATE_NOOP("QtArchiveMountManager", "Mount details"), true);
     report_->setLineWrapMode(QPlainTextEdit::WidgetWidth);
     report_->setMinimumHeight(fontMetrics().lineSpacing() * 3);
-    report_->setMaximumHeight(fontMetrics().lineSpacing() * 8);
     details_ = new QtDisclosure(report_, this);
     QtBindLocalText(details_->button(), "QtArchiveMountManager",
                     QT_TRANSLATE_NOOP("QtArchiveMountManager", "Mount details"));

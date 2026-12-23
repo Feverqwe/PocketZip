@@ -68,7 +68,8 @@ QWidget *listPage(CSettingsPage *owner) {
     return body;
 }
 void section(QTabWidget *pages, const char *name, const char *title, QWidget *body,
-             const char *intro = nullptr, const char *hint = nullptr) {
+             QSizePolicy::Policy verticalPolicy = QSizePolicy::Maximum,
+             const char *intro = nullptr) {
     auto *page = new QWidget;
     auto *layout = new QVBoxLayout(page);
     layout->setContentsMargins(24, 20, 24, 24);
@@ -100,11 +101,11 @@ void section(QTabWidget *pages, const char *name, const char *title, QWidget *bo
     for (auto *button : body->findChildren<QAbstractButton *>())
         button->setAttribute(Qt::WA_LayoutUsesWidgetRect);
 #endif
-    body->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
-    layout->addWidget(body);
-    if (hint)
-        description(hint);
-    layout->addStretch();
+    body->setSizePolicy(QSizePolicy::Preferred, verticalPolicy);
+    const bool expands = verticalPolicy == QSizePolicy::Expanding;
+    layout->addWidget(body, expands ? 1 : 0);
+    if (!expands)
+        layout->addStretch();
     auto *scroll = new QScrollArea;
     scroll->setObjectName(name);
     scroll->setFrameShape(QFrame::NoFrame);
@@ -133,20 +134,22 @@ void QtFmOptionsDialog::buildSections() {
     _systemPage->SimplifyPresentation();
     if (_systemPage->IntegrationAvailable())
         section(_sections, "fileOpeningSection",
-                QT_TRANSLATE_NOOP("SettingsRedesign", "Opening files"), _systemPage);
+                QT_TRANSLATE_NOOP("SettingsRedesign", "Opening files"), _systemPage,
+                QSizePolicy::Expanding);
     else
         _systemPage->hide();
     section(_sections, "memorySection", QT_TRANSLATE_NOOP("SettingsRedesign", "Memory"),
             memoryPage(_settingsPage));
     section(_sections, "temporarySection", QT_TRANSLATE_NOOP("SettingsRedesign", "Temporary files"),
-            _foldersPage,
+            _foldersPage, QSizePolicy::Maximum,
             QT_TRANSLATE_NOOP("SettingsRedesign",
                               "Choose where to keep temporary files when working with archives."));
     section(_sections, "fileListSection", QT_TRANSLATE_NOOP("SettingsRedesign", "File list"),
             listPage(_settingsPage));
     if (_menuPage->IntegrationSupported())
         section(_sections, "shellMenuSection",
-                QT_TRANSLATE_NOOP("SettingsRedesign", "File Explorer commands"), _menuPage);
+                QT_TRANSLATE_NOOP("SettingsRedesign", "File Explorer commands"), _menuPage,
+                QSizePolicy::Expanding);
     else
         _menuPage->hide();
     buildNavigation();

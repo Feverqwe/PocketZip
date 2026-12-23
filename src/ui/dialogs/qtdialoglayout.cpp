@@ -75,6 +75,25 @@ class DialogBody final : public QWidget {
     }
 };
 
+class DialogBodySpacer final : public QSpacerItem {
+  public:
+    explicit DialogBodySpacer(QLayout &content)
+        : QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Expanding), content_(content) {}
+
+    QSize maximumSize() const override {
+        return contentExpands() ? QSize(0, 0) : QSpacerItem::maximumSize();
+    }
+
+    Qt::Orientations expandingDirections() const override {
+        return contentExpands() ? Qt::Orientations{} : Qt::Vertical;
+    }
+
+  private:
+    bool contentExpands() const { return content_.expandingDirections().testFlag(Qt::Vertical); }
+
+    const QLayout &content_;
+};
+
 class DialogForm final : public QFormLayout {
   public:
     using QFormLayout::QFormLayout;
@@ -307,7 +326,8 @@ static QVBoxLayout *CreateDialogLayout(QWidget &window, QWidget *footer, QtDialo
         bodyLayout->setSpacing(0);
         bodyLayout->setSizeConstraint(QLayout::SetMinAndMaxSize);
         bodyLayout->addLayout(content);
-        bodyLayout->addStretch(1);
+        // Keep forms top-aligned and let expanding views fill the viewport.
+        bodyLayout->addSpacerItem(new DialogBodySpacer(*content));
         auto *scroll =
             new DialogContentScroll(&window, mode == QtDialogContent::KeyboardScrollable);
         scroll->setObjectName("dialogContentScroll");

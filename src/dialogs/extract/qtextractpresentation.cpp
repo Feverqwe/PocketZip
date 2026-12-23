@@ -36,7 +36,7 @@ void CExtractDialog::BuildPresentation() {
     QtBindLocalText(_sourcePaths, "ArchiveRedesign",
                     QT_TRANSLATE_NOOP("ArchiveRedesign", "Sources"), true);
     _sourcePaths->setReadOnly(true);
-    _sourcePaths->setMaximumHeight(fontMetrics().lineSpacing() * 6);
+    _sourcePaths->setMinimumHeight(fontMetrics().lineSpacing() * 4);
     _sourcesSection = new QtDisclosure(_sourcePaths, this);
     _sourcesSection->setObjectName("extractSourcesSection");
     QtBindLocalText(_sourcesSection->button(), "ArchiveRedesign",
@@ -190,7 +190,6 @@ void CExtractDialog::BuildPresentation() {
                     QT_TRANSLATE_NOOP("ArchiveRedesign", "Advanced settings"));
     layout->addWidget(_advancedSection);
     QtTrackScrollableDialogHeight(*this);
-    layout->addStretch();
     connect(buttons, &QDialogButtonBox::accepted, this, &CExtractDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(browse, &QPushButton::clicked, this, &CExtractDialog::OnButtonSetPath);

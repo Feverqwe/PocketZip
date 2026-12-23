@@ -90,12 +90,13 @@ class ProgressMessages final : public CListView {
                 [this] { scheduleDelayedItemsLayout(); });
     }
 
-    int resultHeight() {
+    int preferredResultHeight() {
+        const int limit = fontMetrics().height() * 12;
         doItemsLayout();
         int height = frameWidth() * 2;
-        for (int row = 0; row < topLevelItemCount() && height < maximumHeight(); ++row)
+        for (int row = 0; row < topLevelItemCount() && height < limit; ++row)
             height += sizeHintForRow(row);
-        return qMin(height, maximumHeight());
+        return qMin(height, limit);
     }
 };
 } // namespace
@@ -152,7 +153,7 @@ void CQtProgressDialog::BuildPresentation() {
     _sourcePaths->setReadOnly(true);
     _sourcePaths->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
     _sourcePaths->setTabChangesFocus(true);
-    _sourcePaths->setMaximumHeight(fontMetrics().lineSpacing() * 5);
+    _sourcePaths->setMinimumHeight(fontMetrics().lineSpacing() * 4);
     _sourcePaths->hide();
     placeLayout->addWidget(_source);
     placeLayout->addWidget(_sourcePaths);
@@ -179,9 +180,8 @@ void CQtProgressDialog::BuildPresentation() {
     messages->setHeaderHidden(true);
     messages->setTextElideMode(Qt::ElideNone);
     messages->setMinimumHeight(fontMetrics().height() * 4);
-    messages->setMaximumHeight(fontMetrics().height() * 12);
     AddControl(IDL_PROGRESS_MESSAGES, "IDL_PROGRESS_MESSAGES", messages);
-    outer->addWidget(messages);
+    outer->addWidget(messages, 1);
     messages->hide();
     setTabOrder(pause, stop);
     resize(560, minimumSizeHint().height());
@@ -191,7 +191,7 @@ void CQtProgressDialog::FitResultContents() {
     auto *messages = static_cast<ProgressMessages *>(GetItem(IDL_PROGRESS_MESSAGES));
     const int minimum = messages->minimumHeight();
     if (messages->isVisible())
-        messages->setMinimumHeight(messages->resultHeight());
+        messages->setMinimumHeight(messages->preferredResultHeight());
     layout()->activate();
     auto *scroll = findChild<QScrollArea *>("dialogContentScroll");
     const int bodyHeight = scroll->widget()->heightForWidth(scroll->viewport()->width());

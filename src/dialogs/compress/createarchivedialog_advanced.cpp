@@ -74,12 +74,12 @@ void CreateArchiveDialog::createOptionSections(QVBoxLayout *layout, QFormLayout 
             [metadata](int index) { metadata->setEnabled(index >= 0); });
     metadata->setEnabled(format_->currentIndex() >= 0);
     expertRight_->addWidget(metadata, 0, Qt::AlignLeading);
-    if (!selected_.isEmpty())
-        expertRight_->addWidget(createSourcesSection(right));
     auto *columns = new QtResponsiveRow({compression, right}, expertContent_);
     columns->layout()->setSpacing(QtUiTheme::sectionSpacing);
     columns->layout()->setAlignment(compression, Qt::AlignTop);
     expert->addWidget(columns);
+    if (!selected_.isEmpty())
+        expert->addWidget(createSourcesSection(expertContent_));
     layout->addWidget(expertContent_);
     expertContent_->hide();
 }
@@ -88,7 +88,7 @@ QtDisclosure *CreateArchiveDialog::createSourcesSection(QWidget *parent) {
     auto *sources = new QPlainTextEdit(selected_.join('\n'), parent);
     sources->setObjectName("archiveSources");
     sources->setReadOnly(true);
-    sources->setMaximumHeight(fontMetrics().lineSpacing() * 6);
+    sources->setMinimumHeight(fontMetrics().lineSpacing() * 4);
     QtBindLocalText(sources, "ArchiveRedesign", QT_TRANSLATE_NOOP("ArchiveRedesign", "Sources"),
                     true);
     auto *sourceSection = new QtDisclosure(sources, parent);

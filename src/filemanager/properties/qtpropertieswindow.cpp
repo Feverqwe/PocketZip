@@ -128,7 +128,7 @@ QtPropertiesWindow::QtPropertiesWindow(QtPropertyReport report, QWidget *parent,
         list->setObjectName("propertiesSelectedNames");
         list->setReadOnly(true);
         list->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
-        list->setMaximumHeight(fontMetrics().lineSpacing() * 6);
+        list->setMinimumHeight(fontMetrics().lineSpacing() * 4);
         auto *section = new QtDisclosure(list, this);
         section->setExpanded(true);
         section->setObjectName("propertiesSelectedObjects");

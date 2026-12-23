@@ -91,7 +91,7 @@ class DeleteNamesView final : public QListView {
     }
 
     void updateHeight() {
-        setFixedHeight(sizeHintForRow(0) * qMin(8, model()->rowCount()) + 2 * frameWidth());
+        setMinimumHeight(sizeHintForRow(0) * qMin(8, model()->rowCount()) + 2 * frameWidth());
     }
 };
 } // namespace
@@ -104,7 +104,10 @@ QtDeleteConfirmation::QtDeleteConfirmation(Request request, QWidget *parent)
     refreshText();
     ensurePolished();
     resize(560, minimumSizeHint().height());
-    QtKeepScrollableDialogCompact(*this);
+    if (request_.names.size() > 1)
+        QtTrackScrollableDialogHeight(*this);
+    else
+        QtKeepScrollableDialogCompact(*this);
 }
 
 void QtDeleteConfirmation::buildPresentation() {
