@@ -124,29 +124,6 @@ void AddSizeValue(UString &s, UInt64 value) {
     }
 }
 
-// Original shared list-size formatter used by BrowseDialog2.
-wchar_t *Browse_ConvertSizeToString(UInt64 v, wchar_t *s Z7_lifetimebound) {
-    char c = 0;
-    if (v >= ((UInt64)10000 << 20)) {
-        v >>= 30;
-        c = 'G';
-    } else if (v >= ((UInt64)10000 << 10)) {
-        v >>= 20;
-        c = 'M';
-    } else if (v >= ((UInt64)10000 << 0)) {
-        v >>= 10;
-        c = 'K';
-    }
-    s = ConvertUInt64ToString(v, s);
-    if (c != 0) {
-        *s++ = ' ';
-        *s++ = (wchar_t)c;
-        *s++ = 'B';
-        *s = 0;
-    }
-    return s;
-}
-
 UString NumberToString(UInt64 number) {
     wchar_t numberString[32];
     ConvertUInt64ToString(number, numberString);

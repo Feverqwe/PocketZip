@@ -932,19 +932,12 @@
             <translation>Снять выделение</translation>
         </message>
         <message>
-            <location filename="../src/dialogs/browse/BrowseDialog.cpp" line="+170" />
-            <source>Choose folder</source>
-            <translation>Выбрать папку</translation>
-        </message>
-        <message>
-            <location line="+1" />
             <location filename="../src/dialogs/combo/ComboDialog.cpp" line="+2" />
             <location filename="../src/dialogs/compress/qtcompressoptionscontrols.cpp" line="-17" />
             <source>Save</source>
             <translation>Сохранить</translation>
         </message>
         <message>
-            <location line="+1" />
             <location filename="../src/dialogs/listview/ListViewDialog.cpp" line="+9" />
             <source>Open</source>
             <translation>Открыть</translation>

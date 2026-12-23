@@ -1728,8 +1728,6 @@
     "src/devices/module.cmake",
     "src/devices/qtdevicecommands.cpp",
     "src/dialogs/about/qtaboutpresentation.cpp",
-    "src/dialogs/browse/qtsourcebrowsedialog_p.h",
-    "src/dialogs/browse/qtsourcebrowsepresentation.cpp",
     "src/dialogs/compress/CompressInfo.h",
     "src/dialogs/compress/CompressMethods.cpp",
     "src/dialogs/compress/CompressOptionsDialog.cpp",
@@ -3640,18 +3638,12 @@
     },
     "src/dialogs/browse/BrowseDialog.cpp": {
       "local": [
-        "src/filemanager/FormatUtils.cpp",
-        "src/filemanager/FormatUtils.h",
         "src/fileops/native/FileName.cpp",
-        "src/fileops/native/correctfspath.h",
-        "src/dialogs/browse/qtsourcebrowsedialog_p.h",
-        "src/dialogs/browse/qtsourcebrowsepresentation.cpp"
+        "src/fileops/native/correctfspath.h"
       ],
       "symbols": [
-        "Browse_ConvertSizeToString",
         "CorrectFsPath",
-        "RemoveDotsAndSpaces",
-        "CBrowseDialog (private Qt presentation boundary)"
+        "RemoveDotsAndSpaces"
       ]
     },
     "src/platform/associations/qtassociatedfilelaunch_win.cpp": {
