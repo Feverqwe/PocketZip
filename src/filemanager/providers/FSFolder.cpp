@@ -153,6 +153,10 @@ Z7_COM7F_IMF(CFSFolder::LoadItems()) {
     HRESULT result;
     try {
         result = LoadSubItems(-1, FString());
+        // A canceled synchronous scan can be retried on the same provider.
+        // Reconcile calculated sizes only after enumeration completes.
+        if (result == S_OK)
+            RestoreCalculatedFolderSizes();
     } catch (...) {
         Clear();
         throw;

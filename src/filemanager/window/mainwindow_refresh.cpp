@@ -189,7 +189,10 @@ void MainWindow::refreshCurrent(const CSelectedState *preserved) {
         return;
     }
     if (projectedUi().state == State::Filesystem) {
-        refreshFilesystem(selection, false);
+        const bool sameFolder =
+            !projectedUi().scanningDisk && panel.IsFSFolder() &&
+            QDir::cleanPath(ToQString(GetFolderPath(panel.GetFolder()))) == projectedUi().directory;
+        refreshFilesystem(selection, sameFolder);
     } else {
         CMyComPtr<IFolderFolder> oldFolder = panel.GetFolder();
         auto *folder = dynamic_cast<CAgentFolder *>((IFolderFolder *)oldFolder);

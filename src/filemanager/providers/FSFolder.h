@@ -13,6 +13,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <unordered_map>
 
 namespace NFsFolder {
 #define FS_SHOW_LINKS_INFO
@@ -124,12 +125,14 @@ class CFSFolder final : public IFolderFolder,
 
   private:
     HRESULT LoadSubItems(int dirItem, const FString &relPrefix);
+    void RestoreCalculatedFolderSizes();
     HRESULT BindToFolderSpec(CFSTR name, IFolderFolder **resultFolder);
     void GetAbsPath(const wchar_t *name, FString &absPath) const;
     FString _path;
     bool _flatMode = false;
     bool _commentsAreLoaded = false;
     CPairsStorage _comments;
+    std::unordered_map<std::basic_string<FChar>, CFsFolderSizeResult> _calculatedFolderSizes;
     bool LoadComments();
     bool ReadFileInfo(CDirItem &item);
     void ReadChangeTime(CDirItem &item);

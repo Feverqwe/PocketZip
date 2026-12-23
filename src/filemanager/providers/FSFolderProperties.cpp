@@ -214,19 +214,44 @@ CFsFolderSizeResult MeasureFolderSize(const FString &path, IProgress *progress,
     return {result, stat.Size, stat.NumFolders, stat.NumFiles};
 }
 
+namespace {
+void SetCalculatedFolderSize(CDirItem &item, const CFsFolderSizeResult &result) {
+    item.Size = result.Size;
+    item.NumFolders = result.NumFolders;
+    item.NumFiles = result.NumFiles;
+    item.FolderStat_Defined = true;
+}
+} // namespace
+
 void CFSFolder::ApplyItemFullSize(UInt32 index, const CFsFolderSizeResult &result) {
+    if (result.Status == E_ABORT)
+        return;
     CDirItem &fi = Files[index];
+    const std::basic_string<FChar> path = ItemFullSizePath(index).Ptr();
     if (result.Status != S_OK) {
-        if (result.Status != E_ABORT) {
-            fi.FolderStat_Defined = false;
-            fi.Size = 0;
-        }
+        _calculatedFolderSizes.erase(path);
+        fi.FolderStat_Defined = false;
+        fi.Size = 0;
         return;
     }
-    fi.Size = result.Size;
-    fi.NumFolders = result.NumFolders;
-    fi.NumFiles = result.NumFiles;
-    fi.FolderStat_Defined = true;
+    _calculatedFolderSizes.insert_or_assign(path, result);
+    SetCalculatedFolderSize(fi, result);
+}
+
+void CFSFolder::RestoreCalculatedFolderSizes() {
+    if (_calculatedFolderSizes.empty())
+        return;
+    decltype(_calculatedFolderSizes) retained;
+    for (UInt32 index = 0; index < Files.Size(); ++index) {
+        if (!CanCalculateItemFullSize(index))
+            continue;
+        const auto saved = _calculatedFolderSizes.find(ItemFullSizePath(index).Ptr());
+        if (saved == _calculatedFolderSizes.end())
+            continue;
+        retained.insert(*saved);
+        SetCalculatedFolderSize(Files[index], saved->second);
+    }
+    _calculatedFolderSizes.swap(retained);
 }
 
 Z7_COM7F_IMF(CFSFolder::CalcItemFullSize(UInt32 index, IProgress *progress)) {
