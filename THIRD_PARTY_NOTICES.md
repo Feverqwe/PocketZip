@@ -31,6 +31,7 @@ sources. Retain their copyright and license notices when redistributing them.
 | Release, packaging and Qt setup tooling | GPL-2.0-or-later; [retained notice and provenance](#tooling-notice), [GPL text](third_party/linux/LICENSES/preferred/GPL-2.0). |
 | Lucide command/navigation icons | SVG geometry adapted to native Qt paths; [ISC and Feather MIT notices](third_party/lucide/LICENSE). |
 | QHexView | [v5.1.1 source](https://github.com/Dax89/QHexView/tree/c548bc0d55d74bf3610f622a126cc18f32b6f18b), copyright Dax89, [MIT license](third_party/qhexview/LICENSE). |
+| efsw | [1.7.5 source](https://github.com/SpartanJ/efsw/tree/28c417b3ae451558b57a7edb5a6cb323468bf314), copyright Martín Lucas Golini, [MIT license](third_party/efsw/LICENSE). PocketZip enables Linux attribute-change notifications and identifies remote macOS mounts using `MNT_LOCAL`. |
 
 Qt and other runtime dependencies keep their own licenses.
 The linked Qt Remote Objects module uses Qt's LGPL-3.0 licensing option

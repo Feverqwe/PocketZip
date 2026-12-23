@@ -226,15 +226,13 @@ void CPanel::OnTimer() {
         return;
     if (!_folder)
         return;
-    CMyComPtr<IFolderWasChanged> folderWasChanged;
-    _folder.QueryInterface(IID_IFolderWasChanged, &folderWasChanged);
-    if (!folderWasChanged)
-        return;
-    Int32 wasChanged = 0;
-    if (folderWasChanged->WasChanged(&wasChanged) != S_OK)
-        return;
-    if (wasChanged == 0 && !_portableFolderChanged)
-        return;
+    if (!_portableFolderChanged) {
+        CMyComPtr<IFolderWasChanged> folderWasChanged;
+        _folder.QueryInterface(IID_IFolderWasChanged, &folderWasChanged);
+        Int32 wasChanged = 0;
+        if (!folderWasChanged || folderWasChanged->WasChanged(&wasChanged) != S_OK || !wasChanged)
+            return;
+    }
     _portableFolderChanged = false;
     OnReload(true);
 }

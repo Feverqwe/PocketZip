@@ -39,6 +39,17 @@ pocketzip_add_port_component(pocketzip_dialog_screen src/ui/dialogs/qtdialogscre
 if(APPLE OR WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(pocketzip_window_mount_sources src/filemanager/qtfilemanagermountcommands.cpp)
 endif()
+
+function(pocketzip_add_efsw)
+    set(BUILD_SHARED_LIBS OFF)
+    set(BUILD_STATIC_LIBS OFF)
+    set(BUILD_TEST_APP OFF)
+    set(BUILD_AGENT OFF)
+    set(EFSW_INSTALL OFF)
+    add_subdirectory("${POCKETZIP_DEPENDENCY_DIR}/efsw" efsw EXCLUDE_FROM_ALL)
+endfunction()
+pocketzip_add_efsw()
+
 pocketzip_add_port_component(pocketzip_main_window src/filemanager/window/mainwindow.h
     src/filemanager/window/qtworkspacetheme.cpp
     src/filemanager/window/qtworkspacetheme.h
@@ -81,6 +92,8 @@ pocketzip_add_port_component(pocketzip_main_window src/filemanager/window/mainwi
     src/filemanager/qtfilemanagerdirectorycommands.cpp
     src/filemanager/window/mainwindow_columns.cpp
     src/filemanager/window/mainwindow_refresh.cpp
+    src/filemanager/window/qtpaneldirectorywatch.cpp
+    src/filemanager/window/qtpaneldirectorywatch.h
     src/filemanager/window/mainwindow_dialogs.cpp
     src/filemanager/window/mainwindow_filelist.cpp
     src/filemanager/window/mainwindow_fileoperations.cpp
@@ -120,6 +133,7 @@ pocketzip_add_port_component(pocketzip_main_window src/filemanager/window/mainwi
     src/filemanager/qtfilemanagerdraginput.cpp
     src/filemanager/qtfilemenuprojection.cpp
     ${pocketzip_window_mount_sources})
+target_link_libraries(pocketzip_main_window PRIVATE efsw)
 if(APPLE)
     target_sources(pocketzip_main_window PRIVATE src/filemanager/window/qtmacwindowtabs_mac.mm)
     target_link_libraries(pocketzip_main_window PRIVATE "-framework AppKit")

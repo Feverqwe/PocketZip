@@ -3,6 +3,7 @@
 #include "filemanager/qtfilemanagercommands.h"
 #include "filemanager/rename/qtrenamecontroller.h"
 #include "filemanager/window/mainwindow.h"
+#include "filemanager/window/qtpaneldirectorywatch.h"
 #include "filemanager/window/qtwindowworkspace.h"
 #include "filemanager/window/qtworkspaceapplication.h"
 #include "fileops/native/FileDir.h"
@@ -41,8 +42,11 @@ HRESULT MainWindow::showDirectory(const QString &path, bool remember, bool sourc
     if (!sourceAlreadyBound)
         app_.GetFocusedPanel().CloseOpenFolders();
     projectedUi().directory = next;
-    projectedUi().autoRefreshProbe.reset();
-    snapshot.clear();
+    auto watch = QtPanelDirectoryWatch::Open(next);
+    resetFolderAutoRefresh();
+    projectedUi().autoRefreshWatch = std::move(watch);
+    if (projectedUi().autoRefreshWatch)
+        projectedUi().autoRefreshRevision = projectedUi().autoRefreshWatch->Revision();
     snapshot.insert(projectedUi().directory, filesystemSignature(projectedUi().directory));
     projectedUi().archive.clear();
     projectedUi().displayArchive.clear();

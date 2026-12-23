@@ -4,13 +4,19 @@
 #include "filemanager/providers/qtlocationfolder.h"
 #include "filemanager/rename/qtrenamecontroller.h"
 #include "filemanager/window/mainwindow.h"
+#include "filemanager/window/qtpaneldirectorywatch.h"
 #include "filemanager/window/qtwindowworkspace.h"
 #include "localization/qtlanguageservices.h"
 
 #include <QScopedValueRollback>
 #include <QScrollBar>
 #include <QThreadPool>
+#include <algorithm>
 #include <utility>
+
+namespace {
+constexpr int kWatchReconcileIntervalMs = 10000;
+}
 
 HRESULT MainWindow::reloadPanelPresentation(unsigned index, const CSelectedState &selection) {
     if (!panelUi_[index].container || panelUi_[index].locationUnavailable ||
@@ -136,10 +142,8 @@ HRESULT MainWindow::refreshFilesystem(const CSelectedState &selection, bool sour
     const auto signature = filesystemSignature(directory);
     if (!signature.directory) {
         app_.GetFocusedPanel().LoadListItems();
-        auto &snapshot = projectedUi().autoRefreshSnapshot;
-        projectedUi().autoRefreshProbe.reset();
-        snapshot.clear();
-        snapshot.insert(directory, signature);
+        resetFolderAutoRefresh();
+        projectedUi().autoRefreshSnapshot.insert(directory, signature);
         projectedUi().table->clearSelection();
         projectedUi().table->clearRows();
         showPanelStatus(projectedPanel_, {});
@@ -228,6 +232,16 @@ MainWindow::FilesystemSignature MainWindow::filesystemSignature(const QString &p
             info.isDir()};
 }
 
+void MainWindow::resetFolderAutoRefresh() {
+    auto &ui = projectedUi();
+    ui.autoRefreshProbe.reset();
+    ui.autoRefreshWatch.reset();
+    ui.autoRefreshRevision = 0;
+    ui.autoRefreshReconcile.setRemainingTime(kWatchReconcileIntervalMs);
+    ui.autoRefreshSnapshot.clear();
+    ui.autoRefreshUnwatched.clear();
+}
+
 void MainWindow::pollAutoRefresh() {
     // Native modal commands hold panel timer/notification guards while their
     // workers can rebuild archive proxies. Do not change the Qt projection
@@ -261,24 +275,34 @@ void MainWindow::checkPanelForFilesystemChanges(unsigned index) {
     withPanelProjection(index, [&] {
         const auto &snapshot = ui.autoRefreshSnapshot;
         const auto root = snapshot.constFind(ui.directory);
-        if (root != snapshot.cend() && filesystemSignature(root.key()) != root.value()) {
-            ui.autoRefreshProbe.reset();
-            panel.MarkPortableFolderChanged();
-        } else if (snapshot.size() > 256) {
-            using Probe = PanelUiState::RefreshProbe;
-            auto &probe = ui.autoRefreshProbe;
-            if (probe) {
-                const Probe result = probe->load();
-                if (result != Probe::Pending)
-                    probe.reset();
-                if (result == Probe::Changed)
-                    panel.MarkPortableFolderChanged();
+        const auto &watch = ui.autoRefreshWatch;
+        const bool changedRoot =
+            root != snapshot.cend() && filesystemSignature(root.key()) != root.value();
+        const quint64 revision = watch ? watch->Revision() : 0;
+        const bool notified = revision != ui.autoRefreshRevision;
+        bool changed = changedRoot || (watch && !watch->TracksDirectory());
+        using Probe = PanelUiState::RefreshProbe;
+        auto &probe = ui.autoRefreshProbe;
+        if (probe) {
+            const auto result = probe->load();
+            changed |= result == Probe::Changed;
+            if (changed || result != Probe::Pending)
+                probe.reset();
+        }
+        if (!changed && !probe) {
+            // Reconcile occasionally in case native notifications were missed.
+            // Unwatched entries and folders without a watcher keep the original cadence.
+            const bool full = !watch || notified || ui.autoRefreshReconcile.hasExpired();
+            const auto &entries = full ? snapshot : ui.autoRefreshUnwatched;
+            if (full) {
+                ui.autoRefreshRevision = revision;
+                ui.autoRefreshReconcile.setRemainingTime(kWatchReconcileIntervalMs);
             }
-            if (!probe) {
+            if (entries.size() > 256) {
                 probe = std::make_shared<std::atomic<Probe>>(Probe::Pending);
-                QThreadPool::globalInstance()->start([snapshot, pending = std::weak_ptr(probe)] {
+                QThreadPool::globalInstance()->start([entries, pending = std::weak_ptr(probe)] {
                     auto result = Probe::Unchanged;
-                    for (auto it = snapshot.cbegin(); it != snapshot.cend(); ++it) {
+                    for (auto it = entries.cbegin(); it != entries.cend(); ++it) {
                         if (pending.expired())
                             return;
                         if (filesystemSignature(it.key()) != it.value()) {
@@ -289,15 +313,15 @@ void MainWindow::checkPanelForFilesystemChanges(unsigned index) {
                     if (const auto active = pending.lock())
                         active->store(result);
                 });
-            }
-        } else {
-            for (auto it = snapshot.cbegin(); it != snapshot.cend(); ++it) {
-                if (it != root && filesystemSignature(it.key()) != it.value()) {
-                    panel.MarkPortableFolderChanged();
-                    break;
-                }
+            } else {
+                changed = std::any_of(entries.keyValueBegin(), entries.keyValueEnd(),
+                                      [](const auto &entry) {
+                                          return filesystemSignature(entry.first) != entry.second;
+                                      });
             }
         }
+        if (changed)
+            panel.MarkPortableFolderChanged();
         panel.OnTimer();
     });
 }

@@ -93,10 +93,12 @@ HRESULT MainWindow::appendFilesystemEntry(const QString &baseDirectory, quint32 
     const QFileInfo file(
         QDir(baseDirectory)
             .filePath(QtFilesystemPath(folder->GetRelPath(folder->Files[sourceIndex]))));
-#ifndef Q_OS_WIN
-    panelUi_[projectedPanel_].autoRefreshSnapshot.insert(
-        file.absoluteFilePath(), filesystemSignature(file.absoluteFilePath()));
-#endif
+    const auto signature = filesystemSignature(file.absoluteFilePath());
+    projectedUi().autoRefreshSnapshot.insert(file.absoluteFilePath(), signature);
+    // A watch on the open folder can miss changes to link targets or to the
+    // metadata of a child folder when its own contents change.
+    if (file.isDir() || file.isSymLink() || file.isJunction())
+        projectedUi().autoRefreshUnwatched.insert(file.absoluteFilePath(), signature);
     if (!fileListSettings_.ShowsFilesystemEntry(file))
         return S_OK;
     QIcon icon;

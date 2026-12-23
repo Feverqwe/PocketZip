@@ -69,7 +69,6 @@ class CFSFolder final : public IFolderFolder,
                         public IFolderCalcItemFullSize,
                         public IFolderClone,
                         public IFolderSetFlatMode,
-                        public IFolderWasChanged,
                         public IFolderOperations,
                         public IFolderGetSystemIconIndex,
 #ifdef USE_UNICODE_FSTRING
@@ -82,7 +81,6 @@ class CFSFolder final : public IFolderFolder,
     Z7_COM_QI_ENTRY(IFolderCalcItemFullSize)
     Z7_COM_QI_ENTRY(IFolderClone)
     Z7_COM_QI_ENTRY(IFolderSetFlatMode)
-    Z7_COM_QI_ENTRY(IFolderWasChanged)
     Z7_COM_QI_ENTRY(IFolderOperations)
     Z7_COM_QI_ENTRY(IFolderGetSystemIconIndex)
 #ifdef USE_UNICODE_FSTRING
@@ -99,7 +97,6 @@ class CFSFolder final : public IFolderFolder,
     Z7_IFACE_COM7_IMP(IFolderCalcItemFullSize)
     Z7_IFACE_COM7_IMP(IFolderClone)
     Z7_IFACE_COM7_IMP(IFolderSetFlatMode)
-    Z7_IFACE_COM7_IMP(IFolderWasChanged)
     Z7_IFACE_COM7_IMP(IFolderOperations)
     Z7_IFACE_COM7_IMP(IFolderGetSystemIconIndex)
 #ifdef USE_UNICODE_FSTRING
@@ -136,9 +133,6 @@ class CFSFolder final : public IFolderFolder,
     bool LoadComments();
     bool ReadFileInfo(CDirItem &item);
     void ReadChangeTime(CDirItem &item);
-#ifdef _WIN32
-    NWindows::NFile::NFind::CFindChangeNotification _findChangeNotification;
-#endif
 };
 
 struct CCopyStateIO {

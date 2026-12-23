@@ -6,9 +6,6 @@
 FilesystemFolderLoader::FilesystemFolderLoader(QString directory, QObject *parent, bool flat,
                                                IFolderFolder *boundFolder)
     : QThread(parent), directory_(std::move(directory)), flat_(flat) {
-    // CFSFolder::Init arms native notifications. Their owner thread must outlive
-    // the worker: the published folder is polled after that worker has exited.
-    // Keep only the original LoadItems walk in run(), as in native panel binding.
     try {
         if (boundFolder) {
             if (dynamic_cast<NFsFolder::CFSFolder *>(boundFolder)) {

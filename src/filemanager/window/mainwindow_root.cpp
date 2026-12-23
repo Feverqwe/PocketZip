@@ -24,8 +24,7 @@ HRESULT MainWindow::renderRootFolder(bool updateAddress) {
     projectedUi().displayArchive.clear();
     projectedUi().archivePassword.clear();
     projectedUi().archiveFolder.clear();
-    panelUi_[projectedPanel_].autoRefreshProbe.reset();
-    panelUi_[projectedPanel_].autoRefreshSnapshot.clear();
+    resetFolderAutoRefresh();
     static_cast<FileTable *>(projectedUi().table)->filesystem = false;
     const QString folderPath =
         drives || network || streams ? ToQString(GetFolderPath(folder)) : QString();

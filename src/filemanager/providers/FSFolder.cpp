@@ -38,41 +38,19 @@ CFSFolder::CFSFolder(QString path) {
     Init(prefix);
 }
 
-#ifdef _WIN32
-static void StartWatchingChanges(NWindows::NFile::NFind::CFindChangeNotification &watch,
-                                 const FString &path) {
-    watch.FindFirst(path, false,
-                    FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME |
-                        FILE_NOTIFY_CHANGE_ATTRIBUTES | FILE_NOTIFY_CHANGE_SIZE |
-                        FILE_NOTIFY_CHANGE_LAST_WRITE);
-}
-#endif
-
 HRESULT CFSFolder::Init(const FString &path) {
     _path = path;
+    if (NWindows::NFile::NFind::DoesDirExist_FollowLink(_path))
+        return S_OK;
 #ifdef _WIN32
-    StartWatchingChanges(_findChangeNotification, _path);
-    if (!_findChangeNotification.IsHandleAllocated()) {
-        const HRESULT lastError = GetLastError_noZero_HRESULT();
-        NWindows::NFile::NFind::CFindFile findFile;
-        NWindows::NFile::NFind::CFileInfo fi;
-        FString path2 = _path;
-        path2.Add_Char('*');
-        if (!findFile.FindFirst(path2, fi))
-            return lastError;
-    }
+    return GetLastError_noZero_HRESULT();
 #else
-    // The Windows source validates through notifications/FindFirst. POSIX has
-    // no equivalent notification handle, so use the unchanged native stat service.
-    if (!NWindows::NFile::NFind::DoesDirExist_FollowLink(_path)) {
 #ifdef __APPLE__
-        if (errno == ENOENT && NWindows::NFile::NDir::HasDirectoryType(_path))
-            return S_OK;
+    if (errno == ENOENT && NWindows::NFile::NDir::HasDirectoryType(_path))
+        return S_OK;
 #endif
-        return E_FAIL;
-    }
+    return E_FAIL;
 #endif
-    return S_OK;
 }
 
 HRESULT CFSFolder::LoadSubItems(int dirItem, const FString &relPrefix) {
@@ -171,17 +149,6 @@ HRESULT CFSFolder::LoadSubItems(int dirItem, const FString &relPrefix) {
 
 Z7_COM7F_IMF(CFSFolder::LoadItems()) {
     COM_TRY_BEGIN
-#ifdef _WIN32
-    const bool directoryExists = QFileInfo(QDir::cleanPath(QtPath(_path))).isDir();
-    if (!directoryExists)
-        _findChangeNotification.Close();
-#endif
-    Int32 dummy;
-    WasChanged(&dummy);
-#ifdef _WIN32
-    if (directoryExists && !_findChangeNotification.IsHandleAllocated())
-        StartWatchingChanges(_findChangeNotification, _path);
-#endif
     Clear();
     HRESULT result;
     try {
@@ -273,26 +240,6 @@ Z7_COM7F_IMF(CFSFolder::BindToParentFolder(IFolderFolder **resultFolder)) {
     }
     return S_OK;
     COM_TRY_END
-}
-
-Z7_COM7F_IMF(CFSFolder::WasChanged(Int32 *wasChanged)) {
-    bool wasChangedMain = false;
-#ifdef _WIN32
-    for (;;) {
-        if (!_findChangeNotification.IsHandleAllocated())
-            break;
-        DWORD waitResult = ::WaitForSingleObject(_findChangeNotification, 0);
-        if (waitResult != WAIT_OBJECT_0)
-            break;
-        wasChangedMain = true;
-        if (!_findChangeNotification.FindNext()) {
-            _findChangeNotification.Close();
-            break;
-        }
-    }
-#endif
-    *wasChanged = BoolToInt(wasChangedMain);
-    return S_OK;
 }
 
 Z7_COM7F_IMF(CFSFolder::Clone(IFolderFolder **resultFolder)) {

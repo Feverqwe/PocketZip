@@ -25,6 +25,7 @@ class QtWindowStatusBar;
 #include <QApplication>
 #include <QComboBox>
 #include <QDateTime>
+#include <QDeadlineTimer>
 #include <QDesktopServices>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -80,6 +81,7 @@ class QtWindowStatusBar;
 #include <vector>
 
 class QtNavigationBar;
+class QtPanelDirectoryWatch;
 class QtWindowWorkspace;
 class QtLocalFileTask;
 class QtFileClipboard;
@@ -241,6 +243,7 @@ class MainWindow : public QMainWindow {
                               std::optional<ListViewport> viewport = std::nullopt);
     void restoreListSelection(const CSelectedState &selection);
     struct FilesystemSignature;
+    void resetFolderAutoRefresh();
     void pollAutoRefresh();
     void checkPanelForFilesystemChanges(unsigned index);
     void completeListViewport();
@@ -357,6 +360,10 @@ class MainWindow : public QMainWindow {
         FilesystemScanner *filesystemScanner = nullptr;
         QtFolderProjection *listProjection = nullptr;
         QHash<QString, FilesystemSignature> autoRefreshSnapshot;
+        QHash<QString, FilesystemSignature> autoRefreshUnwatched;
+        std::shared_ptr<QtPanelDirectoryWatch> autoRefreshWatch;
+        quint64 autoRefreshRevision = 0;
+        QDeadlineTimer autoRefreshReconcile;
         enum class RefreshProbe { Pending, Unchanged, Changed };
         std::shared_ptr<std::atomic<RefreshProbe>> autoRefreshProbe;
         std::optional<ListViewport> pendingViewport;

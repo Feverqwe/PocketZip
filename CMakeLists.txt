@@ -258,6 +258,8 @@ install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/THIRD_PARTY_NOTICES.md"
     DESTINATION "${notices_destination}")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/qhexview/LICENSE"
     DESTINATION "${notices_destination}/qhexview")
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/efsw/LICENSE"
+    DESTINATION "${notices_destination}/efsw")
 file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/PackageInfo.json"
     CONTENT "{\"version\":\"${PROJECT_VERSION}\",\"display_version\":\"${POCKETZIP_DISPLAY_VERSION}\",\"upstream_version\":\"${POCKETZIP_UPSTREAM_VERSION}\",\"qt_version\":\"${Qt6_VERSION}\"}\n")
 

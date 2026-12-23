@@ -2,7 +2,7 @@ include(${PROJECT_SOURCE_DIR}/src/platform/locale/module.cmake)
 
 set(QHEXVIEW_BUILD_EXAMPLE OFF)
 set(QHEXVIEW_ENABLE_DIALOGS OFF)
-add_subdirectory(third_party/qhexview EXCLUDE_FROM_ALL)
+add_subdirectory("${POCKETZIP_DEPENDENCY_DIR}/qhexview" qhexview EXCLUDE_FROM_ALL)
 
 add_library(pocketzip_regional_format STATIC
     src/ui/formatting/qtregionalformat.cpp src/ui/formatting/qtregionalformat.h)
