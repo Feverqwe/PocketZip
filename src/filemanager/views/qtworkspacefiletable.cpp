@@ -24,6 +24,7 @@ QtWorkspaceFileTable::QtWorkspaceFileTable(const QString &settingsPath, QWidget 
     verticalHeader()->setDefaultSectionSize(QtWorkspaceTheme::metric(*this, 28));
     setItemDelegate(CreateFileRowDelegate(this, true));
     setTextElideMode(Qt::ElideRight);
+    setAlternatingRowColors(true);
     setShowGrid(false);
     connect(selectionModel(), &QItemSelectionModel::currentRowChanged, viewport(),
             [this] { viewport()->update(); });
@@ -205,16 +206,17 @@ void QtWorkspaceFileTable::resizeEvent(QResizeEvent *event) {
 void QtWorkspaceFileTable::paintEvent(QPaintEvent *event) {
     FileTable::paintEvent(event);
     QPainter painter(viewport());
-    const int slack = horizontalHeader()->length() - horizontalScrollBar()->value();
-    if (slack < viewport()->width())
+    const int lastColumnEdge = qMax(0, horizontalHeader()->length() - horizontalOffset());
+    if (lastColumnEdge < viewport()->width())
         for (int row = qMax(0, rowAt(0)); row < rowCount(); ++row) {
             const int top = rowViewportPosition(row);
             if (top >= viewport()->height())
                 break;
-            if (selectionModel()->isRowSelected(row, {}))
-                painter.fillRect(QRect(qMax(0, slack), top, viewport()->width() - qMax(0, slack),
-                                       rowHeight(row)),
-                                 palette().color(QPalette::Highlight));
+            const bool selected = selectionModel()->isRowSelected(row, {});
+            if (selected || row % 2 != 0)
+                painter.fillRect(lastColumnEdge, top, viewport()->width() - lastColumnEdge,
+                                 rowHeight(row),
+                                 selected ? palette().highlight() : palette().alternateBase());
         }
     if (!hasFocus() || !currentIndex().isValid())
         return;
