@@ -67,9 +67,15 @@ void CSettingsPage::BuildControls() {
     _showHiddenFolders = new QCheckBox(this);
     _showHiddenFolders->setObjectName("showHiddenFoldersOption");
     QtBindLocalText(_showHiddenFolders, "SettingsRedesign",
-                    QT_TRANSLATE_NOOP("SettingsRedesign", "Show hidden folders"));
+                    QT_TRANSLATE_NOOP("SettingsRedesign", "Show hidden files and folders"));
     listLayout->addWidget(_showHiddenFolders);
     connect(_showHiddenFolders, &QCheckBox::toggled, this, &CSettingsPage::OnButtonClicked);
+    _hideSystemFiles = new QCheckBox(this);
+    _hideSystemFiles->setObjectName("hideSystemFilesOption");
+    QtBindLocalText(_hideSystemFiles, "SettingsRedesign",
+                    QT_TRANSLATE_NOOP("SettingsRedesign", "Hide system files"));
+    listLayout->addWidget(_hideSystemFiles);
+    connect(_hideSystemFiles, &QCheckBox::toggled, this, &CSettingsPage::OnButtonClicked);
     auto *memoryLayout = group(_memoryControls);
     auto *memoryLabel = new QLabel(this);
     QtBindResourceText(memoryLabel, IDT_MEM_USAGE_EXTRACT,

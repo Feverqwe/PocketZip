@@ -97,7 +97,7 @@ HRESULT MainWindow::appendFilesystemEntry(const QString &baseDirectory, quint32 
     panelUi_[projectedPanel_].autoRefreshSnapshot.insert(
         file.absoluteFilePath(), filesystemSignature(file.absoluteFilePath()));
 #endif
-    if (!fileListSettings_.ShowHiddenFolders && file.isHidden() && file.isDir())
+    if (!fileListSettings_.ShowsFilesystemEntry(file))
         return S_OK;
     QIcon icon;
     RINOK(app_.GetFocusedPanel().GetItemIcon(sourceIndex, icon))

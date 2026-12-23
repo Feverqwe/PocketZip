@@ -4,6 +4,8 @@
 #include "Common/MyString.h"
 #include <QString>
 
+class QFileInfo;
+
 // Shared Qt configuration-path adapter for callers of registry-ported modules.
 QString FmSettingsPath();
 void SaveRegLang(const UString &path, const QString &settingsPath);
@@ -22,9 +24,11 @@ struct QtNewWindowSettings {
 
 struct CFmSettings {
     bool ShowHiddenFolders = true;
+    bool HideSystemFiles = false;
     // Qt presentation preference; Unknown follows the native system theme.
     Qt::ColorScheme ColorScheme = Qt::ColorScheme::Unknown;
 
     void Save(const QString &settingsPath) const;
     void Load(const QString &settingsPath);
+    bool ShowsFilesystemEntry(const QFileInfo &file) const;
 };

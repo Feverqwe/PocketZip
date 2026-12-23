@@ -5,6 +5,7 @@
 #include "Windows/FileFind.h"
 #include "dialogs/browse/BrowseDialog.h"
 #include "filemanager/SysIconUtils.h"
+#include "settings/RegistryUtils.h"
 #include <QDialog>
 
 class QTreeWidget;
@@ -28,7 +29,7 @@ class CBrowseDialog : public QDialog {
     CExtToIconMap _extToIconMap;
     int _sortIndex = 0;
     bool _ascending = true;
-    bool _showHiddenFolders = true;
+    CFmSettings _listSettings;
     UString _topDirPrefix;
     UString DirPrefix;
 

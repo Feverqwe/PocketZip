@@ -9,6 +9,7 @@
 #include "filemanager/panels/PanelFolderOperations.h"
 #include "fileops/native/correctfspath.h"
 #include "localization/LangUtils.h"
+#include "settings/RegistryUtils.h"
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -40,14 +41,14 @@ static UString VisibleFilesystemItem(const QString &base, const QString &destina
     return flat ? path : FirstPathPart(path);
 }
 
-static void PrepareCreatedSelection(const CPanel &panel, UString newName, bool showHiddenFolders,
-                                    CSelectedState &state) {
+static void PrepareCreatedSelection(const CPanel &panel, UString newName,
+                                    const CFmSettings &listSettings, CSelectedState &state) {
     if (panel.IsFSFolder()) {
         const QDir folder(ToQString(panel.GetFsPath()));
         newName = VisibleFilesystemItem(folder.canonicalPath(),
                                         QFileInfo(folder, ToQString(newName)).canonicalFilePath());
         if (newName.IsEmpty() ||
-            (!showHiddenFolders && QFileInfo(folder, ToQString(newName)).isHidden()))
+            !listSettings.ShowsFilesystemEntry(QFileInfo(folder, ToQString(newName))))
             return;
     } else
         newName = FirstPathPart(newName);
@@ -107,7 +108,7 @@ static void SetPublishedArchive(const CPanel &panel, const CThreadFolderOperatio
         *publishedArchive = ToQString(parents.Front().VirtualPath);
 }
 
-HRESULT CPanel::CreateFolder(UString name, QString &error, bool showHiddenFolders,
+HRESULT CPanel::CreateFolder(UString name, QString &error, const CFmSettings &listSettings,
                              QString *destinationDirectory, QString *publishedArchive) {
     if (IsHashFolder() || !_folderOperations || IsThereReadOnlyFolder())
         return E_NOTIMPL;
@@ -171,7 +172,7 @@ HRESULT CPanel::CreateFolder(UString name, QString &error, bool showHiddenFolder
     }
     SetPublishedArchive(*this, op, publishedArchive);
     if (res == S_OK)
-        PrepareCreatedSelection(*this, name, showHiddenFolders, state);
+        PrepareCreatedSelection(*this, name, listSettings, state);
     if (destinationDirectory) {
         if (!parentDirectory.isEmpty() && res == S_OK)
             *destinationDirectory = parentDirectory;

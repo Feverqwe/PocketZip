@@ -44,6 +44,7 @@ class IQtCompressCallServices;
 #endif
 
 struct CSelectedState;
+struct CFmSettings;
 struct CExitEventLauncher;
 class QColor;
 class QIcon;
@@ -603,7 +604,7 @@ class CPanel : public QObject {
     bool DoesItSupportOperations() const { return _folderOperations != NULL; }
     bool CheckBeforeUpdate(UINT resourceID);
     bool CorrectFsPath(const UString &path, UString &result);
-    HRESULT CreateFolder(UString name, QString &error, bool showHiddenFolders,
+    HRESULT CreateFolder(UString name, QString &error, const CFmSettings &listSettings,
                          QString *destinationDirectory = nullptr,
                          QString *publishedArchive = nullptr);
     void RenameFile();

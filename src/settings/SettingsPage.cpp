@@ -39,6 +39,7 @@ bool CSettingsPage::OnInit() {
     _newWindowLocation->setCurrentIndex(_newWindowLocation->findData(int(newWindow.location)));
     _newWindowPath->setText(newWindow.path);
     _showHiddenFolders->setChecked(_settings.ShowHiddenFolders);
+    _hideSystemFiles->setChecked(_settings.HideSystemFiles);
     {
         const auto memory = QtQueryMemoryLimitInfo();
         QtBindMemoryLimitUnitText(findChild<QLabel *>("extractMemoryRam"), memory.RamSizeDefined,
@@ -72,6 +73,7 @@ long CSettingsPage::OnApply() {
     if (_wasChanged) {
         CFmSettings st = _settings;
         st.ShowHiddenFolders = _showHiddenFolders->isChecked();
+        st.HideSystemFiles = _hideSystemFiles->isChecked();
         st.Save(_settingsPath);
         _settings = st;
         _wasChanged = false;

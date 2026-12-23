@@ -20,6 +20,7 @@ class CSettingsPage : public QWidget {
     CFmSettings _settings;
     QString _settingsPath;
     QCheckBox *_showHiddenFolders;
+    QCheckBox *_hideSystemFiles;
     QComboBox *_appearance;
     QComboBox *_archiveFormat;
     QComboBox *_newWindowLocation;

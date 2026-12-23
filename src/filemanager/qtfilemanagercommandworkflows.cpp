@@ -200,8 +200,7 @@ void QtFileManagerCommands::CreateFolder() {
                 QtAppOperationState::CallScope call(operations);
                 {
                     QScopedValueRollback<bool> progress(window_.sourceArchiveProgress_, true);
-                    result = panel.CreateFolder(ToUString(value), detail,
-                                                window_.fileListSettings_.ShowHiddenFolders,
+                    result = panel.CreateFolder(ToUString(value), detail, window_.fileListSettings_,
                                                 &destinationDirectory, &publishedArchive);
                 }
                 operations.ContinueScanAfterSourceCall(index);

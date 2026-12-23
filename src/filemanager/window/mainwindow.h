@@ -197,6 +197,7 @@ class MainWindow : public QMainWindow {
     QString sourcePathFromDisplayPath(QString path) const;
     void showSettings();
     void applyFileListSettings();
+    void fileListSettingsChanged();
     enum class PanelInputTarget { Other, Address, List, ListViewport };
     PanelInputTarget panelInputTarget(QObject *object, unsigned panel) const;
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -317,6 +318,8 @@ class MainWindow : public QMainWindow {
     QAction *sortActions_[4]{};
     QAction *viewActions_[4]{};
     QAction *twoPanelsAction_ = nullptr;
+    QAction *showHiddenFilesAction_ = nullptr;
+    QAction *hideSystemFilesAction_ = nullptr;
     struct FilesystemSignature {
         QDateTime modified;
         QDateTime metadataChanged;

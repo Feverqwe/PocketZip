@@ -65,11 +65,10 @@ QtNavigationFolders QtWindowWorkspace::BrowseNavigationFolders(unsigned index, c
     if (!directory.isDir() || !directory.isReadable())
         return std::nullopt;
     const QDir folder(target);
-    auto filters = QDir::Dirs | QDir::NoDotAndDotDot;
-    if (window_.fileListSettings_.ShowHiddenFolders)
-        filters |= QDir::Hidden;
-    for (const auto &name : folder.entryList(filters, QDir::Name | QDir::IgnoreCase))
-        folders.append({name, QDir::toNativeSeparators(folder.absoluteFilePath(name))});
+    const auto filters = QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System;
+    for (const auto &entry : folder.entryInfoList(filters, QDir::Name | QDir::IgnoreCase))
+        if (entry.isDir() && window_.fileListSettings_.ShowsFilesystemEntry(entry))
+            folders.append({entry.fileName(), QDir::toNativeSeparators(entry.absoluteFilePath())});
     return folders;
 }
 

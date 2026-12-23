@@ -1493,8 +1493,12 @@ Are you sure you want to split archive into such volumes?</source>
         <message><source>Default archive format</source><translation>Формат новых архивов по умолчанию</translation></message>
         <message><source>Compress in default format</source><translation>Сжать в формате по умолчанию</translation></message>
         <message>
-            <source>Show hidden folders</source>
-            <translation>Показывать скрытые папки</translation>
+            <source>Show hidden files and folders</source>
+            <translation>Показывать скрытые файлы и папки</translation>
+        </message>
+        <message>
+            <source>Hide system files</source>
+            <translation>Скрывать системные файлы</translation>
         </message>
         <message>
             <location filename="../src/settings/qtfmoptionslayout.cpp" line="+168" />

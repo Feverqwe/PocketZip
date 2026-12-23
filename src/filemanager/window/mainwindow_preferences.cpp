@@ -43,28 +43,30 @@ QString MainWindow::toolbarSettingsPath() { return FmSettingsPath(); }
 
 void MainWindow::showSettings() {
     SettingsDialog dialog(toolbarSettingsPath(), this, folderManager_);
-    const auto apply = [this] {
-        const auto previous = fileListSettings_;
-        applyFileListSettings();
-        if (previous.ShowHiddenFolders != fileListSettings_.ShowHiddenFolders)
-            if (auto *application = QtWorkspaceApplication::Find())
-                application->FileListSettingsChanged(*this);
-    };
-    connect(&dialog, &SettingsDialog::Applied, this, [this, apply] {
-        if (scanningPanelMask() || renameController_->Pending())
-            workspace_->WhenReady(apply, {}, false,
-                                  [this] { return !renameController_->Pending(); });
-        else
-            apply();
-    });
+    connect(&dialog, &SettingsDialog::Applied, this, &MainWindow::fileListSettingsChanged);
     dialog.exec();
     refreshActions();
+}
+
+void MainWindow::fileListSettingsChanged() {
+    const auto apply = [this] { applyFileListSettings(); };
+    const auto &operations = app_.QtOperations();
+    if (operations.active() || operations.callActive() || scanningPanelMask() ||
+        renameController_->Pending())
+        workspace_->WhenReady(apply, {}, false, [this] { return !renameController_->Pending(); });
+    else
+        apply();
+    if (auto *application = QtWorkspaceApplication::Find())
+        application->FileListSettingsChanged(*this);
 }
 
 void MainWindow::applyFileListSettings() {
     const auto previous = fileListSettings_;
     app_.SetListSettings();
-    if (previous.ShowHiddenFolders != fileListSettings_.ShowHiddenFolders)
+    showHiddenFilesAction_->setChecked(fileListSettings_.ShowHiddenFolders);
+    hideSystemFilesAction_->setChecked(fileListSettings_.HideSystemFiles);
+    if (previous.ShowHiddenFolders != fileListSettings_.ShowHiddenFolders ||
+        previous.HideSystemFiles != fileListSettings_.HideSystemFiles)
         for (auto &panel : app_.Panels)
             if (panel.PanelCreated && panel.IsFSFolder())
                 panel.OnReload(true);

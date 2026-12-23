@@ -110,9 +110,7 @@ bool BrowseNext(CEnumerator &enumerator, CFileInfo &fi, bool &found) {
 void CBrowseDialog::OnInit() {
     const auto controls = CreateControls();
     ConnectControls(controls);
-    CFmSettings st;
-    st.Load(FmSettingsPath());
-    _showHiddenFolders = st.ShowHiddenFolders;
+    _listSettings.Load(FmSettingsPath());
 
     unsigned rootSize = GetRootPrefixSize(FilePath);
 #ifdef _WIN32
@@ -287,8 +285,8 @@ HRESULT CBrowseDialog::Reload(UString pathPrefix, const UString &selectedName) {
                 return GetLastError_noZero_HRESULT();
             if (!found)
                 break;
-            if (!_showHiddenFolders && fi.IsDir() &&
-                QFileInfo(ToQString(pathPrefix + fs2us(fi.Name))).isHidden())
+            if (!_listSettings.ShowsFilesystemEntry(
+                    QFileInfo(ToQString(pathPrefix + fs2us(fi.Name)))))
                 continue;
             if (!fi.IsDir()) {
                 if (FolderMode)

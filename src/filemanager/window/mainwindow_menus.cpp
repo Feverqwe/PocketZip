@@ -200,6 +200,30 @@ void MainWindow::populateSourceMenus() {
         direction->addAction(action);
     }
     view->addSeparator();
+    const auto visibilityAction = [this, view](const char *name, const char *text,
+                                               bool CFmSettings::*setting) {
+        auto *action = view->addAction(QString());
+        action->setObjectName(QString::fromLatin1(name));
+        QtBindLocalText(action, "SettingsRedesign", text);
+        action->setCheckable(true);
+        action->setChecked(fileListSettings_.*setting);
+        connect(action, &QAction::triggered, this, [this, setting](bool checked) {
+            CFmSettings settings;
+            settings.Load(toolbarSettingsPath());
+            settings.*setting = checked;
+            settings.Save(toolbarSettingsPath());
+            fileListSettingsChanged();
+        });
+        return action;
+    };
+    showHiddenFilesAction_ =
+        visibilityAction("showHiddenFilesAction",
+                         QT_TRANSLATE_NOOP("SettingsRedesign", "Show hidden files and folders"),
+                         &CFmSettings::ShowHiddenFolders);
+    hideSystemFilesAction_ = visibilityAction(
+        "hideSystemFilesAction", QT_TRANSLATE_NOOP("SettingsRedesign", "Hide system files"),
+        &CFmSettings::HideSystemFiles);
+    view->addSeparator();
     view->addAction(twoPanelsAction_);
     auto *peerFolder = view->addAction(QString());
     peerFolder->setObjectName("openFolderInOtherPanelAction");

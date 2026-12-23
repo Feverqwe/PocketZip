@@ -3,8 +3,16 @@
 // QSettings replaces the current-user File Manager registry key.
 #include "settings/RegistryUtils.h"
 #include <QDir>
+#include <QFileInfo>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QStringView>
+#ifdef Q_OS_WIN
+#include "Windows/FileFind.h"
+#elif defined(Q_OS_MACOS)
+#include <QFile>
+#include <sys/stat.h>
+#endif
 
 static void SaveCuString(const QString &settingsPath, const char *valuePath, const UString &value) {
     if (settingsPath.isEmpty())
@@ -50,6 +58,7 @@ QString FmSettingsPath() {
 }
 
 static const char *const kShowHiddenFolders = "ShowHiddenFolders";
+static const char *const kHideSystemFiles = "HideSystemFiles";
 
 static void SaveOption(QSettings &key, const char *name, bool enabled) {
     key.setValue(QString::fromLatin1(name), enabled);
@@ -104,19 +113,59 @@ void CFmSettings::Save(const QString &settingsPath) const {
     QSettings key(settingsPath, QSettings::IniFormat);
     key.beginGroup("FM");
     SaveOption(key, kShowHiddenFolders, ShowHiddenFolders);
+    SaveOption(key, kHideSystemFiles, HideSystemFiles);
     key.setValue("ColorScheme", int(ColorScheme));
 }
 
 void CFmSettings::Load(const QString &settingsPath) {
     ShowHiddenFolders = true;
+    HideSystemFiles = false;
 
     QSettings key(settingsPath, QSettings::IniFormat);
     key.beginGroup("FM");
     ReadOption(key, kShowHiddenFolders, ShowHiddenFolders);
+    ReadOption(key, kHideSystemFiles, HideSystemFiles);
     bool valid = false;
     const int scheme = key.value("ColorScheme").toInt(&valid);
     ColorScheme =
         valid && (scheme == int(Qt::ColorScheme::Light) || scheme == int(Qt::ColorScheme::Dark))
             ? Qt::ColorScheme(scheme)
             : Qt::ColorScheme::Unknown;
+}
+
+static bool IsSystemEntry(const QFileInfo &file) {
+#ifdef Q_OS_WIN
+    const auto path = QDir::toNativeSeparators(file.absoluteFilePath()).toStdWString();
+    const DWORD attributes = NWindows::NFile::NFind::GetFileAttrib(path.c_str());
+    return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_SYSTEM);
+#elif defined(Q_OS_MACOS)
+    const auto name = file.fileName();
+    const QStringView entryName(name);
+    if (entryName == u".DS_Store" || entryName == u".Spotlight-V100" ||
+        entryName == u".fseventsd" || entryName == u".Trashes" || entryName == u".VolumeIcon.icns")
+        return true;
+    const auto path = file.absoluteFilePath();
+    if (path == QStringLiteral("/dev") || path == QStringLiteral("/private"))
+        return true;
+    struct stat status{};
+    return lstat(QFile::encodeName(path).constData(), &status) == 0 &&
+           (status.st_flags & SF_RESTRICTED);
+#elif defined(Q_OS_LINUX)
+    // Linux has no system attribute. Match system locations at the root, so
+    // user folders with names such as "bin" and "lib" stay visible.
+    const auto path = file.absoluteFilePath();
+    const QStringView entryPath(path);
+    return entryPath == u"/boot" || entryPath == u"/dev" || entryPath == u"/proc" ||
+           entryPath == u"/run" || entryPath == u"/sys" || entryPath == u"/etc" ||
+           entryPath == u"/usr" || entryPath == u"/var" || entryPath == u"/bin" ||
+           entryPath == u"/sbin" || entryPath == u"/lib" || entryPath == u"/lib32" ||
+           entryPath == u"/lib64" || entryPath == u"/libx32";
+#else
+    Q_UNUSED(file);
+    return false;
+#endif
+}
+
+bool CFmSettings::ShowsFilesystemEntry(const QFileInfo &file) const {
+    return (ShowHiddenFolders || !file.isHidden()) && (!HideSystemFiles || !IsSystemEntry(file));
 }
