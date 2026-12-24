@@ -35,7 +35,7 @@ HRESULT MainWindow::reloadPanelPresentation(unsigned index, const CSelectedState
         app_.SetFocusedPanel(index);
         result = reloadProjectedPanel(selection);
         const auto &ui = panelUi_[index];
-        if (result != S_OK || (!ui.scanningDisk && !ui.scanningArchive))
+        if (result != S_OK || !ui.scanningList())
             workspace_->NavigationFinished(result);
     });
     return result;
@@ -61,7 +61,7 @@ HRESULT MainWindow::reloadProjectedPanel(const CSelectedState &selection) {
         if (loaded == S_OK) {
             restoreListSelection(selection);
             if (viewport) {
-                if (projectedUi().scanningArchive)
+                if (projectedUi().scanningArchive())
                     projectedUi().pendingViewport = viewport;
                 else
                     restoreListViewport(*viewport);
@@ -156,13 +156,13 @@ HRESULT MainWindow::refreshFilesystem(const CSelectedState &selection, bool sour
         // The missing-folder state has been published, including the diagnostic.
         return S_OK;
     }
-    const HRESULT loaded = showDirectory(projectedUi().directory, false, sourceAlreadyBound,
+    const HRESULT loaded = showDirectory(projectedUi().directory, sourceAlreadyBound,
                                          !selection.PreserveAddress, true);
     if (loaded != S_OK)
         return loaded;
     panelUi_[projectedPanel_].pendingViewport = std::move(viewport);
     restoreListSelection(selection);
-    if (!projectedUi().scanningDisk) {
+    if (!projectedUi().scanningFilesystem()) {
         completeListViewport();
         refreshActions();
     }
@@ -190,7 +190,7 @@ void MainWindow::refreshCurrent(const CSelectedState *preserved) {
     }
     if (projectedUi().state == State::Filesystem) {
         const bool sameFolder =
-            !projectedUi().scanningDisk && panel.IsFSFolder() &&
+            !projectedUi().scanningFilesystem() && panel.IsFSFolder() &&
             QDir::cleanPath(ToQString(GetFolderPath(panel.GetFolder()))) == projectedUi().directory;
         refreshFilesystem(selection, sameFolder);
     } else {
@@ -219,7 +219,7 @@ void MainWindow::refreshCurrent(const CSelectedState *preserved) {
             refreshActions();
         } else {
             // Native ReOpen releases the old proxy; never render stale folders.
-            showDirectory(projectedUi().returnDirectory, false);
+            showDirectory(projectedUi().returnDirectory);
             if (result != E_ABORT)
                 QMessageBox::warning(this, QStringLiteral("PocketZip"),
                                      QCoreApplication::translate("mainwindow_refresh",
@@ -249,7 +249,7 @@ void MainWindow::pollAutoRefresh() {
     // Native modal commands hold panel timer/notification guards while their
     // workers can rebuild archive proxies. Do not change the Qt projection
     // (and query the other panel) before CPanel::OnTimer sees those guards.
-    if (projectedUi().scanningDisk || app_.QtOperations().active() ||
+    if (projectedUi().scanningFilesystem() || app_.QtOperations().active() ||
         app_.QtOperations().closed() || app_.QtOperations().callActive() || sourceArchiveProgress_)
         return;
     // Unlike native WM_TIMER, the Qt timer visits both panel projections.

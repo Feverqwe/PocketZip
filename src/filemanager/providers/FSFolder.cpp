@@ -40,11 +40,20 @@ CFSFolder::CFSFolder(QString path) {
 
 HRESULT CFSFolder::Init(const FString &path) {
     _path = path;
-    if (NWindows::NFile::NFind::DoesDirExist_FollowLink(_path))
-        return S_OK;
 #ifdef _WIN32
+    // Keep the separator for enumeration, but FindFirstFile requires the directory name.
+    FString probe = path;
+    using namespace NWindows::NFile::NName;
+    const unsigned rootLength = GetRootPrefixSize(fs2us(probe));
+    if (!probe.IsEmpty() && IS_PATH_SEPAR(probe.Back()) &&
+        (probe.Len() > rootLength || IsNetworkShareRootPath(probe)))
+        probe.DeleteBack();
+    if (NWindows::NFile::NFind::DoesDirExist_FollowLink(probe))
+        return S_OK;
     return GetLastError_noZero_HRESULT();
 #else
+    if (NWindows::NFile::NFind::DoesDirExist_FollowLink(_path))
+        return S_OK;
 #ifdef __APPLE__
     if (errno == ENOENT && NWindows::NFile::NDir::HasDirectoryType(_path))
         return S_OK;

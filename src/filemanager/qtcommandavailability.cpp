@@ -3,31 +3,26 @@
 #include "archive/codecs/archivecodeccatalog.h"
 #include "archive/resources/qtarchiveproperties.h"
 #include "filemanager/qtfilemanagercommands.h"
-#include "filemanager/qtfilemenuprojection.h"
 #include "filemanager/qtprogramfilemenu.h"
 #include "filemanager/window/mainwindow.h"
 #include "filemanager/window/qtapppresentation.h"
 #include "filemanager/window/qtwindowworkspace.h"
-#include "ui/dialogs/qtdialogscreenservices.h"
 
 #include "filemanager/MyLoadMenu.h"
 #include <QApplication>
 #include <QFileInfo>
-#include <QScopedValueRollback>
 
 QHash<unsigned, bool> QtFileManagerCommands::AvailabilityForPanel(unsigned panel) {
     if (panel >= kNumPanelsMax || !window_.panelUi_[panel].table)
         return {};
-    const QScopedValueRollback<unsigned> projected(window_.projectedPanel_, panel);
-    const QScopedValueRollback<unsigned> focused(window_.app_.LastFocusedPanel, panel);
-    return Availability();
+    return Availability(panel, panel);
 }
 
-bool QtFileManagerCommands::CanSwitchPanels() const {
+bool QtFileManagerCommands::CanSwitchPanels(unsigned projection) const {
     const auto &w = window_;
+    const auto *scanner = w.panelUi_[projection].filesystemScanner;
     return !w.app_.QtOperations().closed() && !w.app_.QtOperations().active() &&
-           !w.sourceArchiveProgress_ &&
-           !(w.projectedUi().filesystemScanner && w.projectedUi().filesystemScanner->isRunning());
+           !w.sourceArchiveProgress_ && !(scanner && scanner->isRunning());
 }
 
 bool QtFileManagerCommands::CanExit() const {
@@ -45,18 +40,19 @@ bool QtFileManagerCommands::CanExecuteCommand(unsigned id) {
     if (id == 8)
         return CanExit();
     if (id == IDM_VIEW_TWO_PANELS)
-        return CanSwitchPanels();
-    return Availability().value(id, false);
+        return CanSwitchPanels(w.projectedPanel_);
+    return Availability(w.app_.GetFocusedPanelIndex(), w.projectedPanel_).value(id, false);
 }
 
-QtFileManagerCommands::TransportCapabilities QtFileManagerCommands::ReadTransportCapabilities() {
+QtFileManagerCommands::TransportCapabilities
+QtFileManagerCommands::ReadTransportCapabilities(const CPanel &panel, unsigned projection,
+                                                 bool readOnly) {
     auto &w = window_;
+    const auto &ui = w.panelUi_[projection];
     TransportCapabilities c;
-    auto &panel = w.app_.GetFocusedPanel();
     const auto focus = panel.GetFocusState();
     CRecordVector<UInt32> operated;
     panel.Get_ItemIndices_Operated(operated);
-    c.one = operated.Size() == 1;
     c.operated = !operated.IsEmpty();
     c.focused = focus.Present;
     c.focusedNonParent = focus.Present && !focus.Parent;
@@ -68,12 +64,12 @@ QtFileManagerCommands::TransportCapabilities QtFileManagerCommands::ReadTranspor
         c.folderSize |= panel.CanCalculateFilesystemItemSize(operated[i]);
         c.previewFile |= !panel.IsItem_Folder(operated[i]);
     }
-    c.oneFile = c.one && !panel.IsItem_Folder(operated[0]);
-    const QFileInfo directory(w.projectedUi().directory);
+    c.oneFile = operated.Size() == 1 && !panel.IsItem_Folder(operated[0]);
+    const QFileInfo directory(ui.directory);
     const bool filesystem = panel.GetFolder() && panel.IsFSFolder();
     c.filesystem = filesystem && directory.isDir();
     const bool sourceAvailable = !filesystem || c.filesystem;
-    c.filesystemWritable = c.filesystem && !panel.IsThereReadOnlyFolder() && directory.isWritable();
+    c.filesystemWritable = c.filesystem && !readOnly && directory.isWritable();
     c.filesystemStreams = panel.GetFolder() && panel.IsAltStreamsFolder();
     c.copy = sourceAvailable && panel.DoesItSupportOperations() &&
              (!panel.IsFSDrivesFolder() || panel.IsDeviceDrivesPrefix());
@@ -85,36 +81,34 @@ QtFileManagerCommands::TransportCapabilities QtFileManagerCommands::ReadTranspor
             (catalog ? catalog->result() == S_OK : w.backend_->codecDiscoveryDeferred());
     }
     if (panel.DoesItSupportOperations()) {
-        QHash<unsigned, QString> requested;
-        for (auto it = w.hashActions_.cbegin(); it != w.hashActions_.cend(); ++it)
-            if (const char *method = GetHashMethodForCommand(it.key()))
-                requested.insert(it.key(), QString::fromLatin1(method));
-        const QStringList available = w.backend_->supportedHashMethods(requested.values());
-        for (auto it = requested.cbegin(); it != requested.cend(); ++it)
-            c.hashMethods[it.key()] = available.contains(it.value());
+        QStringList requested;
+        for (const auto &hash : QtHashCommands())
+            requested.append(QString::fromLatin1(hash.method));
+        c.hashMethods = w.backend_->supportedHashMethods(requested);
     }
     c.archive = panel.GetFolder() && panel.IsArcFolder();
-    c.mutationWritable = c.archive && !panel.IsThereReadOnlyFolder();
-    c.rows = w.projectedUi().table->rowCount() > 0;
-    c.selection = w.projectedUi().table->selectionModel()->hasSelection();
+    c.mutationWritable = c.archive && !readOnly;
+    c.rows = ui.table->rowCount() > 0;
+    c.selection = ui.table->selectionModel()->hasSelection();
     return c;
 }
 
-QHash<unsigned, bool> QtFileManagerCommands::Availability() {
+QHash<unsigned, bool> QtFileManagerCommands::Availability(unsigned source, unsigned projection) {
     auto &w = window_;
     QHash<unsigned, bool> availability;
     if (w.app_.QtOperations().closed())
         return availability;
-    auto &panel = w.app_.GetFocusedPanel();
+    const auto &panel = w.app_.Panels[source];
+    const auto &ui = w.panelUi_[projection];
     const bool navigating = !w.app_.QtOperations().blocking() && !w.sourceArchiveProgress_;
-    availability[IDM_VIEW_TWO_PANELS] = CanSwitchPanels();
+    availability[IDM_VIEW_TWO_PANELS] = CanSwitchPanels(projection);
     // Enumeration disables list notifications too, but its flat-view toggle
     // remains the cancellation command. Only folder-property queries need
     // the notification guard; native update can replace the folder proxy.
     const bool safeFolderQueries =
-        navigating && !w.projectedUi().locationUnavailable && panel.ShouldProcessNotifications();
+        navigating && !ui.locationUnavailable && panel.ShouldProcessNotifications();
     const bool windowCommands = navigating && !QApplication::activeModalWidget();
-    if (w.projectedUi().scanningDisk || w.projectedUi().scanningArchive) {
+    if (ui.scanningList()) {
         // Switching the view does not query the folder being loaded.
         availability[IDM_VIEW_LARGE_ICONS] = windowCommands;
         availability[IDM_VIEW_DETAILS] = windowCommands;
@@ -123,13 +117,12 @@ QHash<unsigned, bool> QtFileManagerCommands::Availability() {
     availability[OpenArchivePicker] = windowCommands && !w.backend_->busy();
     availability[ManageMounts] = windowCommands;
     availability[MountReadOnly] = false;
-    const bool folderCommands = windowCommands && safeFolderQueries &&
-                                !w.projectedUi().scanningArchive && !w.projectedUi().scanningDisk;
+    const bool folderCommands = windowCommands && safeFolderQueries && !ui.scanningList();
     availability[CalculateDirectorySize] =
         folderCommands && (panel.IsFSFolder() || availability[OpenArchivePicker]) &&
-        CanCalculateDirectorySize();
+        CanCalculateDirectorySize(panel);
     availability[OpenFolderInNewWindow] =
-        folderCommands && SelectedFolderForNewWindow().has_value();
+        folderCommands && SelectedFolderForNewWindow(source).has_value();
 #ifdef Q_OS_MACOS
     availability[OpenFolderInNewTab] = availability[OpenFolderInNewWindow];
 #endif
@@ -140,46 +133,36 @@ QHash<unsigned, bool> QtFileManagerCommands::Availability() {
     }
     const auto catalog = w.backend_->codecCatalog();
     availability[OpenDevicePicker] =
-        availability[OpenArchivePicker] && safeFolderQueries && !w.projectedUi().scanningDisk &&
-        !w.projectedUi().scanningArchive &&
+        availability[OpenArchivePicker] && safeFolderQueries && !ui.scanningList() &&
         (catalog ? catalog->result() == S_OK : w.backend_->codecDiscoveryDeferred());
     const bool hasFolder = panel.GetFolder() != nullptr;
     availability[OpenFolderInOtherPanel] = folderCommands && hasFolder && w.app_.NumPanels == 2;
-    const auto focusedItem = w.projectedUi().table->currentIndex();
+    const auto focusedItem = ui.table->currentIndex();
     availability[OpenSelectedFolderInOtherPanel] =
         availability[OpenFolderInOtherPanel] && focusedItem.isValid() &&
         panel.IsItem_Folder(focusedItem.data(QtPanelList::SourceIndexRole).toUInt());
-    const bool namespaceChild = safeFolderQueries &&
-                                w.projectedUi().state == MainWindow::State::Namespace &&
+    const bool namespaceChild = safeFolderQueries && ui.state == MainWindow::State::Namespace &&
                                 hasFolder && !panel.IsRootFolder();
-    availability[Back] =
-        (safeFolderQueries || (windowCommands && w.projectedUi().locationUnavailable)) &&
-        w.workspace_->CanTravel(w.projectedPanel_, -1);
-    availability[Forward] = safeFolderQueries && w.workspace_->CanTravel(w.projectedPanel_, 1);
-    availability[IDM_OPEN_PARENT_FOLDER] = safeFolderQueries && hasFolder &&
-                                           !panel.IsRootFolder() &&
-                                           (w.projectedUi().state == MainWindow::State::Viewing ||
-                                            panel.IsFSFolder() || namespaceChild);
+    availability[Back] = (safeFolderQueries || (windowCommands && ui.locationUnavailable)) &&
+                         w.workspace_->CanTravel(projection, -1);
+    availability[Forward] = safeFolderQueries && w.workspace_->CanTravel(projection, 1);
+    availability[IDM_OPEN_PARENT_FOLDER] =
+        safeFolderQueries && hasFolder && !panel.IsRootFolder() &&
+        (ui.state == MainWindow::State::Viewing || panel.IsFSFolder() || namespaceChild);
     availability[8] = CanExit();
-    if (w.projectedUi().locationUnavailable) {
+    if (ui.locationUnavailable) {
         availability[IDM_OPTIONS] = windowCommands;
         availability[IDM_OPEN_ROOT_FOLDER] = windowCommands;
     }
-    if (!safeFolderQueries || w.projectedUi().scanningDisk || !hasFolder)
+    if (!safeFolderQueries || ui.scanningFilesystem() || !hasFolder)
         return availability;
-    const TransportCapabilities capabilities = ReadTransportCapabilities();
-    QtFileMenuProjection menu;
-    QtDialogScreenServices screen(&w);
-    menu.screenServices = &screen;
-    // Only command IDs are needed for capability projection; rendered strings
-    // and HMENU ownership remain Qt presentation, not a second functional menu.
-    for (auto it = actions_.cbegin(); it != actions_.cend(); ++it)
-        menu.sourceItems.append({it.key(), UString(), false});
-    w.app_.GetFocusedPanel().CreateFileMenu(menu, true);
+    const auto policy = CFileMenu::ForPanel(panel, true);
+    const auto capabilities = ReadTransportCapabilities(panel, projection, policy.readOnly);
     for (auto it = actions_.cbegin(); it != actions_.cend(); ++it) {
         if (!availability.contains(it.key()))
             availability[it.key()] =
-                menu.IsEnabled(it.key()) && TransportAllows(it.key(), capabilities);
+                policy.StateFor(it.key()) == CFileMenu::CommandState::Enabled &&
+                TransportAllows(it.key(), capabilities, source);
     }
     availability[SortAscending] = availability.value(IDM_VIEW_ARANGE_BY_NAME);
     availability[SortDescending] = availability[SortAscending];
@@ -188,7 +171,8 @@ QHash<unsigned, bool> QtFileManagerCommands::Availability() {
     return availability;
 }
 
-bool QtFileManagerCommands::TransportAllows(unsigned id, const TransportCapabilities &c) const {
+bool QtFileManagerCommands::TransportAllows(unsigned id, const TransportCapabilities &c,
+                                            unsigned source) const {
     switch (id) {
     case kMenuCmdID_Toolbar_Add:
         return c.filesystem || c.mutationWritable;
@@ -208,8 +192,7 @@ bool QtFileManagerCommands::TransportAllows(unsigned id, const TransportCapabili
         return c.folderSize || (c.previewFile && (c.filesystem || c.archive));
     case CopyToPeer:
         return c.operated && !c.root && c.copy && window_.app_.NumPanels == 2 &&
-               window_.appPresentation_->IsCopyDestinationAvailable(
-                   1 - window_.app_.GetFocusedPanelIndex());
+               window_.appPresentation_->IsCopyDestinationAvailable(1 - source);
     case IDM_PROPERTIES:
         return c.archive || (c.operated && !c.root);
     case IDM_DELETE:
@@ -219,21 +202,12 @@ bool QtFileManagerCommands::TransportAllows(unsigned id, const TransportCapabili
                (c.filesystemWritable || c.filesystemStreams || c.mutationWritable);
     case IDM_CREATE_FOLDER:
         return c.filesystemWritable || c.mutationWritable;
-    case IDM_CRC32:
-    case IDM_CRC64:
-    case IDM_XXH64:
-    case IDM_MD5:
-    case IDM_SHA1:
-    case IDM_SHA256:
-    case IDM_SHA384:
-    case IDM_SHA512:
-    case IDM_SHA3_256:
-    case IDM_BLAKE2SP:
-        return c.operated && !c.root && c.hashMethods.value(id);
     case IDM_SELECT_ALL:
         return c.rows;
     case IDM_DESELECT_ALL:
         return c.selection;
     }
+    if (const auto *hash = FindQtHashCommand(id))
+        return c.operated && !c.root && c.hashMethods.contains(QLatin1StringView(hash->method));
     return true;
 }

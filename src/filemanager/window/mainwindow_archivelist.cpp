@@ -46,7 +46,7 @@ HRESULT MainWindow::renderArchiveFolder(bool updateAddress) {
         // guards. Otherwise an idle list reload saves disabled flags
         // and leaves notifications disabled when asynchronous loading ends.
         disableNotify.reset();
-        projectedUi().scanningArchive = true;
+        projectedUi().listLoad = ListLoad::Archive;
         setState(State::Viewing);
         clearStatusMessage();
         projectedUi().listProjection->start(
@@ -69,7 +69,7 @@ HRESULT MainWindow::renderArchiveFolder(bool updateAddress) {
                         panelUi_[projectedPanel_].pendingSelection.reset();
                         projectedUi().pendingViewport.reset();
                     }
-                    projectedUi().scanningArchive = false;
+                    projectedUi().listLoad = ListLoad::Idle;
                     applySortMode(true);
                     completeListSelection();
                     completeListViewport();

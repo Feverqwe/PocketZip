@@ -106,7 +106,7 @@ void MainWindow::createFilePanel(QMenu *editMenu, unsigned index) {
             }
             clearStatusMessage();
             // A repeated submission must not replace a scan of the same directory.
-            if (ui.scanningDisk &&
+            if (ui.scanningFilesystem() &&
                 QFileInfo(resolveFilesystemAddress(path)).canonicalFilePath() == ui.directory) {
                 ui.path->setText(ui.directory);
                 return S_OK;
@@ -333,7 +333,7 @@ void MainWindow::connectFileView(QAbstractItemView &view) {
         if (!host || !host->isVisible() || host->isPanelEditorFocused())
             return false;
         const auto &ui = host->panelUi_[owner];
-        if (ui.scanningDisk || ui.scanningArchive)
+        if (ui.scanningList())
             return false;
         host->activatePanelUi(owner);
         if (host->projectedPanel_ != owner)

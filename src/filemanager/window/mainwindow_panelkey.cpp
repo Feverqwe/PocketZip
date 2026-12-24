@@ -66,8 +66,7 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event) {
     // Classify against the resulting projection before delivering the event.
     const auto target = panelInputTarget(watched, projectedPanel_);
     const unsigned inputPanel = panelIndexFor(watched);
-    if (inputPanel < kNumPanelsMax && panelUi_[inputPanel].scanningDisk &&
-        panelUi_[inputPanel].refreshingDisk &&
+    if (inputPanel < kNumPanelsMax && panelUi_[inputPanel].refreshingFilesystem() &&
         panelInputTarget(watched, inputPanel) != PanelInputTarget::Address) {
         switch (event->type()) {
         case QEvent::MouseButtonPress:
@@ -116,8 +115,8 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event) {
     }
     if (list && !isPanelEditorFocused() && event->type() == QEvent::ShortcutOverride) {
         const auto *key = static_cast<QKeyEvent *>(event);
-        if (projectedUi().scanningDisk && projectedUi().refreshingDisk &&
-            key->key() != Qt::Key_Tab && key->key() != Qt::Key_Backtab)
+        if (projectedUi().refreshingFilesystem() && key->key() != Qt::Key_Tab &&
+            key->key() != Qt::Key_Backtab)
             return false;
         if (overridePanelKey(*key)) {
             event->accept();
@@ -160,14 +159,14 @@ bool MainWindow::handlePanelKey(PanelInputTarget target, QKeyEvent *key) {
 bool MainWindow::handlePanelListKey(QKeyEvent *key) {
     if (app_.QtOperations().closed() || app_.QtOperations().blocking() ||
         app_.QtOperations().callActive() || sourceArchiveProgress_ ||
-        projectedUi().scanningArchive || QApplication::activeModalWidget())
+        projectedUi().scanningArchive() || QApplication::activeModalWidget())
         return true;
     if (IsPanelTab(*key)) {
         if (app_.NumPanels == 2)
             workspace_->RequestListFocus(1 - projectedPanel_, true);
         return true;
     }
-    if (projectedUi().scanningDisk)
+    if (projectedUi().scanningFilesystem())
         return true;
     CPanel &panel = app_.GetFocusedPanel();
     // Original Panel.cpp::OnNotify suppresses LVN_KEYDOWN with other list

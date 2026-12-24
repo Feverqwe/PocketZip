@@ -182,6 +182,9 @@ class MainWindow : public QMainWindow {
     bool extractWithSource(const QString &destination, bool onlySelected, const QString &password,
                            const ExtractionOptions &options, const QStringList &names,
                            const CRecordVector<UInt32> *explicitIndices = nullptr);
+    void extractWithBackend(const QString &destination, const QStringList &names,
+                            const QString &password, const ExtractionOptions &options);
+    void beginBackendArchiveOperation(const QString &label, const QString &destination = {});
     void closeProgressDialog(bool finished = false);
 
     enum class State { Filesystem, Namespace, Loading, Viewing, Operating };
@@ -211,7 +214,7 @@ class MainWindow : public QMainWindow {
     QAction *panelShortcut(const QKeyEvent &key) const;
     bool isPanelEditorFocused() const;
     QList<QAction *> panelShortcutActions_;
-    HRESULT showDirectory(const QString &path, bool remember, bool sourceAlreadyBound = false,
+    HRESULT showDirectory(const QString &path, bool sourceAlreadyBound = false,
                           bool updateAddress = true, bool refreshing = false);
     HRESULT renderRootFolder(bool updateAddress = true);
     HRESULT appendFilesystemEntry(const QString &baseDirectory, quint32 sourceIndex);
@@ -219,9 +222,9 @@ class MainWindow : public QMainWindow {
     void refreshCurrent(const CSelectedState *preserved = nullptr);
     HRESULT reloadPanelPresentation(unsigned index, const CSelectedState &selection);
     HRESULT reloadProjectedPanel(const CSelectedState &selection);
-    HRESULT startFilesystemListing(bool sourceAlreadyBound, bool updateAddress);
+    HRESULT startFilesystemListing(bool sourceAlreadyBound, bool updateAddress, bool refreshing);
     HRESULT finishSynchronousFilesystemListing(HRESULT result);
-    HRESULT startFilesystemScan(IFolderFolder *folder);
+    HRESULT startFilesystemScan(IFolderFolder *folder, bool refreshing);
     struct ListViewport {
         ListViewport(QAbstractItemView *source, const QString &folder, const QStringList &visible,
                      const QPoint &position, int offset)
@@ -276,9 +279,6 @@ class MainWindow : public QMainWindow {
     void clearFilesystemReadError();
     void showSelectedProperties();
     void calculateHash(const QString &method);
-    void begin(const QString &label, const QString &source, const QString &destination = {});
-    std::unique_ptr<WindowProgress>
-    createProgressDialog(const QString &label, const QString &source, const QString &destination);
     CProgressDialog *progressDialog() const;
     void extractArchives();
     void runArchiveBatchCommand(bool test);
@@ -334,6 +334,7 @@ class MainWindow : public QMainWindow {
                    size == other.size && exists == other.exists && directory == other.directory;
         }
     };
+    enum class ListLoad { Idle, Filesystem, FilesystemRefresh, Archive };
     struct PanelUiState {
         QWidget *container = nullptr;
         QtPanelAddressEdit *path = nullptr;
@@ -354,9 +355,13 @@ class MainWindow : public QMainWindow {
         QString archiveFolder;
         State state = State::Filesystem;
         bool locationUnavailable = false;
-        bool scanningDisk = false;
-        bool refreshingDisk = false;
-        bool scanningArchive = false;
+        ListLoad listLoad = ListLoad::Idle;
+        bool scanningList() const { return listLoad != ListLoad::Idle; }
+        bool scanningFilesystem() const {
+            return listLoad == ListLoad::Filesystem || listLoad == ListLoad::FilesystemRefresh;
+        }
+        bool refreshingFilesystem() const { return listLoad == ListLoad::FilesystemRefresh; }
+        bool scanningArchive() const { return listLoad == ListLoad::Archive; }
         FilesystemScanner *filesystemScanner = nullptr;
         QtFolderProjection *listProjection = nullptr;
         QHash<QString, FilesystemSignature> autoRefreshSnapshot;

@@ -15,7 +15,7 @@ QtNavigationFolders QtWindowWorkspace::BrowseNavigationFolders(unsigned index, c
                                                                bool menu) {
     auto &source = window_.app_.Panels[index];
     const auto &ui = window_.panelUi_[index];
-    if (!Ready() || ui.locationUnavailable || ui.scanningArchive)
+    if (!Ready() || ui.locationUnavailable || ui.scanningArchive())
         return std::nullopt;
     QString target = QDir::fromNativeSeparators(path);
     if (!menu && ui.state == MainWindow::State::Viewing && QDir::isRelativePath(target))
@@ -147,7 +147,7 @@ void QtWindowWorkspace::NavigateBreadcrumb(unsigned index, const QString &path) 
 bool QtWindowWorkspace::CanOpenFolderInNewWindow(unsigned source, UInt32 item) const {
     const auto &ui = window_.panelUi_[source];
     const auto &panel = window_.app_.Panels[source];
-    return Ready(true) && !ui.scanningDisk && !ui.scanningArchive && !ui.locationUnavailable &&
+    return Ready(true) && !ui.scanningList() && !ui.locationUnavailable &&
            panel.ShouldProcessNotifications() && (panel.IsFSFolder() || panel.IsArcFolder()) &&
            item < panel.GetLoadedItemCount() && panel.CanOpenItemAsFolder(item);
 }
@@ -193,8 +193,8 @@ HRESULT QtWindowWorkspace::OpenFolderInPeer(unsigned source, std::optional<UInt3
     const auto &ui = window_.panelUi_[source];
     const auto &operations = window_.app_.QtOperations();
     if (changing_ || operations.closed() || operations.blocking() ||
-        window_.sourceArchiveProgress_ || QApplication::activeModalWidget() || ui.scanningDisk ||
-        ui.scanningArchive || ui.locationUnavailable)
+        window_.sourceArchiveProgress_ || QApplication::activeModalWidget() || ui.scanningList() ||
+        ui.locationUnavailable)
         return E_ABORT;
     const auto folder = FolderTarget(source, item);
     if (!folder)

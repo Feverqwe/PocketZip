@@ -142,7 +142,7 @@ HRESULT QtWindowWorkspace::OpenArchiveDirectory(unsigned panel, const QtArchiveL
                                        window_.toolbarSettingsPath());
     if (result == S_OK)
         result = window_.renderBoundFolder();
-    if (result == S_OK && window_.panelUi_[panel].scanningArchive)
+    if (result == S_OK && window_.panelUi_[panel].scanningArchive())
         result = window_.panelUi_[panel].listProjection->waitForFinished();
     return result;
 }
@@ -250,7 +250,7 @@ HRESULT QtWindowWorkspace::OpenArchiveLocation(unsigned panel, const QtArchiveLo
         ToQString(GetFolderPath(source.GetFolder())) != location.folder)
         return E_FAIL;
     result = window_.renderBoundFolder();
-    if (result == S_OK && window_.panelUi_[panel].scanningArchive)
+    if (result == S_OK && window_.panelUi_[panel].scanningArchive())
         result = window_.panelUi_[panel].listProjection->waitForFinished();
     return result;
 }

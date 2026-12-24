@@ -149,7 +149,7 @@ HRESULT MainWindow::openArchiveAsImpl(const QFileInfo &file, const QString &type
     // Acknowledging the error is part of this transition. Only later input
     // should supersede the restored source's scroll position.
     if (result != S_OK) {
-        if (projectedUi().scanningDisk || projectedUi().scanningArchive)
+        if (projectedUi().scanningList())
             projectedUi().pendingViewport = previousViewport;
         else
             restoreListViewport(previousViewport);
@@ -188,7 +188,7 @@ HRESULT MainWindow::tryOpenPhysicalArchive(const QFileInfo &file, const QString 
     }
     if (result == S_OK) {
         result = renderBoundFolder();
-        if (result == S_OK && projectedUi().scanningArchive) {
+        if (result == S_OK && projectedUi().scanningArchive()) {
             setState(State::Loading);
             result = projectedUi().listProjection->waitForFinished();
         }
@@ -228,7 +228,7 @@ HRESULT MainWindow::renderBoundFolder(bool updateAddress) {
                                       ? QDir::cleanPath(ToQString(GetFolderPath(panel.GetFolder())))
                                       : projectedUi().returnDirectory;
         const HRESULT loaded =
-            showDirectory(directory.isEmpty() ? projectedUi().returnDirectory : directory, false,
+            showDirectory(directory.isEmpty() ? projectedUi().returnDirectory : directory,
                           panel.GetFolder() && panel.IsFSFolder(), updateAddress);
         if (loaded == S_OK && selection)
             restoreListSelection(*selection);
@@ -298,7 +298,7 @@ HRESULT MainWindow::goParentImpl() {
         setState(previousState);
     else if (const auto published = workspace_->NavigationPublication())
         result = *published;
-    else if (!projectedUi().scanningDisk && !projectedUi().scanningArchive)
+    else if (!projectedUi().scanningList())
         result = renderBoundFolder();
     // Win32 keeps list focus while Parent refreshes its rows. Qt can clear it
     // when disabling that view; use the existing publication/input guard.

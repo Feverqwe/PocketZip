@@ -23,5 +23,5 @@ class QtPanelContextMenu final : public IQtPanelContextMenuServices {
     IQtPanelPluginMenuServices &Plugins() override;
     unsigned Track(int x, int y) override;
     void InvokePluginCommand(unsigned id) override;
-    bool ExecuteFileCommand(unsigned id) override;
+    void ExecuteFileCommand(unsigned id) override;
 };

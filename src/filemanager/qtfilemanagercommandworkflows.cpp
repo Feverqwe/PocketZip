@@ -67,7 +67,7 @@ void QtFileManagerCommands::RunNativeOpen(const std::function<void(CPanel &)> &o
         }
         if (const auto published = w.workspace_->NavigationPublication())
             return *published;
-        if (w.projectedUi().scanningDisk || w.projectedUi().scanningArchive)
+        if (w.projectedUi().scanningList())
             return S_OK;
         if ((IFolderFolder *)previousFolder == panel.GetFolder() &&
             previousPrefix == panel.GetCurrentFolderPrefix()) {
@@ -83,7 +83,7 @@ void QtFileManagerCommands::OpenItemInside(const wchar_t *type) { OpenNative(tru
 void QtFileManagerCommands::OpenItemOutside() { OpenNative(false, true, nullptr); }
 void QtFileManagerCommands::EditItem(bool editor) {
     auto &panel = window_.app_.GetFocusedPanel();
-    if (!editor && panel.IsFSFolder() && CanCalculateDirectorySize()) {
+    if (!editor && panel.IsFSFolder() && CanCalculateDirectorySize(panel)) {
         const QPointer<QWidget> focus = window_.focusWidget();
         {
             const QScopedValueRollback<bool> progress(window_.sourceArchiveProgress_, true);
@@ -289,7 +289,7 @@ bool QtFileManagerCommands::ExecuteExtensionCommand(unsigned id) {
     case OpenFolderInNewWindow:
     case OpenFolderInNewTab:
         if (auto *application = QtWorkspaceApplication::Find())
-            if (const auto folder = SelectedFolderForNewWindow())
+            if (const auto folder = SelectedFolderForNewWindow(window_.app_.GetFocusedPanelIndex()))
                 application->NewWindowFrom(window_, id == OpenFolderInNewTab, folder);
         break;
     case MountReadOnly:
@@ -376,7 +376,7 @@ void QtFileManagerCommands::RefreshView() {
 void QtFileManagerCommands::OptionsDialog() { window_.showSettings(); }
 
 // Original CApp dispatch retains the program-menu plugin until invocation and
-// releases it through the same source ExecuteFileCommand branch afterward.
+// releases it through the application dispatcher afterward.
 void QtFileManagerCommands::InvokePluginCommand(unsigned id) {
     window_.programFileMenu_->InvokePluginCommand(id);
 }

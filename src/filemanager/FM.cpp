@@ -15,7 +15,6 @@
 #include "Windows/System.h"
 #include "filemanager/App.h"
 #include "filemanager/FormatUtils.h"
-#include "filemanager/qtfilemanagercommandservices.h"
 #include "filemanager/qtfilemanagerinitservices.h"
 #include "filemanager/qtfilemanagerstartup.h"
 #include "filemanager/qtfilemanagerwindowservices.h"
@@ -210,41 +209,6 @@ void CheckFileManagerStartup(HRESULT res, const QtFileManagerStartup &startup,
         }
         throw QtFileManagerStartupFailure{m};
     }
-}
-
-static void ExecuteCommand(unsigned commandID, IQtFileManagerMenuCommandServices &services) {
-    switch (commandID) {
-    case kMenuCmdID_Toolbar_Add:
-        services.AddToArchive();
-        break;
-    case kMenuCmdID_Toolbar_Extract:
-        services.ExtractArchives();
-        break;
-    case kMenuCmdID_Toolbar_Test:
-        services.TestArchives();
-        break;
-    }
-}
-
-bool WndProc(unsigned wmId, CApp &g_App, IQtFileManagerMenuCommandServices &services) {
-    if (g_App.QtOperations().closed() || !services.CanExecuteCommand(wmId))
-        return false;
-    // Exit holds no native folder input. Its Qt close event must be allowed to
-    // perform WM_CLOSE; every other synchronous command protects live callers.
-    if (wmId == 8) // IDCLOSE
-        return OnMenuCommand(wmId, services);
-    QtAppOperationState::CallScope call(g_App.QtOperations());
-    // Original WM_COMMAND body, after Qt has supplied the action ID instead of
-    // LOWORD(wParam). Control-notification messages are handled by Qt signals.
-    if (wmId >= kMenuCmdID_Toolbar_Start && wmId < kMenuCmdID_Toolbar_End) {
-        ExecuteCommand(wmId, services);
-        return true;
-    }
-    if (OnMenuCommand(wmId, services))
-        return true;
-    // Existing Qt-only dialogs/navigation entries have no original menu ID.
-    // Their explicit registry entries share this owner and capability gate.
-    return services.ExecuteExtensionCommand(wmId);
 }
 
 bool CloseFileManager(CApp &app, IQtFileManagerWindowServices &services,

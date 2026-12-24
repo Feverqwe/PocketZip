@@ -95,10 +95,12 @@ void MainWindow::extractTo(const QString &destination, bool onlySelected, const 
     }
     if (extractWithSource(destination, onlySelected, password, options, names))
         return;
-    previousState_ = projectedUi().state;
-    setState(State::Operating);
-    begin(QtLangText(IDS_PROGRESS_EXTRACTING), projectedUi().archive, destination);
-    progress_->filesystemOutput = destination;
+    extractWithBackend(destination, names, password, options);
+}
+
+void MainWindow::extractWithBackend(const QString &destination, const QStringList &names,
+                                    const QString &password, const ExtractionOptions &options) {
+    beginBackendArchiveOperation(QtLangText(IDS_PROGRESS_EXTRACTING), destination);
     backend_->extract(projectedUi().archive, destination, names,
                       password.isEmpty() ? projectedUi().archivePassword.toQString() : password,
                       options);

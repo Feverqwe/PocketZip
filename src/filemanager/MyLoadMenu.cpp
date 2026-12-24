@@ -8,28 +8,12 @@
 #include "7zip/UI/FileManager/resource.h"
 #include "Windows/FileFind.h"
 #include "filemanager/App.h"
-#include "filemanager/panels/qtpanelpluginservices.h"
 #include "filemanager/qtfilemenuservices.h"
 #include "localization/LangUtils.h"
 #include <QAction>
 #include <QMenu>
 #include <QMenuBar>
-#include <QSignalBlocker>
 #include <QVariant>
-
-// Qt supplies the actual menu bar and source projection instead of HWND/HMENU.
-void OnMenuActivating(QMenuBar &mainMenu, QMenu &hMenu, int position, CApp &g_App,
-                      IQtFileMenuServices &projection, IQtPanelPluginMenuServices &plugins) {
-    if (position < 0 || position >= mainMenu.actions().size() ||
-        mainMenu.actions()[position]->menu() != &hMenu)
-        return;
-    if (position == 0) {
-        for (QAction *action : hMenu.actions())
-            hMenu.removeAction(action);
-        g_App.GetFocusedPanel().CreateFileMenu(projection, true, &plugins);
-    } else
-        OnMenuActivating(mainMenu, hMenu, position, g_App);
-}
 
 #ifndef IDCLOSE
 static const unsigned IDCLOSE = 8;
@@ -46,40 +30,6 @@ unsigned GetSortControlID(PROPID propID) {
         return IDM_VIEW_ARANGE_BY_SIZE;
     }
     return 0; // A native metadata column need not have a matching workspace menu item.
-}
-
-static QAction *MenuItemByID(QMenu &menu, unsigned id) {
-    for (QAction *item : menu.actions()) {
-        if (item->property("nativeCommandID").toUInt() == id)
-            return item;
-        if (item->menu())
-            if (QAction *found = MenuItemByID(*item->menu(), id))
-                return found;
-    }
-    return nullptr;
-}
-static void CheckItemByID(QMenu &menu, unsigned id, bool checked) {
-    if (QAction *item = MenuItemByID(menu, id)) {
-        const QSignalBlocker block(item);
-        item->setChecked(checked);
-    }
-}
-static void CheckRadioItem(QMenu &menu, unsigned first, unsigned last, unsigned selected) {
-    for (unsigned id = first; id <= last; ++id)
-        CheckItemByID(menu, id, id == selected);
-}
-
-void OnMenuActivating(QMenuBar &mainMenu, QMenu &hMenu, int position, CApp &g_App) {
-    if (position < 0 || position >= mainMenu.actions().size() ||
-        mainMenu.actions()[position]->menu() != &hMenu)
-        return;
-    if (position == 2) { // k_MenuIndex_View in the source resource.
-        CheckRadioItem(hMenu, IDM_VIEW_LARGE_ICONS, IDM_VIEW_DETAILS,
-                       IDM_VIEW_LARGE_ICONS + g_App.GetListViewMode());
-        CheckRadioItem(hMenu, IDM_VIEW_ARANGE_BY_NAME, IDM_VIEW_ARANGE_BY_SIZE,
-                       GetSortControlID(g_App.GetSortID()));
-        CheckItemByID(hMenu, IDM_VIEW_TWO_PANELS, g_App.NumPanels == 2);
-    }
 }
 
 // MyChangeMenu retains the upstream popup/ID/special-caption/shortcut flow.
@@ -162,6 +112,45 @@ void MyLoadMenu(QMenuBar &menu, bool needResetMenu) {
 
 void MyReloadFileMenu(const QList<QAction *> &sourceActions) { MyChangeMenu(sourceActions, 1); }
 
+CFileMenu CFileMenu::ForPanel(const CPanel &panel, bool programMenu) {
+    CFileMenu policy;
+    policy.programMenu = programMenu;
+    policy.readOnly = panel.IsThereReadOnlyFolder();
+    policy.isHashFolder = panel.IsHashFolder();
+    return policy;
+}
+
+CFileMenu::CommandState CFileMenu::StateFor(unsigned id) const {
+    if ((!programMenu && id == IDCLOSE) || id == IDM_DIFF ||
+        (id >= IDM_VER_EDIT && id <= IDM_VER_DIFF))
+        return CommandState::Hidden;
+    switch (id) {
+    case IDM_BENCHMARK:
+    case IDM_BENCHMARK2:
+    case IDM_SPLIT:
+    case IDM_COMBINE:
+    case IDM_CREATE_FILE:
+    case IDM_ALT_STREAMS:
+    case IDM_COMMENT:
+    case IDM_LINK:
+        return CommandState::Hidden;
+    case IDM_RENAME:
+    case IDM_DELETE:
+        return readOnly ? CommandState::Disabled : CommandState::Enabled;
+    case IDM_CREATE_FOLDER:
+        return readOnly || isHashFolder ? CommandState::Disabled : CommandState::Enabled;
+    case IDM_OPEN:
+    case IDM_OPEN_INSIDE:
+    case IDM_OPEN_INSIDE_ONE:
+    case IDM_OPEN_INSIDE_PARSER:
+    case IDM_OPEN_OUTSIDE:
+    case IDM_FILE_VIEW:
+        return isHashFolder ? CommandState::Disabled : CommandState::Enabled;
+    default:
+        return CommandState::Enabled;
+    }
+}
+
 void CFileMenu::Load(IQtFileMenuServices &destMenu, unsigned startPos) {
     unsigned numRealItems = startPos;
     const bool isBigScreen = destMenu.IsDialogSizeOK(40, 200);
@@ -169,48 +158,18 @@ void CFileMenu::Load(IQtFileMenuServices &destMenu, unsigned startPos) {
         QtFileMenuItem item;
         if (!destMenu.GetItem(i, item))
             break;
-        {
-            if (!programMenu && item.wID == IDCLOSE)
-                continue;
-            if (item.wID == IDM_DIFF || (item.wID >= IDM_VER_EDIT && item.wID <= IDM_VER_DIFF) ||
-                item.wID == IDM_BENCHMARK || item.wID == IDM_BENCHMARK2 || item.wID == IDM_SPLIT ||
-                item.wID == IDM_COMBINE || item.wID == IDM_CREATE_FILE ||
-                item.wID == IDM_ALT_STREAMS || item.wID == IDM_COMMENT || item.wID == IDM_LINK)
-                continue;
-            bool disable = false;
-            if (readOnly) {
-                switch (item.wID) {
-                case IDM_RENAME:
-                case IDM_DELETE:
-                case IDM_CREATE_FOLDER:
-                    disable = true;
-                }
-            }
-            if (isHashFolder) {
-                switch (item.wID) {
-                case IDM_OPEN:
-                case IDM_OPEN_INSIDE:
-                case IDM_OPEN_INSIDE_ONE:
-                case IDM_OPEN_INSIDE_PARSER:
-                case IDM_OPEN_OUTSIDE:
-                case IDM_FILE_VIEW:
-                // case IDM_RENAME:
-                // case IDM_DELETE:
-                case IDM_CREATE_FOLDER:
-                    disable = true;
-                }
-            }
-            if (!isBigScreen && (disable || item.IsSeparator()))
-                continue;
-            destMenu.CopyPopMenu_IfRequired(item);
-            if (destMenu.InsertItem(startPos, item)) {
-                if (disable)
-                    destMenu.EnableItem(startPos, false);
-                startPos++;
-            }
-            if (!item.IsSeparator())
-                numRealItems = startPos;
+        const auto state = StateFor(item.wID);
+        if (state == CommandState::Hidden ||
+            (!isBigScreen && (state == CommandState::Disabled || item.IsSeparator())))
+            continue;
+        destMenu.CopyPopMenu_IfRequired(item);
+        if (destMenu.InsertItem(startPos, item)) {
+            if (state == CommandState::Disabled)
+                destMenu.EnableItem(startPos, false);
+            startPos++;
         }
+        if (!item.IsSeparator())
+            numRealItems = startPos;
     }
     destMenu.RemoveAllItemsFrom(numRealItems);
 }

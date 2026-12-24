@@ -42,7 +42,7 @@ void MainWindow::activatePanelUi(unsigned index) {
 unsigned MainWindow::scanningPanelMask() const {
     unsigned mask = 0;
     for (unsigned index = 0; index < kNumPanelsMax; ++index) {
-        if (panelUi_[index].scanningDisk || panelUi_[index].scanningArchive)
+        if (panelUi_[index].scanningList())
             mask |= 1u << index;
     }
     return mask;

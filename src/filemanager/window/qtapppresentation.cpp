@@ -109,9 +109,8 @@ void QtAppPresentation::RestoreWidgetFocus(QWidget *widget) {
 bool QtAppPresentation::IsCopyDestinationAvailable(unsigned index) const {
     const auto &ui = window_.panelUi_[index];
     const auto &panel = window_.app_.Panels[index];
-    return !ui.locationUnavailable && !ui.scanningDisk && !ui.scanningArchive &&
-           panel.GetFolder() && panel.ShouldProcessNotifications() &&
-           !panel.IsThereReadOnlyFolder() &&
+    return !ui.locationUnavailable && !ui.scanningList() && panel.GetFolder() &&
+           panel.ShouldProcessNotifications() && !panel.IsThereReadOnlyFolder() &&
            (panel.IsFSFolder() || panel.IsArcFolder() || panel.IsAltStreamsFolder());
 }
 

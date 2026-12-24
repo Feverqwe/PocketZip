@@ -489,6 +489,4 @@ unsigned QtPanelContextMenu::Track(int x, int y) {
                           : (chosen ? chosen->property("nativeCommandID").toUInt() : 0u);
 }
 void QtPanelContextMenu::InvokePluginCommand(unsigned id) { impl_->shell.InvokePluginCommand(id); }
-bool QtPanelContextMenu::ExecuteFileCommand(unsigned id) {
-    return impl_->window.app_.ExecuteCommand(id);
-}
+void QtPanelContextMenu::ExecuteFileCommand(unsigned id) { impl_->window.app_.ExecuteCommand(id); }

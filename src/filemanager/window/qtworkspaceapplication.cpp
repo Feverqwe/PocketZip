@@ -156,7 +156,7 @@ void QtWorkspaceApplication::ApplyWhenReady(MainWindow &window, const QJsonObjec
 void QtWorkspaceApplication::NewWindowFrom(MainWindow &source, bool asTab,
                                            std::optional<quint32> folder) {
     const auto &ui = source.projectedUi();
-    if (!source.workspace_->Ready(folder.has_value()) && !ui.scanningDisk && !ui.scanningArchive)
+    if (!source.workspace_->Ready(folder.has_value()) && !ui.scanningList())
         return;
     const unsigned focused = source.app_.GetFocusedPanelIndex();
     std::optional<QtWindowWorkspace::Visit> target;
@@ -182,9 +182,9 @@ void QtWorkspaceApplication::NewWindowFrom(MainWindow &source, bool asTab,
             panel["path"] = target->path;
             panel["diskFolder"] = target->diskFolder;
             panel.remove("nativePlace");
-        } else if (panelUi.scanningDisk) {
+        } else if (panelUi.scanningFilesystem()) {
             panel["path"] = panelUi.directory;
-        } else if (panelUi.scanningArchive) {
+        } else if (panelUi.scanningArchive()) {
             const auto &sourcePanel = source.app_.Panels[index];
             auto *address = panelUi.path;
             archives[index] = QtArchiveLocation::Capture(sourcePanel, address->LocationSegments());

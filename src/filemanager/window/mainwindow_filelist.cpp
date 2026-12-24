@@ -11,8 +11,8 @@
 #include <QFile>
 #include <QScopedValueRollback>
 
-HRESULT MainWindow::showDirectory(const QString &path, bool remember, bool sourceAlreadyBound,
-                                  bool updateAddress, bool refreshing) {
+HRESULT MainWindow::showDirectory(const QString &path, bool sourceAlreadyBound, bool updateAddress,
+                                  bool refreshing) {
     if (app_.QtOperations().closed())
         return E_ABORT;
     QtAppOperationState::CallScope call(app_.QtOperations());
@@ -36,9 +36,7 @@ HRESULT MainWindow::showDirectory(const QString &path, bool remember, bool sourc
     if (projectedUi().state != State::Filesystem || projectedUi().directory != next ||
         (previous != snapshot.cend() && !previous->directory))
         clearStatusMessage();
-    Q_UNUSED(remember);
     cancelListPublication();
-    projectedUi().refreshingDisk = refreshing;
     if (!sourceAlreadyBound)
         app_.GetFocusedPanel().CloseOpenFolders();
     projectedUi().directory = next;
@@ -59,7 +57,7 @@ HRESULT MainWindow::showDirectory(const QString &path, bool remember, bool sourc
     if (updateAddress)
         projectedUi().path->setText(projectedUi().directory);
     static_cast<FileTable *>(projectedUi().table)->filesystem = true;
-    return startFilesystemListing(sourceAlreadyBound, updateAddress);
+    return startFilesystemListing(sourceAlreadyBound, updateAddress, refreshing);
 }
 
 void MainWindow::openPath(const QString &path) { navigateTo(QFileInfo(path).absoluteFilePath()); }
@@ -87,14 +85,14 @@ HRESULT MainWindow::navigateToImpl(const QString &path, bool sourceAddress) {
     const QFileInfo info(nativeAddress);
     if (!sourceAddress && info.isDir() && !IsSparseBundleName(ToUString(nativeAddress))) {
         auto &panel = app_.GetFocusedPanel();
-        if (projectedUi().state == State::Filesystem && !projectedUi().scanningDisk &&
+        if (projectedUi().state == State::Filesystem && !projectedUi().scanningFilesystem() &&
             panel.IsFSFolder() && info.canonicalFilePath() == projectedUi().directory) {
             CSelectedState selection;
             panel.SaveSelectedState(selection);
             return refreshFilesystem(selection, true, captureListViewport());
         }
         workspace_->ProtectNavigation(nativeAddress);
-        return showDirectory(nativeAddress, true);
+        return showDirectory(nativeAddress);
     } else if (!sourceAddress && IsArchiveFileOrPackage(info))
         return openArchiveAs(nativeAddress, {});
     else {

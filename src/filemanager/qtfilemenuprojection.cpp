@@ -1,12 +1,6 @@
 #include "filemanager/qtfilemenuprojection.h"
 #include "fileops/native/Dialog.h"
 
-bool QtFileMenuProjection::IsEnabled(unsigned id) const {
-    for (const Item &item : items)
-        if (!item.source.IsSeparator() && item.source.wID == id)
-            return item.enabled;
-    return false;
-}
 bool QtFileMenuProjection::IsDialogSizeOK(unsigned width, unsigned height) const {
     return screenServices ? NWindows::NControl::IsDialogSizeOK(width, height, *screenServices)
                           : normalScreen;

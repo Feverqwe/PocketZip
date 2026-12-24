@@ -12,7 +12,8 @@
 #include "ui/controls/qtwindowstatusbar.h"
 #include <QScopeGuard>
 
-HRESULT MainWindow::startFilesystemListing(bool sourceAlreadyBound, bool updateAddress) {
+HRESULT MainWindow::startFilesystemListing(bool sourceAlreadyBound, bool updateAddress,
+                                           bool refreshing) {
     COpenResult opened;
     auto &panel = app_.GetFocusedPanel();
     HRESULT result = sourceAlreadyBound
@@ -41,7 +42,7 @@ HRESULT MainWindow::startFilesystemListing(bool sourceAlreadyBound, bool updateA
         result = panel.LoadListItems();
     }
     if (result == E_ABORT && defer)
-        return startFilesystemScan(folder);
+        return startFilesystemScan(folder, refreshing);
     if (result == S_OK) {
         configureColumns();
         for (UInt32 i = 0; i < spec->Files.Size(); ++i) {
@@ -79,8 +80,8 @@ void MainWindow::clearFilesystemReadError() {
         statusStrip_->ClearMessageIf(&app_.GetFocusedPanel(), message);
 }
 
-HRESULT MainWindow::startFilesystemScan(IFolderFolder *folder) {
-    projectedUi().scanningDisk = true;
+HRESULT MainWindow::startFilesystemScan(IFolderFolder *folder, bool refreshing) {
+    projectedUi().listLoad = refreshing ? ListLoad::FilesystemRefresh : ListLoad::Filesystem;
     setState(State::Filesystem);
     if (projectedUi().filesystemScanner->start(projectedUi().directory, false, folder))
         return S_OK;
@@ -138,7 +139,7 @@ void MainWindow::failFilesystemListing(HRESULT result) {
         panel.MessageBox_Error_HRESULT(result);
     if (app_.QtOperations().closed())
         return;
-    projectedUi().scanningDisk = false;
+    projectedUi().listLoad = ListLoad::Idle;
     setState(State::Filesystem);
     showStatusMessage(recordFilesystemReadError());
     workspace_->NavigationFinished(result);

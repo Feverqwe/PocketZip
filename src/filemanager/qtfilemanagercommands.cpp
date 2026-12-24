@@ -87,6 +87,7 @@ void QtFileManagerCommands::AttachViewActions() {
     QObject::connect(menu, &QMenu::aboutToShow, &w, [this] {
         ++viewMenuRequest_;
         viewMenuSource_ = &window_.app_.GetFocusedPanel();
+        RefreshViewActions();
     });
     QObject::connect(menu, &QMenu::aboutToHide, &w, [this] {
         const auto request = viewMenuRequest_;

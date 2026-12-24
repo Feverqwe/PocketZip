@@ -93,7 +93,7 @@ void MainWindow::extractArchives() { runArchiveBatchCommand(false); }
 
 void MainWindow::runArchiveBatchCommand(bool test) {
     if (app_.QtOperations().closed() || app_.QtOperations().blocking() || sourceArchiveProgress_ ||
-        projectedUi().scanningDisk || projectedUi().scanningArchive)
+        projectedUi().scanningList())
         return;
     if (!ensureArchiveCodecs())
         return;
@@ -114,7 +114,8 @@ void MainWindow::runArchiveBatchCommand(bool test) {
     QtShellArchiveServices services(*backend_, this, std::move(routes), toolbarSettingsPath());
     if (!test && !panel.GetParentFolders().IsEmpty()) {
         const unsigned owner = app_.GetFocusedPanelIndex();
-        const auto initial = QFileInfo(projectedUi().archive).absolutePath();
+        const auto initial =
+            QFileInfo(ToQString(panel.GetParentFolders().Front().VirtualPath)).absolutePath();
         UString destination;
         if (MyBrowseForFolder(this, ToUString(QtLangText(IDS_PROGRESS_EXTRACTING)),
                               ToUString(initial), destination)) {
@@ -227,8 +228,6 @@ void MainWindow::testArchive() {
         appPresentation_->RestoreWidgetFocus(focus);
         return;
     }
-    previousState_ = projectedUi().state;
-    setState(State::Operating);
-    begin(QtLangText(IDS_PROGRESS_TESTING), projectedUi().archive);
+    beginBackendArchiveOperation(QtLangText(IDS_PROGRESS_TESTING));
     backend_->test(projectedUi().archive, projectedUi().archivePassword.toQString());
 }

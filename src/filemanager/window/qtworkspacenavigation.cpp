@@ -36,9 +36,10 @@ QtWindowWorkspace::Visit QtWindowWorkspace::CaptureVisit(unsigned panel) {
     // A same-folder refresh has already saved the selection and viewport.
     // Its live model may be empty or only partially published.
     const bool refreshingDirectory =
-        ui.scanningDisk && ui.directory == QDir::cleanPath(QDir::fromNativeSeparators(visit.path));
+        ui.scanningFilesystem() &&
+        ui.directory == QDir::cleanPath(QDir::fromNativeSeparators(visit.path));
     const bool refreshingArchive =
-        ui.scanningArchive && ui.pendingViewport && !visit.archiveLocation.physicalPath.isEmpty();
+        ui.scanningArchive() && ui.pendingViewport && !visit.archiveLocation.physicalPath.isEmpty();
     if (ui.pendingSelection && (refreshingDirectory || refreshingArchive)) {
         visit.selection = *ui.pendingSelection;
         if (ui.pendingViewport && ui.pendingViewport->directory == ui.directory &&
@@ -94,7 +95,7 @@ HRESULT QtWindowWorkspace::Navigate(const std::function<HRESULT()> &body,
     auto &request = navigation_[panel];
     if (request && request->depth == 0) {
         const auto &ui = window_.panelUi_[panel];
-        if (result != S_OK || (!ui.scanningDisk && !ui.scanningArchive))
+        if (result != S_OK || !ui.scanningList())
             FinishNavigation(panel, result == S_OK ? request->completed.value_or(S_OK) : result);
     }
     return result;
@@ -303,8 +304,8 @@ void QtWindowWorkspace::Travel(int direction) {
 bool QtWindowWorkspace::CanTravelTo(unsigned panel, int destination) const {
     const auto &ui = window_.panelUi_[panel];
     const auto &location = panels_[panel].location;
-    return ui.table && !navigation_[panel] && !ui.scanningDisk && !ui.scanningArchive &&
-           location.cursor >= 0 && destination >= 0 && destination < int(location.visits.size()) &&
+    return ui.table && !navigation_[panel] && !ui.scanningList() && location.cursor >= 0 &&
+           destination >= 0 && destination < int(location.visits.size()) &&
            (ui.locationUnavailable ? destination <= location.cursor
                                    : destination != location.cursor);
 }
@@ -362,8 +363,10 @@ void QtWindowWorkspace::TravelTo(int destination) {
     const auto *address = ui.path;
     const auto revision = address->UserEditRevision();
     const auto interaction = interactionRevision_;
-    const auto draft =
-        ui.path->isModified() ? std::optional(QtAddressDraft(*ui.path)) : std::nullopt;
+    const bool addressFocused = window_.focusWidget() == address;
+    const auto draft = addressFocused || address->isModified()
+                           ? std::optional(QtAddressDraft(*address))
+                           : std::nullopt;
     const auto openTarget = [&] {
         auto &request = *navigation_[panel];
         request.destination = destination;
@@ -407,7 +410,8 @@ void QtWindowWorkspace::TravelTo(int destination) {
         }
         return window_.navigateTo(path, true);
     };
-    Navigate(openTarget, [this, panel, revision, interaction, draft](HRESULT result) {
+    Navigate(openTarget, [this, panel, revision, interaction, draft,
+                          addressFocused](HRESULT result) {
         if (window_.app_.QtOperations().closed())
             return;
         if (result == S_OK) {
@@ -418,7 +422,11 @@ void QtWindowWorkspace::TravelTo(int destination) {
         const auto *address = owner.path;
         const auto restored =
             address->UserEditRevision() == revision ? draft : address->LastUserDraft();
-        if (restored)
-            restored->Restore(*owner.path);
+        if (!restored)
+            return;
+        restored->Restore(*owner.path);
+        if (addressFocused && window_.projectedPanel_ == panel &&
+            interactionRevision_ == interaction)
+            RestoreAddressFocus(panel, *restored);
     });
 }

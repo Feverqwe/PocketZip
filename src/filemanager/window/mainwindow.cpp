@@ -154,8 +154,7 @@ void MainWindow::createFileManagerWindow(const QtFileManagerStartup *startup, bo
 void MainWindow::cancelListPublication() {
     projectedUi().filesystemScanner->cancel();
     projectedUi().listProjection->cancel();
-    projectedUi().scanningDisk = false;
-    projectedUi().scanningArchive = false;
+    projectedUi().listLoad = ListLoad::Idle;
     auto &operations = app_.QtOperations();
     if (operations.kind() == QtAppOperationState::Kind::Scan) {
         const unsigned remaining = scanningPanelMask();

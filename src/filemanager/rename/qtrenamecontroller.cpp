@@ -235,7 +235,7 @@ void QtRenameController::Finish(const Request &request, CPanel &panel) {
             return;
         auto viewport = *request.viewport;
         viewport.keepVertical = result != S_OK;
-        if (window_.projectedUi().scanningDisk || window_.projectedUi().scanningArchive)
+        if (window_.projectedUi().scanningList())
             window_.projectedUi().pendingViewport = std::move(viewport);
         else
             window_.restoreListViewport(viewport);

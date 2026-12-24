@@ -9,7 +9,7 @@ void MainWindow::completeListSelection() {
 }
 
 void MainWindow::restoreListSelection(const CSelectedState &selection) {
-    if (projectedUi().scanningDisk || projectedUi().scanningArchive)
+    if (projectedUi().scanningList())
         panelUi_[projectedPanel_].pendingSelection = selection;
     else
         app_.Panels[projectedPanel_].RestoreLoadedSelection(selection);

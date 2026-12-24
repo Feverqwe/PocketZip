@@ -4,6 +4,7 @@
 #include "7zip/PropID.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "Common/MyWindows.h"
+#include "filemanager/App.h"
 #include "filemanager/panels/panelmenuids.h"
 #include "filemanager/qtfilemanagercommandservices.h"
 
@@ -11,145 +12,132 @@
 static const unsigned IDCLOSE = 8;
 #endif
 
-const char *GetHashMethodForCommand(unsigned id) {
-    switch (id) {
-    case IDM_CRC32:
-        return "CRC32";
-    case IDM_CRC64:
-        return "CRC64";
-    case IDM_XXH64:
-        return "XXH64";
-    case IDM_MD5:
-        return "MD5";
-    case IDM_SHA1:
-        return "SHA1";
-    case IDM_SHA256:
-        return "SHA256";
-    case IDM_SHA384:
-        return "SHA384";
-    case IDM_SHA512:
-        return "SHA512";
-    case IDM_SHA3_256:
-        return "SHA3-256";
-    case IDM_BLAKE2SP:
-        return "BLAKE2sp";
-    default:
-        return nullptr;
-    }
+std::span<const QtHashCommand> QtHashCommands() {
+    static constexpr QtHashCommand commands[] = {{IDM_CRC32, "CRC32", "CRC-32"},
+                                                 {IDM_CRC64, "CRC64", "CRC-64"},
+                                                 {IDM_XXH64, "XXH64", "XXH64"},
+                                                 {IDM_MD5, "MD5", "MD5"},
+                                                 {IDM_SHA1, "SHA1", "SHA-1"},
+                                                 {IDM_SHA256, "SHA256", "SHA-256"},
+                                                 {IDM_SHA384, "SHA384", "SHA-384"},
+                                                 {IDM_SHA512, "SHA512", "SHA-512"},
+                                                 {IDM_SHA3_256, "SHA3-256", "SHA3-256"},
+                                                 {IDM_BLAKE2SP, "BLAKE2sp", "BLAKE2sp"}};
+    return commands;
 }
 
-bool ExecuteFileCommand(unsigned id, IQtFileManagerCommandServices &g_App) {
-    // Qt can deliver a queued shortcut after capabilities changed. Recompute
-    // the same application policy used by menus before any source dispatch.
-    if (!g_App.CanExecuteCommand(id))
+const QtHashCommand *FindQtHashCommand(unsigned id) {
+    for (const auto &command : QtHashCommands())
+        if (command.id == id)
+            return &command;
+    return nullptr;
+}
+
+bool CApp::ExecuteCommand(unsigned id) {
+    // A queued action can outlive the availability published to the UI.
+    if (_qtOperations.closed() || !_qtCommandServices || !_qtCommandServices->CanExecuteCommand(id))
         return false;
+    auto &commands = *_qtCommandServices;
+    // Closing must be able to release the window synchronously. All other
+    // commands keep the source panels alive until their call returns.
+    if (id == IDCLOSE) {
+        commands.CloseWindow();
+        return true;
+    }
+    QtAppOperationState::CallScope call(_qtOperations);
     if (id >= kMenuCmdID_Plugin_Start) {
-        g_App.InvokePluginCommand(id);
-        g_App.ReleasePluginMenus();
+        commands.InvokePluginCommand(id);
+        commands.ReleasePluginMenus();
+        return true;
+    }
+    if (const auto *hash = FindQtHashCommand(id)) {
+        commands.CalculateCrc(hash->method);
         return true;
     }
     switch (id) {
     case IDM_OPEN:
-        g_App.OpenItem();
+        commands.OpenItem();
         break;
     case IDM_OPEN_INSIDE:
-        g_App.OpenItemInside(NULL);
+        commands.OpenItemInside(NULL);
         break;
     case IDM_OPEN_INSIDE_ONE:
-        g_App.OpenItemInside(L"*");
+        commands.OpenItemInside(L"*");
         break;
     case IDM_OPEN_INSIDE_PARSER:
-        g_App.OpenItemInside(L"#");
+        commands.OpenItemInside(L"#");
         break;
     case IDM_OPEN_OUTSIDE:
-        g_App.OpenItemOutside();
+        commands.OpenItemOutside();
         break;
     case IDM_FILE_VIEW:
-        g_App.EditItem(false);
+        commands.EditItem(false);
         break;
     case IDM_RENAME:
-        g_App.Rename();
+        commands.Rename();
         break;
     case IDM_DELETE:
-        g_App.MoveToTrash();
-        break;
-    case IDM_CRC32:
-    case IDM_CRC64:
-    case IDM_XXH64:
-    case IDM_MD5:
-    case IDM_SHA1:
-    case IDM_SHA256:
-    case IDM_SHA384:
-    case IDM_SHA512:
-    case IDM_SHA3_256:
-    case IDM_BLAKE2SP:
-        g_App.CalculateCrc(GetHashMethodForCommand(id));
+        commands.MoveToTrash();
         break;
     case IDM_PROPERTIES:
-        g_App.Properties();
+        commands.Properties();
         break;
     case IDM_CREATE_FOLDER:
-        g_App.CreateFolder();
+        commands.CreateFolder();
         break;
-    default:
-        return false;
-    }
-    return true;
-}
-
-bool OnMenuCommand(unsigned id, IQtFileManagerMenuCommandServices &g_App) {
-    if (!g_App.CanExecuteCommand(id))
-        return false;
-    if (ExecuteFileCommand(id, g_App))
-        return true;
-    switch (id) {
-    case IDCLOSE:
-        g_App.CloseWindow();
+    case kMenuCmdID_Toolbar_Add:
+        commands.AddToArchive();
+        break;
+    case kMenuCmdID_Toolbar_Extract:
+        commands.ExtractArchives();
+        break;
+    case kMenuCmdID_Toolbar_Test:
+        commands.TestArchives();
         break;
     case IDM_SELECT_ALL:
-        g_App.SelectAll(true);
-        g_App.Refresh_StatusBar();
+        commands.SelectAll(true);
+        commands.Refresh_StatusBar();
         break;
     case IDM_DESELECT_ALL:
-        g_App.SelectAll(false);
-        g_App.Refresh_StatusBar();
+        commands.SelectAll(false);
+        commands.Refresh_StatusBar();
         break;
     case IDM_VIEW_LARGE_ICONS:
     case IDM_VIEW_DETAILS:
-        g_App.SetListViewMode(id - IDM_VIEW_LARGE_ICONS);
+        commands.SetListViewMode(id - IDM_VIEW_LARGE_ICONS);
         break;
     case IDM_VIEW_ARANGE_BY_NAME:
-        g_App.SortItemsWithPropID(kpidName);
+        commands.SortItemsWithPropID(kpidName);
         break;
     case IDM_VIEW_ARANGE_BY_TYPE:
-        g_App.SortItemsWithPropID(kpidExtension);
+        commands.SortItemsWithPropID(kpidExtension);
         break;
     case IDM_VIEW_ARANGE_BY_DATE:
-        g_App.SortItemsWithPropID(kpidMTime);
+        commands.SortItemsWithPropID(kpidMTime);
         break;
     case IDM_VIEW_ARANGE_BY_SIZE:
-        g_App.SortItemsWithPropID(kpidSize);
+        commands.SortItemsWithPropID(kpidSize);
         break;
     case IDM_OPEN_ROOT_FOLDER:
-        g_App.OpenRootFolder();
+        commands.OpenRootFolder();
         break;
     case IDM_OPEN_PARENT_FOLDER:
-        g_App.OpenParentFolder();
+        commands.OpenParentFolder();
         break;
     case IDM_VIEW_REFRESH:
-        g_App.RefreshView();
+        commands.RefreshView();
         break;
     case IDM_VIEW_TWO_PANELS:
-        g_App.SwitchOnOffOnePanel();
+        commands.SwitchOnOffOnePanel();
         break;
     case IDM_OPTIONS:
-        g_App.OptionsDialog();
+        commands.OptionsDialog();
         break;
     case IDM_ABOUT:
-        g_App.AboutDialog();
+        commands.AboutDialog();
         break;
     default:
-        return false;
+        return commands.ExecuteExtensionCommand(id);
     }
     return true;
 }

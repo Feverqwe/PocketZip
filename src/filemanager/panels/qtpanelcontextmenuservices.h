@@ -19,5 +19,5 @@ class IQtPanelContextMenuServices {
     virtual IQtPanelPluginMenuServices &Plugins() = 0;
     virtual unsigned Track(int x, int y) = 0;
     virtual void InvokePluginCommand(unsigned id) = 0;
-    virtual bool ExecuteFileCommand(unsigned id) = 0;
+    virtual void ExecuteFileCommand(unsigned id) = 0;
 };

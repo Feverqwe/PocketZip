@@ -86,7 +86,7 @@ void QtWindowWorkspace::RefreshFavoriteControls() {
         button->setToolTip(label);
         const auto &ui = window_.panelUi_[panel];
         button->setEnabled(
-            available && !ui.scanningDisk && !ui.scanningArchive &&
+            available && !ui.scanningList() &&
             (saved || (!ui.locationUnavailable &&
                        (!location.path.isEmpty() || !location.nativePlaceIdentity.isEmpty()))));
     }

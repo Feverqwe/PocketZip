@@ -7,7 +7,6 @@
 #include "filemanager/panels/Panel.h"
 #include "filemanager/panels/qtpaneldragmodel.h"
 #include "filemanager/panels/qtpanelfolder.h"
-#include "filemanager/qtfilemanagercommandservices.h"
 #include "localization/LangUtils.h"
 #include "settings/ViewSettings.h"
 #include <QDir>
@@ -55,10 +54,6 @@ void SetButtonText(int commandID, UString &s) {
     if (SetButtonText(commandID, g_StandardButtons, Z7_ARRAY_SIZE(g_StandardButtons), s))
         return;
     SetButtonText(commandID, g_ArchiveButtons, Z7_ARRAY_SIZE(g_ArchiveButtons), s);
-}
-
-bool CApp::ExecuteCommand(unsigned id) {
-    return !_qtOperations.closed() && _qtCommandServices && WndProc(id, *this, *_qtCommandServices);
 }
 
 void CPanelCallbackImp::PanelWasFocused() { _app->NotifyPanelFocus(_index); }

@@ -6,21 +6,19 @@
 class IQtFileMenuServices;
 class QMenuBar;
 class QAction;
-class CApp;
-class QMenu;
-class IQtPanelPluginMenuServices;
-void OnMenuActivating(QMenuBar &mainMenu, QMenu &menu, int position, CApp &app);
-void OnMenuActivating(QMenuBar &mainMenu, QMenu &menu, int position, CApp &app,
-                      IQtFileMenuServices &projection, IQtPanelPluginMenuServices &plugins);
+class CPanel;
 void MyLoadMenu(QMenuBar &menu, bool needResetMenu);
 void MyReloadFileMenu(const QList<QAction *> &sourceActions);
 unsigned GetSortControlID(PROPID propID);
 
 struct CFileMenu {
+    enum class CommandState { Hidden, Disabled, Enabled };
     bool programMenu;
     bool readOnly;
     bool isHashFolder;
 
     CFileMenu() : programMenu(false), readOnly(false), isHashFolder(false) {}
+    static CFileMenu ForPanel(const CPanel &panel, bool programMenu);
+    CommandState StateFor(unsigned id) const;
     void Load(IQtFileMenuServices &menu, unsigned startPos);
 };

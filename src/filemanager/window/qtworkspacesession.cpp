@@ -34,11 +34,11 @@ QJsonObject QtWindowWorkspace::Save() {
                        : QFileInfo(locationState.archiveLocation.physicalPath).absolutePath();
         panels.append(
             QJsonObject{{"path", path},
-                        {"diskFolder", ui.scanningDisk || locationState.diskFolder},
-                        {"nativePlace", !ui.scanningDisk && !ui.scanningArchive &&
-                                                locationState.archiveLocation.physicalPath.isEmpty()
-                                            ? locationState.nativePlaceIdentity
-                                            : QString()},
+                        {"diskFolder", ui.scanningFilesystem() || locationState.diskFolder},
+                        {"nativePlace",
+                         !ui.scanningList() && locationState.archiveLocation.physicalPath.isEmpty()
+                             ? locationState.nativePlaceIdentity
+                             : QString()},
                         {"view", locationState.viewMode},
                         {"sort", int(locationState.sort)},
                         {"ascending", locationState.ascending}});

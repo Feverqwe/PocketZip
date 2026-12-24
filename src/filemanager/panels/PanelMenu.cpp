@@ -102,22 +102,18 @@ void CPanel::CreateFileMenu(IQtFileMenuServices &menu, bool programMenu,
                             IQtPanelPluginMenuServices *plugins) {
     if (plugins)
         plugins->ReleasePluginMenus();
-    const bool showExtendedVerbs = plugins && plugins->IsShiftDown();
-    CRecordVector<UInt32> operatedIndices;
-    Get_ItemIndices_Operated(operatedIndices);
-    const int firstDirIndex = FindDir_InOperatedList(operatedIndices);
     if (!IsArcFolder() && plugins) {
+        const bool showExtendedVerbs = plugins->IsShiftDown();
+        CRecordVector<UInt32> operatedIndices;
+        Get_ItemIndices_Operated(operatedIndices);
         if (!programMenu)
-            plugins->CreatePocketZipMenu(*this, showExtendedVerbs, operatedIndices, firstDirIndex);
+            plugins->CreatePocketZipMenu(*this, showExtendedVerbs, operatedIndices,
+                                         FindDir_InOperatedList(operatedIndices));
         plugins->CreateSystemMenu(*this, showExtendedVerbs, operatedIndices);
     }
-    CFileMenu fm;
-    fm.readOnly = IsThereReadOnlyFolder();
-    fm.isHashFolder = IsHashFolder();
-    fm.programMenu = programMenu;
     // Qt stores/renders plugin rows separately from CFileMenu's projection;
     // its zero position is the original menu.GetItemCount() insertion point.
-    fm.Load(menu, 0);
+    CFileMenu::ForPanel(*this, programMenu).Load(menu, 0);
 }
 
 bool CPanel::OnContextMenu(QWidget *windowHandle, int xPos, int yPos,
@@ -159,8 +155,7 @@ bool CPanel::OnContextMenu(QWidget *windowHandle, int xPos, int yPos,
         services.InvokePluginCommand(id);
         return true;
     }
-    if (services.ExecuteFileCommand(id))
-        return true;
+    services.ExecuteFileCommand(id);
     return true;
 }
 

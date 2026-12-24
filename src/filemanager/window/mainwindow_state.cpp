@@ -44,24 +44,22 @@ void MainWindow::refreshActions() {
         app_.RefreshTitle();
         const bool navigating = !app_.QtOperations().closed() && !app_.QtOperations().blocking();
         const bool operating = app_.QtOperations().kind() == QtAppOperationState::Kind::Operation;
-        const bool idle =
-            navigating && !projectedUi().scanningDisk && !projectedUi().scanningArchive;
+        const bool idle = navigating && !projectedUi().scanningList();
         if (commands_)
             commands_->RefreshActions();
-        if (commands_ && !projectedUi().scanningDisk && !projectedUi().scanningArchive &&
+        if (commands_ && !projectedUi().scanningList() &&
             app_.GetFocusedPanel().ShouldProcessNotifications())
             refreshPanelStatus();
-        else if (projectedUi().scanningDisk || projectedUi().scanningArchive ||
-                 projectedUi().state == State::Loading)
+        else if (projectedUi().scanningList() || projectedUi().state == State::Loading)
             showPanelStatus(projectedPanel_, {});
         for (unsigned index = 0; index < kNumPanelsMax; ++index) {
             const auto &ui = panelUi_[index];
             if (!ui.container || !ui.table || !ui.iconList || !ui.path)
                 continue;
-            const bool projecting = ui.scanningDisk || ui.scanningArchive;
+            const bool projecting = ui.scanningList();
             const bool panelIdle = navigating && !projecting && !ui.locationUnavailable;
             const bool keepListFocus =
-                navigating && ui.scanningDisk && ui.refreshingDisk && !ui.locationUnavailable;
+                navigating && ui.refreshingFilesystem() && !ui.locationUnavailable;
             // A closing popup can leave global focus unset while the window
             // still remembers the file list that owned keyboard input.
             QWidget *focused = operating ? focusWidget() : QApplication::focusWidget();
@@ -102,7 +100,7 @@ void MainWindow::refreshActions() {
 void MainWindow::refreshSelectionActions() {
     if (commands_) {
         commands_->RefreshActions();
-        if (!projectedUi().scanningDisk && !projectedUi().scanningArchive)
+        if (!projectedUi().scanningList())
             app_.GetFocusedPanel().Refresh_StatusBar();
     }
     workspace_->RefreshChrome();
@@ -143,7 +141,7 @@ void MainWindow::showPanelStatus(unsigned index, const CPanelStatus &status) {
         !statusStrip_)
         return;
     const auto &ui = panelUi_[index];
-    const bool loading = ui.scanningDisk || ui.scanningArchive || ui.state == State::Loading;
+    const bool loading = ui.scanningList() || ui.state == State::Loading;
     const auto root = ui.autoRefreshSnapshot.constFind(ui.directory);
     const bool missingFolder =
         ui.state == State::Filesystem && root != ui.autoRefreshSnapshot.cend() && !root->directory;

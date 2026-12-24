@@ -10,8 +10,7 @@
 #include <QScopedValueRollback>
 #include <QStyle>
 
-std::optional<UInt32> QtFileManagerCommands::SelectedFolderForNewWindow() const {
-    const unsigned source = window_.app_.GetFocusedPanelIndex();
+std::optional<UInt32> QtFileManagerCommands::SelectedFolderForNewWindow(unsigned source) const {
     CUIntVector indices;
     window_.app_.Panels[source].Get_ItemIndices_Operated(indices);
     if (indices.Size() != 1 || !QtWorkspaceApplication::Find() ||
@@ -29,8 +28,7 @@ void QtFileManagerCommands::AttachDirectoryActions() {
     Bind(action, CalculateDirectorySize);
 }
 
-bool QtFileManagerCommands::CanCalculateDirectorySize() const {
-    auto &panel = window_.app_.GetFocusedPanel();
+bool QtFileManagerCommands::CanCalculateDirectorySize(const CPanel &panel) {
     auto *folder = dynamic_cast<CAgentFolder *>(panel.GetFolder());
     CUIntVector indices;
     panel.Get_ItemIndices_Operated(indices);
@@ -50,7 +48,7 @@ void QtFileManagerCommands::CalculateDirectorySizes() {
     const unsigned source = window_.app_.GetFocusedPanelIndex();
     auto &panel = window_.app_.GetFocusedPanel();
     if (panel.IsFSFolder()) {
-        if (CanCalculateDirectorySize())
+        if (CanCalculateDirectorySize(panel))
             EditItem(false); // The View command shares the native filesystem folder-size path.
         return;
     }

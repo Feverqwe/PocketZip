@@ -149,7 +149,7 @@ void QtProgramFileMenu::Activate() {
     auto &panel = _window.app_.GetFocusedPanel();
     // No folder/property access during source worker replacement or scanning.
     if (_window.app_.QtOperations().callActive() || _window.sourceArchiveProgress_ ||
-        _window.projectedUi().scanningDisk || !panel.ShouldProcessNotifications()) {
+        _window.projectedUi().scanningFilesystem() || !panel.ShouldProcessNotifications()) {
         ReleasePluginMenus();
         ClearDynamicRows();
         return;
@@ -174,7 +174,9 @@ void QtProgramFileMenu::Activate() {
             actions.insert(id, action);
     }
     _panel = &panel;
-    OnMenuActivating(*_window.menuBar(), _menu, 0, _window.app_, projection, *_shell);
+    for (QAction *action : _menu.actions())
+        _menu.removeAction(action);
+    panel.CreateFileMenu(projection, true, _shell.get());
     _dynamic = _menu.actions(); // Source plugin prefix only; static rows follow.
     for (const auto &item : projection.items) {
         if (item.source.IsSeparator()) {
@@ -196,7 +198,7 @@ bool QtProgramFileMenu::CanInvoke(unsigned id) const {
            !_window.projectedUi().locationUnavailable &&
            _window.projectedUi().state == MainWindow::State::Filesystem &&
            !_window.backend_->busy() && !_window.sourceArchiveProgress_ &&
-           !_window.projectedUi().scanningDisk && _panel->ShouldProcessNotifications() &&
+           !_window.projectedUi().scanningFilesystem() && _panel->ShouldProcessNotifications() &&
            _shell->CanInvoke(id);
 }
 

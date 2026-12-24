@@ -75,18 +75,10 @@ void MainWindow::createFileExtras(QMenu *menu) {
     hashMenu->menuAction()->setObjectName("hashMenu");
     QtBindLocalText(hashMenu->menuAction(), "CommandMenus",
                     QT_TRANSLATE_NOOP("CommandMenus", "Checksums"));
-    const struct {
-        unsigned ID;
-        const char *Label;
-    } hashes[] = {{IDM_CRC32, "CRC-32"},     {IDM_CRC64, "CRC-64"},   {IDM_XXH64, "XXH64"},
-                  {IDM_MD5, "MD5"},          {IDM_SHA1, "SHA-1"},     {IDM_SHA256, "SHA-256"},
-                  {IDM_SHA384, "SHA-384"},   {IDM_SHA512, "SHA-512"}, {IDM_SHA3_256, "SHA3-256"},
-                  {IDM_BLAKE2SP, "BLAKE2sp"}};
-    for (const auto &hash : hashes) {
-        auto *action = hashMenu->addAction(QString::fromLatin1(hash.Label));
-        action->setObjectName(QStringLiteral("hash%1Action")
-                                  .arg(QString::fromLatin1(GetHashMethodForCommand(hash.ID))));
-        hashActions_.insert(hash.ID, action);
+    for (const auto &hash : QtHashCommands()) {
+        auto *action = hashMenu->addAction(QString::fromLatin1(hash.label));
+        action->setObjectName(QStringLiteral("hash%1Action").arg(QString::fromLatin1(hash.method)));
+        hashActions_.insert(hash.id, action);
     }
     createFolder_ = new QAction("Create Folder", menu);
     createFolder_->setObjectName("createFolderAction");
@@ -120,8 +112,6 @@ void MainWindow::createViewOptions(QMenu *viewMenu) {
         sortActions_[index] = action;
     }
     sortActions_[0]->setChecked(true);
-    connect(viewMenu, &QMenu::aboutToShow, this,
-            [this, viewMenu] { OnMenuActivating(*menuBar(), *viewMenu, 2, app_); });
     fileListSettings_.Load(toolbarSettingsPath());
     twoPanelsAction_ = new QAction(QStringLiteral("Two Panels"), viewMenu);
     twoPanelsAction_->setObjectName("twoPanelsAction");

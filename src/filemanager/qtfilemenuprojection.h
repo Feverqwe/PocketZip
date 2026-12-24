@@ -4,8 +4,7 @@
 
 class IQtDialogScreenServices;
 
-// A menu-independent projection of CFileMenu::Load, shared by command checks
-// and Qt menu presentation. Platform registry/screen inputs are explicit.
+// Rows for the Qt File menu and panel context menu.
 class QtFileMenuProjection final : public IQtFileMenuServices {
   public:
     struct Item {
@@ -16,7 +15,6 @@ class QtFileMenuProjection final : public IQtFileMenuServices {
     QList<Item> items;
     bool normalScreen = true;
     const IQtDialogScreenServices *screenServices = nullptr;
-    bool IsEnabled(unsigned id) const;
     bool IsDialogSizeOK(unsigned width, unsigned height) const override;
     bool GetItem(unsigned index, QtFileMenuItem &item) const override;
     void CopyPopMenu_IfRequired(QtFileMenuItem &item) override;

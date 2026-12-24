@@ -115,7 +115,7 @@ QtFileClipboard::Availability QtFileClipboard::AvailabilityForPanel(unsigned pan
     auto &source = window_.app_.Panels[panel];
     const bool ready = !window_.app_.QtOperations().closed() &&
                        !window_.app_.QtOperations().blocking() && !window_.sourceArchiveProgress_ &&
-                       !ui.locationUnavailable && !ui.scanningDisk && !ui.scanningArchive;
+                       !ui.locationUnavailable && !ui.scanningList();
     Availability available;
     available.copy = ready && source.HasOperatedItems() && source.DoesItSupportOperations();
     const QFileInfo destination(ui.directory);

@@ -17,7 +17,7 @@ enum {
     kMenuCmdID_Toolbar_Test,
     kMenuCmdID_Toolbar_End
 };
-class IQtFileManagerMenuCommandServices;
+class IQtFileManagerCommandServices;
 
 struct QtArchiveTransferResult {
     HRESULT Result;
@@ -115,7 +115,7 @@ class CApp {
     CDropTarget &DropTarget() { return *_dropTargetSpec; }
     void Save();
     void ReleaseApp();
-    void AttachQtCommandServices(IQtFileManagerMenuCommandServices *services) {
+    void AttachQtCommandServices(IQtFileManagerCommandServices *services) {
         _qtCommandServices = services;
     }
     bool ExecuteCommand(unsigned id);
@@ -129,9 +129,7 @@ class CApp {
     unsigned GetFocusedPanelIndex() const { return LastFocusedPanel; }
     bool IsPanelVisible(unsigned index) const { return NumPanels > 1 || index == LastFocusedPanel; }
     CPanel &GetFocusedPanel() Z7_lifetimebound { return Panels[GetFocusedPanelIndex()]; }
-    UInt32 GetListViewMode() { return GetFocusedPanel().GetListViewMode(); }
     void SetListViewMode(UInt32 index) { GetFocusedPanel().SetListViewMode(index); }
-    PROPID GetSortID() { return GetFocusedPanel().GetSortID(); }
     void ExtractArchives(IQtCompressCallServices &services) {
         GetFocusedPanel().ExtractArchives(services);
     }
@@ -144,7 +142,7 @@ class CApp {
   private:
     std::unique_ptr<CDropTarget> _dropTargetSpec;
     QtAppOperationState _qtOperations;
-    IQtFileManagerMenuCommandServices *_qtCommandServices = nullptr;
+    IQtFileManagerCommandServices *_qtCommandServices = nullptr;
     QPointer<QWidget> _window;
     IQtAppPresentation *_presentation = nullptr;
     QString _settingsPath;

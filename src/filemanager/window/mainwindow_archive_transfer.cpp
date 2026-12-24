@@ -21,12 +21,7 @@ void MainWindow::transferFromArchive(const QString &destination,
     options.overwriteMode = ExtractionOptions::OverwriteMode::Ask;
     if (extractWithSource(destination, true, {}, options, paths, &indices))
         return;
-    previousState_ = projectedUi().state;
-    setState(State::Operating);
-    begin(QtLangText(IDS_PROGRESS_EXTRACTING), projectedUi().archive, destination);
-    progress_->filesystemOutput = destination;
-    backend_->extract(projectedUi().archive, destination, paths,
-                      projectedUi().archivePassword.toQString(), options);
+    extractWithBackend(destination, paths, {}, options);
 }
 
 void MainWindow::refreshArchiveTransferDestination(unsigned index,

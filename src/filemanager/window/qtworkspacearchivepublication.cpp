@@ -205,7 +205,7 @@ bool QtWindowWorkspace::RefreshPublishedArchive(unsigned panel, bool interactive
             transaction.Rollback();
             window_.setState(previousState);
             window_.renderBoundFolder();
-            if (window_.panelUi_[panel].scanningArchive)
+            if (window_.panelUi_[panel].scanningArchive())
                 window_.panelUi_[panel].listProjection->waitForFinished();
         }
         window_.restoreListSelection(selection);

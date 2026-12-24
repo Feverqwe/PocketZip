@@ -71,7 +71,7 @@ void MainWindow::filesystemScanCompleted(unsigned index) {
         if (app_.QtOperations().closed())
             return;
         QtAppOperationState::CallScope call(app_.QtOperations());
-        projectedUi().scanningDisk = false;
+        projectedUi().listLoad = ListLoad::Idle;
         applySortMode(true);
         completeListSelection();
         completeListViewport();

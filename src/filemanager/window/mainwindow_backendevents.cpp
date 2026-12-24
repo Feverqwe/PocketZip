@@ -10,9 +10,43 @@
 #include "localization/qtlangcontrols.h"
 #include "platform/trash/qttrashservice.h"
 #include "ui/progress/ProgressDialog2.h"
+#include "ui/progress/archiveprogresstransport.h"
 #include <QCoreApplication>
 #include <QScopedValueRollback>
 #include <utility>
+
+void MainWindow::beginBackendArchiveOperation(const QString &label, const QString &destination) {
+    previousState_ = projectedUi().state;
+    setState(State::Operating);
+    const QString source = projectedUi().archive;
+    closeProgressDialog();
+
+    auto progress = std::make_unique<WindowProgress>();
+    auto *dialog = new CProgressDialog(this, ToUString(label));
+    dialog->MainWindow = this;
+    dialog->MainTitle = "PocketZip";
+    dialog->setWindowModality(Qt::ApplicationModal);
+    dialog->SetLocations(source, destination);
+    if (destination.isEmpty())
+        dialog->Sync.Set_FilePath(ToUString(source));
+    progress->dialog = dialog;
+    progress->passwordBeforeOperation = projectedUi().archivePassword;
+    progress->filesystemOutput = destination;
+    auto transport = std::make_unique<ArchiveProgressTransport>(*dialog, *backend_);
+    connect(backend_, &ArchiveBackend::progress, transport.get(),
+            [this, label](int, const QString &path) {
+                if (!app_.QtOperations().closed() && !path.isEmpty())
+                    showStatusMessage(label + ": " + path);
+            });
+    progress->transport = std::move(transport);
+    progress_ = std::move(progress);
+    dialog->OnInit();
+    dialog->show();
+}
+
+CProgressDialog *MainWindow::progressDialog() const {
+    return progress_ ? progress_->dialog.data() : nullptr;
+}
 
 void MainWindow::connectBackend() {
     connect(backend_, &ArchiveBackend::overwriteRequired, this,
@@ -90,7 +124,7 @@ void MainWindow::backendFinished(bool ok, const QString &message, HRESULT result
         progress->Sync.FinalMessage.ErrorMessage.Message = ToUString(resultMessage);
     closeProgressDialog(true);
     if (projectedUi().state == State::Loading && !ok)
-        showDirectory(projectedUi().returnDirectory, false);
+        showDirectory(projectedUi().returnDirectory);
     else if (projectedUi().state == State::Operating)
         setState(previousState_ == State::Viewing ? State::Viewing : State::Filesystem);
     appPresentation_->CopyFinished(!ok || canceled || (extraction && !extraction->Complete));

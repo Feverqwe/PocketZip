@@ -1,4 +1,5 @@
 #pragma once
+#include <span>
 
 // Narrow presentation/workflow boundary for the original command switch.
 // The CApp command owner supplies capability policy before invoking a workflow.
@@ -17,10 +18,6 @@ class IQtFileManagerCommandServices {
     virtual void CalculateCrc(const char *methodName) = 0;
     virtual void Properties() = 0;
     virtual void CreateFolder() = 0;
-};
-
-class IQtFileManagerMenuCommandServices : public IQtFileManagerCommandServices {
-  public:
     virtual void AddToArchive() = 0;
     virtual void ExtractArchives() = 0;
     virtual void TestArchives() = 0;
@@ -38,10 +35,11 @@ class IQtFileManagerMenuCommandServices : public IQtFileManagerCommandServices {
     virtual void AboutDialog() = 0;
 };
 
-class CApp;
-bool WndProc(unsigned commandID, CApp &app, IQtFileManagerMenuCommandServices &services);
+struct QtHashCommand {
+    unsigned id;
+    const char *method;
+    const char *label;
+};
 
-// Source command dispatch is shared by native window routing and Qt consumers.
-const char *GetHashMethodForCommand(unsigned id);
-bool ExecuteFileCommand(unsigned id, IQtFileManagerCommandServices &app);
-bool OnMenuCommand(unsigned id, IQtFileManagerMenuCommandServices &app);
+std::span<const QtHashCommand> QtHashCommands();
+const QtHashCommand *FindQtHashCommand(unsigned id);

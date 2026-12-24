@@ -7,6 +7,7 @@
 #include <QHash>
 #include <QList>
 #include <QPointer>
+#include <QStringList>
 #include <functional>
 #include <optional>
 
@@ -20,7 +21,7 @@ class QtInlineFolderName;
 
 // Qt presentation and existing transport consumers for CApp's native entry.
 // Native menu policy is recomputed for execution, never read from QAction state.
-class QtFileManagerCommands final : public IQtFileManagerMenuCommandServices {
+class QtFileManagerCommands final : public IQtFileManagerCommandServices {
   public:
     enum Extension : unsigned {
         Back = 1000,
@@ -77,14 +78,14 @@ class QtFileManagerCommands final : public IQtFileManagerMenuCommandServices {
     void AboutDialog() override;
 
   private:
-    bool CanSwitchPanels() const;
+    bool CanSwitchPanels(unsigned projection) const;
     bool CanExit() const;
     void AttachMountActions();
     void MountReadOnlyContainer();
     void ShowMounts();
     void AttachDirectoryActions();
-    bool CanCalculateDirectorySize() const;
-    std::optional<UInt32> SelectedFolderForNewWindow() const;
+    static bool CanCalculateDirectorySize(const CPanel &panel);
+    std::optional<UInt32> SelectedFolderForNewWindow(unsigned source) const;
     void CalculateDirectorySizes();
     void OpenDevice();
     struct TransportCapabilities {
@@ -95,15 +96,17 @@ class QtFileManagerCommands final : public IQtFileManagerMenuCommandServices {
         bool copy = false;
         bool root = false;
         bool focusedNonParent = false;
-        QHash<unsigned, bool> hashMethods;
-        bool one = false, oneFile = false, operated = false, focused = false;
+        QStringList hashMethods;
+        bool oneFile = false, operated = false, focused = false;
         bool focusedFile = false, previewFile = false, folderSize = false, selectedParent = false;
         bool openOutside = false;
         bool rows = false, selection = false;
     };
-    TransportCapabilities ReadTransportCapabilities();
-    bool TransportAllows(unsigned id, const TransportCapabilities &capabilities) const;
-    QHash<unsigned, bool> Availability();
+    TransportCapabilities ReadTransportCapabilities(const CPanel &panel, unsigned projection,
+                                                    bool readOnly);
+    bool TransportAllows(unsigned id, const TransportCapabilities &capabilities,
+                         unsigned source) const;
+    QHash<unsigned, bool> Availability(unsigned source, unsigned projection);
     enum class ActionRefresh { Idle, Publishing, Pending };
     void PublishActions();
     void AttachFileActions();
