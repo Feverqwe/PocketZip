@@ -8,6 +8,7 @@
 #include "archive/callbacks/archivepasswordretry.h"
 #include "archive/password/archivepassword.h"
 #include "crypto/fscrypt/fscryptkeyrequest.h"
+#include <optional>
 
 #ifdef Z7_SFX
 #include "7zip/UI/FileManager/ProgressDialog.h"
@@ -32,10 +33,17 @@ class COpenArchiveCallback Z7_final :
     bool PasswordIsDefined;
     bool PasswordWasAsked;
     NativePassword Password;
+    std::optional<ArchivePassword> CachedPassword;
+    bool UsingCachedPassword = false;
+    bool CachedPasswordRejected = false;
     UString_Wipe FilesystemKeys;
     bool FilesystemKeysDefined = false;
     HRESULT Open_FscryptKeys(BSTR *keys) override;
     HRESULT ResetArchivePassword() override {
+        if (UsingCachedPassword) {
+            UsingCachedPassword = false;
+            CachedPasswordRejected = true;
+        }
         Password.Empty();
         PasswordIsDefined = false;
         return Open_CheckBreak();

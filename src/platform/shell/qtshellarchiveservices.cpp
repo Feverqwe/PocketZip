@@ -183,11 +183,12 @@ void QtShellArchiveServices::ExtractArchives(const UStringVector &paths, const U
 void QtShellArchiveServices::TestArchives(const UStringVector &paths, bool hashMode) {
     _result = _routes.Test ? _routes.Test(paths, hashMode) : ::TestArchives(paths, hashMode, *this);
 }
-void QtShellArchiveServices::CompressFiles(const UString &folder, const UString &name,
+HRESULT QtShellArchiveServices::CompressFiles(const UString &folder, const UString &name,
                                            const UString &type, bool addExtension,
                                            const UStringVector &paths, bool email, bool showDialog,
                                            bool waitFinish) {
-    CompressSelection(folder, name, type, addExtension, paths, email, showDialog, waitFinish);
+    return CompressSelection(folder, name, type, addExtension, paths, email, showDialog,
+                              waitFinish);
 }
 HRESULT QtShellArchiveServices::CompressSelection(const UString &folder, const UString &name,
                                                   const UString &type, bool addExtension,
@@ -199,11 +200,7 @@ HRESULT QtShellArchiveServices::CompressSelection(const UString &folder, const U
                                waitFinish)
             : IQtCompressCallServices::CompressSelection(folder, name, type, addExtension, paths,
                                                          email, showDialog, waitFinish);
-    // The source dispatcher can return S_OK after UpdateGUI has recorded a
-    // cancellation or catalog failure. Preserve that operation result.
-    if (result != S_OK)
-        _result = result;
-    return _result;
+    return _result = result;
 }
 
 HRESULT QtShellArchiveServices::UpdateGUI(CCodecs &codecs, const CObjectVector<COpenType> &types,

@@ -76,8 +76,10 @@ HRESULT CompressFiles(const UString &arcPathPrefix, const UString &arcName, cons
                                 messageWasDisplayed, callback);
 
     if (result != S_OK) {
+        if (SUCCEEDED(result))
+            result = E_FAIL;
         if (result != E_ABORT && messageWasDisplayed)
-            return E_FAIL;
+            return result;
         throw CSystemException(result);
     }
     if (callback.FailedFiles.Size() > 0) {
@@ -87,7 +89,7 @@ HRESULT CompressFiles(const UString &arcPathPrefix, const UString &arcName, cons
     }
 
     MY_TRY_FINISH
-    return S_OK;
+    return result;
 }
 
 static HRESULT ExtractGroupCommand(const UStringVector &arcPaths, bool showDialog,

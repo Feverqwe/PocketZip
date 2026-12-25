@@ -76,6 +76,12 @@ HRESULT COpenArchiveCallback::Open_CryptoGetTextPassword(BSTR *password)
 {
     // COM_TRY_BEGIN
     PasswordWasAsked = true;
+    if (!PasswordIsDefined && CachedPassword) {
+        Password = CachedPassword->native();
+        CachedPassword.reset();
+        PasswordIsDefined = true;
+        UsingCachedPassword = true;
+    }
     if (!PasswordIsDefined) {
         bool showPassword = NExtract::Read_ShowPassword(SettingsPath);
         bool selectedShowPassword = showPassword;

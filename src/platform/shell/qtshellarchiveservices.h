@@ -70,7 +70,7 @@ class QtShellArchiveServices final : public IQtCompressCallServices, public IQtU
     void ExtractArchives(const UStringVector &paths, const UString &folder, bool showDialog,
                          bool elimDup, UInt32 writeZone) override;
     void TestArchives(const UStringVector &paths, bool hashMode) override;
-    void CompressFiles(const UString &folder, const UString &name, const UString &type,
+    HRESULT CompressFiles(const UString &folder, const UString &name, const UString &type,
                        bool addExtension, const UStringVector &paths, bool email, bool showDialog,
                        bool waitFinish) override;
     HRESULT CompressSelection(const UString &folder, const UString &name, const UString &type,

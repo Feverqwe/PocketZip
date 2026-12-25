@@ -106,8 +106,7 @@ NCompressDialog::PrepareFormatSelection(CCompressDialog &dialog, const CCodecs &
             continue;
         if (!oneFile && ai.Flags_KeepName())
             continue;
-        if ((int)i != di.FormatIndex &&
-            (ai.Flags_HashHandler() || ai.Name.IsEqualTo_Ascii_NoCase("swfc")))
+        if ((int)i != di.FormatIndex && ai.Flags_HashHandler())
             continue;
         dialog.ArcIndices.Add(i);
     }

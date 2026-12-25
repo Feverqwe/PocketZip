@@ -23,6 +23,7 @@
 #include "filemanager/providers/FileFolderPluginOpen.h"
 #include "localization/LangUtils.h"
 #include "ui/diagnostics/qtdiagnostictext.h"
+#include <utility>
 
 using namespace NWindows;
 
@@ -228,6 +229,7 @@ HRESULT CFfpOpen::OpenFileFolderPlugin(IInStream *inStream, const FString &path,
         transport = services->CreateProgressTransport(t.OpenCallback.ProgressDialog);
     t.OpenCallback.PasswordIsDefined = Encrypted;
     t.OpenCallback.Password = Password;
+    t.OpenCallback.CachedPassword = std::exchange(CachedPassword, std::nullopt);
     t.OpenCallback.ParentWindow = parentWindow;
     t.OpenCallback.SettingsPath = SettingsPath;
     t.OpenCallback.ProgressDialog.DisableUserQuestions |= DisableUserQuestions;
@@ -276,6 +278,10 @@ HRESULT CFfpOpen::OpenFileFolderPlugin(IInStream *inStream, const FString &path,
     */
     t.OpenCallbackProgress.Release();
     MaterializedStreamFile = t.MaterializedStreamFile;
+    UsingCachedPassword = t.OpenCallback.UsingCachedPassword;
+    CachedPasswordRejected = t.OpenCallback.CachedPasswordRejected;
+    ArchivePasswordRequested =
+        t.OpenCallback.PasswordWasAsked && !t.OpenCallback.FilesystemKeysDefined;
     if (!t.OpenCallback.DeviceOpenError.isEmpty())
         ErrorMessage = t.OpenCallback.DeviceOpenError.toStdWString().c_str();
 

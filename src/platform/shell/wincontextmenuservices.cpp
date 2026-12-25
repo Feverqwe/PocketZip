@@ -24,10 +24,11 @@ class NativeContextMenuServices final : public IQtContextMenuServices {
     void TestArchives(const UStringVector &paths, bool hashMode) override {
         ::TestArchives(paths, hashMode);
     }
-    void CompressFiles(const UString &folder, const UString &name, const UString &type,
+    HRESULT CompressFiles(const UString &folder, const UString &name, const UString &type,
                        bool addExtension, const UStringVector &paths, bool email, bool showDialog,
                        bool waitFinish) override {
-        ::CompressFiles(folder, name, type, addExtension, paths, email, showDialog, waitFinish);
+        return ::CompressFiles(folder, name, type, addExtension, paths, email, showDialog,
+                               waitFinish);
     }
     void CalcChecksum(const UStringVector &paths, const UString &method) override {
         ::CalcChecksum(paths, method);

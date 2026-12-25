@@ -944,11 +944,8 @@ HRESULT CZipContextMenu::InvokeCommandCommon(const CCommandMapItem &cmi) {
                                cmdID == kCompressToZipEmail;
             const bool showDialog = cmdID == kCompress || cmdID == kCompressEmail;
             const bool addExtension = showDialog;
-            _services->CompressFiles(cmi.Folder, arcName, cmi.ArcType, addExtension, _fileNames,
-                                     email, showDialog,
-                                     false // waitFinish
-            );
-            break;
+            return _services->CompressFiles(cmi.Folder, arcName, cmi.ArcType, addExtension,
+                                            _fileNames, email, showDialog, false);
         }
 
         case kHash_CRC32:

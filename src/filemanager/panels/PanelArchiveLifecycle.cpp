@@ -18,13 +18,21 @@
 #include "platform/temp/qtownedtempidentity.h"
 #include "ui/progress/ProgressDialog2.h"
 #include <QAbstractButton>
+#include <QCache>
 #include <QFileInfo>
 #include <QMessageBox>
+#include <QMutex>
+#include <QStringList>
 
 using namespace NWindows;
 using namespace NFile;
 
 namespace {
+// Process-local, bounded storage. Each key names a physical archive and
+// the sequence of member paths leading to its nested layer.
+QMutex archivePasswordsMutex;
+QCache<QStringList, ArchivePassword> archivePasswords(32);
+
 bool RetainNestedArchiveCopy(const CFolderLink &link, const NFind::CFileInfo &info) {
     if (!link.OwnedTempLease)
         return false;
@@ -65,12 +73,37 @@ HRESULT CPanel::OpenAsArc(IInStream *inStream, const CTempFileInfo &tempFileInfo
     ffp.MaterializeStreamFile = materializeStream;
     const FString path =
         folderLink.FilePath.IsEmpty() ? us2fs(virtualFilePath) : folderLink.FilePath;
+    QStringList passwordKey;
+    if (_archiveOpenDialogs) {
+        const auto &outerPath = _parentFolders.IsEmpty() ? path : _parentFolders.Front().FilePath;
+        const QString physical = QFileInfo(ToQString(fs2us(outerPath))).canonicalFilePath();
+        if (!physical.isEmpty()) {
+            passwordKey.append(physical);
+            for (unsigned i = 1; i < _parentFolders.Size(); ++i)
+                passwordKey.append(ToQString(_parentFolders[i].RelPath));
+            if (!_parentFolders.IsEmpty())
+                passwordKey.append(ToQString(folderLink.RelPath));
+            if (!_archiveOpenPassword) {
+                QMutexLocker lock(&archivePasswordsMutex);
+                if (const auto *cached = archivePasswords.object(passwordKey))
+                    ffp.CachedPassword = *cached;
+            }
+        }
+    }
+
     const auto open = [&] {
-        return ffp.OpenFileFolderPlugin(inStream, path, arcFormat, virtualFilePath, GetParent());
+        const HRESULT result =
+            ffp.OpenFileFolderPlugin(inStream, path, arcFormat, virtualFilePath, GetParent());
+        if (!passwordKey.isEmpty() &&
+            (ffp.CachedPasswordRejected || (result == S_FALSE && ffp.UsingCachedPassword))) {
+            QMutexLocker lock(&archivePasswordsMutex);
+            archivePasswords.remove(passwordKey);
+        }
+        return result;
     };
     HRESULT res = open();
-    if (res == S_FALSE && ffp.Encrypted && _archiveOpenPassword && _retryArchiveOpenPassword &&
-        _archiveOpenDialogs) {
+    if (res == S_FALSE && ffp.Encrypted && _archiveOpenDialogs &&
+        (ffp.UsingCachedPassword || (_archiveOpenPassword && _retryArchiveOpenPassword))) {
         if (inStream) {
             RINOK(inStream->Seek(0, STREAM_SEEK_SET, nullptr))
         }
@@ -101,6 +134,10 @@ HRESULT CPanel::OpenAsArc(IInStream *inStream, const CTempFileInfo &tempFileInfo
     }
     folderLink.Password = ArchivePassword(ffp.Password);
     folderLink.UsePassword = ffp.Encrypted;
+    if (!passwordKey.isEmpty() && ffp.Encrypted && ffp.ArchivePasswordRequested) {
+        QMutexLocker lock(&archivePasswordsMutex);
+        archivePasswords.insert(passwordKey, new ArchivePassword(folderLink.Password));
+    }
     if (_folder)
         folderLink.ParentFolderPath = GetFolderPath(_folder);
     else

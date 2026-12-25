@@ -16,6 +16,7 @@ UString GetQuotedString(const UString &s) {
 
 #include "Windows/StdAfx.h"
 
+#include "7zip/UI/Common/ExitCode.h"
 #include <wchar.h>
 
 #include "platform/memory/qtmemorylockservices.h"
@@ -98,13 +99,23 @@ static HRESULT LaunchArchiveOperation(const UString &params,
         ErrorMessageHRESULT(hres, imageName);
         return hres;
     }
-    if (waitFinish)
-        process.Wait();
-    else if (event != NULL) {
-        HANDLE handles[] = {process, *event};
-        ::WaitForMultipleObjects(Z7_ARRAY_SIZE(handles), handles, FALSE, INFINITE);
+    if (!waitFinish) {
+        if (event) {
+            HANDLE handles[] = {process, *event};
+            if (::WaitForMultipleObjects(Z7_ARRAY_SIZE(handles), handles, FALSE, INFINITE) ==
+                WAIT_FAILED)
+                return HRESULT_FROM_WIN32(::GetLastError());
+        }
+        return S_OK; // The operation owns its result after accepting the request.
     }
-    return S_OK;
+    if (::WaitForSingleObject(process, INFINITE) == WAIT_FAILED)
+        return HRESULT_FROM_WIN32(::GetLastError());
+    DWORD exitCode = 0;
+    if (!::GetExitCodeProcess(process, &exitCode))
+        return HRESULT_FROM_WIN32(::GetLastError());
+    if (exitCode == NExitCode::kSuccess)
+        return S_OK;
+    return exitCode == NExitCode::kUserBreak ? E_ABORT : E_FAIL;
 }
 
 static void AddLagePagesSwitch(UString &params) { AddLagePagesSwitch(params, FmSettingsPath()); }

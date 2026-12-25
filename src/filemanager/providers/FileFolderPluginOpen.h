@@ -8,6 +8,7 @@
 #include "Common/MyCom.h"
 #include "archive/password/archivepassword.h"
 #include <QWidget>
+#include <optional>
 
 struct CFfpOpen {
     Z7_CLASS_NO_COPY(CFfpOpen)
@@ -15,6 +16,10 @@ struct CFfpOpen {
     // out:
     bool Encrypted;
     NativePassword Password;
+    std::optional<ArchivePassword> CachedPassword;
+    bool UsingCachedPassword = false;
+    bool CachedPasswordRejected = false;
+    bool ArchivePasswordRequested = false;
     bool OwnedStreamFile = false;
     bool MaterializeStreamFile = false;
     bool MaterializedStreamFile = false;
