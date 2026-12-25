@@ -88,19 +88,3 @@ int ext_linux_system_zone(struct ext_volume *volume, const struct ext_block_serv
     sbi->block_services = NULL;
     return error;
 }
-int ext_linux_block_valid(struct ext_volume *volume, uint32_t ino, uint64_t start, uint32_t count)
-{
-    struct inode inode = { .i_sb = &volume->sb, .i_ino = ino };
-    return ext4_inode_block_valid(&inode, start, count);
-}
-int ext_linux_blockrefs(struct ext_volume *volume, uint32_t ino, const void *refs, uint32_t count)
-{
-    struct super_block sb = volume->sb;
-    struct inode inode = { .i_sb = &sb, .i_ino = ino };
-    journal_t journal = { .j_inode = &inode };
-    int result;
-    if (ext4_has_feature_journal(&volume->sb) && ino == le32_to_cpu(volume->raw.s_journal_inum))
-        sb.info.s_journal = &journal;
-    result = ext4_check_blockref(__func__, __LINE__, &inode, (__le32 *)refs, count);
-    return result;
-}

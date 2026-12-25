@@ -17,7 +17,6 @@ typedef uint64_t grub_off_t;
 typedef size_t grub_size_t;
 typedef ptrdiff_t grub_ssize_t;
 typedef int grub_err_t;
-typedef void *grub_disk_read_hook_t;
 #define GRUB_PACKED
 #define GRUB_DISK_SECTOR_BITS 9
 #define GRUB_ERR_NONE 0
@@ -57,11 +56,8 @@ static void *grub_zalloc(size_t size) {
 #define grub_le_to_cpu64(x) (x)
 #define grub_cpu_to_le32_compile_time(x) (x)
 #define grub_cpu_to_le64_compile_time(x) (x)
-#define grub_add(a, b, out) ((*(out) = (a) + (b)), *(out) < (a))
 struct grub_disk {
     struct f2fs_source source;
-    grub_disk_read_hook_t read_hook;
-    void *read_hook_data;
 };
 typedef struct grub_disk *grub_disk_t;
 static int grub_disk_read(grub_disk_t disk, uint64_t sector, size_t offset, size_t size,
@@ -80,15 +76,7 @@ static int grub_disk_read(grub_disk_t disk, uint64_t sector, size_t offset, size
     return 0;
 }
 typedef struct grub_fshelp_node *grub_fshelp_node_t;
-enum grub_fshelp_filetype {
-    GRUB_FSHELP_UNKNOWN,
-    GRUB_FSHELP_REG,
-    GRUB_FSHELP_DIR,
-    GRUB_FSHELP_SYMLINK
-};
-typedef int (*grub_fshelp_iterate_dir_hook_t)(const char *, enum grub_fshelp_filetype,
-                                              grub_fshelp_node_t, void *);
 static grub_ssize_t grub_fshelp_read_file(
-    grub_disk_t, grub_fshelp_node_t, grub_disk_read_hook_t, void *, grub_off_t, grub_size_t, char *,
+    grub_disk_t, grub_fshelp_node_t, grub_off_t, grub_size_t, char *,
     grub_disk_addr_t (*)(grub_fshelp_node_t, grub_disk_addr_t), grub_off_t, int, grub_disk_addr_t);
 #endif

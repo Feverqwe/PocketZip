@@ -9,10 +9,8 @@
 using namespace NWindows;
 using namespace NFile;
 
-void CTempFiles::Clear() {
-    while (!Paths.IsEmpty()) {
-        if (NeedDeleteFiles)
-            NDir::DeleteFileAlways(Paths.Back());
-        Paths.DeleteBack();
-    }
+CTempFiles::~CTempFiles() {
+    if (NeedDeleteFiles)
+        for (unsigned remaining = Paths.Size(); remaining != 0; --remaining)
+            NDir::DeleteFileAlways(Paths[remaining - 1]);
 }

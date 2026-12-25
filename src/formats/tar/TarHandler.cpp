@@ -17,6 +17,8 @@
 
 #include "7zip/Archive/Common/ItemNameUtils.h"
 
+#include "formats/common/contiguousextentstream.h"
+#include "formats/common/openarchivewithcleanup.h"
 #include "formats/tar/TarHandler.h"
 
 using namespace NWindows;
@@ -316,17 +318,7 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *callback) {
 Z7_COM7F_IMF(CHandler::Open(IInStream *stream, const UInt64 *,
                             IArchiveOpenCallback *openArchiveCallback)) {
     COM_TRY_BEGIN
-    // for (int i = 0; i < 10; i++) // for debug
-    {
-        Close();
-        struct CCloseOnFailure {
-            CHandler *Handler;
-            bool Keep;
-            ~CCloseOnFailure() {
-                if (!Keep)
-                    Handler->Close();
-            }
-        } guard = {this, false};
+    return OpenArchiveWithCleanup(*this, [&]() -> HRESULT {
         if (!stream)
             return E_INVALIDARG;
         RINOK(Open2(stream, openArchiveCallback))
@@ -334,9 +326,8 @@ Z7_COM7F_IMF(CHandler::Open(IInStream *stream, const UInt64 *,
         _arc.SeqStream = NULL;
         _arc.InStream = NULL;
         _stream = stream;
-        guard.Keep = true;
-    }
-    return S_OK;
+        return S_OK;
+    });
     COM_TRY_END
 }
 
@@ -765,14 +756,16 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
 
     CMyComPtr2_Create<ICompressProgressInfo, CLocalProgress> lps;
     lps->Init(extractCallback, false);
-    CMyComPtr2_Create<IArchiveOpenCallback, CSeqProgress> seqProgress;
-    seqProgress->Callback = extractCallback;
+    CMyComPtr2<IArchiveOpenCallback, CSeqProgress> seqProgress;
     struct CResetOpenCallback {
         CArchive *Arc;
         ~CResetOpenCallback() { Arc->OpenCallback = NULL; }
     } progressGuard = {&_arc};
-    if (seqMode)
+    if (seqMode) {
+        seqProgress.Create_if_Empty();
+        seqProgress->Callback = extractCallback;
         _arc.OpenCallback = seqProgress;
+    }
     CMyComPtr2_Create<ISequentialInStream, CLimitedSequentialInStream> inStream;
     inStream->SetStream(stream);
     CMyComPtr2_Create<ISequentialOutStream, CLimitedSequentialOutStream> outStreamSpec;
@@ -1023,27 +1016,15 @@ Z7_COM7F_IMF(CHandler::GetStream(UInt32 index, ISequentialInStream **stream)) {
         return CreateSparseStream(item, _stream, NULL, stream);
     }
 
-    CMyComPtr2_Create<IInStream, CExtentsStream> limited;
-    CSeekExtent extent;
-    extent.Virt = 0;
-    extent.Phy = item.Get_DataPos();
-    UInt64 size = (item.IsDir() || item.Is_HardLink()) ? 0 : item.PackSize;
     if (item.Is_SymLink()) {
         CMyComPtr<ISequentialInStream> buffer;
         Create_BufInStream_WithNewBuffer((const char *)item.LinkName, item.LinkName.Len(), &buffer);
-        RINOK(buffer.QueryInterface(IID_IInStream, &limited->Stream))
-        extent.Phy = 0;
-        size = item.LinkName.Len();
-    } else
-        limited->Stream = _stream;
-    limited->Extents.Add(extent);
-    extent.Virt = size;
-    limited->Extents.Add(extent);
-    limited->Init();
-    *stream = limited;
-    (*stream)->AddRef();
-    return S_OK;
-
+        CMyComPtr<IInStream> input;
+        RINOK(buffer.QueryInterface(IID_IInStream, &input))
+        return CreateContiguousExtentStream(input, 0, item.LinkName.Len(), stream);
+    }
+    const UInt64 size = (item.IsDir() || item.Is_HardLink()) ? 0 : item.PackSize;
+    return CreateContiguousExtentStream(_stream, item.Get_DataPos(), size, stream);
     COM_TRY_END
 }
 

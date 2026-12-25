@@ -63,8 +63,9 @@ QString ObjectIdentity(const QString &path, [[maybe_unused]] bool nativeHandle) 
         .arg(info.nFileIndexLow)
         .arg((info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0);
 #else
+    const QByteArray nativePath = QFile::encodeName(path);
     struct stat info;
-    if (::lstat(QFile::encodeName(path).constData(), &info) != 0 ||
+    if (::lstat(nativePath.constData(), &info) != 0 ||
         (!S_ISREG(info.st_mode) && !S_ISDIR(info.st_mode)))
         return {};
     QString identity = QString("%1:%2:%3")
@@ -73,8 +74,7 @@ QString ObjectIdentity(const QString &path, [[maybe_unused]] bool nativeHandle) 
                            .arg(S_ISDIR(info.st_mode));
 #ifdef __linux__
     // O_PATH binds metadata without requiring permission to read the object.
-    const int metadata =
-        ::open(QFile::encodeName(path).constData(), O_PATH | O_CLOEXEC | O_NOFOLLOW);
+    const int metadata = ::open(nativePath.constData(), O_PATH | O_CLOEXEC | O_NOFOLLOW);
     if (metadata < 0)
         return {};
     const auto closeMetadata = qScopeGuard([metadata] { ::close(metadata); });
@@ -102,7 +102,7 @@ QString ObjectIdentity(const QString &path, [[maybe_unused]] bool nativeHandle) 
     // ext4 can reuse both an inode and its coarse birth timestamp immediately.
     // Its generation distinguishes the replacement without changing on writes.
     const int descriptor =
-        ::open(QFile::encodeName(path).constData(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+        ::open(nativePath.constData(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
     if (descriptor >= 0) {
         const auto close = qScopeGuard([descriptor] { ::close(descriptor); });
         struct stat opened;

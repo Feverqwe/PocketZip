@@ -11,12 +11,11 @@ HRESULT CDatabase::ResolveObjectMap(CObjectMap &omap, oid_t oid, CVol *vol, omap
     const auto cached = omap.LazyValues.find(oid);
     if (cached != omap.LazyValues.end()) {
         value = cached->second;
-        return value.flags & OMAP_VAL_DELETED ? S_FALSE : S_OK;
+        return S_OK;
     }
     CMap query;
     query.Subtype = OBJECT_TYPE_OMAP;
-    query.HasRange = true;
-    query.FirstId = query.LastId = oid;
+    query.SelectObject(oid);
     RINOK(ReadMap(omap.LazyRoot, false, vol, NULL, query, 0))
     CObjectMap selected;
     if (!selected.Parse(query.Pairs, omap.LazyXid))
@@ -38,10 +37,7 @@ HRESULT CDatabase::ReadDirectoryPairs(CMap &map, CVol &vol, UInt64 directory, UI
         pending.erase(pending.begin());
         if (groups.find(id) != groups.end())
             continue;
-        map.Pairs.Clear();
-        map.NumNodes = 0;
-        map.HasRange = true;
-        map.FirstId = map.LastId = id;
+        map.SelectObject(id);
         RINOK(ReadMap(root, noHeader, &vol, hash, map, 0))
         auto &records = groups[id];
         FOR_VECTOR(i, map.Pairs) {
@@ -87,12 +83,9 @@ bool CDatabase::IsDirectoryIndex(UInt32 index) const {
                : IsViDef(ref.ItemIndex) && volume.Items[ref.ItemIndex].Val.IsFlags_Dir();
 }
 
-void CDatabase::IndexDirectoryChildren(unsigned first) {
-    for (unsigned i = first; i < Refs2.Size(); ++i) {
+void CDatabase::IndexDirectoryItems(unsigned first) {
+    for (unsigned i = first; i < Refs2.Size(); ++i)
         DirectoryItems[Refs2[i].DirectoryParent].Add(i);
-        if (IsDirectoryIndex(i))
-            DirectoryChildren[Refs2[i].DirectoryParent].Add(i);
-    }
 }
 
 Z7_COM7F_IMF(CHandler::GetDirectoryItems(UInt32 parent, UInt32 *count, UInt32 *items)) {
@@ -242,15 +235,13 @@ Z7_COM7F_IMF(CHandler::LoadDirectory(UInt32 parent, BoolInt recursive, IProgress
                         Handler.Vols.DeleteFrom(Volumes);
                         Handler.Refs2.DeleteFrom(Refs);
                         Handler.LoadedDirectories.erase(Directory);
-                        Handler.DirectoryChildren.erase(Directory);
                         Handler.DirectoryItems.erase(Directory);
                     }
                 }
             } rollback{*this, oldVolumes, oldRefs, directory};
             CObjectMap omap;
             RINOK(ReadObjectMap(sb.omap_oid, NULL, omap))
-            DirectoryId = id;
-            RINOK(OpenVolume(omap, fsOid))
+            RINOK(OpenVolume(omap, fsOid, id))
             auto &slice = Vols.Back();
             slice.StartRef2Index = oldRefs;
             for (unsigned i = 0; i < slice.Refs.Size(); ++i) {
@@ -262,14 +253,17 @@ Z7_COM7F_IMF(CHandler::LoadDirectory(UInt32 parent, BoolInt recursive, IProgress
                 Refs2.Add(item);
             }
             LoadedDirectories.insert(directory);
-            IndexDirectoryChildren(oldRefs);
+            IndexDirectoryItems(oldRefs);
             rollback.Commit = true;
         }
         if (recursive) {
-            const auto children = DirectoryChildren.find(directory);
-            if (children != DirectoryChildren.end())
-                FOR_VECTOR(i, children->second)
-            pending.Add(children->second[i]);
+            const auto children = DirectoryItems.find(directory);
+            if (children != DirectoryItems.end())
+                FOR_VECTOR(i, children->second) {
+                    const UInt32 child = children->second[i];
+                    if (IsDirectoryIndex(child))
+                        pending.Add(child);
+                }
         }
     }
     if (recursive)

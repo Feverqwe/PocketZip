@@ -19,6 +19,7 @@
 #include <QVBoxLayout>
 
 void CAboutDialog::BuildPresentation() {
+    QtBindLocalText(this, "AboutDialog", QT_TRANSLATE_NOOP("AboutDialog", "About PocketZip"));
     auto *buttons = new QtLangButtonBox(QDialogButtonBox::Ok, this);
     buttons->setObjectName("aboutActions");
     buttons->SetAcceptText("DialogRedesign", QT_TRANSLATE_NOOP("DialogRedesign", "Close"));
@@ -71,6 +72,11 @@ void CAboutDialog::BuildUpstream(QVBoxLayout &layout) {
             QFont font = label->font();
             font.setBold(true);
             label->setFont(font);
+            QtBindLocalText(label, "AboutDialog", QT_TRANSLATE_NOOP("AboutDialog", "Based on 7-Zip %1"),
+                            false, {MY_VERSION_CPU});
+        } else {
+            QtBindLocalText(label, "AboutDialog", QT_TRANSLATE_NOOP("AboutDialog", "7-Zip release: %1"),
+                            false, {MY_DATE});
         }
         content->addWidget(label);
     }

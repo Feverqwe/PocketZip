@@ -1,6 +1,8 @@
 // PeHandler.cpp
 
 #include "7zip/Archive/StdAfx.h"
+#include "formats/common/contiguousextentstream.h"
+#include "formats/common/openarchivewithcleanup.h"
 
 // #include <stdio.h>
 
@@ -2550,18 +2552,7 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *callback) {
 
 Z7_COM7F_IMF(CHandler::Open(IInStream *inStream, const UInt64 *, IArchiveOpenCallback *callback)) {
     COM_TRY_BEGIN
-    Close();
-    HRESULT result;
-    try {
-        result = Open2(inStream, callback);
-    } catch (...) {
-        Close();
-        throw;
-    }
-    if (result != S_OK) {
-        Close();
-        return result;
-    }
+    RINOK(OpenArchiveWithCleanup(*this, [&] { return Open2(inStream, callback); }))
     _stream = inStream;
     return S_OK;
     COM_TRY_END
@@ -2716,19 +2707,8 @@ Z7_COM7F_IMF(CHandler::GetStream(UInt32 index, ISequentialInStream **stream)) {
     const CMixItem &mixItem = _mixItems[index];
     const CSection &sect = _sections[mixItem.SectionIndex];
     if (mixItem.IsSectionItem()) {
-        CExtentsStream *spec = new CExtentsStream;
-        CMyComPtr<ISequentialInStream> owner = spec;
-        spec->Stream = _stream;
-        CSeekExtent extent;
-        extent.Virt = 0;
-        extent.Phy = sect.GetSize_Extract() ? sect.Pa : 0;
-        spec->Extents.Add(extent);
-        extent.Virt = sect.GetSize_Extract();
-        extent.Phy = 0;
-        spec->Extents.Add(extent);
-        spec->Init();
-        *stream = owner.Detach();
-        return S_OK;
+        const UInt64 size = sect.GetSize_Extract();
+        return CreateContiguousExtentStream(_stream, size ? sect.Pa : 0, size, stream);
     }
 
     CBufInStream *inStreamSpec = new CBufInStream;

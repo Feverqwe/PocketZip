@@ -37,13 +37,12 @@ QtArchiveFileResource::MatchNativeItemOrder(IFolderFolder *metadata) const {
         UString original;
         NWindows::NCOM::CPropVariant presented;
         if (_nativeOpen->arc().GetItem_Path(i, original) != S_OK ||
-            metadata->GetProperty(i, kpidPath, &presented) != S_OK || presented.vt != VT_BSTR ||
-            QString::fromWCharArray(original.Ptr()) != QString::fromWCharArray(presented.bstrVal))
+            metadata->GetProperty(i, kpidPath, &presented) != S_OK || presented.vt != VT_BSTR)
             return {};
         const QString path = QString::fromWCharArray(original.Ptr());
         // Repeated names cannot establish which physical native index the
         // independent metadata row describes. Refuse an ambiguous mapping.
-        if (paths.contains(path))
+        if (path != QString::fromWCharArray(presented.bstrVal) || paths.contains(path))
             return {};
         paths.insert(path);
     }

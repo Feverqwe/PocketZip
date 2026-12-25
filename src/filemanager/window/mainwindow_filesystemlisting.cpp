@@ -94,12 +94,13 @@ HRESULT MainWindow::appendFilesystemEntry(const QString &baseDirectory, quint32 
     const QFileInfo file(
         QDir(baseDirectory)
             .filePath(QtFilesystemPath(folder->GetRelPath(folder->Files[sourceIndex]))));
-    const auto signature = filesystemSignature(file.absoluteFilePath());
-    projectedUi().autoRefreshSnapshot.insert(file.absoluteFilePath(), signature);
+    const QString absolutePath = file.absoluteFilePath();
+    const auto signature = filesystemSignature(absolutePath);
+    projectedUi().autoRefreshSnapshot.insert(absolutePath, signature);
     // A watch on the open folder can miss changes to link targets or to the
     // metadata of a child folder when its own contents change.
     if (file.isDir() || file.isSymLink() || file.isJunction())
-        projectedUi().autoRefreshUnwatched.insert(file.absoluteFilePath(), signature);
+        projectedUi().autoRefreshUnwatched.insert(absolutePath, signature);
     if (!fileListSettings_.ShowsFilesystemEntry(file))
         return S_OK;
     QIcon icon;
@@ -112,7 +113,7 @@ HRESULT MainWindow::appendFilesystemEntry(const QString &baseDirectory, quint32 
     FilePanelModel::Row row;
     row.sourceIndex = sourceIndex;
     row.name = nativeName;
-    row.path = file.absoluteFilePath();
+    row.path = absolutePath;
     CRecordVector<UInt32> indices;
     indices.Add(sourceIndex);
     UStringVector operationPaths;

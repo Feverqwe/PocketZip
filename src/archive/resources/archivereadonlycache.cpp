@@ -96,12 +96,7 @@ HRESULT ArchiveReadOnlyView::State::materialize(quint64 id, const CMyComPtr<IPro
         result.Error = QStringLiteral("This entry requires decoding beyond the mount cache limit.");
         return E_OUTOFMEMORY;
     }
-    QString name;
-    for (quint64 current = id; current > 1;) {
-        const auto &entry = Entries.at(qsizetype(current - 1));
-        name = name.isEmpty() ? entry.Name : entry.Name + u'/' + name;
-        current = entry.Parent;
-    }
+    const QString name = entryPath(id);
     // No temporary output or decoding starts without explicit consent.
     if (!ExtractionConsent || !ExtractionConsent(name, size)) {
         result.Error =

@@ -22,7 +22,7 @@ static bool GetColumnVisible(PROPID propID, bool isFsFolder) {
     return true;
 }
 
-static unsigned GetColumnWidth(PROPID propID, VARTYPE /* varType */) {
+static unsigned GetColumnWidth(PROPID propID) {
     switch (propID) {
     case kpidName:
         return 160;
@@ -77,6 +77,17 @@ HRESULT CPanel::InitColumns() {
     _ascending = _listViewInfo.Ascending;
     _columns.Clear();
     const bool isFsFolder = IsFSFolder() || IsAltStreamsFolder();
+    const auto addProperty = [&](PROPID id, VARTYPE type, const wchar_t *name, bool raw) {
+        CPropColumn prop;
+        prop.Type = type;
+        prop.ID = id;
+        prop.Name = GetNameOfProperty(id, name);
+        prop.Order = -1;
+        prop.IsVisible = GetColumnVisible(id, isFsFolder);
+        prop.Width = GetColumnWidth(id);
+        prop.IsRawProp = raw;
+        _columns.Add(prop);
+    };
     {
         UInt32 numProps = 0;
         _folder->GetNumberOfProperties(&numProps);
@@ -87,15 +98,7 @@ HRESULT CPanel::InitColumns() {
             const HRESULT res = _folder->GetPropertyInfo(i, &name, &propID, &varType);
             if (res != S_OK || propID == kpidIsDir)
                 continue;
-            CPropColumn prop;
-            prop.Type = varType;
-            prop.ID = propID;
-            prop.Name = GetNameOfProperty(propID, name);
-            prop.Order = -1;
-            prop.IsVisible = GetColumnVisible(propID, isFsFolder);
-            prop.Width = GetColumnWidth(propID, varType);
-            prop.IsRawProp = false;
-            _columns.Add(prop);
+            addProperty(propID, varType, name, false);
         }
     }
     if (_folderRawProps) {
@@ -106,15 +109,7 @@ HRESULT CPanel::InitColumns() {
             PROPID propID;
             if (_folderRawProps->GetRawPropInfo(i, &name, &propID) != S_OK)
                 continue;
-            CPropColumn prop;
-            prop.Type = VT_EMPTY;
-            prop.ID = propID;
-            prop.Name = GetNameOfProperty(propID, name);
-            prop.Order = -1;
-            prop.IsVisible = GetColumnVisible(propID, isFsFolder);
-            prop.Width = GetColumnWidth(propID, VT_BSTR);
-            prop.IsRawProp = true;
-            _columns.Add(prop);
+            addProperty(propID, VT_EMPTY, name, true);
         }
     }
     if (!_listViewInfo.IsLoaded && _columnDefaultsPresentation)
@@ -163,14 +158,7 @@ HRESULT CPanel::InitColumns() {
     newColumns.Sort(ItemProperty_Compare_NameFirst, NULL);
     if (newColumns.IsEqualTo(_visibleColumns))
         return S_OK;
-    for (;;) {
-        const unsigned numColumns = _visibleColumns.Size();
-        if (numColumns == 0)
-            break;
-        DeleteColumn(numColumns - 1);
-    }
-    FOR_VECTOR(columnIndex, newColumns)
-    AddColumn(newColumns[columnIndex]);
+    _visibleColumns.Swap(newColumns);
     _needSaveInfo = true;
     return S_OK;
 }
@@ -230,10 +218,6 @@ void CPanel::SaveListViewInfo(const CPropColumns &visibleColumns) {
     }
 }
 
-void CPanel::DeleteColumn(unsigned index) { _visibleColumns.Delete(index); }
-
-void CPanel::AddColumn(const CPropColumn &prop) { _visibleColumns.Add(prop); }
-
 void CPanel::ShowColumnsContextMenu(unsigned index) {
     // Qt cannot select the disabled first entry or an out-of-range command.
     if (index == 0 || index >= _columns.Size())
@@ -242,7 +226,7 @@ void CPanel::ShowColumnsContextMenu(unsigned index) {
     prop.IsVisible = !prop.IsVisible;
     if (prop.IsVisible) {
         prop.Order = (int)_visibleColumns.Size();
-        AddColumn(prop);
+        _visibleColumns.Add(prop);
     } else {
         const int visibleIndex = _visibleColumns.FindItem_for_PropID(prop.ID);
         if (visibleIndex >= 0) {
@@ -250,7 +234,7 @@ void CPanel::ShowColumnsContextMenu(unsigned index) {
                 _sortID = kpidName;
                 _ascending = true;
             }
-            DeleteColumn((unsigned)visibleIndex);
+            _visibleColumns.Delete((unsigned)visibleIndex);
         }
     }
 }

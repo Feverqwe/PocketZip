@@ -22,7 +22,6 @@ class SparseBundleStream final : public IInStream, public CMyUnknownImp {
     std::list<Band> bands_;
     UString prefix_;
     UInt64 size_ = 0, bandSize_ = 0, position_ = 0;
-    bool encrypted_ = false;
     bool damageSeen_ = false;
     HRESULT ReadBand(UInt64 band, UInt64 offset, void *data, UInt32 size);
     static int32_t ReadBandCallback(void *context, uint64_t band, uint64_t offset, void *data,
@@ -31,7 +30,7 @@ class SparseBundleStream final : public IInStream, public CMyUnknownImp {
   public:
     HRESULT Open(IInStream *input, IArchiveOpenCallback *callback);
     UInt64 Size() const { return size_; }
-    bool Encrypted() const { return encrypted_; }
+    bool Encrypted() const { return token_.IsDefined(); }
     bool DamageSeen() const { return damageSeen_; }
 };
 } // namespace NArchive::NSparseImage

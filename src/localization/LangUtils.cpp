@@ -61,11 +61,10 @@ void LangSetDlgItems_Colon(IQtLangDialogControls &dialog, const UInt32 *ids, uns
     QMutexLocker lock(&g_CriticalSection);
     for (unsigned i = 0; i < numItems; i++) {
         const UInt32 id = ids[i];
-        const UString s = SelectedLangString(id);
+        UString s = SelectedLangString(id);
         if (!s.IsEmpty()) {
-            UString s2 = s;
-            s2.Add_Colon();
-            dialog.SetItemText(id, s2);
+            s.Add_Colon();
+            dialog.SetItemText(id, s);
         }
     }
 }
@@ -75,12 +74,11 @@ void LangSetDlgItems_RemoveColon(IQtLangDialogControls &dialog, const UInt32 *id
     QMutexLocker lock(&g_CriticalSection);
     for (unsigned i = 0; i < numItems; i++) {
         const UInt32 id = ids[i];
-        const UString s = SelectedLangString(id);
+        UString s = SelectedLangString(id);
         if (!s.IsEmpty()) {
-            UString s2 = s;
-            if (!s2.IsEmpty() && s2.Back() == ':')
-                s2.DeleteBack();
-            dialog.SetItemText(id, s2);
+            if (s.Back() == ':')
+                s.DeleteBack();
+            dialog.SetItemText(id, s);
         }
     }
 }
@@ -94,30 +92,21 @@ void LangSetWindowText(IQtLangWindowText &window, UInt32 langID) {
 
 UString LangString(UInt32 langID) {
     QMutexLocker lock(&g_CriticalSection);
-    const UString s = SelectedLangString(langID);
-    if (!s.IsEmpty())
-        return s;
+    const UString selected = SelectedLangString(langID);
+    if (!selected.IsEmpty())
+        return selected;
     return NWindows::MyLoadString(langID);
 }
 
 void AddLangString(UString &s, UInt32 langID) { s += LangString(langID); }
 
 void LangString(UInt32 langID, UString &dest) {
-    QMutexLocker lock(&g_CriticalSection);
-    const UString s = SelectedLangString(langID);
-    if (!s.IsEmpty()) {
-        dest = s;
-        return;
-    }
-    NWindows::MyLoadString(langID, dest);
+    dest = LangString(langID);
 }
 
 void LangString_OnlyFromLangFile(UInt32 langID, UString &dest) {
     QMutexLocker lock(&g_CriticalSection);
-    dest.Empty();
-    const UString s = SelectedLangString(langID);
-    if (!s.IsEmpty())
-        dest = s;
+    dest = SelectedLangString(langID);
 }
 
 void ReloadLang(const QString &settingsPath, const QString &directory) {

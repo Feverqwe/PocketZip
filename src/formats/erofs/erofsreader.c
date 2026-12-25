@@ -20,7 +20,6 @@ int erofs_init_metabuf(struct erofs_buf *buf, struct super_block *sb, bool in_me
     if (buf->sb != sb || buf->mapping != mapping)
         erofs_put_metabuf(buf);
     buf->sb = sb;
-    buf->off = 0; // The archive transport owns any primary-stream base offset.
     buf->mapping = mapping;
     return in_metabox && !EROFS_SB(sb)->metabox_inode ? -EFSCORRUPTED : 0;
 }
@@ -42,7 +41,6 @@ struct folio *erofs_read_cache_folio(struct erofs_buf *buf, pgoff_t index) {
         return ERR_PTR(error);
     }
     memset(folio->data + size, 0, PAGE_SIZE - size);
-    folio->page.data = folio->data;
     folio->index = index;
     return folio;
 }

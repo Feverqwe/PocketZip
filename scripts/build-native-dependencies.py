@@ -40,7 +40,8 @@ def prepare(snapshot):
                  "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
                  "-DPOCKETZIP_ENABLE_CLANG_TIDY=" + os.environ.get("POCKETZIP_ENABLE_CLANG_TIDY", "OFF"),
                  "-DPOCKETZIP_RUNTIME_SOURCE_DIR=" + str(snapshot)]
-    compiler = os.environ.get("CXX", "cl" if platform.system() == "Windows" else "c++")
+    system = platform.system()
+    compiler = os.environ.get("CXX", "cl" if system == "Windows" else "c++")
     parts = [compiler] if Path(compiler).is_file() else shlex.split(compiler)
     configure.append("-DCMAKE_CXX_COMPILER=" + ";".join(parts))
     launcher = os.environ.get("CMAKE_CXX_COMPILER_LAUNCHER")
@@ -48,7 +49,7 @@ def prepare(snapshot):
         launcher = Path(cache).as_posix()
     if launcher:
         configure.append("-DCMAKE_CXX_COMPILER_LAUNCHER=" + launcher)
-    if platform.system() == "Darwin":
+    if system == "Darwin":
         sdk = os.environ.get("SDKROOT") or subprocess.check_output(
             ["xcrun", "--show-sdk-path"], text=True).strip()
         configure += ["-DCMAKE_OSX_SYSROOT=" + sdk, "-DCMAKE_OSX_DEPLOYMENT_TARGET=14.4"]
@@ -77,9 +78,10 @@ def prepare(snapshot):
         return Path(os.path.relpath(path, bundle)).as_posix()
 
     bmi, archive = relative(modules[0]), relative(library)
-    write_changed(build / "module_cache_launcher.py", (ROOT / "scripts/lib/module_cache_launcher.py").read_bytes())
-    support = relative(build / "module_cache_launcher.py")
     if toolchain["compiler"] == "MSVC":
+        launcher_path = build / "module_cache_launcher.py"
+        write_changed(launcher_path, (ROOT / "scripts/lib/module_cache_launcher.py").read_bytes())
+        support = relative(launcher_path)
         write_changed(metadata / "qemu.modmap", ('-reference "' + MODULE + '=' + bmi + '"\n').encode())
         content = (f'POCKETZIP_QEMU_ENABLED = 1\nPOCKETZIP_QEMU_LIBRARY = "{archive}"\n'
                    f'POCKETZIP_QEMU_BMI = "{bmi}"\nPOCKETZIP_QEMU_CACHE = "{support}"\n'

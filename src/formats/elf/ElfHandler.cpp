@@ -1,6 +1,8 @@
 // ElfHandler.cpp
 
 #include "7zip/Archive/StdAfx.h"
+#include "formats/common/contiguousextentstream.h"
+#include "formats/common/openarchivewithcleanup.h"
 
 #include "platform/cpu/CpuArch.h"
 
@@ -1205,18 +1207,7 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *callback) {
 Z7_COM7F_IMF(CHandler::Open(IInStream *inStream, const UInt64 * /* maxCheckStartPosition */,
                             IArchiveOpenCallback *openArchiveCallback)) {
     COM_TRY_BEGIN
-    Close();
-    HRESULT result;
-    try {
-        result = Open2(inStream, openArchiveCallback);
-    } catch (...) {
-        Close();
-        throw;
-    }
-    if (result != S_OK) {
-        Close();
-        return result;
-    }
+    RINOK(OpenArchiveWithCleanup(*this, [&] { return Open2(inStream, openArchiveCallback); }))
     _inStream = inStream;
     return S_OK;
     COM_TRY_END
@@ -1330,20 +1321,7 @@ Z7_COM7F_IMF(CHandler::GetStream(UInt32 index, ISequentialInStream **stream)) {
         offset = item.Offset;
         size = item.GetSize();
     }
-    // Reuse the original extent stream and its shared-source cursor handling.
-    CExtentsStream *spec = new CExtentsStream;
-    CMyComPtr<ISequentialInStream> owner = spec;
-    spec->Stream = _inStream;
-    CSeekExtent extent;
-    extent.Virt = 0;
-    extent.Phy = size ? offset : 0;
-    spec->Extents.Add(extent);
-    extent.Virt = size;
-    extent.Phy = 0;
-    spec->Extents.Add(extent);
-    spec->Init();
-    *stream = owner.Detach();
-    return S_OK;
+    return CreateContiguousExtentStream(_inStream, size ? offset : 0, size, stream);
     COM_TRY_END
 }
 

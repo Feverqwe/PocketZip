@@ -6,17 +6,10 @@
 #define btrfs_ino(i) ((i)->info.ino)
 #define btrfs_root_id(r) ((r)->objectid)
 
-int btrfs_lookup_file_extent(void *trans, struct btrfs_root *root, struct btrfs_path *path,
-                             u64 objectid, u64 offset, int mod) {
-    struct btrfs_key file_key;
-    int ins_len = mod < 0 ? -1 : 0;
-    int cow = mod != 0;
-
-    file_key.objectid = objectid;
-    file_key.type = BTRFS_EXTENT_DATA_KEY;
-    file_key.offset = offset;
-
-    return btrfs_search_slot(trans, root, &file_key, path, ins_len, cow);
+int btrfs_lookup_file_extent(struct btrfs_root *root, struct btrfs_path *path,
+                             u64 objectid, u64 offset) {
+    const struct btrfs_key key = {objectid, BTRFS_EXTENT_DATA_KEY, offset};
+    return btrfs_search_slot(root, &key, path);
 }
 u64 btrfs_file_extent_end(const struct btrfs_path *path) {
     const struct extent_buffer *leaf = path->nodes[0];
@@ -96,8 +89,8 @@ void btrfs_extent_item_to_extent_map(struct btrfs_inode *inode, const struct btr
     }
 }
 
-static struct btrfs_csum_item *btrfs_lookup_csum(void *trans, struct btrfs_root *root,
-                                                 struct btrfs_path *path, u64 bytenr, int cow) {
+static struct btrfs_csum_item *btrfs_lookup_csum(struct btrfs_root *root, struct btrfs_path *path,
+                                                 u64 bytenr) {
     struct btrfs_fs_info *fs_info = root->fs_info;
     int ret;
     struct btrfs_key file_key;
@@ -111,7 +104,7 @@ static struct btrfs_csum_item *btrfs_lookup_csum(void *trans, struct btrfs_root 
     file_key.objectid = BTRFS_EXTENT_CSUM_OBJECTID;
     file_key.type = BTRFS_EXTENT_CSUM_KEY;
     file_key.offset = bytenr;
-    ret = btrfs_search_slot(trans, root, &file_key, path, 0, cow);
+    ret = btrfs_search_slot(root, &file_key, path);
     if (ret < 0)
         goto fail;
     leaf = path->nodes[0];
@@ -184,7 +177,7 @@ int btrfs_read_data(struct btrfs_inode *inode, u64 logical, void *data, size_t s
             if (!cached) {
                 btrfs_release_path(&path);
                 struct btrfs_csum_item *item =
-                    btrfs_lookup_csum(NULL, &info->csum_root, &path, aligned, 0);
+                    btrfs_lookup_csum(&info->csum_root, &path, aligned);
                 if (IS_ERR(item)) {
                     ret = PTR_ERR(item);
                     goto out;

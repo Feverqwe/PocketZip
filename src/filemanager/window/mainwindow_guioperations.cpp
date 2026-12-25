@@ -149,15 +149,14 @@ HRESULT MainWindow::observeGuiArchiveOperation(QtOperationLauncher *operation,
                     guiOutputRefresh_->Enqueue(result.ChangedDirectories, {});
                 }
                 using Outcome = QtOperationResult::Outcome;
-                if (!QtWorkspaceApplication::Find())
-                    for (const auto &pending : QtOperationRegistry::Application().Reviews())
-                        if (pending.Id == review && result.Status == Outcome::Cancelled) {
-                            QtTaskResultDialog dialog(pending);
-                            dialog.setAttribute(Qt::WA_DeleteOnClose, false);
-                            dialog.exec();
-                            QtOperationRegistry::Application().Acknowledge(review);
-                            return;
-                        }
+                if (!QtWorkspaceApplication::Find() && result.Status == Outcome::Cancelled)
+                    if (const auto pending = QtOperationRegistry::Application().Review(review)) {
+                        QtTaskResultDialog dialog(*pending);
+                        dialog.setAttribute(Qt::WA_DeleteOnClose, false);
+                        dialog.exec();
+                        QtOperationRegistry::Application().Acknowledge(review);
+                        return;
+                    }
                 if ((!QtWorkspaceApplication::Find() || review.isNull()) &&
                     (result.Status == Outcome::LaunchFailed ||
                      result.Status == Outcome::ProtocolFailed ||

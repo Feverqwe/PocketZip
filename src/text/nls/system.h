@@ -12,5 +12,5 @@ struct nls_system_charset {
 int nls_system_available(const struct nls_system_charset *);
 int nls_system_encode(const struct nls_system_charset *, fat_wchar_t, unsigned char *, int);
 int nls_system_decode(const struct nls_system_charset *, const unsigned char *, int, fat_wchar_t *);
-unsigned char fat_cp437_lower(unsigned char);
+unsigned char nls_system_lower_byte(const struct nls_system_charset *, unsigned char);
 #endif

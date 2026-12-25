@@ -74,18 +74,14 @@ void CreateArchiveDialog::configureFormMetrics() {
     modeButton_->setMinimumWidth(modeButton_->sizeHint().width());
 }
 
-void CreateArchiveDialog::createArchiveForm(QVBoxLayout *layout) {
+void CreateArchiveDialog::createArchiveForm(QVBoxLayout *layout, const QString &defaultFormat) {
     auto *basic = new QWidget(layout->parentWidget());
     auto *form = QtCreateDialogForm();
     basic->setLayout(form);
     auto *browse = createArchiveDestination(form);
     format_ = new QtFormComboBox(basic);
     format_->setObjectName("archiveFormat");
-    populateArchiveFormats();
-    if (!codecs_) {
-        const int savedFormat = format_->findText(m_RegistryInfo.ArcType, Qt::MatchFixedString);
-        format_->setCurrentIndex(savedFormat >= 0 ? savedFormat : 0);
-    }
+    populateArchiveFormats(defaultFormat);
     if (codecs_ && codecs_->result() != S_OK)
         format_->setToolTip(codecs_->error());
     configureArchiveName(format_->currentText());

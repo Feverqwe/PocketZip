@@ -63,11 +63,6 @@ class CWinProcessHandle final : public IQtProcessHandle {
 
 UInt32 QtNativeProcessServices::CurrentProcessId() const { return GetCurrentProcessId(); }
 
-void QtNativeProcessServices::GetSnapshot(CObjectVector<CSnapshotProcess> &items) {
-    const CRecordVector<UInt32> roots;
-    GetSnapshot(items, roots);
-}
-
 void QtNativeProcessServices::GetSnapshot(CObjectVector<CSnapshotProcess> &items,
                                           const CRecordVector<UInt32> &) {
     items.Clear();
@@ -150,5 +145,4 @@ HRESULT QtNativeProcessServices::Create(const UString &program, const UString &p
             return result == 0 ? S_OK : HRESULT_FROM_WIN32(result);
         },
         process);
-    return S_OK;
 }

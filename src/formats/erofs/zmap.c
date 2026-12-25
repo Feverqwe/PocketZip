@@ -423,7 +423,7 @@ static int z_erofs_map_blocks_fo(struct inode *inode,
 
 	err = z_erofs_load_lcluster_from_disk(&m, initial_lcn, false);
 	if (err)
-		goto unmap_out;
+		goto out;
 
 	if ((flags & EROFS_GET_BLOCKS_FINDTAIL) && ztailpacking)
 		vi->z_fragmentoff = m.nextpackoff;
@@ -449,7 +449,7 @@ static int z_erofs_map_blocks_fo(struct inode *inode,
 		/* get the corresponding first chunk */
 		err = z_erofs_extent_lookback(&m, m.delta[0]);
 		if (err)
-			goto unmap_out;
+			goto out;
 	}
 	if (m.partialref)
 		map->m_flags |= EROFS_MAP_PARTIAL_REF;
@@ -469,7 +469,7 @@ static int z_erofs_map_blocks_fo(struct inode *inode,
 			erofs_err(sb, "ztailpacking inline data across blocks @ nid %llu",
 				  vi->nid);
 			err = -EFSCORRUPTED;
-			goto unmap_out;
+			goto out;
 		}
 	} else if (fragment && m.lcn == vi->z_tailextent_headlcn) {
 		map->m_flags = EROFS_MAP_FRAGMENT;
@@ -477,7 +477,7 @@ static int z_erofs_map_blocks_fo(struct inode *inode,
 		map->m_pa = erofs_pos(sb, m.pblk);
 		err = z_erofs_get_extent_compressedlen(&m, initial_lcn);
 		if (err)
-			goto unmap_out;
+			goto out;
 	}
 
 	if (m.headtype == Z_EROFS_LCLUSTER_TYPE_PLAIN) {
@@ -502,8 +502,7 @@ static int z_erofs_map_blocks_fo(struct inode *inode,
 			map->m_flags &= ~EROFS_MAP_PARTIAL_MAPPED;
 	}
 
-unmap_out:
-	erofs_unmap_metabuf(&m.map->buf);
+out:
 	return err;
 }
 
@@ -629,26 +628,14 @@ static int z_erofs_fill_inode(struct inode *inode, struct erofs_map_blocks *map)
 	erofs_off_t pos;
 	int err = 0, nr;
 
-	if (test_bit(EROFS_I_Z_INITED_BIT, &vi->flags)) {
-		/*
-		 * paired with smp_mb() at the end of the function to ensure
-		 * fields will only be observed after the bit is set.
-		 */
-		smp_mb();
-		return 0;
-	}
-
-	if (wait_on_bit_lock(&vi->flags, EROFS_I_BL_Z_BIT, TASK_KILLABLE))
-		return -ERESTARTSYS;
-
 	if (test_bit(EROFS_I_Z_INITED_BIT, &vi->flags))
-		goto out_unlock;
+		return 0;
 
 	pos = ALIGN(erofs_iloc(inode) + vi->inode_isize + vi->xattr_isize, 8);
 	h = erofs_read_metabuf(&map->buf, sb, pos, erofs_inode_in_metabox(inode));
 	if (IS_ERR(h)) {
 		err = PTR_ERR(h);
-		goto out_unlock;
+		return err;
 	}
 
 	/*
@@ -665,7 +652,7 @@ static int z_erofs_fill_inode(struct inode *inode, struct erofs_map_blocks *map)
 	vi->z_lclusterbits = sb->s_blocksize_bits + (h->h_clusterbits & 15);
 	if (vi->z_lclusterbits >= 31) {
 		err = -EFSCORRUPTED;
-		goto out_unlock;
+		return err;
 	}
 	if (vi->datalayout == EROFS_INODE_COMPRESSED_FULL &&
 	    (vi->z_advise & Z_EROFS_ADVISE_EXTENTS)) {
@@ -684,7 +671,7 @@ static int z_erofs_fill_inode(struct inode *inode, struct erofs_map_blocks *map)
 			erofs_err(sb, "unknown HEAD%u format %u for nid %llu, please upgrade kernel",
 				  nr + 1, vi->z_algofmt[nr], vi->nid);
 			err = -EOPNOTSUPP;
-			goto out_unlock;
+			return err;
 		}
 	}
 
@@ -694,7 +681,7 @@ static int z_erofs_fill_inode(struct inode *inode, struct erofs_map_blocks *map)
 		erofs_err(sb, "per-inode big pcluster without sb feature for nid %llu",
 			  vi->nid);
 		err = -EFSCORRUPTED;
-		goto out_unlock;
+		return err;
 	}
 	if (vi->datalayout == EROFS_INODE_COMPRESSED_COMPACT &&
 	    !(vi->z_advise & Z_EROFS_ADVISE_BIG_PCLUSTER_1) ^
@@ -702,7 +689,7 @@ static int z_erofs_fill_inode(struct inode *inode, struct erofs_map_blocks *map)
 		erofs_err(sb, "big pcluster head1/2 of compact indexes should be consistent for nid %llu",
 			  vi->nid);
 		err = -EFSCORRUPTED;
-		goto out_unlock;
+		return err;
 	}
 
 	if (vi->z_idata_size ||
@@ -715,15 +702,11 @@ static int z_erofs_fill_inode(struct inode *inode, struct erofs_map_blocks *map)
 					    EROFS_GET_BLOCKS_FINDTAIL);
 		erofs_put_metabuf(&tm.buf);
 		if (err < 0)
-			goto out_unlock;
+			return err;
 	}
 done:
-	/* paired with smp_mb() at the beginning of the function */
-	smp_mb();
 	set_bit(EROFS_I_Z_INITED_BIT, &vi->flags);
-out_unlock:
-	clear_and_wake_up_bit(EROFS_I_BL_Z_BIT, &vi->flags);
-	return err;
+	return 0;
 }
 
 static int z_erofs_map_sanity_check(struct inode *inode,

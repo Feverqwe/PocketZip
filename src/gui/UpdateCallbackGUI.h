@@ -17,6 +17,7 @@ class CUpdateCallbackGUI Z7_final : public IOpenCallbackUI,
     Z7_IFACE_IMP(IUpdateCallbackUI)
     Z7_IFACE_IMP(IDirItemsCallback)
     Z7_IFACE_IMP(IUpdateCallbackUI2)
+    void RecordFileError(const FString &path, DWORD systemError);
 
   public:
     bool AskPassword;

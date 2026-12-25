@@ -22,9 +22,7 @@
       "grub_fshelp_read_file"
     ],
     "include/grub/fshelp.h": [
-      "grub_fshelp_node_t",
-      "grub_fshelp_filetype",
-      "grub_fshelp_iterate_dir_hook_t"
+      "grub_fshelp_node_t"
     ]
   },
   "local": [

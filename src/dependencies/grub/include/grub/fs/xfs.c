@@ -250,22 +250,18 @@ struct grub_fshelp_node
 {
   struct grub_xfs_data *data;
   grub_uint64_t ino;
-  int inode_read;
   struct grub_xfs_inode inode;
 };
 
 struct grub_xfs_data
 {
-  grub_size_t data_size;
   struct grub_xfs_sblock sblock;
   grub_disk_t disk;
-  int pos;
   int bsize;
   grub_uint32_t agsize;
   unsigned int hasftype:1;
   unsigned int hascrc:1;
   unsigned char metadata_uuid[16];
-  struct grub_fshelp_node diropen;
 };
 
 
@@ -762,12 +758,9 @@ grub_xfs_read_block (grub_fshelp_node_t node, grub_disk_addr_t fileblock)
    POS.  Return the amount of read bytes in READ.  */
 static grub_ssize_t
 grub_xfs_read_file (grub_fshelp_node_t node,
-		    grub_disk_read_hook_t read_hook, void *read_hook_data,
 		    grub_off_t pos, grub_size_t len, char *buf, grub_uint32_t header_size)
 {
-  grub_disk_t disk = node->data->disk;
   return grub_fshelp_read_file (node->data->disk, node,
-				read_hook, read_hook_data,
 				pos, len, buf, grub_xfs_read_block,
 				grub_be_to_cpu64 (node->inode.size) + header_size,
 				node->data->sblock.log2_bsize
@@ -833,7 +826,7 @@ grub_xfs_read_symlink (grub_fshelp_node_t node)
 	  return 0;
 
 	node->inode.size = grub_be_to_cpu64 (size + off);
-	numread = grub_xfs_read_file (node, 0, 0, off, size, symlink, off);
+	numread = grub_xfs_read_file (node, off, size, symlink, off);
 	if (numread != size)
 	  {
 	    grub_free (symlink);
@@ -864,66 +857,57 @@ grub_xfs_mode_to_filetype (grub_uint16_t mode)
 }
 
 
-/* Context for grub_xfs_iterate_dir.  */
+static grub_int64_t grub_xfs_get_inode_time (struct grub_xfs_inode *inode);
+
 struct grub_xfs_iterate_dir_ctx
 {
-  grub_fshelp_iterate_dir_hook_t hook;
-  void *hook_data;
-  struct grub_fshelp_node *diro;
+  struct grub_xfs_data *data;
+  struct grub_xfs_inode *child;
+  xfs_visit visit;
+  void *opaque;
+  int stopped;
 };
 
-/* Helper for grub_xfs_iterate_dir.  */
 static int iterate_dir_call_hook (grub_uint64_t ino, const char *filename,
 				  struct grub_xfs_iterate_dir_ctx *ctx)
 {
-  grub_disk_t disk = ctx->diro->data->disk;
-  struct grub_fshelp_node *fdiro;
-  grub_err_t err;
-  grub_size_t sz;
-
-  if (grub_add (grub_xfs_fshelp_size(ctx->diro->data), 1, &sz))
+  grub_disk_t disk = ctx->data->disk;
+  if (grub_errno)
+    return 1;
+  if (disk->source.poll && disk->source.poll(disk->source.context))
     {
-      grub_error (GRUB_ERR_OUT_OF_RANGE, N_("directory data size overflow"));
-      grub_print_error ();
-      return 0;
-    }
-  if (grub_errno || (disk->source.poll && disk->source.poll(disk->source.context)))
-    { if (!grub_errno) grub_error(GRUB_ERR_READ_ERROR, "cancelled"); return 1; }
-  fdiro = grub_malloc (sz);
-  if (!fdiro)
-    {
-      grub_print_error ();
-      return 0;
-    }
-
-  /* The inode should be read, otherwise the filetype can
-     not be determined.  */
-  fdiro->ino = ino;
-  fdiro->inode_read = 1;
-  fdiro->data = ctx->diro->data;
-  err = grub_xfs_read_inode (ctx->diro->data, ino, &fdiro->inode);
-  if (err)
-    {
-      grub_print_error ();
-      grub_free (fdiro);
+      grub_error(GRUB_ERR_READ_ERROR, "cancelled");
       return 1;
     }
 
-  return ctx->hook (filename, grub_xfs_mode_to_filetype (fdiro->inode.mode),
-		    fdiro, ctx->hook_data);
+  if (!ctx->child)
+    {
+      ctx->child = grub_malloc(grub_xfs_inode_size(ctx->data));
+      if (!ctx->child)
+        return 1;
+    }
+  if (grub_xfs_read_inode(ctx->data, ino, ctx->child))
+    return 1;
+
+  if (strcmp(filename, ".") && strcmp(filename, ".."))
+    {
+      const xfs_entry entry = {
+        .inode = ino,
+        .mode = grub_be_to_cpu16(ctx->child->mode),
+        .size = grub_be_to_cpu64(ctx->child->size),
+        .blocks = grub_be_to_cpu64(ctx->child->nblocks),
+        .mtime = grub_xfs_get_inode_time(ctx->child)
+      };
+      ctx->stopped = ctx->visit(ctx->opaque, filename, &entry);
+    }
+  return ctx->stopped;
 }
 
 static int
-grub_xfs_iterate_dir (grub_fshelp_node_t dir,
-		      grub_fshelp_iterate_dir_hook_t hook, void *hook_data)
+grub_xfs_iterate_dir (grub_fshelp_node_t dir, struct grub_xfs_iterate_dir_ctx *ctx)
 {
   grub_disk_t disk = dir->data->disk;
-  struct grub_fshelp_node *diro = (struct grub_fshelp_node *) dir;
-  struct grub_xfs_iterate_dir_ctx ctx = {
-    .hook = hook,
-    .hook_data = hook_data,
-    .diro = diro
-  };
+  struct grub_fshelp_node *diro = dir;
 
   switch (diro->inode.format)
     {
@@ -952,10 +936,10 @@ grub_xfs_iterate_dir (grub_fshelp_node_t dir,
 	  parent = grub_be_to_cpu64 (head->parent.i8);
 
 	/* Synthesize the direntries for `.' and `..'.  */
-	if (iterate_dir_call_hook (diro->ino, ".", &ctx))
+	if (iterate_dir_call_hook (diro->ino, ".", ctx))
 	  return 1;
 
-	if (iterate_dir_call_hook (parent, "..", &ctx))
+	if (iterate_dir_call_hook (parent, "..", ctx))
 	  return 1;
 
         for (i = 0; i < head->count; i++)
@@ -995,7 +979,7 @@ grub_xfs_iterate_dir (grub_fshelp_node_t dir,
 
 	    c = de->name[de->len];
 	    de->name[de->len] = '\0';
-	    if (iterate_dir_call_hook (ino, de->name, &ctx))
+	    if (iterate_dir_call_hook (ino, de->name, ctx))
 	      {
 		de->name[de->len] = c;
 		return 1;
@@ -1035,7 +1019,7 @@ grub_xfs_iterate_dir (grub_fshelp_node_t dir,
 	    char *end = dirblock + dirblk_size;
 	    grub_uint32_t magic;
 
-	    numread = grub_xfs_read_file (dir, 0, 0,
+	    numread = grub_xfs_read_file (dir,
 					  blk << dirblk_log2,
 					  dirblk_size, dirblock, 0);
 	    if (numread != dirblk_size)
@@ -1125,7 +1109,7 @@ grub_xfs_iterate_dir (grub_fshelp_node_t dir,
 		filename[direntry->len] = '\0';
 
 		if (iterate_dir_call_hook (grub_be_to_cpu64(direntry->inode),
-					   filename, &ctx))
+					   filename, ctx))
 		  {
 		    grub_free (dirblock);
 		    return 1;
@@ -1164,13 +1148,11 @@ static struct grub_xfs_data *
 grub_xfs_mount (grub_disk_t disk)
 {
   struct grub_xfs_data *data = 0;
-  grub_size_t sz;
 
   data = grub_zalloc (sizeof (struct grub_xfs_data));
   if (!data)
     return 0;
 
-  data->data_size = sizeof (struct grub_xfs_data);
   data->disk = disk;
 
   grub_dprintf("xfs", "Reading sb\n");
@@ -1209,30 +1191,19 @@ grub_xfs_mount (grub_disk_t disk)
   if (grub_xfs_sb_needs_repair (data))
     grub_dprintf ("xfs", "XFS filesystem needs repair, boot may fail\n");
 
-  if (grub_add (grub_xfs_inode_size (data),
-      sizeof (struct grub_xfs_data) - sizeof (struct grub_xfs_inode) + 1, &sz))
-    goto fail;
-
-  struct grub_xfs_data *resized = grub_realloc(data, sz);
-  if (!resized) goto fail;
-  data = resized;
-
-  data->data_size = sz;
-  data->diropen.data = data;
-  data->diropen.ino = grub_be_to_cpu64(data->sblock.rootino);
-  data->diropen.inode_read = 1;
   data->bsize = grub_be_to_cpu32 (data->sblock.bsize);
   data->agsize = grub_be_to_cpu32 (data->sblock.agsize);
   data->hasftype = grub_xfs_sb_hasftype(data);
   data->hascrc = grub_xfs_sb_hascrc(data);
 
-  data->disk = disk;
-  data->pos = 0;
-  grub_dprintf("xfs", "Reading root ino %" PRIuGRUB_UINT64_T "\n",
-	       grub_cpu_to_be64(data->sblock.rootino));
-
-  if (grub_xfs_read_inode(data, data->diropen.ino, &data->diropen.inode) ||
-      grub_xfs_mode_to_filetype(data->diropen.inode.mode) != GRUB_FSHELP_DIR)
+  struct grub_xfs_inode *root = grub_malloc(grub_xfs_inode_size(data));
+  if (!root)
+    goto fail;
+  const int valid_root =
+    !grub_xfs_read_inode(data, grub_be_to_cpu64(data->sblock.rootino), root) &&
+    grub_xfs_mode_to_filetype(root->mode) == GRUB_FSHELP_DIR;
+  grub_free(root);
+  if (!valid_root)
     goto fail;
   return data;
  fail:
@@ -1292,7 +1263,7 @@ int xfs_open(const xfs_source *source, xfs_volume **result)
 }
 
 void xfs_close(xfs_volume *v) { if (v) { free(v->data); free(v); } }
-uint64_t xfs_root(const xfs_volume *v) { return v->data->diropen.ino; }
+uint64_t xfs_root(const xfs_volume *v) { return grub_be_to_cpu64(v->data->sblock.rootino); }
 uint64_t xfs_size(const xfs_volume *v) { return xfs_dblocks(v->data) << v->data->sblock.log2_bsize; }
 uint32_t xfs_block_size(const xfs_volume *v) { return v->data->bsize; }
 
@@ -1304,30 +1275,8 @@ static grub_fshelp_node_t xfs_load_node(xfs_volume *v, uint64_t ino)
     if (!node) return NULL;
     node->data = v->data;
     node->ino = ino;
-    node->inode_read = 1;
     if (grub_xfs_read_inode(v->data, ino, &node->inode)) { free(node); return NULL; }
     return node;
-}
-
-struct xfs_list_context { xfs_visit visit; void *opaque; int stopped; };
-static int xfs_list_entry(const char *name, enum grub_fshelp_filetype type,
-                          grub_fshelp_node_t node, void *opaque)
-{
-    struct xfs_list_context *ctx = opaque;
-    int stop = 0;
-    if (strcmp(name, ".") && strcmp(name, "..")) {
-        xfs_entry entry = {0};
-        entry.inode = node->ino;
-        entry.mode = grub_be_to_cpu16(node->inode.mode);
-        entry.size = grub_be_to_cpu64(node->inode.size);
-        entry.blocks = grub_be_to_cpu64(node->inode.nblocks);
-        entry.mtime = grub_xfs_get_inode_time(&node->inode);
-        stop = ctx->visit(ctx->opaque, name, &entry);
-        ctx->stopped = stop;
-    }
-    free(node);
-    (void)type;
-    return stop;
 }
 
 int xfs_list(xfs_volume *v, uint64_t ino, xfs_visit visit, void *opaque)
@@ -1337,8 +1286,9 @@ int xfs_list(xfs_volume *v, uint64_t ino, xfs_visit visit, void *opaque)
     if (!visit || grub_xfs_mode_to_filetype(node->inode.mode) != GRUB_FSHELP_DIR) {
         free(node); return GRUB_ERR_BAD_FS;
     }
-    struct xfs_list_context ctx = {visit, opaque, 0};
-    grub_xfs_iterate_dir(node, xfs_list_entry, &ctx);
+    struct grub_xfs_iterate_dir_ctx ctx = {.data = v->data, .visit = visit, .opaque = opaque};
+    grub_xfs_iterate_dir(node, &ctx);
+    free(ctx.child);
     free(node);
     return v->disk.error ? v->disk.error : ctx.stopped;
 }
@@ -1368,7 +1318,7 @@ int xfs_read(xfs_volume *v, uint64_t ino, uint64_t offset, void *buffer,
                 else { memcpy(buffer, target + offset, length); *processed = length; free(target); }
             }
         } else {
-            grub_ssize_t read = grub_xfs_read_file(node, 0, 0, offset, length, buffer, 0);
+            grub_ssize_t read = grub_xfs_read_file(node, offset, length, buffer, 0);
             if (read < 0) error = v->disk.error ? v->disk.error : GRUB_ERR_READ_ERROR;
             else *processed = read;
         }

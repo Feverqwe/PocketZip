@@ -48,13 +48,20 @@ constexpr FormatFamily families[] = {
     {"xfs", "xfs"},
 };
 
+const FormatFamily *FindBundledFamily(const QByteArray &name) {
+    const QLatin1StringView extension(name);
+    for (const auto &family : families)
+        for (const auto candidate : QLatin1StringView(family.names).tokenize(QLatin1Char(' ')))
+            if (candidate == extension)
+                return &family;
+    return nullptr;
+}
+
 std::optional<QStringList> FormatCandidates(const QString &path, QStringView suffix,
                                             QStringView requestedType, bool streamInput) {
     const QByteArray name = (requestedType.isEmpty() ? suffix : requestedType).toLatin1().toLower();
-    for (const auto &family : families) {
-        if (family.names.toByteArray().split(' ').contains(name))
-            return QString::fromLatin1(family.modules).split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    }
+    if (const auto *family = FindBundledFamily(name))
+        return QString(QLatin1StringView(family->modules)).split(QLatin1Char(' '), Qt::SkipEmptyParts);
     if (!streamInput && requestedType.isEmpty() && (name.isEmpty() || name == "img")) {
         QFile input(path);
         if (!input.open(QIODevice::ReadOnly))
@@ -72,7 +79,7 @@ std::optional<QStringList> FormatCandidates(const QString &path, QStringView suf
 } // namespace
 
 bool HasBundledArchiveExtension(QStringView suffix) {
-    return FormatCandidates({}, suffix, {}, true).has_value();
+    return FindBundledFamily(suffix.toLatin1().toLower()) != nullptr;
 }
 
 std::optional<QStringList> SelectBundledArchiveModules(const QString &engineModule,

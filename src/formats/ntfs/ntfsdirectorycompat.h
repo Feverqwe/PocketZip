@@ -5,8 +5,6 @@
 #include "formats/ntfs/ntfsdirectory.h"
 #include "formats/ntfs/ntfssecuritycompat.h"
 #define MINUS_ONE_T SIZE_MAX
-#define ntfs_i(inode) ((inode)->owner)
-#define i_size_read(inode) ((inode)->size)
 static inline void ntfs_directory_check_child(struct ntfs_inode *ni, const struct NTFS_DE *e,
                                               const struct indx_node *node) {
     if (de_has_vcn_ex(e)) {

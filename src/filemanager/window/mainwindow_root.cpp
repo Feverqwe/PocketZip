@@ -15,7 +15,7 @@ HRESULT MainWindow::renderRootFolder(bool updateAddress) {
     const bool drives = panel.IsFSDrivesFolder();
     const bool network = panel.IsNetFolder();
     const bool streams = panel.IsAltStreamsFolder();
-    if ((!panel.IsRootFolder() && !drives && !network && !streams) || !panel.GetFolder())
+    if (!panel.IsRootFolder() && !drives && !network && !streams)
         return E_NOTIMPL;
     auto disableNotify = std::make_unique<CPanel::CDisableNotify>(panel);
     projectedUi().table->setSortingEnabled(false);
@@ -82,24 +82,18 @@ HRESULT MainWindow::renderRootFolder(bool updateAddress) {
     return finish(S_OK);
 }
 
-void MainWindow::goRoot(bool remember, RootLocation location) {
-    Q_UNUSED(remember);
-    workspace_->NavigateToList([&] { return goRootImpl(location); });
-}
-
-HRESULT MainWindow::goRootImpl(RootLocation location) {
-    if (app_.QtOperations().closed() || projectedUi().state == State::Loading ||
-        projectedUi().state == State::Operating)
-        return E_ABORT;
-    QtAppOperationState::CallScope call(app_.QtOperations());
-    workspace_->ProtectNavigation();
-    setState(State::Operating);
-    if (location == RootLocation::Drives)
+void MainWindow::goComputer() {
+    workspace_->NavigateToList([this] {
+        if (app_.QtOperations().closed() || projectedUi().state == State::Loading ||
+            projectedUi().state == State::Operating)
+            return E_ABORT;
+        QtAppOperationState::CallScope call(app_.QtOperations());
+        workspace_->ProtectNavigation();
+        setState(State::Operating);
         app_.OpenRootFolder();
-    else
-        app_.GetFocusedPanel().OpenRootFolder();
-    const HRESULT result = renderBoundFolder();
-    if (result == S_OK)
-        projectedUi().locationUnavailable = false;
-    return result;
+        const HRESULT result = renderBoundFolder();
+        if (result == S_OK)
+            projectedUi().locationUnavailable = false;
+        return result;
+    });
 }

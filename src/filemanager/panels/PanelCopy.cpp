@@ -231,7 +231,6 @@ HRESULT CPanel::CopyTo(CCopyToOptions &options, const CRecordVector<UInt32> &ind
         if (auto *services =
                 dynamic_cast<IQtProgressServices *>((IFolderOperations *)_folderOperations))
             transport = services->CreateProgressTransport(extracter);
-        extracter.CompressingMode = false;
 
         extracter.ExtractCallback->StreamMode = options.streamMode;
 

@@ -30,33 +30,12 @@
 #include "formats/vhdx/VhdxCrc.h"
 typedef uint8_t u8;
 typedef uint32_t u32;
-#define __maybe_unused
 #define ____cacheline_aligned
 #define EXPORT_SYMBOL(x)
 #define MODULE_DESCRIPTION(x)
 #define MODULE_LICENSE(x)
 
 #include "checksums/linux/crc32table.h"
-
-static inline u32 __maybe_unused
-crc32_be_base(u32 crc, const u8 *p, size_t len)
-{
-	while (len--)
-		crc = (crc << 8) ^ crc32table_be[(crc >> 24) ^ *p++];
-	return crc;
-}
-
-#ifdef CONFIG_CRC32_ARCH
-#include "crc32.h" /* $(SRCARCH)/crc32.h */
-
-u32 crc32_optimizations(void)
-{
-	return crc32_optimizations_arch();
-}
-EXPORT_SYMBOL(crc32_optimizations);
-#else
-#define crc32_be_arch crc32_be_base
-#endif
 
 u32 crc32_le(u32 crc, const void *p, size_t len)
 {
@@ -67,7 +46,10 @@ EXPORT_SYMBOL(crc32_le);
 
 u32 crc32_be(u32 crc, const void *p, size_t len)
 {
-	return crc32_be_arch(crc, p, len);
+	const u8 *bytes = p;
+	while (len--)
+		crc = (crc << 8) ^ crc32table_be[(crc >> 24) ^ *bytes++];
+	return crc;
 }
 EXPORT_SYMBOL(crc32_be);
 
@@ -76,20 +58,6 @@ u32 crc32c(u32 crc, const void *p, size_t len)
 	return pocketzip_crc32c_update(crc, p, len);
 }
 EXPORT_SYMBOL(crc32c);
-
-#ifdef crc32_mod_init_arch
-static int __init crc32_mod_init(void)
-{
-	crc32_mod_init_arch();
-	return 0;
-}
-subsys_initcall(crc32_mod_init);
-
-static void __exit crc32_mod_exit(void)
-{
-}
-module_exit(crc32_mod_exit);
-#endif
 
 MODULE_DESCRIPTION("CRC32 library functions");
 MODULE_LICENSE("GPL");

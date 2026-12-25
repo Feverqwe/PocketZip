@@ -54,11 +54,16 @@ struct SmbReadOnlyServer::State : smb2_server {
     };
     template <typename T> class Completion {
         const std::shared_ptr<SmbWakeup> wakeup_;
+        const std::shared_ptr<std::atomic_uint> count_;
         std::mutex mutex_;
         std::optional<T> result_;
 
       public:
-        explicit Completion(std::shared_ptr<SmbWakeup> wakeup) : wakeup_(std::move(wakeup)) {}
+        Completion(std::shared_ptr<SmbWakeup> wakeup, std::shared_ptr<std::atomic_uint> count)
+            : wakeup_(std::move(wakeup)), count_(std::move(count)) {
+            ++*count_;
+        }
+        ~Completion() { --*count_; }
         void complete(T result) {
             {
                 std::lock_guard<std::mutex> lock(mutex_);
@@ -85,24 +90,16 @@ struct SmbReadOnlyServer::State : smb2_server {
         QByteArray LinkName;
         std::vector<smb2_fileidbothdirectoryinformation> Directory;
         struct Pending {
-          private:
-            const std::shared_ptr<std::atomic_uint> Count;
-
-          public:
             const quint32 Maximum;
             Completion<SmbTreeRead> Result;
             Pending(std::shared_ptr<std::atomic_uint> count, quint32 maximum,
                     std::shared_ptr<SmbWakeup> wakeup)
-                : Count(std::move(count)), Maximum(maximum), Result(std::move(wakeup)) {
-                ++*Count;
-            }
-            ~Pending() { --*Count; }
+                : Maximum(maximum), Result(std::move(wakeup), std::move(count)) {}
         };
         smb2_context *Context = nullptr;
         std::map<quint64, std::shared_ptr<Pending>> Reads;
         struct DirectoryPending {
             const quint64 Directory;
-            const std::shared_ptr<std::atomic_uint> Count;
             const bool Create;
             smb2_create_request Open{};
             smb2_query_directory_request List{};
@@ -110,11 +107,7 @@ struct SmbReadOnlyServer::State : smb2_server {
             Completion<SmbTreeDirectory> Result;
             DirectoryPending(quint64 directory, std::shared_ptr<SmbWakeup> wakeup,
                              std::shared_ptr<std::atomic_uint> count, bool create)
-                : Directory(directory), Count(std::move(count)), Create(create),
-                  Result(std::move(wakeup)) {
-                ++*Count;
-            }
-            ~DirectoryPending() { --*Count; }
+                : Directory(directory), Create(create), Result(std::move(wakeup), std::move(count)) {}
         };
         std::map<quint64, std::shared_ptr<DirectoryPending>> MetadataRequests;
     };
@@ -135,7 +128,6 @@ struct SmbReadOnlyServer::State : smb2_server {
     bool Reported = false;
     bool Valid = false;
     bool CallbackFailed = false;
-    unsigned Clients = 0;
     quint64 TotalBytes = 0;
     std::function<void(quint16)> Listening;
     std::function<void(QString)> Diagnostic;

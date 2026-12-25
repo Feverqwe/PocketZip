@@ -195,26 +195,26 @@ HRESULT DecompressArchive(CCodecs *codecs, const CArchiveLink &arcLink, UInt64 p
 
 #endif
 
-    HRESULT result;
     const Int32 testMode = (options.TestMode && !calcCrc) ? 1 : 0;
 
     CArchiveExtractCallback_Closer ecsCloser(ecs);
 
+    IArchiveExtractCallback *aec = ecs;
+    const UInt32 *indices = nullptr;
+    UInt32 count = UInt32(-1);
+    if (!options.StdInMode) {
+        // Reset progress reported while opening the archive.
+        const UInt64 completed = 0;
+        RINOK(aec->SetCompleted(&completed))
+        indices = realIndices.ConstData();
+        count = realIndices.Size();
+    }
+    HRESULT result = qtExtract ? qtExtract->Extract(indices, count, testMode, aec)
+                               : archive->Extract(indices, count, testMode, aec);
     if (options.StdInMode) {
-        result = qtExtract ? qtExtract->Extract(NULL, (UInt32)(Int32)-1, testMode, ecs)
-                           : archive->Extract(NULL, (UInt32)(Int32)-1, testMode, ecs);
         NCOM::CPropVariant prop;
         if (archive->GetArchiveProperty(kpidPhySize, &prop) == S_OK)
             ConvertPropVariantToUInt64(prop, stdInProcessed);
-    } else {
-        // v23.02: we reset completed value that could be set by Open() operation
-        IArchiveExtractCallback *aec = ecs;
-        const UInt64 val = 0;
-        RINOK(aec->SetCompleted(&val))
-        result =
-            qtExtract
-                ? qtExtract->Extract(realIndices.ConstData(), realIndices.Size(), testMode, aec)
-                : archive->Extract(realIndices.ConstData(), realIndices.Size(), testMode, aec);
     }
 
     const HRESULT res2 = ecsCloser.Close();
@@ -260,6 +260,7 @@ HRESULT Extract(
     auto *statusReceiver = dynamic_cast<QtArchiveExtractStatusReceiver *>(faeCallback);
     if (statusReceiver)
         statusReceiver->ExtractReport.Status.reset();
+    const bool reportExtraction = statusReceiver && !options.TestMode;
     QtArchiveExtractStatus combinedStatus;
     UInt64 totalPackSize = 0;
     CRecordVector<UInt64> arcSizes;
@@ -499,11 +500,13 @@ HRESULT Extract(
         RINOK(DecompressArchive(codecs, arcLink, fi.Size + arcLink.VolumesSize, wildcardCensor,
                                 options, calcCrc, extractCallback, faeCallback, ecs, errorMessage,
                                 packProcessed))
-        combinedStatus.Complete &= ecs->QtExtractStatus.Complete;
-        combinedStatus.StagingCompatible &= ecs->QtExtractStatus.StagingCompatible;
-        combinedStatus.Inputs.SymLinks |= ecs->QtExtractStatus.Inputs.SymLinks;
-        combinedStatus.Inputs.HardLinks |= ecs->QtExtractStatus.Inputs.HardLinks;
-        combinedStatus.Inputs.AltStreamPaths.append(ecs->QtExtractStatus.Inputs.AltStreamPaths);
+        if (reportExtraction) {
+            combinedStatus.Complete &= ecs->QtExtractStatus.Complete;
+            combinedStatus.StagingCompatible &= ecs->QtExtractStatus.StagingCompatible;
+            combinedStatus.Inputs.SymLinks |= ecs->QtExtractStatus.Inputs.SymLinks;
+            combinedStatus.Inputs.HardLinks |= ecs->QtExtractStatus.Inputs.HardLinks;
+            combinedStatus.Inputs.AltStreamPaths.append(ecs->QtExtractStatus.Inputs.AltStreamPaths);
+        }
 
         if (!options.StdInMode)
             packProcessed = fi.Size + arcLink.VolumesSize;
@@ -526,7 +529,7 @@ HRESULT Extract(
     st.AltStreams_UnpackSize = ecs->AltStreams_UnpackSize;
     st.NumArchives = arcPaths.Size();
     st.PackSize = ecs->LocalProgressSpec->InSize;
-    if (statusReceiver && !options.TestMode)
+    if (reportExtraction)
         statusReceiver->ExtractReport.Status = std::move(combinedStatus);
     return S_OK;
 }

@@ -10,30 +10,29 @@ namespace NFsFolder {
 
 static CFSTR const kDescriptionFileName = FTEXT("descript.ion");
 
-bool CFSFolder::LoadComments() {
+void CFSFolder::LoadComments() {
     _comments.Clear();
     _commentsAreLoaded = true;
     NWindows::NFile::NIO::CInFile file;
     if (!file.Open(_path + kDescriptionFileName))
-        return false;
+        return;
     UInt64 len;
     if (!file.GetLength(len))
-        return false;
+        return;
     if (len >= (1 << 28))
-        return false;
+        return;
     AString s;
     char *p = s.GetBuf((unsigned)(size_t)len);
     size_t processedSize;
     if (!file.ReadFull(p, (unsigned)(size_t)len, processedSize))
-        return false;
+        return;
     s.ReleaseBuf_CalcLen((unsigned)(size_t)len);
     if (processedSize != len)
-        return false;
+        return;
     file.Close();
     UString unicodeString;
-    if (!ConvertUTF8ToUnicode(s, unicodeString))
-        return false;
-    return _comments.ReadFromString(unicodeString);
+    if (ConvertUTF8ToUnicode(s, unicodeString))
+        _comments.ReadFromString(unicodeString);
 }
 
 Z7_COM7F_IMF(CFSFolder::SetProperty(UInt32, PROPID, const PROPVARIANT *, IProgress *)) {

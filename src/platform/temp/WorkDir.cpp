@@ -13,10 +13,7 @@ using namespace NWindows;
 using namespace NFile;
 using namespace NDir;
 
-FString GetWorkDir(const NWorkDir::CInfo &workDirInfo, const FString &path, FString &fileName) {
-    const int pos = path.ReverseFind_PathSepar() + 1;
-    fileName = path.Ptr((unsigned)pos);
-
+FString GetWorkDir(const NWorkDir::CInfo &workDirInfo) {
     FString tempDir;
     if (workDirInfo.Mode == NWorkDir::NMode::kSpecified)
         tempDir = workDirInfo.Path;
@@ -29,10 +26,9 @@ FString GetWorkDir(const NWorkDir::CInfo &workDirInfo, const FString &path, FStr
 HRESULT CWorkDirTempFile::CreateTempFile(const FString &originalPath, const QString &settingsPath) {
     NWorkDir::CInfo workDirInfo;
     workDirInfo.Load(settingsPath.isEmpty() ? FmSettingsPath() : settingsPath);
-    FString namePart;
-    FString path = GetWorkDir(workDirInfo, originalPath, namePart);
+    FString path = GetWorkDir(workDirInfo);
     CreateComplexDir(path);
-    path += namePart;
+    path += originalPath.Ptr(unsigned(originalPath.ReverseFind_PathSepar() + 1));
     _outStreamSpec = new COutFileStream;
     OutStream = _outStreamSpec;
     if (!_tempFile.Create(path, &_outStreamSpec->File))

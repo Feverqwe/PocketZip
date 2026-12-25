@@ -79,10 +79,7 @@ bool QtAppPresentation::CreatePanel(CPanel &panel, unsigned index) {
     });
     panel.AttachArchivePublication(
         [window = QPointer<MainWindow>(&window_)](const QString &archive, const CPanel *updated) {
-            if (auto *application = QtWorkspaceApplication::Find())
-                application->ArchivePublished(archive, updated);
-            else if (window)
-                window->ArchivePublished(archive, updated);
+            QtWorkspaceApplication::PublishArchiveChange(window, archive, updated);
         });
     panel.AttachFilesystemPublication(
         [window = QPointer<MainWindow>(&window_)](const QStringList &directories) {
@@ -112,12 +109,6 @@ bool QtAppPresentation::IsCopyDestinationAvailable(unsigned index) const {
     return !ui.locationUnavailable && !ui.scanningList() && panel.GetFolder() &&
            panel.ShouldProcessNotifications() && !panel.IsThereReadOnlyFolder() &&
            (panel.IsFSFolder() || panel.IsArcFolder() || panel.IsAltStreamsFolder());
-}
-
-CPanelCallback *QtAppPresentation::PanelCallback(unsigned) {
-    // Source callbacks, including folder synchronization, belong to
-    // CApp::m_PanelCallbackImp. This service supplies Qt presentation only.
-    return nullptr;
 }
 
 bool QtAppPresentation::AllowPanelFocusChange(unsigned index) const {

@@ -221,12 +221,10 @@ int exfat_next_item(struct exfat_volume *v, struct exfat_cursor *c, struct exfat
     c->position = position;
     c->hint_offset = inode.info.hint_bmap.off;
     c->hint_cluster = inode.info.hint_bmap.clu;
-    struct exfat_entry_set_cache es;
-    error = exfat_get_dentry_set(&es, &v->sb, &info.dir, info.entry, ES_ALL_ENTRIES);
-    if (error)
-        return error;
-    const struct exfat_dentry *ep = exfat_get_dentry_cached(&es, ES_IDX_FILE);
-    const struct exfat_dentry *stream = exfat_get_dentry_cached(&es, ES_IDX_STREAM);
+    if (v->sb.poll && v->sb.poll(v->sb.context))
+        return -EIO;
+    const struct exfat_dentry *ep = &info.file;
+    const struct exfat_dentry *stream = &info.stream;
     memset(item, 0, sizeof(*item));
     memcpy(item->name, name, sizeof(item->name));
     // Metadata assignments follow exfat_find() in Linux fs/exfat/namei.c.
@@ -247,10 +245,8 @@ int exfat_next_item(struct exfat_volume *v, struct exfat_cursor *c, struct exfat
     item->modify_tz = ep->dentry.file.modify_tz;
     item->access_tz = ep->dentry.file.access_tz;
     unsigned int name_len = stream->dentry.stream.name_len;
-    unsigned int entries = es.num_entries;
-    exfat_put_dentry_set(&es, false);
     if (!name_len ||
-        EXFAT_FILENAME_ENTRY_NUM(name_len) + 2 > entries ||
+        EXFAT_FILENAME_ENTRY_NUM(name_len) + 2 > info.num_entries ||
         item->name[name_len] || item->valid_size > item->size ||
         item->size > v->sb.image_size ||
         (item->size && !is_valid_cluster(&v->info, item->cluster)) ||

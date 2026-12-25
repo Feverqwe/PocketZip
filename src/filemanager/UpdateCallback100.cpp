@@ -36,8 +36,7 @@ Z7_COM7F_IMF(CUpdateCallback100Imp::SetCompleted(const UInt64 *completed)) {
     return ProgressDialog->Sync.Set_NumBytesCur(completed);
 }
 
-Z7_COM7F_IMF(CUpdateCallback100Imp::SetRatioInfo(const UInt64 *inSize, const UInt64 *outSize)) {
-    ProgressDialog->Sync.Set_Ratio(inSize, outSize);
+Z7_COM7F_IMF(CUpdateCallback100Imp::SetRatioInfo(const UInt64 *, const UInt64 *)) {
     return S_OK;
 }
 
@@ -105,8 +104,8 @@ Z7_COM7F_IMF(CUpdateCallback100Imp::SetCompleted(const UInt64 * /* files */,
 
 Z7_COM7F_IMF(CUpdateCallback100Imp::MoveArc_Start(const wchar_t *srcTempPath,
                                                   const wchar_t *destFinalPath, UInt64 size,
-                                                  Int32 updateMode)) {
-    return MoveArc_Start_Base(srcTempPath, destFinalPath, size, updateMode);
+                                                  Int32 /* updateMode */)) {
+    return MoveArc_Start_Base(srcTempPath, destFinalPath, size);
 }
 
 Z7_COM7F_IMF(CUpdateCallback100Imp::MoveArc_Progress(UInt64 totalSize, UInt64 currentSize)) {

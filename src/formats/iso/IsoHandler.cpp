@@ -220,8 +220,6 @@ Z7_COM7F_IMF(CHandler::GetArchiveProperty(PROPID propID, PROPVARIANT *value)) {
         AString s;
         if (_archive.SelfLinkedDirs)
             AddErrorMessage(s, "Self-linked directory");
-        if (_archive.TooDeepDirs)
-            AddErrorMessage(s, "Too deep directory levels");
         if (_archive.TooBigMetadata)
             AddErrorMessage(s, "Too big headers");
         if (!s.IsEmpty())

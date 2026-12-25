@@ -196,10 +196,29 @@ smb2_cmd_query_directory_async(struct smb2_context *smb2,
         return pdu;
 }
 
+static uint32_t
+smb2_directory_fixed_size(uint8_t info_class)
+{
+        switch (info_class) {
+        case SMB2_FILE_DIRECTORY_INFORMATION:
+                return SMB2_DIRECTORY_INFORMATION_SIZE;
+        case SMB2_FILE_FULL_DIRECTORY_INFORMATION:
+                return SMB2_FULL_DIRECTORY_INFORMATION_SIZE;
+        case SMB2_FILE_BOTH_DIRECTORY_INFORMATION:
+                return SMB2_BOTH_DIRECTORY_INFORMATION_SIZE;
+        case SMB2_FILE_ID_FULL_DIRECTORY_INFORMATION:
+                return SMB2_FILEID_FULL_DIRECTORY_INFORMATION_SIZE;
+        case SMB2_FILE_ID_BOTH_DIRECTORY_INFORMATION:
+                return SMB2_FILEID_BOTH_DIRECTORY_INFORMATION_SIZE;
+        default:
+                return 0;
+        }
+}
+
 static int
 smb2_encode_query_directory_reply(struct smb2_context *smb2,
                                     uint8_t info_class,
-                                    uint8_t flags,
+                                    uint32_t fixed_size,
                                     uint32_t room,
                                     struct smb2_pdu *pdu,
                                     struct smb2_query_directory_reply *rep)
@@ -207,7 +226,6 @@ smb2_encode_query_directory_reply(struct smb2_context *smb2,
         int len;
         int fslen;
         uint8_t *buf;
-        struct smb2_utf16 *name = NULL;
         struct smb2_fileidbothdirectoryinformation *fs;
         struct smb2_iovec *iov;
         uint32_t fs_size;
@@ -241,7 +259,7 @@ smb2_encode_query_directory_reply(struct smb2_context *smb2,
                                 fs = (struct smb2_fileidbothdirectoryinformation*)(void *)(rep->output_buffer + in_offset);
                                 fname_len = 0;
                                 if (fs->name && fs->name[0]) {
-                                        name = smb2_utf8_to_utf16(fs->name);
+                                        struct smb2_utf16 *name = smb2_utf8_to_utf16(fs->name);
                                         if (name == NULL) {
                                                 smb2_set_error(smb2, "Could not convert name into UTF-16");
                                                 return -1;
@@ -249,27 +267,7 @@ smb2_encode_query_directory_reply(struct smb2_context *smb2,
                                         fname_len = 2 * name->len;
                                         free(name);
                                 }
-                                switch (info_class)
-                                {
-                                case SMB2_FILE_DIRECTORY_INFORMATION:
-                                        fs_size = PAD_TO_64BIT(SMB2_DIRECTORY_INFORMATION_SIZE + fname_len);
-                                        break;
-                                case SMB2_FILE_FULL_DIRECTORY_INFORMATION:
-                                        fs_size = PAD_TO_64BIT(SMB2_FULL_DIRECTORY_INFORMATION_SIZE + fname_len);
-                                        break;
-                                case SMB2_FILE_BOTH_DIRECTORY_INFORMATION:
-                                        fs_size = PAD_TO_64BIT(SMB2_BOTH_DIRECTORY_INFORMATION_SIZE + fname_len);
-                                        break;
-                                case SMB2_FILE_ID_FULL_DIRECTORY_INFORMATION:
-                                        fs_size = PAD_TO_64BIT(SMB2_FILEID_FULL_DIRECTORY_INFORMATION_SIZE + fname_len);
-                                        break;
-                                case SMB2_FILE_ID_BOTH_DIRECTORY_INFORMATION:
-                                        fs_size = PAD_TO_64BIT(SMB2_FILEID_BOTH_DIRECTORY_INFORMATION_SIZE + fname_len);
-                                        break;
-                                default:
-                                        fs_size = 0;
-                                        break;
-                                }
+                                fs_size = PAD_TO_64BIT(fixed_size + fname_len);
                                 if (fs_size > room - rep->output_buffer_length)
                                         break;
                                 rep->output_buffer_length += fs_size;
@@ -307,7 +305,6 @@ smb2_encode_query_directory_reply(struct smb2_context *smb2,
         }
 
         in_offset = 0;
-        in_remain = fslen;
         offset = 0;
         entries_left = entry_count;
 
@@ -320,6 +317,7 @@ smb2_encode_query_directory_reply(struct smb2_context *smb2,
 
                 do {
                         fs = (struct smb2_fileidbothdirectoryinformation*)(void *)(rep->output_buffer + in_offset);
+                        struct smb2_utf16 *name = NULL;
                         fname_len = 0;
                         if (fs->name && fs->name[0]) {
                                 name = smb2_utf8_to_utf16(fs->name);
@@ -329,29 +327,8 @@ smb2_encode_query_directory_reply(struct smb2_context *smb2,
                                 }
                                 fname_len = 2 * name->len;
                         }
-                        switch (info_class)
-                        {
-                        case SMB2_FILE_DIRECTORY_INFORMATION:
-                                fs_size = PAD_TO_64BIT(SMB2_DIRECTORY_INFORMATION_SIZE + fname_len);
-                                break;
-                        case SMB2_FILE_FULL_DIRECTORY_INFORMATION:
-                                fs_size = PAD_TO_64BIT(SMB2_FULL_DIRECTORY_INFORMATION_SIZE + fname_len);
-                                break;
-                        case SMB2_FILE_BOTH_DIRECTORY_INFORMATION:
-                                fs_size = PAD_TO_64BIT(SMB2_BOTH_DIRECTORY_INFORMATION_SIZE + fname_len);
-                                break;
-                        case SMB2_FILE_ID_FULL_DIRECTORY_INFORMATION:
-                                fs_size = PAD_TO_64BIT(SMB2_FILEID_FULL_DIRECTORY_INFORMATION_SIZE + fname_len);
-                                break;
-                        case SMB2_FILE_ID_BOTH_DIRECTORY_INFORMATION:
-                                fs_size = PAD_TO_64BIT(SMB2_FILEID_BOTH_DIRECTORY_INFORMATION_SIZE + fname_len);
-                                break;
-                        default:
-                                fs_size = 0;
-                                break;
-                        }
+                        fs_size = PAD_TO_64BIT(fixed_size + fname_len);
                         in_offset += PAD_TO_64BIT(sizeof(struct smb2_fileidbothdirectoryinformation));
-                        in_remain -= PAD_TO_64BIT(sizeof(struct smb2_fileidbothdirectoryinformation));
                         if (entries_left > 1) {
                                 smb2_set_uint32(iov, offset + 0, fs_size);
                         }
@@ -359,80 +336,33 @@ smb2_encode_query_directory_reply(struct smb2_context *smb2,
                                 smb2_set_uint32(iov, offset + 0, 0);
                         }
 
-                        switch (info_class)
-                        {
-                        case SMB2_FILE_DIRECTORY_INFORMATION:
-                        case SMB2_FILE_FULL_DIRECTORY_INFORMATION:
-                        case SMB2_FILE_BOTH_DIRECTORY_INFORMATION:
-                        {
-                                uint32_t fixed = info_class == SMB2_FILE_DIRECTORY_INFORMATION
-                                        ? SMB2_DIRECTORY_INFORMATION_SIZE
-                                        : info_class == SMB2_FILE_FULL_DIRECTORY_INFORMATION
-                                        ? SMB2_FULL_DIRECTORY_INFORMATION_SIZE
-                                        : SMB2_BOTH_DIRECTORY_INFORMATION_SIZE;
-                                fs_size = PAD_TO_64BIT(fixed + fname_len);
-                                smb2_set_uint32(iov, offset + 4, fs->file_index);
-                                smb2_set_uint64(iov, offset + 8, smb2_timeval_to_win(&fs->creation_time));
-                                smb2_set_uint64(iov, offset + 16, smb2_timeval_to_win(&fs->last_access_time));
-                                smb2_set_uint64(iov, offset + 24, smb2_timeval_to_win(&fs->last_write_time));
-                                smb2_set_uint64(iov, offset + 32, smb2_timeval_to_win(&fs->change_time));
-                                smb2_set_uint64(iov, offset + 40, fs->end_of_file);
-                                smb2_set_uint64(iov, offset + 48, fs->allocation_size);
-                                smb2_set_uint32(iov, offset + 56, fs->file_attributes);
-                                smb2_set_uint32(iov, offset + 60, fname_len);
-                                if (info_class != SMB2_FILE_DIRECTORY_INFORMATION)
-                                        smb2_set_uint32(iov, offset + 64, fs->ea_size);
-                                if (info_class == SMB2_FILE_BOTH_DIRECTORY_INFORMATION) {
-                                        smb2_set_uint8(iov, offset + 68, fs->short_name_length);
-                                        smb2_set_uint8(iov, offset + 69, 0);
-                                        memcpy(iov->buf + offset + 70, fs->short_name, sizeof(fs->short_name));
-                                }
-                                if (name && fname_len > 0)
-                                        memcpy(buf + offset + fixed, name->val, fname_len);
-                                break;
-                        }
-                        case SMB2_FILE_ID_FULL_DIRECTORY_INFORMATION:
-                                fs_size = PAD_TO_64BIT(SMB2_FILEID_FULL_DIRECTORY_INFORMATION_SIZE + fname_len);
-                                smb2_set_uint32(iov, offset + 4, fs->file_index);
-                                smb2_set_uint64(iov, offset + 8, smb2_timeval_to_win(&fs->creation_time));
-                                smb2_set_uint64(iov, offset + 16, smb2_timeval_to_win(&fs->last_access_time));
-                                smb2_set_uint64(iov, offset + 24, smb2_timeval_to_win(&fs->last_write_time));
-                                smb2_set_uint64(iov, offset + 32, smb2_timeval_to_win(&fs->change_time));
-                                smb2_set_uint64(iov, offset + 40, fs->end_of_file);
-                                smb2_set_uint64(iov, offset + 48, fs->allocation_size);
-                                smb2_set_uint32(iov, offset + 56, fs->file_attributes);
-                                smb2_set_uint32(iov, offset + 60, fname_len);
+                        // All five formats share this prefix.
+                        smb2_set_uint32(iov, offset + 4, fs->file_index);
+                        smb2_set_uint64(iov, offset + 8, smb2_timeval_to_win(&fs->creation_time));
+                        smb2_set_uint64(iov, offset + 16, smb2_timeval_to_win(&fs->last_access_time));
+                        smb2_set_uint64(iov, offset + 24, smb2_timeval_to_win(&fs->last_write_time));
+                        smb2_set_uint64(iov, offset + 32, smb2_timeval_to_win(&fs->change_time));
+                        smb2_set_uint64(iov, offset + 40, fs->end_of_file);
+                        smb2_set_uint64(iov, offset + 48, fs->allocation_size);
+                        smb2_set_uint32(iov, offset + 56, fs->file_attributes);
+                        smb2_set_uint32(iov, offset + 60, fname_len);
+                        if (info_class != SMB2_FILE_DIRECTORY_INFORMATION)
                                 smb2_set_uint32(iov, offset + 64, fs->ea_size);
-                                smb2_set_uint32(iov, offset + 68, 0); /* reserved */
-                                smb2_set_uint64(iov, offset + 72, fs->file_id);
-                                if (name && fname_len > 0) {
-                                        memcpy(buf + offset + SMB2_FILEID_FULL_DIRECTORY_INFORMATION_SIZE, &name->val[0], fname_len);
-                                }
-                                break;
-                        case SMB2_FILE_ID_BOTH_DIRECTORY_INFORMATION:
-                                fs_size = PAD_TO_64BIT(SMB2_FILEID_BOTH_DIRECTORY_INFORMATION_SIZE + fname_len);
-                                smb2_set_uint32(iov, offset + 4, fs->file_index);
-                                smb2_set_uint64(iov, offset + 8, smb2_timeval_to_win(&fs->creation_time));
-                                smb2_set_uint64(iov, offset + 16, smb2_timeval_to_win(&fs->last_access_time));
-                                smb2_set_uint64(iov, offset + 24, smb2_timeval_to_win(&fs->last_write_time));
-                                smb2_set_uint64(iov, offset + 32, smb2_timeval_to_win(&fs->change_time));
-                                smb2_set_uint64(iov, offset + 40, fs->end_of_file);
-                                smb2_set_uint64(iov, offset + 48, fs->allocation_size);
-                                smb2_set_uint32(iov, offset + 56, fs->file_attributes);
-                                smb2_set_uint32(iov, offset + 60, fname_len);
-                                smb2_set_uint32(iov, offset + 64, fs->ea_size);
+                        if (info_class == SMB2_FILE_BOTH_DIRECTORY_INFORMATION ||
+                            info_class == SMB2_FILE_ID_BOTH_DIRECTORY_INFORMATION) {
                                 smb2_set_uint8(iov, offset + 68, fs->short_name_length);
                                 smb2_set_uint8(iov, offset + 69, 0); /* reserved */
                                 memcpy(iov->buf + offset + 70, fs->short_name, sizeof(fs->short_name));
+                        }
+                        if (info_class == SMB2_FILE_ID_FULL_DIRECTORY_INFORMATION) {
+                                smb2_set_uint32(iov, offset + 68, 0); /* reserved */
+                                smb2_set_uint64(iov, offset + 72, fs->file_id);
+                        } else if (info_class == SMB2_FILE_ID_BOTH_DIRECTORY_INFORMATION) {
                                 smb2_set_uint16(iov, offset + 94, 0); /* reserved */
                                 smb2_set_uint64(iov, offset + 96, fs->file_id);
-                                if (name && fname_len > 0) {
-                                        memcpy(buf + offset + SMB2_FILEID_BOTH_DIRECTORY_INFORMATION_SIZE, &name->val[0], fname_len);
-                                }
-                                break;
-                        default:
-                                break;
                         }
+                        if (fname_len > 0)
+                                memcpy(buf + offset + fixed_size, name->val, fname_len);
 
                         if (name) {
                                 free(name);
@@ -454,12 +384,8 @@ smb2_cmd_query_directory_reply_async(struct smb2_context *smb2,
 {
         struct smb2_pdu *pdu;
         struct smb2_error_reply error = {0};
-        if (!smb2->passthrough &&
-            req->file_information_class != SMB2_FILE_DIRECTORY_INFORMATION &&
-            req->file_information_class != SMB2_FILE_FULL_DIRECTORY_INFORMATION &&
-            req->file_information_class != SMB2_FILE_BOTH_DIRECTORY_INFORMATION &&
-            req->file_information_class != SMB2_FILE_ID_FULL_DIRECTORY_INFORMATION &&
-            req->file_information_class != SMB2_FILE_ID_BOTH_DIRECTORY_INFORMATION) {
+        const uint32_t fixed_size = smb2_directory_fixed_size(req->file_information_class);
+        if (!smb2->passthrough && fixed_size == 0) {
                 return smb2_cmd_error_reply_async(smb2, &error, SMB2_QUERY_DIRECTORY,
                         SMB2_STATUS_INVALID_INFO_CLASS, cb, cb_data);
         }
@@ -469,7 +395,7 @@ smb2_cmd_query_directory_reply_async(struct smb2_context *smb2,
         }
 
         if (smb2_encode_query_directory_reply(smb2, req->file_information_class,
-                                req->flags, req->output_buffer_length, pdu, rep)) {
+                                fixed_size, req->output_buffer_length, pdu, rep)) {
                 smb2_free_pdu(smb2, pdu);
                 return NULL;
         }

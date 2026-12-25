@@ -8,7 +8,6 @@
 struct QtPanelLocationTransaction::Location {
     CPanel::CDisableTimerProcessing timer;
     CPanel::CDisableNotify notifications;
-    NWindows::NDLL::CLibrary library;
     CObjectVector<CFolderLink> parents;
     CMyComPtr<IFolderFolder> folder;
     CMyComPtr<IFolderCompare> compare;
@@ -32,7 +31,7 @@ struct QtPanelLocationTransaction::Location {
     explicit Location(CPanel &panel)
         : timer(panel), notifications(panel), prefix(panel.GetCurrentFolderPrefix()) {}
     ~Location() {
-        // Exceptional commit cleanup releases children before parent DLLs.
+        // Exceptional commit cleanup releases children before their parent folders.
         // It neither prompts nor deletes retained recovery files.
         folder.Release();
         compare.Release();
@@ -41,7 +40,6 @@ struct QtPanelLocationTransaction::Location {
         streams.Release();
         operations.Release();
         icons.Release();
-        library.Free();
         while (!parents.IsEmpty())
             parents.DeleteBack();
     }
@@ -97,9 +95,6 @@ void QtPanelLocationTransaction::Exchange() {
     ExchangeInterface(panel_._folderOperations, saved.operations);
     ExchangeInterface(panel_._folderGetSystemIconIndex, saved.icons);
     panel_._parentFolders.Swap(saved.parents);
-    const auto library = panel_._library.Detach();
-    panel_._library.Attach(saved.library.Detach());
-    saved.library.Attach(library);
     std::swap(panel_._flatMode, saved.flat);
     std::swap(panel_._archiveContextOutdated, saved.outdated);
     std::swap(panel_._thereAreDeletedItems, saved.deleted);

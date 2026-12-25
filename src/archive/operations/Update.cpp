@@ -6,6 +6,7 @@
 // #include <stdio.h>
 
 #include "archive/operations/Update.h"
+#include "archive/resources/qtarchiveupdatepublication.h"
 #include "archive/resources/qtarchivewritelease.h"
 #include "ui/diagnostics/qtdiagnostictext.h"
 #include <QScopeGuard>
@@ -35,7 +36,6 @@
 
 #include "7zip/UI/Common/SetProperties.h"
 #include "archive/callbacks/UpdateCallback.h"
-#include "archive/operations/EnumDirItems.h"
 #include "platform/temp/TempFiles.h"
 
 using namespace NWindows;
@@ -86,11 +86,8 @@ HRESULT UpdateArchive(const CDirItems &dirItems, const CByteBuffer &processedIte
     if (!callback || processedItems.Size() != dirItems.Items.Size())
         return E_INVALIDARG;
     CRecordVector<CDirPathSortPair> pairs;
-    FStringVector foldersNames;
 
-    unsigned i;
-
-    for (i = 0; i < dirItems.Items.Size(); i++) {
+    for (unsigned i = 0; i < dirItems.Items.Size(); i++) {
         const CDirItem &dirItem = dirItems.Items[i];
         const FString phyPath = dirItems.GetPhyPath(i);
         if (dirItem.IsDir()) {
@@ -137,7 +134,7 @@ HRESULT UpdateArchive(const CDirItems &dirItems, const CByteBuffer &processedIte
 
     pairs.Sort2();
 
-    for (i = 0; i < pairs.Size(); i++) {
+    for (unsigned i = 0; i < pairs.Size(); i++) {
         const FString phyPath = dirItems.GetPhyPath(pairs[i].Index);
         if (NFind::DoesDirExist(phyPath)) {
             const HRESULT result = callback->DeletingAfterArchiving(phyPath, true);
@@ -147,10 +144,7 @@ HRESULT UpdateArchive(const CDirItems &dirItems, const CByteBuffer &processedIte
         }
     }
 
-    const HRESULT result = callback->FinishDeletingAfterArchiving();
-    if (result != S_OK)
-        return result;
-    return S_OK;
+    return callback->FinishDeletingAfterArchiving();
 }
 
 static const char *const kUpdateIsNotSupoorted = QT_TRANSLATE_NOOP(
@@ -217,8 +211,6 @@ struct CMultiOutStream_Bunch {
 };
 
 void CArchivePath::ParseFromPath(const UString &path, EArcNameMode mode) {
-    OriginalPath = path;
-
     SplitPathToParts_2(path, Prefix, Name);
 
     if (mode == k_ArcNameMode_Add)
@@ -786,34 +778,7 @@ if (!updateCallbackSpec->AreAllFilesClosed()) {
 }
 
 if (options.SetArcMTime) {
-    // bool needNormalizeAfterStream;
-    // needParse;
-    /*
-    if (updateCallbackSpec->ArcMTime_WasReported)
-    {
-      isDefined = updateCallbackSpec->Reported_ArcMTime.Def;
-      if (isDefined)
-        updateCallbackSpec->Reported_ArcMTime.Write_To_FiTime(ft);
-      else
-        fileTimeType = NFileTimeType::kNotDefined;
-    }
-    if (!isDefined)
-    */
-    {
-        if (updateCallbackSpec->LatestMTime_Defined) {
-            // CArcTime at = StreamCallback_ArcMTime;
-            // updateCallbackSpec->StreamCallback_ArcMTime.Write_To_FiTime(ft);
-            // we must normalize with precision from archive;
-            if (!ft_Defined || Compare_FiTime(&ft, &updateCallbackSpec->LatestMTime) < 0)
-                ft = updateCallbackSpec->LatestMTime;
-            ft_Defined = true;
-        }
-        /*
-        if (fileTimeType != NFileTimeType::kNotDefined)
-          FiTime_Normalize_With_Prec(ft, fileTimeType);
-        */
-    }
-    // if (ft.dwLowDateTime != 0 || ft.dwHighDateTime != 0)
+    updateCallbackSpec->MergeLatestMTime(ft, ft_Defined);
     if (ft_Defined) {
         // we ignore set time errors here.
         // note that user could move some finished volumes to another folder.
@@ -845,16 +810,7 @@ else if (volStreamSpec) {
 
 RINOK(result)
 
-if (processedItemsStatuses) {
-    FOR_VECTOR(i, updatePairs2) {
-        const CUpdatePair2 &up = updatePairs2[i];
-        if (up.NewData && up.DirIndex >= 0) {
-            const CDirItem &di = dirItems.Items[(unsigned)up.DirIndex];
-            if (di.AreReparseData() || (!di.IsDir() && di.Size == 0))
-                processedItemsStatuses[(unsigned)up.DirIndex] = 1;
-        }
-    }
-}
+updateCallbackSpec->MarkPropertyOnlyInputsProcessed();
 
 return result;
 }
@@ -994,24 +950,6 @@ typedef Z7_WIN_MAPISENDMAILW FAR *Z7_WIN_LPMAPISENDMAILW;
 #endif // MAPI_FORCE_UNICODE
 }
 #endif // _WIN32
-
-struct C_CopyFileProgress_to_IUpdateCallbackUI2 Z7_final : public ICopyFileProgress {
-    IUpdateCallbackUI2 *Callback;
-    HRESULT CallbackResult;
-    // bool Disable_Break;
-
-    virtual DWORD CopyFileProgress(UInt64 total, UInt64 current) Z7_override {
-        const HRESULT res = Callback->MoveArc_Progress(total, current);
-        CallbackResult = res;
-        // if (Disable_Break && res == E_ABORT) res = S_OK;
-        return res == S_OK ? PROGRESS_CONTINUE : PROGRESS_CANCEL;
-    }
-
-    C_CopyFileProgress_to_IUpdateCallbackUI2(IUpdateCallbackUI2 *callback Z7_lifetimebound)
-        : Callback(callback), CallbackResult(S_OK)
-    // , Disable_Break(false)
-    {}
-};
 
 HRESULT UpdateArchive(CCodecs *codecs, const CObjectVector<COpenType> &types,
                       const UString &cmdArcPath2, NWildcard::CCensor &censor,
@@ -1460,7 +1398,7 @@ HRESULT UpdateArchive(CCodecs *codecs, const CObjectVector<COpenType> &types,
             RINOK(callback->MoveArc_Start(fs2us(tempPath), arcPath, totalArcSize,
                                           BoolToInt(thereIsInArchive)))
 
-            C_CopyFileProgress_to_IUpdateCallbackUI2 prox(callback);
+            ArchivePublicationProgress prox(*callback);
             const bool moved =
                 MyPublishFile_with_Progress(tempPath, us2fs(arcPath), &prox, thereIsInArchive);
             if (!moved) {
@@ -1484,11 +1422,11 @@ HRESULT UpdateArchive(CCodecs *codecs, const CObjectVector<COpenType> &types,
                 // if there was no input archive, and we have operation breaking.
                 // then we can remove temporary archive, because we still have original uncompressed
                 // files.
-                if (!thereIsInArchive && prox.CallbackResult == E_ABORT)
+                if (!thereIsInArchive && prox.Result() == E_ABORT)
                     tempFiles.NeedDeleteFiles = true;
                 errorInfo.FileNames.Add(tempPath);
                 errorInfo.FileNames.Add(us2fs(arcPath));
-                RINOK(prox.CallbackResult)
+                RINOK(prox.Result())
                 return errorInfo.Get_HRESULT_Error();
             }
 

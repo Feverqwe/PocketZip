@@ -19,14 +19,21 @@
 
 namespace {
 using App = std::unique_ptr<GAppInfo, decltype(&g_object_unref)>;
-QString desktopId() { return QString::fromLatin1(NDesktopIdentity::kFileName) + ".desktop"; }
+const QByteArray &desktopId() {
+    static const QByteArray id = QByteArray(NDesktopIdentity::kFileName) + ".desktop";
+    return id;
+}
+QString preferencesPath() {
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation))
+        .filePath("mimeapps.list");
+}
 QByteArray mimeType(const UString &ext) {
     const auto type = QMimeDatabase().mimeTypeForFile("file." + QString::fromWCharArray(ext.Ptr()),
                                                       QMimeDatabase::MatchExtension);
     return type.isDefault() ? QByteArray() : type.name().toUtf8();
 }
 App ownApp() {
-    App app(G_APP_INFO(g_desktop_app_info_new(desktopId().toUtf8().constData())), &g_object_unref);
+    App app(G_APP_INFO(g_desktop_app_info_new(desktopId().constData())), &g_object_unref);
     if (!app)
         return app;
     const char *command = g_app_info_get_commandline(app.get());
@@ -81,9 +88,7 @@ LONG result(gboolean success, GError *error) {
     return code;
 }
 LONG removeOwnDefault(const QByteArray &type) {
-    const QString path =
-        QDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation))
-            .filePath("mimeapps.list");
+    const QString path = preferencesPath();
     if (!QFileInfo::exists(path))
         return 0;
     std::unique_ptr<GFile, decltype(&g_object_unref)> file(
@@ -107,7 +112,7 @@ LONG removeOwnDefault(const QByteArray &type) {
                                                   type.constData(), &count, nullptr);
     const std::unique_ptr<gchar *, decltype(&g_strfreev)> ownedDefaults(defaults, &g_strfreev);
     QVector<const gchar *> retained;
-    const QByteArray own = desktopId().toUtf8();
+    const QByteArray &own = desktopId();
     for (gsize i = 0; i < count; ++i)
         if (own != defaults[i])
             retained.append(defaults[i]);
@@ -156,22 +161,21 @@ class LinuxAssociationPlatform final : public IQtAssociationPlatform {
             return 50; // Never claim application/octet-stream for an unknown extension.
         App app(g_app_info_get_default_for_type(type.constData(), false), &g_object_unref);
         const QString id = app ? QString::fromUtf8(g_app_info_get_id(app.get())) : QString();
+        const bool hasOwnId = id == QLatin1StringView(desktopId());
         record.icon = app ? nativeIcon(g_app_info_get_icon(app.get())) : QIcon();
         record.info.ProgramKey = GetSystemString(
-            UString((id == desktopId() ? QString("7-Zip.desktop") : id).toStdWString().c_str()));
+            UString((hasOwnId ? QString("7-Zip.desktop") : id).toStdWString().c_str()));
         record.info.IconPath = app ? UString(QString::fromUtf8(g_app_info_get_executable(app.get()))
                                                  .toStdWString()
                                                  .c_str())
                                    : UString();
-        if (id == desktopId() && ownApp())
+        if (hasOwnId && ownApp())
             record.info.IconPath = OwnIconPath();
         QByteArray revision = type + '\0' + id.toUtf8();
         if (app)
             revision += QByteArray(g_app_info_get_commandline(app.get()));
         // Include the mutation file, including other applications' ordering.
-        QFile preferences(
-            QDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation))
-                .filePath("mimeapps.list"));
+        QFile preferences(preferencesPath());
         if (preferences.exists() && !preferences.open(QIODevice::ReadOnly))
             return 5;
         if (preferences.isOpen()) {

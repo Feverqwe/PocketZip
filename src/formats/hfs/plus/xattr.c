@@ -9,8 +9,8 @@
 
 /* __hfsplus_getxattr: the archive reader has located a bounded attribute-tree
  * record. Replace inode/B-tree lookup and the temporary slab entry with that
- * record; retain the Linux record-type, 16-bit length and caller-size rules. */
-int __hfsplus_getxattr(const void *record, size_t length, void *value, size_t size)
+ * record; retain the Linux record-type and 16-bit length rules. */
+int pocketzip_hfsplus_inline_xattr(const void *record, size_t length, const uint8_t **value)
 {
     const u8 *entry = record;
     __be32 xattr_record_type;
@@ -40,12 +40,8 @@ int __hfsplus_getxattr(const void *record, size_t length, void *value, size_t si
         return -EIO;
     }
 
-    if (size >= record_length) {
-        if (record_length)
-            memcpy(value, entry + header, record_length);
-        return record_length;
-    }
-    return size ? -ERANGE : record_length;
+    *value = entry + header;
+    return record_length;
 }
 
 int hfsplus_getxattr_finder_info(const void *record, size_t length, void *value, size_t size)

@@ -5,6 +5,7 @@
 #include "formats/sparse-image/sparseimagestream.h"
 #include "7zip/Common/StreamUtils.h"
 #include "Common/ComTry.h"
+#include "archive/streams/seekposition.h"
 #include "platform/cpu/CpuArch.h"
 #include <algorithm>
 #include <array>
@@ -101,18 +102,7 @@ HRESULT SparseImageStream::Open(IInStream *input, IArchiveOpenCallback *callback
     COM_TRY_END
 }
 Z7_COM7F_IMF(SparseImageStream::Seek(Int64 offset, UInt32 origin, UInt64 *position)) {
-    if (origin > STREAM_SEEK_END)
-        return STG_E_INVALIDFUNCTION;
-    const UInt64 base = origin == STREAM_SEEK_SET   ? 0
-                        : origin == STREAM_SEEK_CUR ? position_
-                                                    : size_;
-    if ((offset < 0 && UInt64(-(offset + 1)) + 1 > base) ||
-        (offset >= 0 && UInt64(offset) > UInt64(INT64_MAX) - base))
-        return HRESULT_WIN32_ERROR_NEGATIVE_SEEK;
-    position_ = base + UInt64(offset);
-    if (position)
-        *position = position_;
-    return S_OK;
+    return SeekStreamPosition(offset, origin, size_, position_, position);
 }
 Z7_COM7F_IMF(SparseImageStream::Read(void *data, UInt32 size, UInt32 *processed)) {
     COM_TRY_BEGIN

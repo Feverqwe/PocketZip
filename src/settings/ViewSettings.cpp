@@ -12,7 +12,6 @@
 #define Set32(p, v) SetUi32(((Byte *)p), v)
 #define SetBool(p, v) Set32(p, ((v) ? 1 : 0))
 #define Get32(p, dest) dest = GetUi32((const Byte *)p);
-#define Get32_LONG(p, dest) dest = (Int32)GetUi32((const Byte *)p);
 #define GetBool(p, dest) dest = (GetUi32(p) != 0);
 
 static const char *const kPositionValueName = "Position";
@@ -52,7 +51,7 @@ void CListViewInfo::Read(const UString &id, const QString &settingsPath) {
     if (value.metaType().id() != QMetaType::QByteArray)
         return;
     const QByteArray bytes = value.toByteArray();
-    unsigned size = unsigned(bytes.size());
+    qsizetype size = bytes.size();
     if (size < kListViewHeaderSize)
         return;
     const Byte *buf = reinterpret_cast<const Byte *>(bytes.constData());
@@ -68,7 +67,7 @@ void CListViewInfo::Read(const UString &id, const QString &settingsPath) {
         return;
     if (size > 1000 * kColumnInfoSize)
         return;
-    const unsigned numItems = size / kColumnInfoSize;
+    const unsigned numItems = unsigned(size / kColumnInfoSize);
     Columns.ClearAndReserve(numItems);
     for (unsigned i = 0; i < numItems; i++) {
         CColumnInfo column;
@@ -102,30 +101,36 @@ void CWindowInfo::Save(const QString &settingsPath) const {
     }
 }
 
-static bool QueryBuf(QSettings &key, const char *name, CByteBuffer &buf, UInt32 dataSize) {
+static QByteArray ReadSettingsBlock(const QSettings &key, const char *name, qsizetype dataSize) {
     const QVariant value = key.value(QString::fromLatin1(name));
     if (value.metaType().id() != QMetaType::QByteArray)
-        return false;
+        return {};
     const QByteArray bytes = value.toByteArray();
-    if (bytes.size() != dataSize)
-        return false;
-    buf.CopyFrom(reinterpret_cast<const Byte *>(bytes.constData()), dataSize);
-    return true;
+    return bytes.size() == dataSize ? bytes : QByteArray();
 }
 
 void CWindowInfo::Read(bool &windowPosDefined, bool &panelInfoDefined,
                        const QString &settingsPath) {
     windowPosDefined = false;
     panelInfoDefined = false;
-    QSettings key(settingsPath, QSettings::IniFormat);
-    CByteBuffer buf;
-    if (QueryBuf(key, kPositionValueName, buf, kWindowPositionHeaderSize)) {
-        Get32_LONG(buf, rect.left) Get32_LONG(buf + 4, rect.top) Get32_LONG(buf + 8, rect.right)
-            Get32_LONG(buf + 12, rect.bottom) GetBool(buf + 16, maximized) windowPosDefined = true;
+    const QSettings key(settingsPath, QSettings::IniFormat);
+    if (const auto block = ReadSettingsBlock(key, kPositionValueName, kWindowPositionHeaderSize);
+        !block.isEmpty()) {
+        const auto *buf = reinterpret_cast<const Byte *>(block.constData());
+        rect.left = Int32(GetUi32(buf));
+        rect.top = Int32(GetUi32(buf + 4));
+        rect.right = Int32(GetUi32(buf + 8));
+        rect.bottom = Int32(GetUi32(buf + 12));
+        maximized = GetUi32(buf + 16) != 0;
+        windowPosDefined = true;
     }
-    if (QueryBuf(key, kPanelsInfoValueName, buf, kPanelsInfoHeaderSize)) {
-        Get32(buf, numPanels) Get32(buf + 4, currentPanel) Get32(buf + 8, splitterPos)
-            panelInfoDefined = true;
+    if (const auto block = ReadSettingsBlock(key, kPanelsInfoValueName, kPanelsInfoHeaderSize);
+        !block.isEmpty()) {
+        const auto *buf = reinterpret_cast<const Byte *>(block.constData());
+        numPanels = GetUi32(buf);
+        currentPanel = GetUi32(buf + 4);
+        splitterPos = GetUi32(buf + 8);
+        panelInfoDefined = true;
     }
 }
 

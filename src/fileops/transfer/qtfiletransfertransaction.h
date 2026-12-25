@@ -62,7 +62,6 @@ class QtFileTransferTransaction final {
                             QString *error, bool &rootRemoved);
     static QStringList movedSources(const QList<TransferEntry> &completed);
     bool validateEntry(const QString &source, QString *error);
-    static bool removeEntry(const QString &path);
 
   public:
     explicit QtFileTransferTransaction(FileTransferOperation &worker) : worker_(worker) {}

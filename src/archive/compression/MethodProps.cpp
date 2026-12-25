@@ -5,6 +5,7 @@
 #include "Common/StringToInt.h"
 
 #include "archive/compression/MethodProps.h"
+#include <memory>
 
 using namespace NWindows;
 
@@ -21,11 +22,7 @@ UInt64 Calc_From_Val_Percents(UInt64 val, UInt64 percents) {
     }
 
     if (r != 0) {
-        UInt64 v2;
-        if (val <= (UInt64)(Int64)-1 / r)
-            v2 = val * r / 100;
-        else
-            v2 = val / 100 * r;
+        const UInt64 v2 = Calc_From_Val_Percents_Less100(val, r);
         res += v2;
         if (res < v2)
             return (UInt64)(Int64)-1;
@@ -263,24 +260,18 @@ void CProps::AddPropBool(PROPID propid, bool val) {
 }
 
 class CCoderProps {
-    PROPID *_propIDs;
-    NCOM::CPropVariant *_props;
-    unsigned _numProps;
+    std::unique_ptr<PROPID[]> _propIDs;
+    std::unique_ptr<NCOM::CPropVariant[]> _props;
+    unsigned _numProps = 0;
     unsigned _numPropsMax;
 
   public:
-    CCoderProps(unsigned numPropsMax)
-        : _propIDs(NULL), _props(NULL), _numProps(0), _numPropsMax(numPropsMax) {
-        _propIDs = new PROPID[numPropsMax];
-        _props = new NCOM::CPropVariant[numPropsMax];
-    }
-    ~CCoderProps() {
-        delete[] _propIDs;
-        delete[] _props;
-    }
+    explicit CCoderProps(unsigned numPropsMax)
+        : _propIDs(new PROPID[numPropsMax]), _props(new NCOM::CPropVariant[numPropsMax]),
+          _numPropsMax(numPropsMax) {}
     void AddProp(const CProp &prop);
     HRESULT SetProps(ICompressSetCoderProperties *setCoderProperties) {
-        return setCoderProperties->SetCoderProperties(_propIDs, _props, _numProps);
+        return setCoderProperties->SetCoderProperties(_propIDs.get(), _props.get(), _numProps);
     }
 };
 
@@ -586,7 +577,7 @@ HRESULT CMethodProps::ParseParamsFromPROPVARIANT(const UString &realName,
     return S_OK;
 }
 
-static UInt64 GetMemoryUsage_LZMA(UInt32 dict, bool isBt, UInt32 numThreads) {
+UInt64 GetMemoryUsage_LZMA(UInt32 dict, bool isBt, UInt32 numThreads, bool addSlidingWindowSize) {
     UInt32 hs = dict - 1;
     hs |= (hs >> 1);
     hs |= (hs >> 2);
@@ -608,6 +599,14 @@ static UInt64 GetMemoryUsage_LZMA(UInt32 dict, bool isBt, UInt32 numThreads) {
 
     if (numThreads > 1 && isBt)
         size1 += (2 << 20) + (4 << 20);
+    if (addSlidingWindowSize) {
+        const UInt32 kBlockSizeMax = (UInt32)0 - (UInt32)(1 << 16);
+        UInt64 blockSize = (UInt64)dict + (1 << 16) + (numThreads > 1 ? (1 << 20) : 0);
+        blockSize += (blockSize >> (blockSize < ((UInt32)1 << 30) ? 1 : 2));
+        if (blockSize >= kBlockSizeMax)
+            blockSize = kBlockSizeMax;
+        size1 += blockSize;
+    }
     return size1;
 }
 
@@ -615,20 +614,9 @@ static const UInt32 kLzmaMaxDictSize = (UInt32)15 << 28;
 
 UInt64 CMethodProps::Get_Lzma_MemUsage(bool addSlidingWindowSize) const {
     const UInt64 dicSize = Get_Lzma_DicSize();
-    const bool isBt = Get_Lzma_MatchFinder_IsBt();
     const UInt32 dict32 = (dicSize >= kLzmaMaxDictSize ? kLzmaMaxDictSize : (UInt32)dicSize);
-    const UInt32 numThreads = Get_Lzma_NumThreads();
-    UInt64 size = GetMemoryUsage_LZMA(dict32, isBt, numThreads);
-
-    if (addSlidingWindowSize) {
-        const UInt32 kBlockSizeMax = (UInt32)0 - (UInt32)(1 << 16);
-        UInt64 blockSize = (UInt64)dict32 + (1 << 16) + (numThreads > 1 ? (1 << 20) : 0);
-        blockSize += (blockSize >> (blockSize < ((UInt32)1 << 30) ? 1 : 2));
-        if (blockSize >= kBlockSizeMax)
-            blockSize = kBlockSizeMax;
-        size += blockSize;
-    }
-    return size;
+    return GetMemoryUsage_LZMA(dict32, Get_Lzma_MatchFinder_IsBt(), Get_Lzma_NumThreads(),
+                               addSlidingWindowSize);
 }
 
 HRESULT COneMethodInfo::ParseMethodFromString(const UString &s) {

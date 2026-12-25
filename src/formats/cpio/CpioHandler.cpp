@@ -1,6 +1,7 @@
 // CpioHandler.cpp
 
 #include "7zip/Archive/StdAfx.h"
+#include "formats/common/contiguousextentstream.h"
 
 #include "platform/cpu/CpuArch.h"
 
@@ -23,6 +24,7 @@
 #include "7zip/Archive/Common/ItemNameUtils.h"
 #include "formats/initramfs/initramfsdecoders.h"
 #include "formats/initramfs/initramfsreader.h"
+#include <algorithm>
 
 using namespace NWindows;
 
@@ -599,13 +601,19 @@ Z7_COM7F_IMF(CHandler::Open(IInStream *stream, const UInt64 *, IArchiveOpenCallb
         result = NormalizeInitramfs(stream, callback, ReadInitramfsRecord, &normalized, physical);
         if (result == S_OK) {
             _normalized = normalized != nullptr;
-            CMyComPtr2_Create<IArchiveOpenCallback, CNormalizedProgress> progress;
-            progress->callback = callback;
-            progress->physical = physical;
-            result = InStream_SeekToBegin(normalized ? normalized.Interface() : stream);
-            if (result == S_OK)
-                result = Open2(normalized ? normalized.Interface() : stream,
-                               normalized && callback ? progress.Interface() : callback);
+            IInStream *input = normalized ? normalized.Interface() : stream;
+            result = InStream_SeekToBegin(input);
+            if (result == S_OK) {
+                CMyComPtr2<IArchiveOpenCallback, CNormalizedProgress> progress;
+                IArchiveOpenCallback *openCallback = callback;
+                if (_normalized && callback) {
+                    progress.Create_if_Empty();
+                    progress->callback = callback;
+                    progress->physical = physical;
+                    openCallback = progress.Interface();
+                }
+                result = Open2(input, openCallback);
+            }
             if (_normalized)
                 _phySize = physical;
             if (result == S_OK && callback)
@@ -783,27 +791,16 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *callback) {
             // Most of cpio files use 512-bytes aligned zeros
             // rare case: 4K/8K aligment is possible also
             const unsigned kTailSize_MAX = 1 << 9;
-            Byte buf[kTailSize_MAX];
-
-            unsigned pos = (unsigned)_phySize & (kTailSize_MAX - 1);
-            if (pos != 0) // use this check to support 512 bytes alignment only
-                for (;;) {
-                    const unsigned rem = kTailSize_MAX - pos;
-                    size_t processed = rem;
-                    RINOK(ReadStream(stream, buf + pos, &processed))
-                    if (processed != rem)
-                        break;
-                    for (; pos < kTailSize_MAX && buf[pos] == 0; pos++) {
-                    }
-                    if (pos != kTailSize_MAX)
-                        break;
+            const unsigned pos = (unsigned)_phySize & (kTailSize_MAX - 1);
+            if (pos != 0) {
+                Byte buf[kTailSize_MAX];
+                const unsigned remaining = kTailSize_MAX - pos;
+                size_t processed = remaining;
+                RINOK(ReadStream(stream, buf, &processed))
+                if (processed == remaining &&
+                    std::all_of(buf, buf + processed, [](Byte value) { return value == 0; }))
                     _phySize += processed;
-                    pos = 0;
-
-                    //       use break to support 512   bytes alignment zero tail
-                    // don't use break to support 512*n bytes alignment zero tail
-                    break;
-                }
+            }
         }
     }
 
@@ -1192,19 +1189,7 @@ Z7_COM7F_IMF(CHandler::GetStream(UInt32 index, ISequentialInStream **stream)) {
         return E_INVALIDARG;
     const CItem &item2 = _items[index];
     const CItem &item = _items[item2.MainIndex_ForInode];
-    CExtentsStream *spec = new CExtentsStream;
-    CMyComPtr<ISequentialInStream> owner = spec;
-    spec->Stream = _stream;
-    CSeekExtent extent;
-    extent.Virt = 0;
-    extent.Phy = item.GetDataPosition();
-    spec->Extents.Add(extent);
-    extent.Virt = item.Size;
-    extent.Phy = 0;
-    spec->Extents.Add(extent);
-    spec->Init();
-    *stream = owner.Detach();
-    return S_OK;
+    return CreateContiguousExtentStream(_stream, item.GetDataPosition(), item.Size, stream);
     COM_TRY_END
 }
 

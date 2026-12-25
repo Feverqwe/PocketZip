@@ -48,6 +48,11 @@ static const CUInt32PCharPair k_Flags[] = {{0, "VALID"},
 
 static const unsigned k_Str_Size = 32;
 
+static bool HasPartitionSignature(const UInt32 *record) {
+    // The reserved word following "PM" is outside the signature.
+    return (GetUi32a(record) & 0xffff) == 0x4d50;
+}
+
 struct CItem {
     UInt32 StartBlock;
     UInt32 NumBlocks;
@@ -65,12 +70,12 @@ struct CItem {
     char Processor[16];
     */
 
-    bool Is_Valid_and_Allocated() const {
+    bool Is_Valid_or_Allocated() const {
         return (Flags & (DPME_FLAGS_VALID | DPME_FLAGS_ALLOCATED)) != 0;
     }
 
     bool Parse(const UInt32 *p32) {
-        if ((GetUi32a(p32) & 0xffff) != 0x4d50) // "PM"; reserved word is not a signature
+        if (!HasPartitionSignature(p32))
             return false;
         StartBlock = Get32(p32 + 8 / 4);
         NumBlocks = Get32(p32 + 0xc / 4);
@@ -118,14 +123,17 @@ Z7_class_CHandler_final : public CHandlerCont {
 static const unsigned kSectorSize = 512;
 
 // Linux accepts all representable power-of-two blocks of at least 512 bytes.
+static UInt32 DescriptorBlockSize(const Byte *header) {
+    const UInt32 blockSize = GetBe16(header + 2);
+    if (GetBe16(header) != 0x4552 || blockSize < kSectorSize || (blockSize & (blockSize - 1)))
+        return 0;
+    return blockSize;
+}
 
 API_FUNC_static_IsArc IsArc_Apm(const Byte *p, size_t size) {
     if (size < kSectorSize)
         return k_IsArc_Res_NEED_MORE;
-    const UInt32 blockSize = GetBe16(p + 2);
-    if (GetBe16(p) == 0x4552 && blockSize >= kSectorSize && (blockSize & (blockSize - 1)) == 0)
-        return k_IsArc_Res_YES;
-    return k_IsArc_Res_NO;
+    return DescriptorBlockSize(p) ? k_IsArc_Res_YES : k_IsArc_Res_NO;
 }
 }
 
@@ -153,10 +161,8 @@ HRESULT CHandler::Open2(IInStream *stream) {
         //  8: UInt16 sbDevType : =0 (usually), =1 in Apple Mac OS X 10.3.0 iso
         // 10: UInt16 sbDevId   : =0 (usually), =1 in Apple Mac OS X 10.3.0 iso
         // 12: UInt32 sbData    : =0
-        const UInt32 header = Get32(buf32);
-        const UInt32 blockSize = header & 0xffff;
-        if ((header >> 16) != 0x4552 || blockSize < kSectorSize ||
-            (blockSize & (blockSize - 1)) != 0)
+        const UInt32 blockSize = DescriptorBlockSize(reinterpret_cast<const Byte *>(buf32));
+        if (!blockSize)
             return S_FALSE;
         unsigned a = 0;
         while ((kSectorSize << a) < blockSize)
@@ -187,40 +193,24 @@ HRESULT CHandler::Open2(IInStream *stream) {
     And these zero size (Apple_Void) items will be first items in 2048-bytes-step map.
 */
 
-// we define Z7_APM_SWITCH_TO_512_BYTES, because
-// we want to support old MACOS APMs that contain correct value only
-// for 512-bytes-step mode
-#define Z7_APM_SWITCH_TO_512_BYTES
-
     const UInt32 numBlocks_from_Header = Get32(buf32 + 1);
-    {
-        for (unsigned k = 0; k < numPadSectors; k++) {
-            RINOK(ReadStream_FALSE(stream, buf32, kSectorSize))
-#ifdef Z7_APM_SWITCH_TO_512_BYTES
-            if (k == 0) {
-                if ((GetUi32a(buf32) & 0xffff) ==
-                        0x4d50 // "PM"
-                               // && (Get32(buf32 + 0x58 / 4) & 1) // Flags::VALID
-                               // some old APMs don't use VALID flag for Apple_partition_map item
-                    && Get32(buf32 + 8 / 4) == 1) // StartBlock
-                {
-                    // we switch the mode to 512-bytes-step map reading:
-                    numPadSectors = 0;
-                    _blockSizeLog = 9;
-                    break;
-                }
-            }
-#endif
+    for (unsigned k = 0; k < numPadSectors; k++) {
+        RINOK(ReadStream_FALSE(stream, buf32, kSectorSize))
+        // Old installation media can omit the VALID flag on this entry.
+        if (k == 0 && HasPartitionSignature(buf32) && Get32(buf32 + 8 / 4) == 1) {
+            numPadSectors = 0;
+            _blockSizeLog = 9;
+            break;
         }
     }
 
+    const bool compatibilityMap = _blockSizeLog != blockSizeLog_from_Header;
+    const UInt64 diskBlocks = fileEnd >> _blockSizeLog;
+    const unsigned paddingBytes = numPadSectors << 9;
     UInt64 numBlocks = 0;
     UInt32 firstMapCount = 0;
     for (unsigned i = 0;;) {
-#ifdef Z7_APM_SWITCH_TO_512_BYTES
-        if (i != 0 || _blockSizeLog == blockSizeLog_from_Header)
-#endif
-        {
+        if (i != 0 || !compatibilityMap) {
             RINOK(ReadStream_FALSE(stream, buf32, kSectorSize))
         }
 
@@ -234,14 +224,12 @@ HRESULT CHandler::Open2(IInStream *stream) {
             firstMapCount = Get32(buf32 + 4 / 4);
         // Keep the old 512-byte installation-image map convention; ordinary APMs
         // use the first entry's count, as in Linux mac_partition().
-        const UInt32 numBlocksInMap =
-            _blockSizeLog != blockSizeLog_from_Header ? Get32(buf32 + 4 / 4) : firstMapCount;
+        const UInt32 numBlocksInMap = compatibilityMap ? Get32(buf32 + 4 / 4) : firstMapCount;
         // v24.09: we don't check that all entries have same (numBlocksInMap) values,
         // because some APMs have different (numBlocksInMap) values, if (Apple_Void) is used.
         if (numBlocksInMap > (1 << 8) || numBlocksInMap <= i)
             return S_FALSE;
 
-        const UInt64 diskBlocks = fileEnd >> _blockSizeLog;
         if (item.StartBlock < diskBlocks) {
             if (item.NumBlocks > diskBlocks - item.StartBlock)
                 item.NumBlocks = (UInt32)(diskBlocks - item.StartBlock);
@@ -250,10 +238,8 @@ HRESULT CHandler::Open2(IInStream *stream) {
                 numBlocks = finish;
             _items.Add(item);
         }
-        {
-            const unsigned offset = numPadSectors << 9;
-            if (offset)
-                RINOK(stream->Seek(offset, STREAM_SEEK_CUR, NULL))
+        if (paddingBytes) {
+            RINOK(stream->Seek(paddingBytes, STREAM_SEEK_CUR, NULL))
         }
         if (++i == numBlocksInMap)
             break;
@@ -305,7 +291,7 @@ Z7_COM7F_IMF(CHandler::GetArchiveProperty(PROPID propID, PROPVARIANT *value)) {
         int mainIndex = -1;
         FOR_VECTOR(i, _items) {
             const CItem &item = _items[i];
-            if (!item.Is_Valid_and_Allocated())
+            if (!item.Is_Valid_or_Allocated())
                 continue;
             GetString(s, item.GetType());
             if (NDmg::Is_Apple_FS_Or_Unknown(s)) {

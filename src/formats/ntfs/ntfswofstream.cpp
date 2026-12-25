@@ -4,6 +4,7 @@
 #include "7zip/Common/StreamUtils.h"
 #include "Common/MyBuffer2.h"
 #include "Common/MyCom.h"
+#include "archive/streams/seekposition.h"
 #include "formats/ntfs/ntfsdecoder.h"
 #include <cerrno>
 #include <cstring>
@@ -89,34 +90,7 @@ class WofStream final : public IInStream, public CMyUnknownImp {
         return S_OK;
     }
     Z7_COM7F_IMF(Seek(Int64 distance, UInt32 origin, UInt64 *position)) override {
-        UInt64 base;
-        switch (origin) {
-        case STREAM_SEEK_SET:
-            base = 0;
-            break;
-        case STREAM_SEEK_CUR:
-            base = position_;
-            break;
-        case STREAM_SEEK_END:
-            base = size_;
-            break;
-        default:
-            return STG_E_INVALIDFUNCTION;
-        }
-        if (distance < 0) {
-            const UInt64 delta = UInt64(0) - UInt64(distance);
-            if (delta > base)
-                return HRESULT_WIN32_ERROR_NEGATIVE_SEEK;
-            base -= delta;
-        } else {
-            if (base > UInt64(INT64_MAX) - UInt64(distance))
-                return E_INVALIDARG;
-            base += UInt64(distance);
-        }
-        position_ = base;
-        if (position)
-            *position = base;
-        return S_OK;
+        return SeekStreamPosition(distance, origin, size_, position_, position, E_INVALIDARG);
     }
 };
 } // namespace

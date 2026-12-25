@@ -94,14 +94,14 @@ void QtArchiveFileResource::RetainStreamInput(std::shared_ptr<ArchiveInputLayer>
 }
 
 bool QtArchiveFileResource::HasUpdateService() const {
-    if (HasStreamInput())
+    if (HasStreamInput() || !_updateBackend || RequiresOuterOpen() || _nativeReadOnly ||
+        !_filesystemReadLimitations.isEmpty())
         return false;
     // The original publisher can preserve a native SFX prefix when its source
     // input stream and offset are retained. A process-only plan cannot do so.
-    const bool preservesPrefix = HasNativeUpdateService() && _nativeOpen->arc().InStream &&
-                                 _nativeOpen->arc().ArcStreamOffset != 0;
-    return _updateBackend.has_value() && (Info.offset == 0 || preservesPrefix) &&
-           !RequiresOuterOpen() && !_nativeReadOnly && _filesystemReadLimitations.isEmpty();
+    return Info.offset == 0 ||
+           (_nativeOpen && _nativeOpen->arc().InStream &&
+            _nativeOpen->arc().ArcStreamOffset != 0 && HasNativeUpdateService());
 }
 
 HRESULT QtArchiveFileResource::ApplyOutputMTime(CWorkDirTempFile &file) const {

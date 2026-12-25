@@ -15,8 +15,7 @@ static const DWORD kPauseSleepTime = 100;
 
 CProgressSync::CProgressSync()
     : _stopped(false), _paused(false), _filesProgressMode(false), _isDir(false),
-      _totalBytes(UNDEFINED_VAL), _completedBytes(0), _totalFiles(UNDEFINED_VAL), _curFiles(0),
-      _inSize(UNDEFINED_VAL), _outSize(UNDEFINED_VAL) {}
+      _totalBytes(UNDEFINED_VAL), _completedBytes(0), _totalFiles(UNDEFINED_VAL), _curFiles(0) {}
 
 #define CHECK_STOP                                                                                 \
     if (_stopped)                                                                                  \
@@ -111,14 +110,6 @@ HRESULT CProgressSync::Set_NumBytesCur(UInt64 val) {
         CHECK_STOP
     }
     return CheckStop();
-}
-
-void CProgressSync::Set_Ratio(const UInt64 *inSize, const UInt64 *outSize) {
-    CRITICAL_LOCK
-    if (inSize)
-        _inSize = *inSize;
-    if (outSize)
-        _outSize = *outSize;
 }
 
 void CProgressSync::Set_TitleFileName(const UString &fileName) {

@@ -107,15 +107,13 @@ MountTreeRead QtArchiveMountSource::read(quint64 id, quint64 offset, quint32 len
     if (((result.Result != S_OK && result.Result != E_ABORT) || unverified) &&
         !reported_.value(id).contains(issue)) {
         reported_[id].insert(issue);
-        const QString path = entryPath(id);
+        const QString path = view_->entryPath(id);
         const QString error = result.Error.isEmpty()
                                   ? QStringLiteral("Reader error 0x%1")
                                         .arg(quint32(result.Result), 8, 16, QLatin1Char('0'))
                                   : result.Error;
         emit entryIssue(id, issue, path + QStringLiteral(": ") + error, result.Operation);
     }
-    if (result.Result == S_OK && result.Operation == 0)
-        emit extracted(id);
     return MountTreeRead(quint32(result.Result), result.Operation, result.Data, result.Error);
 }
 void QtArchiveMountSource::listening(quint16 port) {
@@ -132,21 +130,12 @@ MountTreeDirectory QtArchiveMountSource::listDirectory(quint64 id) {
         entries.append(MountEntry(entry));
     if (result.Result != S_OK && result.Result != E_ABORT)
         emit entryIssue(id, quint32(result.Result),
-                        entryPath(id) + QStringLiteral(": Reader error 0x%1")
-                                            .arg(quint32(result.Result), 8, 16, QLatin1Char('0')),
+                        view_->entryPath(id) +
+                            QStringLiteral(": Reader error 0x%1")
+                                .arg(quint32(result.Result), 8, 16, QLatin1Char('0')),
                         -1);
     for (qsizetype i = skipped; i < view_->skippedEntries().size(); ++i)
         emit entryIssue(id, quint32(S_FALSE), view_->skippedEntries().at(i), -1);
     return MountTreeDirectory(quint32(result.Result), entries, result.Error);
 }
 void QtArchiveMountSource::failed(QString error) { emit failure(std::move(error)); }
-QString QtArchiveMountSource::entryPath(quint64 id) const {
-    QString path;
-    const auto &entries = view_->entries();
-    for (quint64 current = id; current > 1 && current <= quint64(entries.size());) {
-        const auto &entry = entries.at(qsizetype(current - 1));
-        path = path.isEmpty() ? entry.Name : entry.Name + u'/' + path;
-        current = entry.Parent;
-    }
-    return path.isEmpty() ? QStringLiteral("/") : path;
-}

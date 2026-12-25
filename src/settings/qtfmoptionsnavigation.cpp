@@ -92,14 +92,12 @@ void QtFmOptionsDialog::reloadLangItems() {
     QtReloadLangTexts(*this);
     _menuPage->ReloadLangItems();
     _systemPage->ReloadLangItems();
-    auto *pages = findChild<QTabWidget *>("optionsPages");
-    for (int i = 0; i < pages->count(); i++) {
-        pages->setTabText(
-            i, QCoreApplication::translate(
-                   "SettingsRedesign",
-                   pages->widget(i)->property("sectionTitle").toByteArray().constData()));
-        _navigation->item(i)->setText(pages->tabText(i));
-        _compactNavigation->item(i)->setText(pages->tabText(i));
+    for (int i = 0; i < _sections->count(); i++) {
+        const auto key = _sections->widget(i)->property("sectionTitle").toByteArray();
+        const QString title = QCoreApplication::translate("SettingsRedesign", key.constData());
+        _sections->setTabText(i, title);
+        _navigation->item(i)->setText(title);
+        _compactNavigation->item(i)->setText(title);
     }
 }
 void QtFmOptionsDialog::resizeEvent(QResizeEvent *event) {

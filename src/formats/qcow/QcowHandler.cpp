@@ -24,6 +24,7 @@
 #include "7zip/Compress/DeflateDecoder.h"
 
 #include "7zip/Archive/HandlerCont.h"
+#include <bit>
 #include <cstdint>
 #include <expected>
 #include <span>
@@ -46,6 +47,12 @@ namespace NArchive {
 namespace NQcow {
 
 static const Byte k_Signature[] = {'Q', 'F', 'I', 0xFB, 0, 0, 0};
+
+struct CCompressedRange {
+    UInt64 Offset;
+    size_t Size;
+    size_t Skip;
+};
 
 /*
 VA to PA maps:
@@ -111,6 +118,7 @@ Z7_class_CHandler_final : public CHandlerImg {
         return Seek2(0);
     }
 
+    CCompressedRange GetCompressedRange(UInt64 entry) const;
     HRESULT Open2(IInStream * stream, IArchiveOpenCallback * openCallback) Z7_override;
     HRESULT OpenReference(IArchiveOpenCallback * openCallback, const UString &name,
                           CMyComPtr<IInStream> &input, UString &resolvedName);
@@ -125,6 +133,20 @@ Z7_class_CHandler_final : public CHandlerImg {
 };
 
 static const UInt32 kEmptyDirItem = (UInt32)0 - 1;
+
+CCompressedRange CHandler::GetCompressedRange(UInt64 entry) const {
+    if (_version == 1) {
+        const auto cluster = Qemu::compressed_cluster(entry, _clusterBits);
+        return {cluster.offset, cluster.size, 0};
+    }
+
+    // QCOW2 stores the byte offset and a count of 512-byte sectors minus one.
+    const unsigned offsetBits = 62 - (_clusterBits - 8);
+    const UInt64 offset = entry & (_compressedFlag - 1);
+    return {offset & (((UInt64)1 << offsetBits) - 512),
+            ((size_t)(offset >> offsetBits) + 1) << 9,
+            (size_t)offset & 511};
+}
 
 Z7_COM7F_IMF(CHandler::Read(void *data, UInt32 size, UInt32 *processedSize)) {
     if (processedSize)
@@ -167,30 +189,10 @@ Z7_COM7F_IMF(CHandler::Read(void *data, UInt32 size, UInt32 *processedSize)) {
 
                 if (v || _extendedL2) {
                     if (v & _compressedFlag) {
-                        /*
-                        the example of table record for 12-bit clusters (4KB uncompressed):
-                          2 bits : isCompressed status
-                          (4 == _clusterBits - 8) bits : (num_sectors - 1)
-                              packSize = num_sectors * 512;
-                              it uses one additional bit over unpacked cluster_bits.
-                          (49 == 61 - _clusterBits) bits : offset of 512-byte sector
-                          9 bits : offset in 512-byte sector
-                        */
-                        UInt64 sectorOffset;
-                        size_t dataSize;
-                        size_t offsetInSector = 0;
-                        if (_version == 1) {
-                            // QCOW1 stores an exact byte count and byte offset.
-                            const auto compressed = Qemu::compressed_cluster(v, _clusterBits);
-                            sectorOffset = compressed.offset;
-                            dataSize = compressed.size;
-                        } else {
-                            const unsigned numOffsetBits = 62 - (_clusterBits - 8);
-                            const UInt64 offset = v & (((UInt64)1 << 62) - 1);
-                            dataSize = ((size_t)(offset >> numOffsetBits) + 1) << 9;
-                            sectorOffset = offset & (((UInt64)1 << numOffsetBits) - (1 << 9));
-                            offsetInSector = (size_t)offset & ((1 << 9) - 1);
-                        }
+                        const auto range = GetCompressedRange(v);
+                        UInt64 sectorOffset = range.Offset;
+                        const size_t dataSize = range.Size;
+                        const size_t offsetInSector = range.Skip;
                         const UInt64 offset2inCache = sectorOffset - _comprPos;
 
                         // QCOW2 _comprPos is aligned for 512-bytes; QCOW1 is byte-aligned.
@@ -231,14 +233,9 @@ Z7_COM7F_IMF(CHandler::Read(void *data, UInt32 size, UInt32 *processedSize)) {
                             _comprSize += dataSize2;
                         }
 
-                        _bufInStream->Init(_cacheCompressed + offsetInSector,
-                                           dataSize - offsetInSector);
                         _cacheCluster = (UInt64)(Int64)-1;
                         if (_cache.Size() < clusterSize)
                             return E_FAIL;
-                        _bufOutStream->Init(_cache, clusterSize);
-                        // Do we need to use smaller block than clusterSize for last cluster?
-                        const UInt64 blockSize64 = clusterSize;
                         HRESULT res;
                         if (_compressionType == 1) {
                             // SquashfsHandler's bounded caller-buffer Zstandard decode.
@@ -265,18 +262,17 @@ Z7_COM7F_IMF(CHandler::Read(void *data, UInt32 size, UInt32 *processedSize)) {
                             if (res == S_OK && (state.status != ZSTD_STATUS_FINISHED_FRAME ||
                                                 state.winPos != clusterSize || info.extraSize != 0))
                                 res = S_FALSE;
-                        } else
+                        } else {
+                            _bufInStream->Init(_cacheCompressed + offsetInSector,
+                                               dataSize - offsetInSector);
+                            _bufOutStream->Init(_cache, clusterSize);
+                            const UInt64 blockSize64 = clusterSize;
                             res = _deflateDecoder.Interface()->Code(_bufInStream, _bufOutStream,
                                                                     NULL, &blockSize64, NULL);
-                        /*
-                        if (_bufOutStreamSpec->GetPos() != clusterSize)
-                          memset(_cache + _bufOutStreamSpec->GetPos(), 0, clusterSize -
-                        _bufOutStreamSpec->GetPos());
-                        */
-                        if (res == S_OK && _compressionType == 0)
-                            if ((_version >= 2 && !_deflateDecoder->IsFinished()) ||
-                                _bufOutStream->GetPos() != clusterSize)
+                            if (res == S_OK && ((_version >= 2 && !_deflateDecoder->IsFinished()) ||
+                                                _bufOutStream->GetPos() != clusterSize))
                                 res = S_FALSE;
+                        }
                         RINOK(res)
                         _cacheCluster = cluster;
                         continue;
@@ -525,14 +521,11 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *openCallback) {
             // const UInt64 CompatFlags    = Get64((const Byte *)(const void *)buf64 + 0x50);
             // const UInt64 AutoClearFlags = Get64((const Byte *)(const void *)buf64 + 0x58);
             // const UInt32 RefCountOrder = Get32((const Byte *)(const void *)buf64 + 0x60);
-            headerSize = 0x68;
-            const UInt32 headerSize2 = Get32((const Byte *)(const void *)buf64 + 0x64);
-            if (headerSize2 < 0x68 || headerSize2 > ((UInt32)1 << _clusterBits) ||
-                (headerSize2 & 7))
+            headerSize = Get32((const Byte *)(const void *)buf64 + 0x64);
+            if (headerSize < 0x68 || headerSize > ((UInt32)1 << _clusterBits) ||
+                (headerSize & 7))
                 return S_FALSE;
-            if (headerSize < headerSize2)
-                headerSize = headerSize2;
-            if (headerSize2 >= 0x68 + 1)
+            if (headerSize > 0x68)
                 _compressionType = ((const Byte *)(const void *)buf64)[0x68];
             if ((_compressionType != 0) != ((_incompatFlags & 8) != 0))
                 return S_FALSE;
@@ -699,7 +692,7 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *openCallback) {
         const UInt64 entry = Get64(table64 + (size_t)i);
         if (_version >= 2 && (entry & ~(Qemu::offset_mask | Qemu::copied_flag)))
             return S_FALSE;
-        const UInt64 v = Get64(table64 + (size_t)i) & offsetMask;
+        const UInt64 v = entry & offsetMask;
         if (!v)
             continue;
         if (_version >= 2 && (v & (clusterSize - 1)))
@@ -754,16 +747,19 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *openCallback) {
         for (size_t k = 0; k < midSize; k += (size_t)1 << _l2EntryBits) {
             const UInt64 v = Get64((const Byte *)buf2 + (size_t)k);
             const UInt64 bitmap = _extendedL2 ? Get64(buf2 + k + 8) : 0;
+            const bool compressed = (v & _compressedFlag) != 0;
+            auto type = Qemu::QCOW2_SUBCLUSTER_COMPRESSED;
             if (_version >= 2) {
-                if (v & _compressedFlag) {
+                if (compressed) {
                     if (_externalData || bitmap || (v & Qemu::copied_flag))
                         return S_FALSE;
                 } else {
                     const UInt64 allowed = Qemu::offset_mask | Qemu::copied_flag |
                                            ((_version >= 3 && !_extendedL2) ? Qemu::zero_flag : 0);
-                    if ((v & ~allowed) || ((v & Qemu::offset_mask) & (clusterSize - 1)) ||
-                        Qemu::subcluster_type(_extendedL2, _externalData, v, bitmap, 0) ==
-                            Qemu::QCOW2_SUBCLUSTER_INVALID)
+                    if ((v & ~allowed) || ((v & Qemu::offset_mask) & (clusterSize - 1)))
+                        return S_FALSE;
+                    type = Qemu::subcluster_type(_extendedL2, _externalData, v, bitmap, 0);
+                    if (type == Qemu::QCOW2_SUBCLUSTER_INVALID)
                         return S_FALSE;
                 }
             }
@@ -772,28 +768,18 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *openCallback) {
             UInt64 offset = v & offsetMask;
             size_t dataSize = clusterSize;
 
-            if (v & _compressedFlag) {
-                if (_version <= 1) {
-                    const auto compressed = Qemu::compressed_cluster(v, _clusterBits);
-                    offset = compressed.offset;
-                    dataSize = compressed.size;
-                    if (dataSize == 0)
-                        return S_FALSE;
-                } else {
-                    const unsigned numOffsetBits = 62 - (_clusterBits - 8);
-                    dataSize = ((size_t)(offset >> numOffsetBits) + 1) << 9;
-                    offset &= ((UInt64)1 << numOffsetBits) - (1 << 9);
-                    if (offset >= ((UInt64)1 << 56))
-                        return S_FALSE;
-                }
+            if (compressed) {
+                const auto range = GetCompressedRange(v);
+                offset = range.Offset;
+                dataSize = range.Size;
+                if (_version == 1 ? dataSize == 0 : offset >= ((UInt64)1 << 56))
+                    return S_FALSE;
                 _needCompression = true;
             } else {
                 if (_extendedL2) {
                     // QEMU can leave the trailing unallocated subclusters
                     // beyond EOF. Bound only the last allocated subcluster.
-                    dataSize = 0;
-                    for (UInt32 allocated = (UInt32)bitmap; allocated; allocated >>= 1)
-                        dataSize += clusterSize >> 5;
+                    dataSize = std::bit_width((UInt32)bitmap) * (clusterSize >> 5);
                 }
                 const UInt32 low = (UInt32)v & 511;
                 if (low) {
@@ -809,12 +795,10 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *openCallback) {
             if (_version == 1 && end > fileSize)
                 return S_FALSE;
             if (_version >= 2) {
-                const Qemu::SubclusterType type =
-                    Qemu::subcluster_type(_extendedL2, _externalData, v, bitmap, 0);
                 // Only allocated data is dereferenced. Zero/preallocated ranges
                 // need no host bytes; extended allocation can start after bit 0.
                 const bool readsData =
-                    (v & _compressedFlag) ||
+                    compressed ||
                     (_extendedL2 ? (UInt32)bitmap != 0 : type == Qemu::QCOW2_SUBCLUSTER_NORMAL);
                 if (readsData && end > _dataSize)
                     return S_FALSE;
@@ -964,10 +948,6 @@ Z7_COM7F_IMF(CHandler::GetStream(UInt32 /* index */, ISequentialInStream **strea
     if (_unsupported || !Stream)
         return S_FALSE;
     if (_needCompression) {
-        if (_compressionType > 1)
-            return S_FALSE;
-        _bufInStream.Create_if_Empty();
-        _bufOutStream.Create_if_Empty();
         if (_compressionType == 1) {
             if (!_zstd) {
                 _zstd = ZstdDec_Create(&g_AlignedAlloc, &g_AlignedAlloc);
@@ -975,6 +955,8 @@ Z7_COM7F_IMF(CHandler::GetStream(UInt32 /* index */, ISequentialInStream **strea
                     return E_OUTOFMEMORY;
             }
         } else {
+            _bufInStream.Create_if_Empty();
+            _bufOutStream.Create_if_Empty();
             _deflateDecoder.Create_if_Empty();
             // QEMU QCOW1 accepts Z_BUF_ERROR when the complete cluster was
             // produced, even without a final Deflate marker in the byte range.

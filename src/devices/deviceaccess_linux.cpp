@@ -209,9 +209,11 @@ DeviceAccessResult OpenExternalDevice(const ExternalDevice &device, bool authori
     const bool same = std::any_of(after.cbegin(), after.cend(), [&](const auto &entry) {
         return Same(device, entry.Device) && !entry.Device.mounted;
     });
-    if (!same || stopped()) {
-        result.status = stopped() ? DeviceAccessStatus::Cancelled : DeviceAccessStatus::Failed;
-        if (result.error.isEmpty() && !stopped())
+    const bool cancelledAfterSnapshot = stopped();
+    if (!same || cancelledAfterSnapshot) {
+        result.status = cancelledAfterSnapshot ? DeviceAccessStatus::Cancelled
+                                               : DeviceAccessStatus::Failed;
+        if (result.error.isEmpty() && !cancelledAfterSnapshot)
             result.error = QCoreApplication::translate("deviceaccess",
                                                        "The device changed or became unavailable.");
         return result;

@@ -21,191 +21,74 @@
 
 int unlz4(struct pocketzip_linux_frame_io *io, uint64_t *posp)
 {
-	u8 *input = NULL, *output = NULL;
-	long in_len = 0;
-	const int fill = 1, flush = 1;
-	if (!io || !io->fill || !io->flush || !io->error || !posp)
+	if (!pocketzip_frame_begin(io, posp))
 		return -1;
-	io->allocation_failed = 0;
 
-	int ret = -1;
-	size_t chunksize = 0;
-	size_t uncomp_chunksize = LZ4_DEFAULT_UNCOMPRESSED_CHUNK_SIZE;
-	u8 *inp;
-	u8 *inp_start;
-	u8 *outp;
-	long size = in_len;
-#ifdef PREBOOT
-	size_t out_len = get_unaligned_le32(input + in_len);
-#endif
-	size_t dest_len;
-
-
-	if (output) {
-		outp = output;
-	} else if (!flush) {
-		error("NULL output pointer and no flush function provided");
-		goto exit_0;
-	} else {
-		outp = large_malloc(uncomp_chunksize);
-		if (!outp) {
-			error("Could not allocate output buffer");
-			goto exit_0;
-		}
+	const int output_capacity = LZ4_DEFAULT_UNCOMPRESSED_CHUNK_SIZE;
+	const int input_capacity = LZ4_compressBound(output_capacity);
+	int result = -1;
+	u8 *output = pocketzip_frame_alloc(io, output_capacity);
+	if (!output) {
+		io->error(io->opaque, "Could not allocate output buffer");
+		return -1;
+	}
+	u8 *input = pocketzip_frame_alloc(io, input_capacity);
+	if (!input) {
+		io->error(io->opaque, "Could not allocate input buffer");
+		goto free_output;
 	}
 
-	if (input && fill) {
-		error("Both input pointer and fill function provided,");
-		goto exit_1;
-	} else if (input) {
-		inp = input;
-	} else if (!fill) {
-		error("NULL input pointer and missing fill function");
-		goto exit_1;
-	} else {
-		inp = large_malloc(LZ4_compressBound(uncomp_chunksize));
-		if (!inp) {
-			error("Could not allocate input buffer");
-			goto exit_1;
-		}
+	*posp = 0;
+	if (io->fill(io->opaque, input, 4) < 4) {
+		io->error(io->opaque, "data corrupted");
+		goto free_input;
 	}
-	inp_start = inp;
-
-	if (posp)
-		*posp = 0;
-
-	if (fill) {
-		size = fill(inp, 4);
-		if (size < 4) {
-			error("data corrupted");
-			goto exit_2;
-		}
+	if (get_unaligned_le32(input) != ARCHIVE_MAGICNUMBER) {
+		io->error(io->opaque, "invalid header");
+		goto free_input;
 	}
-
-	chunksize = get_unaligned_le32(inp);
-	if (chunksize == ARCHIVE_MAGICNUMBER) {
-		if (!fill) {
-			inp += 4;
-			size -= 4;
-		}
-	} else {
-		error("invalid header");
-		goto exit_2;
-	}
-
-	if (posp)
-		*posp += 4;
+	*posp += 4;
 
 	for (;;) {
-
-		if (fill) {
-			size = fill(inp, 4);
-			if (size == 0)
-				break;
-			if (size < 4) {
-				error("data corrupted");
-				goto exit_2;
-			}
-		} else if (size < 4) {
-			/* empty or end-of-file */
-			goto exit_3;
+		const long size = io->fill(io->opaque, input, 4);
+		if (size == 0)
+			break;
+		if (size < 4) {
+			io->error(io->opaque, "data corrupted");
+			goto free_input;
 		}
 
-		chunksize = get_unaligned_le32(inp);
-		if (chunksize == ARCHIVE_MAGICNUMBER) {
-			if (!fill) {
-				inp += 4;
-				size -= 4;
-			}
-			if (posp)
-				*posp += 4;
+		const u32 chunk = get_unaligned_le32(input);
+		/* A zero marks the boundary and belongs to the outer reader. */
+		if (chunk == 0)
+			break;
+		*posp += 4;
+		if (chunk == ARCHIVE_MAGICNUMBER)
 			continue;
+
+		if (chunk > (u32)input_capacity) {
+			io->error(io->opaque, "chunk length is longer than allocated");
+			goto free_input;
 		}
-
-		if (chunksize == 0) {
-			/* empty or end-of-file */
-			goto exit_3;
+		if (io->fill(io->opaque, input, chunk) < (long)chunk) {
+			io->error(io->opaque, "data corrupted");
+			goto free_input;
 		}
-
-		if (posp)
-			*posp += 4;
-
-		if (!fill) {
-			inp += 4;
-			size -= 4;
-		} else {
-			if (chunksize > LZ4_compressBound(uncomp_chunksize)) {
-				error("chunk length is longer than allocated");
-				goto exit_2;
-			}
-			size = fill(inp, chunksize);
-			if (size < chunksize) {
-				error("data corrupted");
-				goto exit_2;
-			}
+		const int decoded = LZ4_decompress_safe((const char *)input, (char *)output,
+						       (int)chunk, output_capacity);
+		if (decoded < 0) {
+			io->error(io->opaque, "Decoding failed");
+			goto free_input;
 		}
-#ifdef PREBOOT
-		if (out_len >= uncomp_chunksize) {
-			dest_len = uncomp_chunksize;
-			out_len -= dest_len;
-		} else
-			dest_len = out_len;
-
-		ret = LZ4_decompress_fast((const char *)inp, (char *)outp, dest_len);
-		chunksize = ret;
-#else
-		dest_len = uncomp_chunksize;
-
-		ret = LZ4_decompress_safe((const char *)inp, (char *)outp, chunksize, dest_len);
-		dest_len = ret;
-#endif
-		if (ret < 0) {
-			error("Decoding failed");
-			goto exit_2;
-		}
-
-		ret = -1;
-		if (flush && flush(outp, dest_len) != dest_len)
-			goto exit_2;
-		if (output)
-			outp += dest_len;
-		if (posp)
-			*posp += chunksize;
-
-		if (!fill) {
-			size -= chunksize;
-
-			if (size == 0)
-				break;
-			else if (size < 0) {
-				error("data corrupted");
-				goto exit_2;
-			}
-			inp += chunksize;
-		}
+		if (io->flush(io->opaque, output, decoded) != decoded)
+			goto free_input;
+		*posp += chunk;
 	}
+	result = 0;
 
-exit_3:
-	ret = 0;
-exit_2:
-	if (!input)
-		large_free(inp_start);
-exit_1:
-	if (!output)
-		large_free(outp);
-exit_0:
-	return ret;
+free_input:
+	free(input);
+free_output:
+	free(output);
+	return result;
 }
-
-#ifdef PREBOOT
-STATIC int INIT __decompress(unsigned char *buf, long in_len,
-			      long (*fill)(void*, unsigned long),
-			      long (*flush)(void*, unsigned long),
-			      unsigned char *output, long out_len,
-			      long *posp,
-			      void (*error)(char *x)
-	)
-{
-	return unlz4(buf, in_len - 4, fill, flush, output, posp, error);
-}
-#endif

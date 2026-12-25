@@ -125,7 +125,7 @@ HRESULT CreateArchiveItemStream(IUnknown *resource, UInt32 index, ISequentialInS
         return E_INVALIDARG;
     *stream = nullptr;
     auto *owner = dynamic_cast<QtArchiveFileResource *>(resource);
-    if (!owner || !owner->NativeItemProperties())
+    if (!owner)
         return S_OK;
     return CreateArchiveItemStream(resource, owner->NativeReaderLease(), owner->ContainerDepth(),
                                    index, stream, request);

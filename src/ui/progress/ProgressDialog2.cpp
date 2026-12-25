@@ -33,9 +33,8 @@ CProgressDialog::CProgressDialog(QWidget *parent, const UString &title)
     : CQtProgressDialog(parent), _isDir(false), _wasCreated(false), _needClose(false),
       _errorsWereDisplayed(false), _waitCloseByCancelButton(false), _cancelWasPressed(false),
       _inCancelMessageBox(false), _externalCloseMessageWasReceived(false), WaitMode(false),
-      MessagesDisplayed(false), CompressingMode(true), ShowCompressionInfo(true),
-      _numPostedMessages(0), _numMessages(0), _timer(0), _title(title), IconID(-1),
-      MainWindow(nullptr) {
+      MessagesDisplayed(false), _numPostedMessages(0), _numMessages(0), _timer(0), _title(title),
+      IconID(-1), MainWindow(nullptr) {
     // GUI Parse1 sets the original process policy before constructing
     // workers. Keep the existing per-operation Qt override for other callers.
     DisableUserQuestions = g_DisableUserQuestions;

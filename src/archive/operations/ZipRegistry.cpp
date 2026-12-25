@@ -31,13 +31,17 @@ void NCompression::SaveDefaultFormat(const QString &path, const QString &format)
 
 // A registry DWORD cannot contain an out-of-range value. QVariant::toUInt can
 // narrow a wider stored integer, so validate before substituting this service.
-static bool Key_Get_UInt32_IfOk(QSettings &key, const QString &name, UInt32 &value) {
+static bool ReadUInt32(const QVariant &stored, UInt32 &value) {
     bool ok;
-    const qulonglong number = key.value(name).toULongLong(&ok);
+    const qulonglong number = stored.toULongLong(&ok);
     if (!ok || number > UInt32(-1))
         return false;
     value = UInt32(number);
     return true;
+}
+
+static bool Key_Get_UInt32_IfOk(QSettings &key, const QString &name, UInt32 &value) {
+    return ReadUInt32(key.value(name), value);
 }
 
 // QSettings serializes bools as text in INI files; native registry values are
@@ -50,7 +54,7 @@ static bool Key_Get_bool_IfOk(QSettings &key, const QString &name, bool &value) 
         return true;
     }
     UInt32 number = 0;
-    const bool ok = Key_Get_UInt32_IfOk(key, name, number);
+    const bool ok = ReadUInt32(stored, number);
     if (ok)
         value = number != 0;
     return ok;
@@ -258,7 +262,6 @@ static void Key_Get_UInt32(QSettings &key, const char *name, UInt32 &value) {
 void CInfo::Save(const QString &path) const {
     QMutexLocker lock(&g_CS);
     QSettings optionsKey(path, QSettings::IniFormat);
-    optionsKey.setValue("Compression/Archiver", ArcType);
     optionsKey.setValue("Compression/ShowPassword", ShowPassword);
     optionsKey.setValue("Compression/EncryptHeaders", EncryptHeaders);
     optionsKey.setValue("Compression/Level", Level);
@@ -298,7 +301,6 @@ void CInfo::Load(const QString &path) {
     QMutexLocker lock(&g_CS);
     Formats.Clear();
     Level = 5;
-    ArcType = QStringLiteral("7z");
     ShowPassword = false;
     EncryptHeaders = false;
     QSettings optionsKey(path, QSettings::IniFormat);
@@ -312,8 +314,6 @@ void CInfo::Load(const QString &path) {
     Key_Get_BoolPair(optionsKey, "SymLinks", SymLinks);
     Key_Get_BoolPair(optionsKey, "PreserveATime", PreserveATime);
     optionsKey.endGroup();
-    if (optionsKey.contains("Compression/Archiver"))
-        ArcType = optionsKey.value("Compression/Archiver").toString();
     optionsKey.beginGroup(QLatin1String(kOptionsKeyName));
     const QStringList formatIDs = optionsKey.childGroups();
     for (int i = 0; i < formatIDs.size(); i++) {

@@ -169,7 +169,7 @@ void QtProgramFileMenu::Activate() {
         const unsigned id = action->menu() ? 0 : action->property("nativeCommandID").toUInt();
         if (id == IDM_FILE_VIEW || id == QtFileManagerCommands::CopyToPeer)
             continue;
-        projection.sourceItems.append({id, ToUString(action->text()), action->isSeparator()});
+        projection.sourceItems.append({id, action->isSeparator()});
         if (!action->isSeparator())
             actions.insert(id, action);
     }

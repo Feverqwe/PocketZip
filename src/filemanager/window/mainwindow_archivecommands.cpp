@@ -124,7 +124,8 @@ void MainWindow::runArchiveBatchCommand(bool test) {
                 options.pathMode = ExtractionOptions::PathMode::CurrentPaths;
                 options.currentFolder = projectedUi().archiveFolder;
                 options.overwriteMode = ExtractionOptions::OverwriteMode::Ask;
-                extractTo(ToQString(destination), !sourceOperatedIndices().IsEmpty(), {}, options);
+                extractTo(ToQString(destination), app_.GetFocusedPanel().HasOperatedItems(), {},
+                          options);
             });
         }
         return;

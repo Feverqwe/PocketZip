@@ -219,17 +219,13 @@ HRESULT CAgent::CommonUpdate(ISequentialOutStream *outArchiveStream, unsigned nu
 
 struct CDirItemsCallback_AgentOut Z7_final : public IDirItemsCallback {
     CMyComPtr<IFolderScanProgress> FolderScanProgress;
-    IFolderArchiveUpdateCallback *FolderArchiveUpdateCallback;
-    HRESULT ErrorCode;
-
-    CDirItemsCallback_AgentOut() : FolderArchiveUpdateCallback(NULL), ErrorCode(S_OK) {}
+    IFolderArchiveUpdateCallback *FolderArchiveUpdateCallback = nullptr;
 
     HRESULT ScanError(const FString &name, DWORD systemError) Z7_override {
         const HRESULT hres = HRESULT_FROM_WIN32(systemError);
         if (FolderArchiveUpdateCallback)
             return FolderScanProgress->ScanError(fs2us(name), hres);
-        ErrorCode = hres;
-        return ErrorCode;
+        return hres;
     }
 
     HRESULT ScanProgress(const CDirItemsStat &st, const FString &path, bool isDir) Z7_override {
@@ -243,26 +239,22 @@ struct CDirItemsCallback_AgentOut Z7_final : public IDirItemsCallback {
     }
 };
 
-Z7_COM7F_IMF(CAgent::DoOperation(FStringVector *requestedPaths, FStringVector *processedPaths,
-                                 CCodecs *, int, ISequentialOutStream *outArchiveStream,
-                                 const Byte *stateActions, const wchar_t *sfxModule,
-                                 IFolderArchiveUpdateCallback *updateCallback100)) {
-    if (sfxModule || !CanUpdate())
+HRESULT CAgent::UpdateFromDisk(FStringVector *requestedPaths, FStringVector *processedPaths,
+                               ISequentialOutStream *outArchiveStream,
+                               const NUpdateArchive::CActionSet &actionSet,
+                               IFolderArchiveUpdateCallback *updateCallback100,
+                               QtArchiveFileResource *resource) {
+    if (!CanUpdate())
         return E_NOTIMPL;
 
-    NUpdateArchive::CActionSet actionSet;
-    {
-        for (unsigned i = 0; i < NUpdateArchive::NPairState::kNumValues; i++)
-            actionSet.StateActions[i] = (NUpdateArchive::NPairAction::EEnum)stateActions[i];
+    const bool deleteAfterCompressing =
+        resource && resource->CompressionSettings() &&
+        resource->CompressionSettings()->DeleteAfterCompressing;
+    if (deleteAfterCompressing) {
+        RINOK(CheckDeleteAfterCompressingActionSet(actionSet))
     }
 
     CDirItemsCallback_AgentOut enumCallback;
-    if (auto *resource = dynamic_cast<QtArchiveFileResource *>(GetEngineResource())) {
-        if (resource->CompressionSettings() &&
-            resource->CompressionSettings()->DeleteAfterCompressing) {
-            RINOK(CheckDeleteAfterCompressingActionSet(actionSet))
-        }
-    }
     if (updateCallback100) {
         enumCallback.FolderArchiveUpdateCallback = updateCallback100;
         updateCallback100->QueryInterface(IID_IFolderScanProgress,
@@ -271,7 +263,6 @@ Z7_COM7F_IMF(CAgent::DoOperation(FStringVector *requestedPaths, FStringVector *p
 
     CDirItems dirItems;
     dirItems.Callback = &enumCallback;
-    auto *resource = dynamic_cast<QtArchiveFileResource *>(GetEngineResource());
     if (resource && resource->CompressionSettings()) {
         const auto &options = *resource->CompressionSettings();
         dirItems.SymLinks = options.SymLinks.Val;
@@ -323,12 +314,11 @@ Z7_COM7F_IMF(CAgent::DoOperation(FStringVector *requestedPaths, FStringVector *p
 
     CMyComPtr<IOutArchive> outArchive;
 
-    if (GetArchive()) {
-        RINOK(GetArchive()->QueryInterface(IID_IOutArchive, (void **)&outArchive))
-    } else {
-        // New archive creation belongs to the standalone operation host create operation.
+    // Archive creation uses the standalone operation host.
+    IInArchive *archive = GetArchive();
+    if (!archive)
         return E_NOTIMPL;
-    }
+    RINOK(archive->QueryInterface(IID_IOutArchive, (void **)&outArchive))
 
     NFileTimeType::EEnum fileTimeType = NFileTimeType::kNotDefined;
     UInt32 value;
@@ -352,14 +342,12 @@ Z7_COM7F_IMF(CAgent::DoOperation(FStringVector *requestedPaths, FStringVector *p
     */
 
     CObjectVector<CArcItem> arcItems;
-    if (GetArchive()) {
-        RINOK(ReadItems())
-        if (_proxy2) {
-            RINOK(EnumerateArchiveItems2(this, k_Proxy2_RootDirIndex, L"", arcItems))
-            RINOK(EnumerateArchiveItems2(this, k_Proxy2_AltRootDirIndex, L":", arcItems))
-        } else {
-            RINOK(EnumerateArchiveItems(this, arcItems))
-        }
+    RINOK(ReadItems())
+    if (_proxy2) {
+        RINOK(EnumerateArchiveItems2(this, k_Proxy2_RootDirIndex, L"", arcItems))
+        RINOK(EnumerateArchiveItems2(this, k_Proxy2_AltRootDirIndex, L":", arcItems))
+    } else {
+        RINOK(EnumerateArchiveItems(this, arcItems))
     }
 
     CRecordVector<CUpdatePair2> updatePairs2;
@@ -382,8 +370,7 @@ Z7_COM7F_IMF(CAgent::DoOperation(FStringVector *requestedPaths, FStringVector *p
         RINOK(updateCallback100->SetNumFiles(numFiles))
     }
 
-    CUpdateCallbackAgent updateCallbackAgent;
-    updateCallbackAgent.SetCallback(updateCallback100);
+    CUpdateCallbackAgent updateCallbackAgent(updateCallback100);
     CMyComPtr2_Create<IArchiveUpdateCallback, CArchiveUpdateCallback> updateCallback;
 
     updateCallback->DirItems = &dirItems;
@@ -395,17 +382,15 @@ Z7_COM7F_IMF(CAgent::DoOperation(FStringVector *requestedPaths, FStringVector *p
     updateCallback->UpdatePairs = &updatePairs2;
     // UpdateGUI's lifecycle projection must also reach the original source
     // streams used to stage input, before the external engine reads that stage.
-    if (resource) {
-        if (resource->CompressionSettings()) {
-            const auto &options = *resource->CompressionSettings();
-            updateCallback->ShareForWrite = options.OpenShareForWrite;
-            updateCallback->Need_LatestMTime = options.SetArcMTime.Val;
-            updateCallback->StoreSymLinks = options.SymLinks.Val;
-            updateCallback->StoreHardLinks = options.HardLinks.Val;
-            updateCallback->StoreNtSecurity = options.NtSecurity.Val;
-            if (options.PreserveATime.Def)
-                updateCallback->PreserveATime = options.PreserveATime.Val;
-        }
+    if (resource && resource->CompressionSettings()) {
+        const auto &options = *resource->CompressionSettings();
+        updateCallback->ShareForWrite = options.OpenShareForWrite;
+        updateCallback->Need_LatestMTime = options.SetArcMTime.Val;
+        updateCallback->StoreSymLinks = options.SymLinks.Val;
+        updateCallback->StoreHardLinks = options.HardLinks.Val;
+        updateCallback->StoreNtSecurity = options.NtSecurity.Val;
+        if (options.PreserveATime.Def)
+            updateCallback->PreserveATime = options.PreserveATime.Val;
     }
 
     SetInArchiveInterfaces(this, updateCallback.ClsPtr());
@@ -418,7 +403,8 @@ Z7_COM7F_IMF(CAgent::DoOperation(FStringVector *requestedPaths, FStringVector *p
     updateCallback->Callback = &updateCallbackAgent;
 
     CByteBuffer processedItems;
-    if (processedPaths) {
+    const bool trackProcessedItems = processedPaths || deleteAfterCompressing;
+    if (trackProcessedItems) {
         unsigned num = dirItems.Items.Size();
         processedItems.Alloc(num);
         for (unsigned i = 0; i < num; i++)
@@ -453,33 +439,18 @@ Z7_COM7F_IMF(CAgent::DoOperation(FStringVector *requestedPaths, FStringVector *p
     GetUpdateArchiveMTime(dirItems, arcItems, updatePairs2, ft, ft_Defined);
     const HRESULT res =
         outArchive->UpdateItems(outArchiveStream, updatePairs2.Size(), updateCallback);
-    if (res == S_OK) {
-        if (updateCallback->LatestMTime_Defined) {
-            if (!ft_Defined || Compare_FiTime(&ft, &updateCallback->LatestMTime) < 0)
-                ft = updateCallback->LatestMTime;
-            ft_Defined = true;
-        }
-        if (resource)
-            resource->CaptureOutputMTime(ft, ft_Defined);
+    if (res == S_OK && resource) {
+        updateCallback->MergeLatestMTime(ft, ft_Defined);
+        resource->CaptureOutputMTime(ft, ft_Defined);
     }
-    if (res == S_OK && processedPaths) {
-        {
-            /* Common/Update.cpp::Compress includes reparse properties and empty
-               files after successful writing: handlers can omit their streams. */
-            FOR_VECTOR(i, updatePairs2) {
-                const CUpdatePair2 &up = updatePairs2[i];
-                if (up.DirIndex != -1 && up.NewData) {
-                    const CDirItem &di = dirItems.Items[(unsigned)up.DirIndex];
-                    if (di.AreReparseData() || (!di.IsDir() && di.Size == 0))
-                        processedItems[(unsigned)up.DirIndex] = 1;
-                }
-            }
-        }
+    if (res == S_OK && trackProcessedItems) {
+        updateCallback->MarkPropertyOnlyInputsProcessed();
 
-        FOR_VECTOR(i, dirItems.Items)
-        if (processedItems[i] != 0)
-            processedPaths->Add(dirItems.GetPhyPath(i));
-        if (resource)
+        if (processedPaths)
+            FOR_VECTOR(i, dirItems.Items)
+                if (processedItems[i] != 0)
+                    processedPaths->Add(dirItems.GetPhyPath(i));
+        if (deleteAfterCompressing)
             resource->CaptureDeleteInputs(dirItems, processedItems);
     }
     return res;
@@ -490,8 +461,7 @@ HRESULT CAgent::DeleteItems(ISequentialOutStream *outArchiveStream, const UInt32
     if (!CanUpdate())
         return E_NOTIMPL;
     CRecordVector<CUpdatePair2> updatePairs;
-    CUpdateCallbackAgent updateCallbackAgent;
-    updateCallbackAgent.SetCallback(updateCallback100);
+    CUpdateCallbackAgent updateCallbackAgent(updateCallback100);
     CMyComPtr2_Create<IArchiveUpdateCallback, CArchiveUpdateCallback> updateCallback;
 
     CUIntVector realIndices;
@@ -528,8 +498,7 @@ HRESULT CAgent::CreateFolder(ISequentialOutStream *outArchiveStream, const wchar
         return E_NOTIMPL;
     CRecordVector<CUpdatePair2> updatePairs;
     CDirItems dirItems;
-    CUpdateCallbackAgent updateCallbackAgent;
-    updateCallbackAgent.SetCallback(updateCallback100);
+    CUpdateCallbackAgent updateCallbackAgent(updateCallback100);
     CMyComPtr2_Create<IArchiveUpdateCallback, CArchiveUpdateCallback> updateCallback;
 
     UInt32 numItemsInArchive;
@@ -577,8 +546,7 @@ HRESULT CAgent::RenameItem(ISequentialOutStream *outArchiveStream, const UInt32 
     if (!_archiveLink.IsOpen)
         return E_FAIL;
     CRecordVector<CUpdatePair2> updatePairs;
-    CUpdateCallbackAgent updateCallbackAgent;
-    updateCallbackAgent.SetCallback(updateCallback100);
+    CUpdateCallbackAgent updateCallbackAgent(updateCallback100);
     CMyComPtr2_Create<IArchiveUpdateCallback, CArchiveUpdateCallback> updateCallback;
 
     CUIntVector realIndices;
@@ -633,8 +601,7 @@ HRESULT CAgent::UpdateOneFile(ISequentialOutStream *outArchiveStream, const UInt
         return E_NOTIMPL;
     CRecordVector<CUpdatePair2> updatePairs;
     CDirItems dirItems;
-    CUpdateCallbackAgent updateCallbackAgent;
-    updateCallbackAgent.SetCallback(updateCallback100);
+    CUpdateCallbackAgent updateCallbackAgent(updateCallback100);
     CMyComPtr2_Create<IArchiveUpdateCallback, CArchiveUpdateCallback> updateCallback;
     UInt32 realIndex;
     {

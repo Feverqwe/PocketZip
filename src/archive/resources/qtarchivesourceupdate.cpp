@@ -38,20 +38,6 @@ void QtArchiveFileResource::AttachUpdateService(ArchiveBackend &backend, const Q
     _updateBackend = &backend;
 }
 
-void QtArchiveFileResource::RebindServices(ArchiveBackend &backend) {
-    // Called only for a quiescent live tab. Keep the input and native reader,
-    // and retarget the mutable services before the old window can disappear.
-    const QString format = TransportFormat();
-    if (_reopen && !_directInput)
-        AttachReopenService(backend, format);
-    if (_extract)
-        AttachExtractService(backend, format);
-    if (_progress)
-        AttachProgressService(backend);
-    if (_updateBackend)
-        _updateBackend = &backend;
-}
-
 HRESULT QtArchiveFileResource::UpdateNative(ISequentialOutStream *output, UInt32 count,
                                             IArchiveUpdateCallback *callback) {
     const auto backend = *_updateBackend;
@@ -65,8 +51,7 @@ HRESULT QtArchiveFileResource::UpdateNative(ISequentialOutStream *output, UInt32
     // AgentOut uses the bound archive's original IOutArchive interface.
     // A missing writer cannot be replaced by a console reconstruction.
     RINOK(native->QueryInterface(IID_IOutArchive, (void **)&writer))
-    if (_compressionOptions && !_nativePropertiesExplicit)
-        return backend->updateNativeArchive(_nativeOpen, output, count, callback,
-                                            *_compressionOptions);
-    return backend->updateNativeArchive(_nativeOpen, output, count, callback);
+    const auto *options =
+        _compressionOptions && !_nativePropertiesExplicit ? &*_compressionOptions : nullptr;
+    return backend->updateNativeArchive(_nativeOpen, output, count, callback, options);
 }

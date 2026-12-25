@@ -62,7 +62,7 @@ class QtWindowWorkspace final : public QObject {
     HRESULT NavigateToList(const std::function<HRESULT()> &body);
     void FocusListAfterLocationOpen(unsigned panel, quint64 interaction);
     void RestoreAddressFocus(unsigned panel, const QtAddressDraft &draft);
-    void ExitExternalWorkers(bool hardExit);
+    void ExitExternalWorkers();
     void Dispose();
     QtArchiveMountManager *CurrentMountManager(bool create);
     bool CanCloseMounts();
@@ -117,6 +117,8 @@ class QtWindowWorkspace final : public QObject {
         std::optional<HRESULT> completed;
         std::function<void(HRESULT)> finished;
         QString failureMessage;
+        void RetainFolder();
+        void Rollback();
     };
     struct Location {
         QString path;

@@ -647,12 +647,7 @@ Z7_COM7F_IMF(CMultiOutStream::Write(const void *data, UInt32 size, UInt32 *proce
             *processedSize += realProcessed;
 
         if (s.Pos == volSize) {
-            bool isRestricted;
-            if (volSize == 0)
-                isRestricted = IsRestricted_Empty(s);
-            else
-                isRestricted = IsRestricted(s);
-            if (!isRestricted) {
+            if (!IsRestricted(s)) {
                 const HRESULT res2 = CloseStream_and_FinalRename(_streamIndex);
                 if (hres == S_OK)
                     hres = res2;
@@ -699,21 +694,18 @@ Z7_COM7F_IMF(CMultiOutStream::Seek(Int64 offset, UInt32 seekOrigin, UInt64 *newP
 
 // result value will be saturated to (UInt32)(Int32)-1
 
-unsigned CMultiOutStream::GetStreamIndex_for_Offset(UInt64 offset, UInt64 &relOffset) const {
+unsigned CMultiOutStream::GetStreamIndex_for_Offset(UInt64 offset) const {
     const unsigned last = Sizes.Size() - 1;
     for (unsigned i = 0; i < last; i++) {
         const UInt64 size = Sizes[i];
-        if (offset < size) {
-            relOffset = offset;
+        if (offset < size)
             return i;
-        }
         offset -= size;
     }
     const UInt64 size = Sizes[last];
     const UInt64 v = offset / size;
     if (v >= ((UInt32)(Int32)-1) - last)
         return (unsigned)(int)-1; // saturation
-    relOffset = offset - (unsigned)v * size;
     return last + (unsigned)(v);
 }
 
@@ -766,10 +758,7 @@ Z7_COM7F_IMF(CMultiOutStream::SetRestriction(UInt64 begin, UInt64 end)) {
     /* Here we close finished volumes that are not restricted anymore.
        We close (low number) volumes at first. */
 
-    UInt64 offset;
-    unsigned index = GetStreamIndex_for_Offset(b, offset);
-
-    for (; index < Streams.Size(); index++) {
+    for (unsigned index = GetStreamIndex_for_Offset(b); index < Streams.Size(); index++) {
         {
             const CVolStream &s = Streams[index];
             if (_length <= s.Start)

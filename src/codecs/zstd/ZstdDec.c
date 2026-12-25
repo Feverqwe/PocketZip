@@ -22,9 +22,6 @@ This source code is licensed under BSD 3-Clause License.
 #define MAX_WINDOW_SIZE_LOG 31
 #define kBlockSizeMax (1u << 17)
 #define COPY_CHUNK_SIZE 16
-#define MAX_BACKWARD_DEPTH 0
-#define STAT_INC(v)
-#define STAT_UPDATE(v)
 
 typedef struct
 {
@@ -37,7 +34,6 @@ typedef struct
 
 #define ZstdDec1_GET_BLOCK_SIZE_LIMIT(p) \
   ((p)->winSize < kBlockSizeMax ? (UInt32)(p)->winSize : kBlockSizeMax)
-#define UPDATE_TOTAL_OUT(p, size) ((void)0);
 
 static void *ZstdDec_Alloc(void *opaque, size_t size)
 {
@@ -66,25 +62,15 @@ static void ZstdDec1_Init(CZstdDec1 *p)
 }
 
 static SRes ZstdDec1_DecodeBlock(CZstdDec1 *p, const Byte *src,
-    SizeT inSize, SizeT afterAvail, size_t outLimit)
+    SizeT inSize, size_t outLimit)
 {
   const size_t size = ZSTD_decompressBlock(p->context,
       p->win + p->winPos, outLimit, src, inSize);
-  UNUSED_VAR(afterAvail)
   if (ZSTD_isError(size))
     return ZSTD_getErrorCode(size) == ZSTD_error_memory_allocation ?
         SZ_ERROR_MEM : SZ_ERROR_DATA;
   p->winPos += size;
   return SZ_OK;
-}
-
-static size_t ZstdDec1_NeedTempBufferForInput(
-    SizeT beforeSize, const Byte *src, SizeT inSize)
-{
-  UNUSED_VAR(beforeSize)
-  UNUSED_VAR(src)
-  UNUSED_VAR(inSize)
-  return 0;
 }
 
 // ---------- ZSTD FRAME ----------
@@ -198,23 +184,11 @@ void ZstdDec_Destroy(CZstdDecHandle p)
 
 
 
-#define kTempBuffer_PreSize  (1u << 6)
-#if kTempBuffer_PreSize < MAX_BACKWARD_DEPTH
-  #error Stop_Compiling_Bad_kTempBuffer_PreSize
-#endif
-
-static SRes ZstdDec_AllocateMisc(CZstdDec *p)
+static SRes ZstdDec_AllocateInput(CZstdDec *p)
 {
-  #define k_Lit_AfterAvail  (1u << 6)
-  #if k_Lit_AfterAvail < (COPY_CHUNK_SIZE - 1)
-    #error Stop_Compiling_Bad_k_Lit_AfterAvail
-  #endif
-  // return ZstdDec1_Allocate(&p->decoder, p->alloc_Small);
   if (!p->inTemp)
   {
-    // we need k_Lit_AfterAvail here for owerread from raw literals stream
-    p->inTemp = (Byte *)ISzAlloc_Alloc(p->alloc_Small,
-        kBlockSizeMax + kTempBuffer_PreSize + k_Lit_AfterAvail);
+    p->inTemp = (Byte *)ISzAlloc_Alloc(p->alloc_Small, kBlockSizeMax);
     if (!p->inTemp)
       return SZ_ERROR_MEM;
   }
@@ -654,7 +628,6 @@ static SRes ZstdDec_DecodeBlock(CZstdDec * const p, CZstdDecState * const ds,
           if (outCur)
             ZSTD_insertBlock(p->decoder.context, p->decoder.win + p->decoder.winPos, outCur);
           p->decoder.winPos += outCur;
-          UPDATE_TOTAL_OUT(&p->decoder, outCur)
           p->contentProcessed += outCur;
           ZstdDec_Update_XXH(p, xxh64_winPos);
         }
@@ -711,59 +684,33 @@ static SRes ZstdDec_DecodeBlock(CZstdDec * const p, CZstdDecState * const ds,
         }
         */
         {
-          const Byte *comprStream;
-          size_t afterAvail;
-          UInt32 inTempPos = p->inTempPos;
-          const UInt32 rem = p->blockSize - inTempPos;
-          // rem != 0
-          if (inTempPos != 0  // (inTemp) buffer already contains some input data
-              || inCur < rem  // available input data size is smaller than compressed block size
-              || ZstdDec1_NeedTempBufferForInput(*srcLen, src, rem))
+          const Byte *comprStream = src;
+          const UInt32 buffered = p->inTempPos;
+          const UInt32 remaining = p->blockSize - buffered;
+          if (buffered || inCur < remaining)
           {
-            if (inCur > rem)
-                inCur = rem;
+            if (inCur > remaining)
+              inCur = remaining;
             if (inCur)
             {
-              STAT_INC(g_Num_Blocks_memcpy)
-              // we clear data for backward lookahead reading
-              if (inTempPos == 0)
-                memset(p->inTemp + kTempBuffer_PreSize - MAX_BACKWARD_DEPTH, 0, MAX_BACKWARD_DEPTH);
-              // { unsigned y = 0; for(;y < 1000; y++)
-              memcpy(p->inTemp + inTempPos + kTempBuffer_PreSize, src, inCur);
-              // }
+              memcpy(p->inTemp + buffered, src, inCur);
               src += inCur;
               *srcLen += inCur;
-              inTempPos += (UInt32)inCur;
-              p->inTempPos = inTempPos;
+              p->inTempPos += (UInt32)inCur;
             }
-            if (inTempPos != p->blockSize)
+            if (p->inTempPos != p->blockSize)
             {
               *status = ZSTD_STATUS_NEEDS_MORE_INPUT;
               return SZ_OK;
             }
-            #if COPY_CHUNK_SIZE > 1
-              memset(p->inTemp + kTempBuffer_PreSize + inTempPos, 0, COPY_CHUNK_SIZE);
-            #endif
-            comprStream = p->inTemp + kTempBuffer_PreSize;
-            afterAvail = k_Lit_AfterAvail;
-            // we don't want to read non-initialized data or junk in CopyMatch():
+            comprStream = p->inTemp;
           }
           else
           {
-            // inCur >= rem
-            // we use direct decoding from (src) buffer:
-            afterAvail = inCur - rem;
-            comprStream = src;
-            src += rem;
-            *srcLen += rem;
+            src += remaining;
+            *srcLen += remaining;
           }
 
-          #ifdef Z7_ZSTD_DEC_USE_CHECK_OF_NEED_TEMP
-            ZstdDec1_NeedTempBufferForInput(*srcLen, comprStream, p->blockSize);
-          #endif
-          // printf("\nblockSize=%u", p->blockSize);
-          // printf("%x\n", (unsigned)p->contentProcessed);
-          STAT_INC(g_Num_Blocks_Compressed)
           {
             SRes sres;
             const size_t winPos = p->decoder.winPos;
@@ -783,7 +730,7 @@ static SRes ZstdDec_DecodeBlock(CZstdDec * const p, CZstdDecState * const ds,
                   outLimit = limit;
             }
             sres = ZstdDec1_DecodeBlock(&p->decoder,
-                comprStream, p->blockSize, afterAvail, outLimit);
+                comprStream, p->blockSize, outLimit);
             // ds->winPos = p->decoder.winPos;  // the caller does it instead. for debug:
             if (sres)
             {
@@ -1018,8 +965,6 @@ SRes ZstdDec_Decode(CZstdDecHandle dec, CZstdDecState *p)
             return SZ_ERROR_FAIL;
           memmove(dec->decoder.win, dec->decoder.win + delta, winPos);
           // printf("\nmemmove processed=%8x winPos=%8x\n", (unsigned)p->outProcessed, (unsigned)dec->decoder.winPos);
-          STAT_INC(g_Num_Wrap_memmove_Num)
-          STAT_UPDATE(g_Num_Wrap_memmove_Bytes += (unsigned)winPos;)
         }
         dec->decoder.winPos = winPos;
         p->winPos = winPos;
@@ -1201,7 +1146,7 @@ SRes ZstdDec_Decode(CZstdDecHandle dec, CZstdDecState *p)
         // note: (CZstdDec1::winSize > cycSize) is possible, if (!useCyclic)
       }
 
-      RINOK(ZstdDec_AllocateMisc(dec))
+      RINOK(ZstdDec_AllocateInput(dec))
 
       if (p->outBuf_fromCaller)
         dec->isCyclicMode = False;

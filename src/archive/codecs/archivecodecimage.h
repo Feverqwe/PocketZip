@@ -4,7 +4,6 @@
 #include <QSet>
 #include <QString>
 #include <QStringList>
-#include <expected>
 #include <memory>
 #include <optional>
 
@@ -16,11 +15,10 @@ class ArchiveCodecImage final {
     ArchiveCodecImage() = default;
     bool prepare(const QString &module, const std::optional<QStringList> &formats);
     bool copyFile(const QString &source, const QString &relative);
-    bool copyFolder(const QString &source, const QString &relative, QSet<QString> ancestors = {});
+    bool copyFolder(const QString &source, const QString &relative, QSet<QString> &ancestors);
 
   public:
-    enum class Error { TemporaryStorageUnavailable, RuntimeCopyFailed };
-    [[nodiscard]] static std::expected<std::unique_ptr<ArchiveCodecImage>, Error>
+    [[nodiscard]] static std::unique_ptr<ArchiveCodecImage>
     Create(const QString &module, const std::optional<QStringList> &formats = std::nullopt);
     QString baseFolder() const { return directory_.path() + '/'; }
     QString module() const { return module_; }

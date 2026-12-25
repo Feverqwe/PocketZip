@@ -52,6 +52,18 @@ HRESULT QtPanelDragTransport::DoDragDrop(CDataObject &data, CDropSource &source,
     if (nativeExecutor_ && QGuiApplication::platformName() == QStringLiteral("windows"))
         return DoNativePanelDrag(data, source, allowed, effect);
 #endif
+#if defined(Q_OS_MACOS) || defined(Q_OS_LINUX)
+    const auto prepareArchive = [&](const std::shared_ptr<CDataObject> &owner) {
+        const QPointer<CPanel> panel(data.Panel);
+        const CMyComPtr<IFolderFolder> folder(data.Panel->GetFolder());
+        return [owner, panel, folder, materialize = promiseMaterializer_] {
+            if (owner->Copy_WasCalled)
+                return owner->Copy_HRESULT == S_OK && owner->Messages.IsEmpty();
+            return panel && panel->GetFolder() == folder.Interface() &&
+                   materialize(*owner, *panel);
+        };
+    };
+#endif
 #ifdef Q_OS_MACOS
     if (nativeExecutor_ && data.IsTempFiles && data.Panel && promiseMaterializer_ &&
         QGuiApplication::platformName() == QStringLiteral("cocoa")) {
@@ -60,18 +72,10 @@ HRESULT QtPanelDragTransport::DoDragDrop(CDataObject &data, CDropSource &source,
             QList<QtMacPromisedItem> items;
             FOR_VECTOR(i, data.Names)
             items.append({ToQString(data.Names[i]), data.Panel->IsItem_Folder(data.Indices[i])});
-            const QPointer<CPanel> panel(data.Panel);
-            const CMyComPtr<IFolderFolder> folder(data.Panel->GetFolder());
             data.DeferredTempFiles = true;
             data.UsePreGlobal = false;
             const auto accepted = QtRunMacFilePromiseDrag(
-                *widget_, items, &data,
-                [owner, panel, folder, materialize = promiseMaterializer_] {
-                    if (owner->Copy_WasCalled)
-                        return owner->Copy_HRESULT == S_OK && owner->Messages.IsEmpty();
-                    return panel && panel->GetFolder() == folder.Interface() &&
-                           materialize(*owner, *panel);
-                },
+                *widget_, items, &data, prepareArchive(owner),
                 [owner] {
                     owner->FinishExternalReceiver();
                     const auto &lease = owner->OwnedTempLease;
@@ -109,14 +113,7 @@ HRESULT QtPanelDragTransport::DoDragDrop(CDataObject &data, CDropSource &source,
     if (nativeExecutor_ && data.IsTempFiles && data.Panel && promiseMaterializer_ &&
         QGuiApplication::platformName() == QStringLiteral("xcb")) {
         if (const auto owner = data.weak_from_this().lock()) {
-            const QPointer<CPanel> panel(data.Panel);
-            const CMyComPtr<IFolderFolder> folder(data.Panel->GetFolder());
-            prepareUrls = [owner, panel, folder, materialize = promiseMaterializer_] {
-                if (owner->Copy_WasCalled)
-                    return owner->Copy_HRESULT == S_OK && owner->Messages.IsEmpty();
-                return panel && panel->GetFolder() == folder.Interface() &&
-                       materialize(*owner, *panel);
-            };
+            prepareUrls = prepareArchive(owner);
             data.DeferredTempFiles = true;
             data.UsePreGlobal = false;
         }

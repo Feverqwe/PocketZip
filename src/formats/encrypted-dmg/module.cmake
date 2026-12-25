@@ -82,7 +82,8 @@ if(BUILD_TESTING)
     set_tests_properties(encrypted_dmg_ui PROPERTIES TIMEOUT 60
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     if(APPLE)
-        set_property(TEST encrypted_dmg_ui PROPERTY ENVIRONMENT "QT_QPA_PLATFORM=cocoa")
+        set_tests_properties(encrypted_dmg_ui PROPERTIES RESOURCE_LOCK pocketzip_native_ui
+            ENVIRONMENT "QT_QPA_PLATFORM=cocoa")
         qt_add_executable(encrypted_dmg_network_tests tests/formats/encrypted-dmg/encrypted_dmg_network_tests.cpp)
         set_target_properties(encrypted_dmg_network_tests PROPERTIES AUTOMOC ON)
         target_include_directories(encrypted_dmg_network_tests PRIVATE src tests)

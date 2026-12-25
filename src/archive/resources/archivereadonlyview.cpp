@@ -66,6 +66,16 @@ ArchiveReadOnlyView::~ArchiveReadOnlyView() {
 const QList<ArchiveReadOnlyView::Entry> &ArchiveReadOnlyView::entries() const {
     return state_->Entries;
 }
+QString ArchiveReadOnlyView::State::entryPath(quint64 id) const {
+    QString path;
+    while (id > 1 && id <= quint64(Entries.size())) {
+        const auto &entry = Entries.at(qsizetype(id - 1));
+        path = path.isEmpty() ? entry.Name : entry.Name + u'/' + path;
+        id = entry.Parent;
+    }
+    return path.isEmpty() ? QStringLiteral("/") : path;
+}
+QString ArchiveReadOnlyView::entryPath(quint64 id) const { return state_->entryPath(id); }
 QString ArchiveReadOnlyView::limitations() const { return state_->Limitations; }
 const QStringList &ArchiveReadOnlyView::skippedEntries() const { return state_->Skipped; }
 ArchiveReadOnlyView::PreparationProgress ArchiveReadOnlyView::preparationProgress() const {

@@ -141,6 +141,8 @@ class CArchiveUpdateCallback Z7_final : public IArchiveUpdateCallback2,
     // CRecordVector< CInFileStream* > _openFiles_Streams;
 
     bool AreAllFilesClosed() const { return _openFiles_Indexes.IsEmpty(); }
+    void MarkPropertyOnlyInputsProcessed();
+    void MergeLatestMTime(CFiTime &time, bool &defined) const;
     virtual HRESULT InFileStream_On_Error(UINT_PTR val, DWORD error) Z7_override;
     virtual void InFileStream_On_Destroy(CInFileStream *stream, UINT_PTR val) Z7_override;
 

@@ -100,7 +100,7 @@ class CCompressDialog {
   public:
     AStringVector ExternalMethods;
     void SetMethods(const CObjectVector<CCodecInfoUser> &userCodecs);
-    bool OnInit(QComboBox &formatControl, const NCompression::CInfo &registry);
+    bool OnInit(QComboBox &formatControl, const QString &defaultFormat);
     static UInt32 GetComboValue(const QComboBox &control, int defMax = 0);
     const CObjectVector<CArcInfoEx> *ArcFormats = nullptr;
     CUIntVector ArcIndices;
@@ -112,7 +112,7 @@ class CCompressDialog {
     UString GetMethodSpec() const;
     bool IsMethodEqualTo(const UString &s) const;
     void SetMethod2(QComboBox &control, UInt32 level, const NCompression::CInfo &registry,
-                    const std::function<void()> &methodChanged, int keepMethodId = -1);
+                    const std::function<void()> &methodChanged);
     CBool1 SymLinks;
     CBool1 HardLinks;
     CBool1 AltStreams;
@@ -129,7 +129,6 @@ class CCompressDialog {
         return ArcFormats && Info.FormatIndex >= 0 ? (*ArcFormats)[unsigned(Info.FormatIndex)]
                                                    : ArcInfo;
     }
-    unsigned GetFormatIndex() const { return unsigned(Info.FormatIndex); }
     static QString PrintMemUsage(UInt32 res, UInt64 value, const NCompression::CMemUse &mu,
                                  const NCompressDialog::CSystemInfo &system);
     NCompression::CFormatOptions &Get_FormatOptions() { return *FormatOptions; }
@@ -152,11 +151,8 @@ class CCompressDialog {
     QString StartDirPrefix;
     QString m_ArchivePath;
     QString Format = QStringLiteral("7z");
-    bool ShowPassword = false;
-    bool EncryptHeaders = false;
     QStringList _encryptionMethod;
     int _encryptionMethod_Index = -1;
-    int _default_encryptionMethod_Index = -1;
     static int FindRegistryFormat(const NCompression::CInfo &registry, const QString &name);
     static unsigned FindRegistryFormat_Always(NCompression::CInfo &registry, const QString &name);
     static void SaveOptionsInMem(NCompression::CInfo &registry, const QString &format,
@@ -165,7 +161,7 @@ class CCompressDialog {
     static bool OnOK(UInt64 memUsage, const NCompressDialog::CSystemInfo &system,
                      const NCompression::CMemUse &memUse, UString &message);
     void SetEncryptionMethod(const NCompression::CInfo &registry);
-    QString GetEncryptionMethodSpec() const;
+    QString GetEncryptionMethodSpec(int index) const;
     enum EPasswordError { kPasswordOK, kPasswordUseAscii, kPasswordTooLong, kPasswordNotMatch };
     static EPasswordError CheckPassword(const QString &password, const QString &confirmation,
                                         bool showPassword, QStringView format,

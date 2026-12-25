@@ -23,12 +23,7 @@ CDictionaryOptions SetDictionary2(int methodID, UInt32 level, UInt32 defaultDict
     case kLZMA:
     case kLZMA2: {
         options.HasAuto = true;
-        {
-            options.AutoDict = level <= 4 ? (UInt32)1 << (level * 2 + 16)
-                               : level <= sizeof(size_t) / 2 + 4
-                                   ? (UInt32)1 << (level + 20)
-                                   : (UInt32)1 << (sizeof(size_t) / 2 + 24);
-        }
+        options.AutoDict = LzmaDefaultDictionary(level);
 
         if (defaultDict != UInt32(-1) && defaultDict >= ((UInt32)15 << 28))
             defaultDict = kLzmaMaxDictSize;
@@ -148,33 +143,16 @@ COrderOptions SetOrder2(int methodID, UInt32 level, UInt32 defaultOrder) {
     COrderOptions options;
     switch (methodID) {
     case kLZMA:
-    case kLZMA2: {
-        options.AutoOrder = (level < 7 ? 32 : 64);
-        for (unsigned i = 2 * 2; i < 8 * 2; i++) {
-            UInt32 order = ((UInt32)(2 + (i & 1)) << (i / 2));
-            if (order > 256)
-                order = 273;
-            options.Values.append(int(order));
-            if (defaultOrder != UInt32(-1))
-                if (order <= defaultOrder || options.Selected <= 0)
-                    options.Selected = options.Values.size();
-        }
-        break;
-    }
+    case kLZMA2:
     case kDeflate:
     case kDeflate64: {
-        {
-            if (level >= 9)
-                options.AutoOrder = 128;
-            else if (level >= 7)
-                options.AutoOrder = 64;
-            else
-                options.AutoOrder = 32;
-        }
+        const bool deflate = methodID == kDeflate || methodID == kDeflate64;
+        const UInt32 maxOrder = deflate ? (methodID == kDeflate64 ? 257 : 258) : 273;
+        options.AutoOrder = deflate && level >= 9 ? 128 : level >= 7 ? 64 : 32;
         for (unsigned i = 2 * 2; i < 8 * 2; i++) {
             UInt32 order = ((UInt32)(2 + (i & 1)) << (i / 2));
             if (order > 256)
-                order = (methodID == kDeflate64 ? 257 : 258);
+                order = maxOrder;
             options.Values.append(int(order));
             if (defaultOrder != UInt32(-1))
                 if (order <= defaultOrder || options.Selected <= 0)
@@ -226,22 +204,6 @@ bool GetOrderMode(int methodID) {
     return false;
 }
 
-static UInt64 Get_Lzma2_ChunkSize(UInt64 dict) {
-    // we use same default chunk sizes as defined in 7z encoder and lzma2 encoder
-    UInt64 cs = (UInt64)dict << 2;
-    const UInt32 kMinSize = (UInt32)1 << 20;
-    const UInt32 kMaxSize = (UInt32)1 << 28;
-    if (cs < kMinSize)
-        cs = kMinSize;
-    if (cs > kMaxSize)
-        cs = kMaxSize;
-    if (cs < dict)
-        cs = dict;
-    cs += (kMinSize - 1);
-    cs &= ~(UInt64)(kMinSize - 1);
-    return cs;
-}
-
 static void Add_Size(AString &s, UInt64 val) {
     unsigned moveBits = 0;
     char c = 0;
@@ -282,7 +244,7 @@ CSolidOptions SetSolidBlockSize2(QStringView format, UInt32 level, int methodId,
     }
 
     const bool is7z = format.compare(QLatin1StringView("7z"), Qt::CaseInsensitive) == 0;
-    const UInt64 cs = Get_Lzma2_ChunkSize(dict);
+    const UInt64 cs = Lzma2DefaultChunkSize(dict);
 
     // Solid Block Size
     UInt64 blockSize = cs; // for xz
@@ -384,37 +346,14 @@ UInt64 GetMemoryUsage_Threads_Dict_DecompMem(QStringView format, int methodId, U
     case kLZMA:
     case kLZMA2: {
         const UInt32 dict = (dict64 >= kLzmaMaxDictSize ? kLzmaMaxDictSize : (UInt32)dict64);
-        UInt32 hs = dict - 1;
-        hs |= (hs >> 1);
-        hs |= (hs >> 2);
-        hs |= (hs >> 4);
-        hs |= (hs >> 8);
-        hs >>= 1;
-        if (hs >= (1 << 24))
-            hs >>= 1;
-        hs |= (1 << 16) - 1;
-        // if (numHashBytes >= 5)
-        if (level < 5)
-            hs |= (256 << 10) - 1;
-        hs++;
-        UInt64 size1 = (UInt64)hs * 4;
-        size1 += (UInt64)dict * 4;
-        if (level >= 5)
-            size1 += (UInt64)dict * 4;
-        size1 += (2 << 20);
-
-        UInt32 numThreads1 = 1;
-        if (numThreads > 1 && level >= 5) {
-            size1 += (2 << 20) + (4 << 20);
-            numThreads1 = 2;
-        }
-
-        UInt32 numBlockThreads = numThreads / numThreads1;
+        const bool binaryTree = level >= 5;
+        const UInt32 threadsPerBlock = numThreads > 1 && binaryTree ? 2 : 1;
+        UInt32 numBlockThreads = numThreads / threadsPerBlock;
 
         UInt64 chunkSize = 0; // it's solid chunk
 
         if (methodId != kLZMA && numBlockThreads != 1) {
-            chunkSize = Get_Lzma2_ChunkSize(dict);
+            chunkSize = Lzma2DefaultChunkSize(dict);
 
             if (format.compare(QLatin1StringView("xz"), Qt::CaseInsensitive) == 0) {
                 if (blockSizeLog != (UInt32)(Int32)-1) {
@@ -427,22 +366,11 @@ UInt64 GetMemoryUsage_Threads_Dict_DecompMem(QStringView format, int methodId, U
             }
         }
 
-        if (chunkSize == 0) {
-            const UInt32 kBlockSizeMax = (UInt32)0 - (UInt32)(1 << 16);
-            UInt64 blockSize = (UInt64)dict + (1 << 16) + (numThreads1 > 1 ? (1 << 20) : 0);
-            blockSize += (blockSize >> (blockSize < ((UInt32)1 << 30) ? 1 : 2));
-            if (blockSize >= kBlockSizeMax)
-                blockSize = kBlockSizeMax;
-            size += numBlockThreads * (size1 + blockSize);
-        } else {
-            size += numBlockThreads * (size1 + chunkSize);
+        const UInt64 blockMemory =
+            GetMemoryUsage_LZMA(dict, binaryTree, threadsPerBlock, chunkSize == 0);
+        size += numBlockThreads * (blockMemory + chunkSize);
+        if (chunkSize != 0) {
             const UInt32 numPackChunks = numBlockThreads + (numBlockThreads / 8) + 1;
-            if (chunkSize < ((UInt32)1 << 26))
-                numBlockThreads++;
-            if (chunkSize < ((UInt32)1 << 24))
-                numBlockThreads++;
-            if (chunkSize < ((UInt32)1 << 22))
-                numBlockThreads++;
             size += numPackChunks * chunkSize;
         }
 
@@ -582,49 +510,19 @@ CThreadOptions SetNumThreads2(QStringView format, int methodID, UInt32 level, UI
 
     const UInt64 memUse_Limit = Get_MemUse_Bytes(memUse, system);
 
-    if (system.RamSizeDefined)
-        if (autoThreads > 1
-            // || (autoThreads == 0 && methodID == kZSTD)
-        ) {
-            if (isZip) {
-                for (; autoThreads > 1; autoThreads--) {
-                    UInt64 decompressMemory;
-                    const UInt64 usage = GetMemoryUsage_Threads_Dict_DecompMem(
-                        format, methodID, level, autoThreads, dict64, blockSizeLog,
-                        decompressMemory);
-                    if (usage <= memUse_Limit)
-                        break;
-                }
-            } else if (methodID == kLZMA2) {
-                const UInt32 numThreads1 = (level >= 5 ? 2 : 1);
-                UInt32 numBlockThreads = autoThreads / numThreads1;
-                for (; numBlockThreads > 1; numBlockThreads--) {
-                    autoThreads = numBlockThreads * numThreads1;
-                    UInt64 decompressMemory;
-                    const UInt64 usage = GetMemoryUsage_Threads_Dict_DecompMem(
-                        format, methodID, level, autoThreads, dict64, blockSizeLog,
-                        decompressMemory);
-                    if (usage <= memUse_Limit)
-                        break;
-                }
-                autoThreads = numBlockThreads * numThreads1;
-            }
-            /*
-            else if (methodID == kZSTD)
-            {
-              if (num_ZSTD_threads_MAX != 0)
-              {
-                CZstdEncProps props;
-                ZstdEncProps_Init(&props);
-                // props.level_zstd = level;
-                props.level_7z = level;
-                ZstdEncProps_SetDictProps_From_CompressDialog(&props, *this);
-                autoThreads = ZstdEncProps_GetNumThreads_for_MemUsageLimit(&props, memUse_Limit,
-            autoThreads);
-              }
-            }
-            */
+    if (system.RamSizeDefined && autoThreads > 1 && (isZip || methodID == kLZMA2)) {
+        const UInt32 threadsPerJob = !isZip && level >= 5 ? 2 : 1;
+        UInt32 jobs = autoThreads / threadsPerJob;
+        for (; jobs > 1; --jobs) {
+            UInt64 decompressMemory;
+            const UInt64 usage = GetMemoryUsage_Threads_Dict_DecompMem(
+                format, methodID, level, jobs * threadsPerJob, dict64, blockSizeLog,
+                decompressMemory);
+            if (usage <= memUse_Limit)
+                break;
         }
+        autoThreads = jobs * threadsPerJob;
+    }
 
     options.AutoNumThreads = autoThreads;
 

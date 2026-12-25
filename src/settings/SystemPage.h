@@ -77,7 +77,7 @@ class CSystemPage : public QWidget {
     void FilterFormats();
     void SelectFormats(bool selected);
     void SelectFormat(unsigned index, bool selected);
-    unsigned GetRealIndex(unsigned listIndex) const { return listIndex; }
+    void LoadAssociations(IFolderManager *manager);
     int AddIcon(const UString &path, int iconIndex, const QIcon &nativeIcon = {});
     UString OwnFormatIconPath(unsigned realIndex) const;
     void PrepareAssociationPresentation(unsigned group, unsigned realIndex, CModifiedExtInfo &info);
@@ -88,10 +88,8 @@ class CSystemPage : public QWidget {
     bool eventFilter(QObject *object, QEvent *event) override;
 
   public:
-    bool WasChanged = false;
     explicit CSystemPage(IFolderManager *manager, std::shared_ptr<IQtAssociationServices> services,
                          QWidget *parent = nullptr);
-    bool OnInit(IFolderManager *manager);
     LONG OnApply();
     void ReloadLangItems();
     bool IsModified() const { return _needSave; }

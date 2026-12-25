@@ -2,6 +2,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QScopeGuard>
 #ifdef _WIN32
 #include "Common/StringConvert.h"
 #include "Windows/FileIO.h"
@@ -47,11 +48,12 @@ bool ArchiveCodecImage::copyFile(const QString &source, const QString &relative)
 }
 
 bool ArchiveCodecImage::copyFolder(const QString &source, const QString &relative,
-                                   QSet<QString> ancestors) {
+                                   QSet<QString> &ancestors) {
     const QString canonical = DirectoryIdentity(source);
     if (canonical.isEmpty() || ancestors.contains(canonical) || ancestors.size() >= 128)
         return false; // Refuse cycles rather than retain mutable external directory links.
     ancestors.insert(canonical);
+    const auto leave = qScopeGuard([&] { ancestors.remove(canonical); });
     if (!QDir(directory_.path()).mkpath(relative))
         return false;
     for (const QFileInfo &entry : QDir(source).entryInfoList(
@@ -66,22 +68,23 @@ bool ArchiveCodecImage::copyFolder(const QString &source, const QString &relativ
     return true;
 }
 
-std::expected<std::unique_ptr<ArchiveCodecImage>, ArchiveCodecImage::Error>
+std::unique_ptr<ArchiveCodecImage>
 ArchiveCodecImage::Create(const QString &module, const std::optional<QStringList> &formats) {
     auto image = std::unique_ptr<ArchiveCodecImage>(new ArchiveCodecImage);
-    if (!image->directory_.isValid())
-        return std::unexpected(Error::TemporaryStorageUnavailable);
-    if (!image->prepare(module, formats))
-        return std::unexpected(Error::RuntimeCopyFailed);
+    if (!image->directory_.isValid() || !image->prepare(module, formats))
+        return {};
     return image;
 }
 
 bool ArchiveCodecImage::prepare(const QString &module, const std::optional<QStringList> &formats) {
     const QFileInfo main(module);
-    if ((main.exists() || main.isSymLink()) && !copyFile(module, main.fileName()))
-        return false;
     module_ = directory_.filePath(main.fileName());
-    origins_.insert(QDir::cleanPath(module_), main.absoluteFilePath());
+    if (main.exists() || main.isSymLink()) {
+        if (!copyFile(module, main.fileName()))
+            return false;
+    } else {
+        origins_.insert(QDir::cleanPath(module_), main.absoluteFilePath());
+    }
     const QDir source(main.absolutePath());
     if (formats) {
         if (!formats->isEmpty() && !QDir(directory_.path()).mkdir("Formats"))
@@ -95,13 +98,14 @@ bool ArchiveCodecImage::prepare(const QString &module, const std::optional<QStri
         }
         return true;
     }
+    QSet<QString> ancestors;
     for (const QString &folder : {QStringLiteral("Codecs"), QStringLiteral("Formats")}) {
         const QDir plugins(source.filePath(folder));
         if (!plugins.exists())
             continue;
         // Source enumeration still skips directories; loaded plugins can read
         // their own nested assets, which must belong to the same immutable image.
-        if (!copyFolder(plugins.absolutePath(), folder))
+        if (!copyFolder(plugins.absolutePath(), folder, ancestors))
             return false;
     }
     return true;

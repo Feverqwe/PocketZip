@@ -9,10 +9,6 @@ CRecordVector<UInt32> MainWindow::sourceOperatedIndices() {
     return indices;
 }
 
-QStringList MainWindow::selectedArchivePaths() {
-    return archivePathsForIndices(sourceOperatedIndices());
-}
-
 QStringList MainWindow::archivePathsForIndices(const CRecordVector<UInt32> &indices) {
     QStringList paths;
     if (projectedUi().state != State::Viewing)

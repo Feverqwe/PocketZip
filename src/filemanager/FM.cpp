@@ -164,26 +164,20 @@ QtFileManagerStartup WinMain2(const UString &paramString, const UString &tailStr
     // Unix argv is already decoded by the OS/Qt. Keep literal quotes and
     // pathname whitespace rather than passing it through the Win32 tokenizer.
     QtFileManagerStartup startup;
-    UString &g_MainPath = startup.FullPath;
-    UString &g_ArcFormat = startup.ArcFormat;
     if (tailString.IsPrefixedBy("-t"))
-        g_ArcFormat = tailString.Ptr(2);
-    if (!paramString.IsEmpty())
-        g_MainPath = paramString;
+        startup.ArcFormat = tailString.Ptr(2);
 
     // Original WM_CREATE path preparation, before CApp::Create.
-    bool &needOpenArc = startup.NeedOpenArc;
-    UString fullPath = g_MainPath;
+    UString &fullPath = startup.FullPath;
+    fullPath = paramString;
     if (!fullPath.IsEmpty()) {
         if (!NWindows::NFile::NName::IsAbsolutePath(fullPath)) {
             FString fullPathF;
             if (NWindows::NFile::NName::GetFullPath(us2fs(fullPath), fullPathF))
                 fullPath = fs2us(fullPathF);
         }
-        if (NWindows::NFile::NFind::DoesFileExist_FollowLink(us2fs(fullPath)))
-            needOpenArc = true;
+        startup.NeedOpenArc = NWindows::NFile::NFind::DoesFileExist_FollowLink(us2fs(fullPath));
     }
-    startup.FullPath = fullPath;
     return startup;
 }
 
@@ -196,12 +190,12 @@ void CheckFileManagerStartup(HRESULT res, const QtFileManagerStartup &startup,
     const bool needOpenArc = startup.NeedOpenArc;
     const UString &fullPath = startup.FullPath;
     if ((needOpenArc && !openRes.ArchiveIsOpened) || res != S_OK) {
-        UString m = QtDiagnosticText(QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Error"));
+        UString m;
         if (res == S_FALSE || res == S_OK)
             m = MyFormatNew(openRes.Encrypted ? IDS_CANT_OPEN_ENCRYPTED_ARCHIVE
                                               : IDS_CANT_OPEN_ARCHIVE,
                             fullPath);
-        else if (res != S_OK)
+        else
             m = HResultToMessage(res);
         if (!openRes.ErrorMessage.IsEmpty()) {
             m.Add_LF();
@@ -224,7 +218,7 @@ bool CloseFileManager(CApp &app, IQtFileManagerWindowServices &services,
         return false;
     operations.Close();
     services.Deactivate(); // WM_ACTIVATE / WA_INACTIVE
-    services.ExitExternalWorkers(false);
+    services.ExitExternalWorkers();
     services.RevokeDropTarget(); // RevokeDragDrop / _dropTarget.Release
     // Qt asynchronous workers can outlive the original modal call stack.
     // Join them while panel folders/temporary inputs still exist.
@@ -235,7 +229,7 @@ bool CloseFileManager(CApp &app, IQtFileManagerWindowServices &services,
     app.ReleaseApp();
     if (windowWasCreated)
         services.SaveWindowInfo();
-    services.ExitExternalWorkers(true);
+    services.ExitExternalWorkers();
     return true;
 }
 

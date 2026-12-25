@@ -28,10 +28,6 @@ namespace NMbr {
 const char *GetFileSystem(ISequentialInStream *stream, UInt64 partitionSize, HRESULT &status);
 }
 
-namespace NFat {
-API_FUNC_IsArc IsArc_Fat(const Byte *p, size_t size);
-}
-
 namespace NGpt {
 
 static const unsigned k_SignatureSize = 8;
@@ -125,9 +121,13 @@ static int FindPartType(const Byte *guid) {
     return -1;
 }
 
-static void RawLeGuidToString_Upper(const Byte *g, char *s) {
-    RawLeGuidToString(g, s);
-    // MyStringUpper_Ascii(s);
+static bool HasProtectivePartition(const Byte *mbr) {
+    for (unsigned i = 0; i < 4; ++i) {
+        const Byte *entry = mbr + 446 + i * 16;
+        if (entry[4] == 0xEE && Get32(entry + 8) == 1)
+            return true;
+    }
+    return false;
 }
 
 Z7_class_CHandler_final : public CHandlerCont {
@@ -138,10 +138,8 @@ Z7_class_CHandler_final : public CHandlerCont {
     unsigned _sectorSizeLog;
     Byte Guid[16];
 
-    CByteBuffer _buffer;
-
     HRESULT Open2(IInStream * stream);
-    HRESULT ReadTable(IInStream * stream, UInt64 lba, UInt64 fileEnd);
+    HRESULT ReadTable(IInStream * stream, UInt64 lba, UInt64 fileEnd, CByteBuffer &buffer);
 
     virtual int GetItem_ExtractInfo(UInt32 index, UInt64 & pos, UInt64 & size) const Z7_override {
         const CPartition &item = _items[index];
@@ -175,18 +173,16 @@ HRESULT CHandler::Open2(IInStream *stream) {
     RINOK(ReadStream_FALSE(stream, mbr, sizeof(mbr)))
     if (mbr[0x1FE] != 0x55 || mbr[0x1FF] != 0xAA)
         return S_FALSE;
-    bool protective = false;
-    for (unsigned i = 0; i < 4; ++i)
-        if (mbr[446 + i * 16 + 4] == 0xEE && Get32(mbr + 446 + i * 16 + 8) == 1)
-            protective = true;
+    const bool protective = HasProtectivePartition(mbr);
+    CByteBuffer buffer;
     for (_sectorSizeLog = firstSectorLog; _sectorSizeLog <= lastSectorLog; ++_sectorSizeLog) {
-        HRESULT result = ReadTable(stream, 1, fileEnd);
+        HRESULT result = ReadTable(stream, 1, fileEnd, buffer);
         if (result != S_FALSE)
             return result;
         // A file reader has no kernel-command-line force_gpt switch. A valid
         // protective MBR allows recovery from a fully validated end-of-image GPT.
         if (protective && (fileEnd >> _sectorSizeLog) > 2) {
-            result = ReadTable(stream, (fileEnd >> _sectorSizeLog) - 1, fileEnd);
+            result = ReadTable(stream, (fileEnd >> _sectorSizeLog) - 1, fileEnd, buffer);
             if (result != S_FALSE)
                 return result;
         }
@@ -194,17 +190,17 @@ HRESULT CHandler::Open2(IInStream *stream) {
     return S_FALSE;
 }
 
-HRESULT CHandler::ReadTable(IInStream *stream, UInt64 lba, UInt64 fileEnd) {
+HRESULT CHandler::ReadTable(IInStream *stream, UInt64 lba, UInt64 fileEnd, CByteBuffer &buffer) {
     _items.Clear();
     _totalSize = 0;
     const UInt32 kSectorSize = 1u << _sectorSizeLog;
     const UInt64 numSectors = fileEnd >> _sectorSizeLog;
     if (lba >= numSectors)
         return S_FALSE;
-    _buffer.Alloc(kSectorSize);
+    buffer.Alloc(kSectorSize);
     RINOK(InStream_SeekSet(stream, lba << _sectorSizeLog))
-    RINOK(ReadStream_FALSE(stream, _buffer, kSectorSize))
-    const Byte *buf = _buffer;
+    RINOK(ReadStream_FALSE(stream, buffer, kSectorSize))
+    const Byte *buf = buffer;
     if (memcmp(buf, k_Signature, k_SignatureSize) != 0)
         return S_FALSE;
     {
@@ -213,8 +209,8 @@ HRESULT CHandler::ReadTable(IInStream *stream, UInt64 lba, UInt64 fileEnd) {
         if (headerSize < 92 || headerSize > kSectorSize)
             return S_FALSE;
         const UInt32 crc = Get32(buf + 0x10);
-        SetUi32(_buffer + 0x10, 0);
-        if (CrcCalc(_buffer, headerSize) != crc)
+        SetUi32(buffer + 0x10, 0);
+        if (CrcCalc(buffer, headerSize) != crc)
             return S_FALSE;
     }
     // UInt32 reserved = Get32(buf + 0x14);
@@ -244,18 +240,18 @@ HRESULT CHandler::ReadTable(IInStream *stream, UInt64 lba, UInt64 fileEnd) {
     const UInt64 tableOffset = tableLba * kSectorSize;
     if (tableOffset > fileEnd || tableSize > fileEnd - tableOffset)
         return S_FALSE;
-    _buffer.Alloc(tableSizeAligned);
+    buffer.Alloc(tableSizeAligned);
     RINOK(InStream_SeekSet(stream, tableOffset))
-    RINOK(ReadStream_FALSE(stream, _buffer, tableSize))
+    RINOK(ReadStream_FALSE(stream, buffer, tableSize))
 
-    if (CrcCalc(_buffer, tableSize) != entriesCrc)
+    if (CrcCalc(buffer, tableSize) != entriesCrc)
         return S_FALSE;
 
     _totalSize = MyMax(tableOffset + tableSize, (lba + 1) * kSectorSize);
 
     for (UInt32 i = 0; i < numEntries; i++) {
         CPartition item;
-        item.Parse(_buffer + i * entrySize);
+        item.Parse(buffer + i * entrySize);
         if (item.IsUnused())
             continue;
         // Linux skips out-of-disk entries without discarding valid neighbours.
@@ -271,7 +267,7 @@ HRESULT CHandler::ReadTable(IInStream *stream, UInt64 lba, UInt64 fileEnd) {
         _items.Add(item);
     }
 
-    _buffer.Free();
+    buffer.Free();
     {
         if (backupLba < numSectors) {
             const UInt64 end = (backupLba + 1) * kSectorSize;
@@ -345,7 +341,6 @@ Z7_COM7F_IMF(CHandler::Close()) {
     _totalSize = 0;
     memset(Guid, 0, sizeof(Guid));
     _items.Clear();
-    _buffer.Free();
     _stream.Release();
     return S_OK;
 }
@@ -373,7 +368,7 @@ Z7_COM7F_IMF(CHandler::GetArchiveProperty(PROPID propID, PROPVARIANT *value)) {
         break;
     case kpidId: {
         char s[48];
-        RawLeGuidToString_Upper(Guid, s);
+        RawLeGuidToString(Guid, s);
         prop = s;
         break;
     }
@@ -441,7 +436,7 @@ Z7_COM7F_IMF(CHandler::GetProperty(UInt32 index, PROPID propID, PROPVARIANT *val
         if (typeIndex >= 0 && kPartTypes[(unsigned)typeIndex].Type)
             res = kPartTypes[(unsigned)typeIndex].Type;
         else {
-            RawLeGuidToString_Upper(item.Type, s);
+            RawLeGuidToString(item.Type, s);
             res = s;
         }
         prop = res;
@@ -450,7 +445,7 @@ Z7_COM7F_IMF(CHandler::GetProperty(UInt32 index, PROPID propID, PROPVARIANT *val
 
     case kpidId: {
         char s[48];
-        RawLeGuidToString_Upper(item.Id, s);
+        RawLeGuidToString(item.Id, s);
         prop = s;
         break;
     }
@@ -470,9 +465,8 @@ API_FUNC_static_IsArc IsArc_Gpt(const Byte *data, size_t size) {
         return k_IsArc_Res_NEED_MORE;
     if (data[510] != 0x55 || data[511] != 0xAA)
         return k_IsArc_Res_NO;
-    for (unsigned i = 0; i < 4; ++i)
-        if (data[446 + i * 16 + 4] == 0xEE && Get32(data + 446 + i * 16 + 8) == 1)
-            return k_IsArc_Res_YES;
+    if (HasProtectivePartition(data))
+        return k_IsArc_Res_YES;
     for (unsigned log = 9; log <= 16; ++log) {
         const size_t offset = (size_t)1 << log;
         if (size < offset + k_SignatureSize)

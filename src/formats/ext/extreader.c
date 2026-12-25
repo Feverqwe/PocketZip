@@ -2,7 +2,6 @@
 /* Archive-facing ownership and bounds for the transferred ext4 C readers. */
 #include "formats/ext/ext4.h"
 #include "formats/ext/xattr.h"
-#include "formats/ext/ext4_extents.h"
 #include "formats/ext/xattrread.h"
 #include "crypto/fscrypt/fscryptreader.h"
 #include "formats/ext/hashread.h"
@@ -94,33 +93,46 @@ uint32_t ext_linux_read_limitations(const struct ext_volume *volume)
     return volume->sb.s_archive_limitations;
 }
 
-uint8_t ext_linux_group_availability(const struct ext_volume *volume, uint32_t group)
+struct ext_group_info ext_linux_group(struct ext_volume *volume, uint32_t group)
 {
-    const struct ext4_sb_info *sbi = &volume->sb.info;
-    return group < sbi->s_groups_count && sbi->s_archive_group_available ?
-        sbi->s_archive_group_available[group] : 0;
+    struct super_block *sb = &volume->sb;
+    const struct ext4_sb_info *sbi = EXT4_SB(sb);
+    struct ext_group_info info = {0};
+    if (group >= sbi->s_groups_count || !sbi->s_group_desc || !sbi->s_archive_group_available)
+        return info;
+    info.availability = sbi->s_archive_group_available[group];
+    struct ext4_group_desc *desc = ext4_get_group_desc(sb, group, NULL);
+    if (!desc)
+        return info;
+    info.block_bitmap = ext4_block_bitmap(sb, desc);
+    info.inode_bitmap = ext4_inode_bitmap(sb, desc);
+    info.inode_table = ext4_inode_table(sb, desc);
+    info.flags = le16_to_cpu(desc->bg_flags);
+    info.free_inodes = le16_to_cpu(desc->bg_free_inodes_count_lo);
+    if (EXT4_DESC_SIZE(sb) >= EXT4_MIN_DESC_SIZE_64BIT)
+        info.free_inodes |= (u32)le16_to_cpu(desc->bg_free_inodes_count_hi) << 16;
+    return info;
 }
 
 uint64_t ext_linux_descriptor_block(struct ext_volume *volume, unsigned int number)
 {
     return descriptor_loc(&volume->sb, volume->sb.s_blocksize == 1024 ? 1 : 0, number);
 }
-int ext_linux_group_check(struct ext_volume *volume, uint32_t group, const void *descriptor)
-{
-    return ext4_group_desc_csum_verify(&volume->sb, group, (struct ext4_group_desc *)descriptor) ? 0 : -EFSBADCRC;
-}
-int ext_linux_bitmap_check(struct ext_volume *volume, uint32_t group, const void *descriptor,
-                           const void *bitmap, int inode_bitmap)
+int ext_linux_bitmap_check(struct ext_volume *volume, uint32_t group, const void *bitmap,
+                           int inode_bitmap)
 {
     struct super_block *sb = &volume->sb;
-    struct ext4_group_desc *desc = (struct ext4_group_desc *)descriptor;
+    if (group >= ext4_get_groups_count(sb) || !EXT4_SB(sb)->s_group_desc)
+        return -EFSCORRUPTED;
+    struct ext4_group_desc *desc = ext4_get_group_desc(sb, group, NULL);
+    if (!desc)
+        return -EFSCORRUPTED;
     struct buffer_head bh = { .b_data = (char *)bitmap, .b_size = volume->sb.s_blocksize };
     ext4_fsblk_t block = inode_bitmap ? ext4_inode_bitmap(sb, desc) : ext4_block_bitmap(sb, desc);
-    if (group >= ext4_get_groups_count(sb) ||
-        block <= le32_to_cpu(volume->raw.s_first_data_block) || block >= ext4_blocks_count(&volume->raw))
+    if (block <= le32_to_cpu(volume->raw.s_first_data_block) || block >= ext4_blocks_count(&volume->raw))
         return -EFSCORRUPTED;
-    int ok = inode_bitmap ? ext4_inode_bitmap_csum_verify(&volume->sb, (struct ext4_group_desc *)descriptor, &bh) :
-        ext4_block_bitmap_csum_verify(&volume->sb, (struct ext4_group_desc *)descriptor, &bh);
+    int ok = inode_bitmap ? ext4_inode_bitmap_csum_verify(sb, desc, &bh) :
+        ext4_block_bitmap_csum_verify(sb, desc, &bh);
     if (!ok) return -EFSBADCRC;
     if (!inode_bitmap && (ext4_valid_block_bitmap(sb, desc, group, &bh) ||
                            ext4_valid_block_bitmap_padding(sb, group, &bh)))
@@ -151,7 +163,6 @@ int ext_linux_inode_open(struct ext_volume *volume, uint32_t ino, const void *da
     struct inode *inode;
     struct ext4_inode_info *ei;
     struct ext4_inode *raw;
-    struct ext4_iloc iloc;
     __le32 inum = cpu_to_le32(ino);
     unsigned int size = EXT4_INODE_SIZE(&volume->sb);
     int error;
@@ -192,7 +203,6 @@ int ext_linux_inode_open(struct ext_volume *volume, uint32_t ino, const void *da
     if ((inode->flags & 0x1000U) && ext4_has_feature_metadata_csum(&volume->sb) &&
         !(le32_to_cpu(volume->raw.s_feature_compat) & 0x20)) goto corrupt;
     inode->i_size = ext4_isize(&volume->sb, raw);
-    ext4_get_inode_loc(inode, &iloc);
     /* Selected original __ext4_iget extra-inode initialization. A zero disk
      * extra_isize does not hide the standard extended timestamp fields. */
     if (EXT4_INODE_SIZE(inode->i_sb) > EXT4_GOOD_OLD_INODE_SIZE) {
@@ -286,12 +296,6 @@ struct inode *ext_xattr_iget(struct super_block *sb, unsigned long ino, ext4_ige
 }
 
 void ext4_put_ea_inode(struct inode *inode) { ext_linux_inode_close((struct ext_node *)inode); }
-int ext_linux_xattr_check(struct ext_node *node, uint64_t block, const void *data)
-{
-    struct buffer_head bh = { .b_data = (char *)data, .b_size = node->inode.i_sb->s_blocksize, .b_blocknr = block };
-    return __ext4_xattr_check_block(&node->inode, &bh, __func__, __LINE__);
-}
-
 int ext_linux_xattr_visit(struct ext_node *node, const struct ext_xattr_services *services,
                           ext_xattr_emit emit, void *context)
 {
@@ -324,8 +328,7 @@ void ext_linux_fscrypt_geometry(struct ext_volume *volume, struct pocketzip_fscr
 {
     memset(geometry, 0, sizeof(*geometry));
     geometry->block_bits = volume->sb.s_blocksize_bits;
-    geometry->max_file_size = ext4_max_size((int)geometry->block_bits,
-        (le32_to_cpu(volume->raw.s_feature_ro_compat) & 8) != 0);
+    geometry->max_file_size = volume->sb.s_maxbytes;
     memcpy(geometry->uuid, volume->raw.s_uuid, 16);
     geometry->stable_inodes = (le32_to_cpu(volume->raw.s_feature_compat) & 0x800) != 0;
     geometry->has_32bit_inodes = 1;
@@ -354,17 +357,15 @@ int ext_linux_directory_hash(struct ext_volume *volume, uint32_t flags, uint64_t
     /* Original linear readdir supplies zero hashes unless stored in dirents. */
     if (linear) return 0;
     /* Original is_dx_dir() also selects a potentially indexed one-block dir. */
-    if (!(le32_to_cpu(volume->raw.s_feature_compat) & 0x20) ||
+    if (!ext4_has_feature_dir_index(&volume->sb) ||
         !((flags & 0x1000) || (size >> volume->sb.s_blocksize_bits) == 1 || (flags & (1U << 28))))
         return 0;
-    int version = root_version < 0 ? volume->raw.s_def_hash_version : root_version;
+    struct ext4_sb_info *sbi = EXT4_SB(&volume->sb);
+    int version = root_version < 0 ? (int)sbi->s_def_hash_version : root_version;
     if (version < DX_HASH_LEGACY || version > DX_HASH_SIPHASH) return -EINVAL;
-    u32 seed[4];
-    for (unsigned i = 0; i < 4; ++i) seed[i] = le32_to_cpu(volume->raw.s_hash_seed[i]);
-    u32 disk_flags = le32_to_cpu(volume->raw.s_flags);
-    if (version <= DX_HASH_TEA && ((disk_flags & 2) || (!(disk_flags & 1) && CHAR_MIN == 0)))
-        version += 3;
-    struct dx_hash_info hinfo = {.hash_version = version, .seed = seed};
+    if (version <= DX_HASH_TEA)
+        version += sbi->s_hash_unsigned;
+    struct dx_hash_info hinfo = {.hash_version = version, .seed = sbi->s_hash_seed};
     int result = ext4fs_dirhash(&dir, de->name, de->name_len, &hinfo);
     if (!result) result = dir.error;
     if (!result) { *hash = hinfo.hash; *minor = hinfo.minor_hash; }
@@ -378,24 +379,10 @@ int ext_linux_inline_read(struct ext_node *node, void *output, unsigned int size
 }
 int ext_linux_inline_directory(struct ext_node *node, ext_dir_emit emit, void *context)
 {
-    struct dir_private_info private = { .cookie = 1 };
-    struct file file = { &node->inode, &private };
+    struct file file = { .inode = &node->inode };
     struct dir_context ctx = { .emit = emit, .context = context };
-    int has_inline = 1;
-    int error = ext4_read_inline_dir(&file, &ctx, &has_inline);
+    int error = ext4_read_inline_dir(&file, &ctx);
     return error ? error : ctx.error ? ctx.error : node->inode.error;
-}
-int ext_linux_extent_check(struct ext_volume *volume, uint32_t ino, uint32_t seed,
-                           uint32_t root_depth, const void *block, size_t size,
-                           uint32_t depth, uint64_t physical, uint32_t logical)
-{
-    struct inode inode = { .i_sb = &volume->sb, .i_ino = ino, .info = { .i_csum_seed = seed } };
-    struct ext4_extent_header *header = (struct ext4_extent_header *)block;
-    if (size < sizeof(*header) || root_depth > 32 || depth > root_depth ||
-        le16_to_cpu(header->eh_max) > (size - sizeof(*header)) / sizeof(struct ext4_extent))
-        return -EFSCORRUPTED;
-    ext_inode_hdr(&inode)->eh_depth = cpu_to_le16((u16)root_depth);
-    return __ext4_ext_check(__func__, __LINE__, &inode, header, (int)depth, physical, logical);
 }
 int ext_linux_directory_check(struct ext_volume *volume, uint32_t seed, uint32_t flags,
                               uint32_t logical, const void *block)

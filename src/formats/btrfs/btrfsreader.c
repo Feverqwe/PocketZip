@@ -41,7 +41,7 @@ int btrfs_inspect_device(const void *data, size_t size, struct btrfs_device_info
     memcpy(info.metadata_uuid, btrfs_sb_fsid_ptr(sb), BTRFS_FSID_SIZE);
     int ret = btrfs_check_super_csum(&info, sb);
     if (!ret)
-        ret = btrfs_validate_super(&info, sb, 0);
+        ret = btrfs_validate_super(&info);
     if (ret)
         return ret;
     result->devid = get_unaligned_le64(&sb->dev_item.devid);
@@ -117,7 +117,7 @@ int btrfs_open_volume(const struct btrfs_source *source, struct btrfs_volume **r
     if (ret)
         goto fail;
     memcpy(info->metadata_uuid, btrfs_sb_fsid_ptr(sb), BTRFS_FSID_SIZE);
-    ret = btrfs_validate_super(info, sb, 0);
+    ret = btrfs_validate_super(info);
     if (ret)
         goto fail;
     /* These features require logical remap/stripe trees or a zoned super log;

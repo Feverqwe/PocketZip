@@ -16,7 +16,6 @@ CreateArchiveDialog::CreateArchiveDialog(const QString &directory,
     auto *contentLayout = QtCreateDialogLayout(*this, QtDialogContent::Scrollable);
     createFooter(static_cast<QVBoxLayout *>(layout()));
     m_RegistryInfo.Load(compressionSettingsPath());
-    m_RegistryInfo.ArcType = NCompression::ReadDefaultFormat(FmSettingsPath());
     fixedSources_ = sourceDialog != nullptr;
     if (sourceDialog)
         archiveNameState_ = *sourceDialog;
@@ -24,7 +23,7 @@ CreateArchiveDialog::CreateArchiveDialog(const QString &directory,
         archiveNameState_.DirPrefix = directory;
     archiveNameState_.StartDirPrefix = directory;
     prepareInitialSources(initialSources);
-    createArchiveForm(contentLayout);
+    createArchiveForm(contentLayout, NCompression::ReadDefaultFormat(FmSettingsPath()));
     // Cocoa layout-item margins can extend a combo or group frame past its
     // allocated column/scroll area. Keep the complete source controls exposed.
     for (auto *combo : findChildren<QComboBox *>())

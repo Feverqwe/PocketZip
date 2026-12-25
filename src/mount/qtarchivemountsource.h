@@ -27,7 +27,6 @@ class QtArchiveMountSource final : public ArchiveMountSource {
     std::atomic_bool cancelled_{false};
     QHash<quint64, QSet<quint32>> reported_;
     std::optional<bool> extractionAllowed_;
-    QString entryPath(quint64 id) const;
 
   public:
     QtArchiveMountSource(IUnknown *resource, quint64 quota, QString archivePassword, QString user,
@@ -55,7 +54,6 @@ class QtArchiveMountSource final : public ArchiveMountSource {
     void serverListening(quint16 port);
     void failure(QString error);
     void entryIssue(quint64 id, quint32 result, QString error, qint32 operation);
-    void extracted(quint64 id);
     void extractionRequired(QString path, quint64 size, ArchiveMountDecisionPtr decision);
     void unverifiedDataRequired(QString path, quint64 size, qint32 operation,
                                 ArchiveMountDecisionPtr decision);

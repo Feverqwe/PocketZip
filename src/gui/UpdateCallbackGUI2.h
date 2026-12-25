@@ -18,7 +18,6 @@ class CUpdateCallbackGUI2 {
     UInt64 _arcMoving_percents;
     UInt64 _arcMoving_total;
     UInt64 _arcMoving_current;
-    Int32 _arcMoving_updateMode;
 
   public:
     bool PasswordIsDefined;
@@ -35,14 +34,14 @@ class CUpdateCallbackGUI2 {
 
     HRESULT MoveArc_UpdateStatus();
     HRESULT MoveArc_Start_Base(const wchar_t *srcTempPath, const wchar_t *destFinalPath,
-                               UInt64 /* totalSize */, Int32 updateMode);
+                               UInt64 totalSize);
     HRESULT MoveArc_Progress_Base(UInt64 totalSize, UInt64 currentSize);
     HRESULT MoveArc_Finish_Base();
 
   public:
     CUpdateCallbackGUI2()
         : _arcMoving_percents(0), _arcMoving_total(0), _arcMoving_current(0),
-          _arcMoving_updateMode(0), PasswordIsDefined(false), PasswordWasAsked(false), NumFiles(0) {
+          PasswordIsDefined(false), PasswordWasAsked(false), NumFiles(0) {
     }
 
     void Init();

@@ -37,7 +37,7 @@
 #include "formats/squashfs/squashfs.h"
 #include "formats/squashfs/page_actor.h"
 
-int squashfs_copy_data(void *buffer, struct squashfs_cache_entry *entry,
+static int squashfs_copy_data(void *buffer, struct squashfs_cache_entry *entry,
 		int offset, int length)
 {
 	int remaining = length;
@@ -124,9 +124,8 @@ error:
 
 void *squashfs_read_table(struct super_block *sb, u64 block, int length)
 {
-	int pages;
-	int i, res;
-	void *table, **data;
+	int offset, res;
+	void *table, *page = NULL;
 	struct squashfs_page_actor *actor;
 
 	/* Validate the archive range before allocating. */
@@ -134,33 +133,22 @@ void *squashfs_read_table(struct super_block *sb, u64 block, int length)
 	    block > (u64)sb->s_fs_info->bytes_used ||
 	    (unsigned int)length > (u64)sb->s_fs_info->bytes_used - block)
 		return ERR_PTR(-EINVAL);
-	pages = ((length - 1) >> PAGE_SHIFT) + 1;
 	table = kmalloc(length, GFP_KERNEL);
 	if (table == NULL)
 		return ERR_PTR(-ENOMEM);
 
-	data = kcalloc(pages, sizeof(void *), GFP_KERNEL);
-	if (data == NULL) {
+	actor = squashfs_page_actor_init(&page, 1, 0);
+	if (actor == NULL) {
 		res = -ENOMEM;
 		goto failed;
 	}
 
-	actor = squashfs_page_actor_init(data, pages, length);
-	if (actor == NULL) {
-		res = -ENOMEM;
-		goto failed2;
-	}
-
-	for (i = 0; i < pages; i++)
-		data[i] = (char *)table + (size_t)i * PAGE_SIZE;
-
 	/* Raw tables have no compressed-size field.  Keep each request below
 	 * the encoded flag bit instead of limiting the complete table. */
-	for (i = 0; i < pages; i++) {
-		actor->buffer = data + i;
-		actor->pages = 1;
-		actor->length = min(length - i * PAGE_SIZE, PAGE_SIZE);
-		res = squashfs_read_data(sb, block + (u64)i * PAGE_SIZE,
+	for (offset = 0; offset < length; offset += actor->length) {
+		page = (char *)table + offset;
+		actor->length = min(length - offset, PAGE_SIZE);
+		res = squashfs_read_data(sb, block + offset,
 			actor->length | SQUASHFS_COMPRESSED_BIT_BLOCK, NULL, actor);
 		if (res != actor->length) {
 			if (res >= 0)
@@ -169,7 +157,6 @@ void *squashfs_read_table(struct super_block *sb, u64 block, int length)
 		}
 	}
 
-	kfree(data);
 	kfree(actor);
 
 	if (res < 0)
@@ -177,8 +164,6 @@ void *squashfs_read_table(struct super_block *sb, u64 block, int length)
 
 	return table;
 
-failed2:
-	kfree(data);
 failed:
 	kfree(table);
 	return ERR_PTR(res);

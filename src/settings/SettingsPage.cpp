@@ -20,16 +20,10 @@
 CSettingsPage::CSettingsPage(const QString &settingsPath, QWidget *parent)
     : QWidget(parent), _settingsPath(settingsPath) {
     BuildControls();
-    OnInit();
+    LoadSettings();
 }
 
-bool CSettingsPage::OnInit() {
-    _initMode = true;
-    _wasChanged = false;
-    _memx_wasChanged = false;
-    _appearanceChanged = false;
-    _archiveFormatChanged = false;
-    _newWindowChanged = false;
+void CSettingsPage::LoadSettings() {
     _settings.Load(_settingsPath);
     _appearance->setCurrentIndex(_appearance->findData(int(_settings.ColorScheme)));
     _archiveFormat->setCurrentIndex(
@@ -49,7 +43,7 @@ bool CSettingsPage::OnInit() {
             _memSet->setChecked(true);
         else {
             limit = 4;
-            EnableSpin(false);
+            _memSpin->setEnabled(false);
         }
         _memSpin->setRange(1, memory.MaximumGB);
         UString s;
@@ -57,7 +51,6 @@ bool CSettingsPage::OnInit() {
         _memSpin->setText(ToQString(s));
     }
     _initMode = false;
-    return true;
 }
 
 void CSettingsPage::OnButtonClicked() {
@@ -66,8 +59,6 @@ void CSettingsPage::OnButtonClicked() {
         Changed();
     }
 }
-
-void CSettingsPage::EnableSpin(bool enable) { _memSpin->setEnabled(enable); }
 
 long CSettingsPage::OnApply() {
     if (_wasChanged) {

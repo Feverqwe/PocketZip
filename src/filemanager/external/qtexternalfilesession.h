@@ -20,8 +20,8 @@ struct CExitEventLauncher {
             throw 9387173;
         _numActiveThreads = 0;
     }
-    ~CExitEventLauncher() { Exit(true); }
-    void Exit(bool hardExit);
+    ~CExitEventLauncher() { Exit(); }
+    void Exit();
     void Join();
     void RequestExit() {
         if (!_exiting.exchange(true))

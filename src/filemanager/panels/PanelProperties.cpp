@@ -15,7 +15,6 @@
 #include "filemanager/panels/Panel.h"
 #include "filemanager/properties/qtpropertieswindow.h"
 #include "filemanager/properties/qtpropertyreport.h"
-#include "localization/qtlangcontrols.h"
 #include "ui/diagnostics/qtdiagnostictext.h"
 #include <limits>
 
@@ -26,32 +25,17 @@ static void AddReportedTotal(UInt64 &total, UInt64 value, UInt32 property,
     total += value;
 }
 
-static const char *const kSeparator = "------------------------";
-static const char *const kSeparatorSmall = "----------------";
-
-static void AddListAscii(QtPropertyReport &dialog, const char *s) {
-    dialog.Strings.Add((UString)s);
-    dialog.Values.AddNew();
-}
-
-static void AddSeparator(QtPropertyReport &dialog) { AddListAscii(dialog, kSeparator); }
-static void AddSeparatorSmall(QtPropertyReport &dialog) { AddListAscii(dialog, kSeparatorSmall); }
-
-static void AddPropertyPair(const UString &name, const UString &val, QtPropertyReport &dialog) {
-    dialog.AddValue(name, val);
-}
-
 static void AddPropertyString(PROPID propID, const wchar_t *nameBSTR,
                               const NWindows::NCOM::CPropVariant &prop, QtPropertyReport &dialog) {
     if (prop.vt != VT_EMPTY) {
         UString val;
+        UInt32 flags = 0;
 
         if (propID == kpidErrorFlags || propID == kpidWarningFlags) {
-            UInt32 flags = GetOpenArcErrorFlags(prop);
+            flags = GetOpenArcErrorFlags(prop);
             if (flags == 0)
                 return;
-            if (flags != 0)
-                val = GetOpenArcErrorMessage(flags);
+            val = GetOpenArcErrorMessage(flags);
         }
 
         if (val.IsEmpty()) {
@@ -69,10 +53,10 @@ static void AddPropertyString(PROPID propID, const wchar_t *nameBSTR,
                 const char *name = QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Open WARNING:");
                 const char *value = QT_TRANSLATE_NOOP(
                     "PocketZipDiagnostics", "Cannot open the file as expected archive type");
-                AddPropertyPair(QtDiagnosticText(name), QtDiagnosticText(value), dialog);
+                dialog.AddValue(QtDiagnosticText(name), QtDiagnosticText(value));
                 dialog.QtBindDiagnosticRow(dialog.Strings.Size() - 1, name, value);
             }
-            AddPropertyPair(GetNameOfProperty(propID, nameBSTR), val, dialog);
+            dialog.AddValue(GetNameOfProperty(propID, nameBSTR), val);
             dialog.QtBindPropertyName(dialog.Strings.Size() - 1, propID, nameBSTR);
             const unsigned row = dialog.Strings.Size() - 1;
             auto availability = QtPropertyReport::Availability::Known;
@@ -82,8 +66,8 @@ static void AddPropertyString(PROPID propID, const wchar_t *nameBSTR,
                                    ? QtPropertyReport::Availability::Unknown
                                    : QtPropertyReport::Availability::Partial;
             dialog.nativeValues.insert(row, {propID, prop, availability});
-            if (propID == kpidErrorFlags || propID == kpidWarningFlags)
-                dialog.QtBindArchiveFlagsValue(row, GetOpenArcErrorFlags(prop));
+            if (flags)
+                dialog.QtBindArchiveFlagsValue(row, flags);
             else if (propID == kpidError || propID == kpidWarning) {
                 dialog.QtBindArchiveDiagnosticValue(row, val);
                 dialog.Values[row] = QtArchiveDiagnosticText(val);
@@ -196,18 +180,11 @@ void CPanel::Properties(const CRecordVector<UInt32> &operatedIndices,
                             s += temp;
                         }
                     }
-                    AddPropertyPair(GetNameOfProperty(propID, name), (UString)s.Ptr(), message);
+                    message.AddValue(GetNameOfProperty(propID, name), (UString)s.Ptr());
                     message.QtBindPropertyName(message.Strings.Size() - 1, propID, name);
-                    message.rawValues.insert(
-                        message.Strings.Size() - 1,
-                        {propID, propType, dataSize,
-                         dataSize <= 256
-                             ? QByteArray(static_cast<const char *>(data), int(dataSize))
-                             : QByteArray{}});
                 }
             }
         }
-        AddSeparator(message);
     } else if (operatedIndices.Size() >= 1) {
         UInt64 packSize = 0;
         UInt64 unpackSize = 0;
@@ -258,12 +235,6 @@ void CPanel::Properties(const CRecordVector<UInt32> &operatedIndices,
             } else
                 AddReportedTotal(numFiles, 1, kpidNumSubFiles, message);
         }
-        {
-            const std::wstring selected =
-                QtSelectedItemsText(int(operatedIndices.Size())).toStdWString();
-            AddPropertyPair(L"", UString(selected.c_str()), message);
-            message.selectionSummaryRow = message.Strings.Size() - 1;
-        }
         const auto addCountRow = [&](PROPID id, UInt64 total, bool complete) {
             if (total == 0 && !message.overflowedTotals.contains(id))
                 return;
@@ -290,7 +261,6 @@ void CPanel::Properties(const CRecordVector<UInt32> &operatedIndices,
             if (packed != message.nativeValues.end() && packed->id == kpidPackSize)
                 packed->availability = QtPropertyReport::Availability::Unknown;
         }
-        AddSeparator(message);
     }
     message.BeginGroup(QtPropertyReport::Scope::Folder);
     {
@@ -337,7 +307,6 @@ void CPanel::Properties(const CRecordVector<UInt32> &operatedIndices,
                     UInt32 numProps;
                     if (getProps->GetArcNumProps(level, &numProps) == S_OK) {
                         const int kNumSpecProps = Z7_ARRAY_SIZE(kSpecProps);
-                        AddSeparator(message);
                         message.BeginGroup(QtPropertyReport::Scope::Archive, level);
                         for (Int32 i = -(int)kNumSpecProps; i < (Int32)numProps; i++) {
                             CMyComBSTR name;
@@ -359,7 +328,6 @@ void CPanel::Properties(const CRecordVector<UInt32> &operatedIndices,
                     const UInt32 level = numLevels - 1 - level2;
                     UInt32 numProps;
                     if (getProps->GetArcNumProps2(level, &numProps) == S_OK) {
-                        AddSeparatorSmall(message);
                         message.BeginGroup(QtPropertyReport::Scope::ArchiveLink, level);
                         for (UInt32 i = 0; i < numProps; i++) {
                             CMyComBSTR name;
@@ -376,21 +344,16 @@ void CPanel::Properties(const CRecordVector<UInt32> &operatedIndices,
                 }
             }
             {
-                bool needSep = true;
-                const int kNumSpecProps = Z7_ARRAY_SIZE(kSpecProps);
-                for (Int32 i = -(int)kNumSpecProps; i < 0; i++) {
-                    CMyComBSTR name;
-                    const PROPID propID = kSpecProps[i + kNumSpecProps];
+                bool needGroup = true;
+                for (const PROPID propID : kSpecProps) {
                     NWindows::NCOM::CPropVariant prop;
                     if (getProps->GetArcProp(numLevels, propID, &prop) != S_OK)
                         continue;
-                    if (needSep) {
-                        AddSeparator(message);
-                        AddSeparator(message);
+                    if (needGroup) {
                         message.BeginGroup(QtPropertyReport::Scope::UnopenedArchive, numLevels);
-                        needSep = false;
+                        needGroup = false;
                     }
-                    AddPropertyString(propID, name, prop, message);
+                    AddPropertyString(propID, nullptr, prop, message);
                 }
             }
         }

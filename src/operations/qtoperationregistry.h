@@ -35,6 +35,7 @@ class QtOperationRegistry final : public QObject {
     QUuid Registration(const QtOperationLauncher &operation) const;
     QList<QtOperationLauncher *> Active() const;
     QList<QtOperationReview> Reviews() const;
+    std::optional<QtOperationReview> Review(const QUuid &id) const;
     QList<QtOperationListing> Listings() const;
     void Show(const QUuid &id);
     void Acknowledge(const QUuid &id);

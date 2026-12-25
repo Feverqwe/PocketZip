@@ -64,8 +64,8 @@ int CompareFileNames_ForFolderList(const char16_t *s1, const char16_t *s2) {
 
 int CompareFileNames_ForFolderList(QStringView s1, QStringView s2) {
     // Views need not be null-terminated. Own the strings before calling upstream.
-    const std::u16string name1 = s1.toString().toStdU16String();
-    const std::u16string name2 = s2.toString().toStdU16String();
+    const std::u16string name1{std::u16string_view(s1)};
+    const std::u16string name2{std::u16string_view(s2)};
     return CompareFileNames_ForFolderList(name1.c_str(), name2.c_str());
 }
 

@@ -266,7 +266,6 @@ HRESULT HashCalcGUI(DECL_EXTERNAL_CODECS_LOC_VARS const NWildcard::CCensor &cens
     t.censor = &censor;
     t.options = &options;
 
-    t.ShowCompressionInfo = false;
 
     const UString title = LangString(IDS_CHECKSUM_CALCULATING);
 

@@ -39,6 +39,14 @@ QJsonObject ConfiguredStartPanel() {
 }
 } // namespace
 
+void QtWorkspaceApplication::PublishArchiveChange(MainWindow *standalone, const QString &archive,
+                                                  const CPanel *updated) {
+    if (auto *application = Find())
+        application->ArchivePublished(archive, updated);
+    else if (standalone)
+        standalone->ArchivePublished(archive, updated);
+}
+
 void QtWorkspaceApplication::ArchivePublished(const QString &archive, const CPanel *updated) {
     for (const auto &window : windows_)
         if (window && !window->app_.QtOperations().closed())

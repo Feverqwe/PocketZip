@@ -4,7 +4,7 @@
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 #include "7zip/UI/Common/StdAfx.h"
 
-#include "C/Alloc.h"
+#include "common/memory/midallocbuffer.h"
 #include "platform/cpu/CpuArch.h"
 
 #include "Common/DynLimBuf.h"
@@ -26,21 +26,6 @@
 #include "ui/diagnostics/qtdiagnostictext.h"
 
 using namespace NWindows;
-
-class CHashMidBuf {
-    void *_data;
-
-  public:
-    CHashMidBuf() : _data(NULL) {}
-    operator void *() { return _data; }
-    bool Alloc(size_t size) {
-        if (_data)
-            return false;
-        _data = ::MidAlloc(size);
-        return _data != NULL;
-    }
-    ~CHashMidBuf() { ::MidFree(_data); }
-};
 
 static const char *const k_DefaultHashMethod = "CRC32";
 
@@ -321,7 +306,6 @@ static void WriteLine(CDynLimBuf &hashFileString, const CHashOptionsLocal &optio
 
     UString path = path2;
 
-    bool isBin = false;
     const bool zeroMode = options.HashMode_Zero.Val;
     const bool tagMode = options.HashMode_Tag.Val;
 
@@ -361,8 +345,7 @@ static void WriteLine(CDynLimBuf &hashFileString, const CHashOptionsLocal &optio
     hashFileString += hashesString;
 
     if (!tagMode) {
-        hashFileString += ' ';
-        hashFileString += (char)(isBin ? '*' : ' ');
+        hashFileString += "  ";
         hashFileString += esc;
     }
 
@@ -438,8 +421,8 @@ HRESULT HashCalc(DECL_EXTERNAL_CODECS_LOC_VARS const NWildcard::CCensor &censor,
     }
 
     const UInt32 kBufSize = 1 << 15;
-    CHashMidBuf buf;
-    if (!buf.Alloc(kBufSize))
+    CMyBuffer buf;
+    if (!buf.Allocate(kBufSize))
         return E_OUTOFMEMORY;
 
     UInt64 completeValue = 0;
@@ -499,15 +482,10 @@ HRESULT HashCalc(DECL_EXTERNAL_CODECS_LOC_VARS const NWildcard::CCensor &censor,
                             return res;
                         continue;
                     }
-                    if (!options.StdInMode) {
-                        UInt64 curSize = 0;
-                        if (inStreamSpec->GetSize(&curSize) == S_OK) {
-                            if (curSize > di.Size) {
-                                totalSize += curSize - di.Size;
-                                RINOK(callback->SetTotal(totalSize))
-                                // printf("\ntotal = %d MiB\n", (unsigned)(totalSize >> 20));
-                            }
-                        }
+                    UInt64 curSize = 0;
+                    if (inStreamSpec->GetSize(&curSize) == S_OK && curSize > di.Size) {
+                        totalSize += curSize - di.Size;
+                        RINOK(callback->SetTotal(totalSize))
                     }
                     // inStreamSpec->ReloadProps();
                 }
@@ -515,8 +493,6 @@ HRESULT HashCalc(DECL_EXTERNAL_CODECS_LOC_VARS const NWildcard::CCensor &censor,
         }
 
         RINOK(callback->GetStream(path, isDir))
-        UInt64 fileSize = 0;
-
         hb.InitForNewFile();
 
         if (!isDir) {
@@ -530,7 +506,6 @@ HRESULT HashCalc(DECL_EXTERNAL_CODECS_LOC_VARS const NWildcard::CCensor &censor,
                 if (size == 0)
                     break;
                 hb.Update(buf, size);
-                fileSize += size;
                 completeValue += size;
             }
         }
@@ -552,7 +527,7 @@ HRESULT HashCalc(DECL_EXTERNAL_CODECS_LOC_VARS const NWildcard::CCensor &censor,
         }
         */
 
-        RINOK(callback->SetOperationResult(fileSize, hb, !isDir))
+        RINOK(callback->SetOperationResult(hb.CurSize, hb, !isDir))
         RINOK(callback->SetCompleted(&completeValue))
     }
 
@@ -835,7 +810,8 @@ bool CHashPair::Parse(const char *s) {
     return true;
 }
 
-static bool GetLine(CByteBuffer &buf, bool zeroMode, bool cr_lf_Mode, size_t &posCur, AString &s) {
+static void GetLine(const CByteBuffer &buf, bool zeroMode, bool cr_lf_Mode, size_t &posCur,
+                    AString &s) {
     s.Empty();
     size_t pos = posCur;
     const Byte *p = buf;
@@ -858,7 +834,6 @@ static bool GetLine(CByteBuffer &buf, bool zeroMode, bool cr_lf_Mode, size_t &po
             if (pos + 1 >= buf.Size()) {
                 numDigits = 1;
                 break;
-                // return false;
             }
             if (p[pos + 1] == 0x0a) {
                 numDigits = 2;
@@ -868,7 +843,6 @@ static bool GetLine(CByteBuffer &buf, bool zeroMode, bool cr_lf_Mode, size_t &po
     }
     s.SetFrom((const char *)(p + posCur), (unsigned)(pos - posCur));
     posCur = pos + numDigits;
-    return true;
 }
 
 static bool Is_CR_LF_Data(const Byte *buf, size_t size) {
@@ -1139,8 +1113,7 @@ Z7_COM7F_IMF(CHandler::Open(IInStream *stream, const UInt64 *,
         unsigned numLines = 0;
 
         while (pos < buf.Size()) {
-            if (!GetLine(buf, zeroMode, cr_lf_Mode, pos, s))
-                return S_FALSE;
+            GetLine(buf, zeroMode, cr_lf_Mode, pos, s);
             numLines++;
             if (s.IsEmpty())
                 continue;
@@ -1159,8 +1132,7 @@ Z7_COM7F_IMF(CHandler::Open(IInStream *stream, const UInt64 *,
                 if (s.IsPrefixedBy_Ascii_NoCase("-----BEGIN PGP SIGNED MESSAGE")) {
                     if (_is_PgpMethod)
                         return S_FALSE;
-                    if (!GetLine(buf, zeroMode, cr_lf_Mode, pos, s))
-                        return S_FALSE;
+                    GetLine(buf, zeroMode, cr_lf_Mode, pos, s);
                     const char *kStart = "Hash: ";
                     if (!s.IsPrefixedBy_Ascii_NoCase(kStart))
                         return S_FALSE;
@@ -1394,8 +1366,8 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
     }
 
     const UInt32 kBufSize = 1 << 15;
-    CHashMidBuf buf;
-    if (!buf.Alloc(kBufSize))
+    CMyBuffer buf;
+    if (!buf.Allocate(kBufSize))
         return E_OUTOFMEMORY;
 
     CMyComPtr2_Create<ICompressProgressInfo, CLocalProgress> lps;
@@ -1436,8 +1408,6 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
 
         const bool isAltStream = false;
 
-        UInt64 fileSize = 0;
-
         CHashBundle hb_Loc;
 
         CHashBundle *hb_Use = &hb_Glob;
@@ -1472,7 +1442,7 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
         if (inStream) {
             for (UInt32 step = 0;; step++) {
                 if ((step & 0xFF) == 0) {
-                    RINOK(lps.Interface()->SetRatioInfo(NULL, &fileSize))
+                    RINOK(lps.Interface()->SetRatioInfo(NULL, &hb_Use->CurSize))
                 }
                 UInt32 size;
                 RINOK(inStream->Read(buf, kBufSize, &size))
@@ -1482,10 +1452,9 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
                 if (realOutStream) {
                     RINOK(WriteStream(realOutStream, buf, size))
                 }
-                fileSize += size;
             }
 
-            hp.Size_from_Disk = fileSize;
+            hp.Size_from_Disk = hb_Use->CurSize;
             hp.Size_from_Disk_Defined = true;
         }
 
@@ -1493,7 +1462,7 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
         inStream.Release();
 
         lps->InSize += hp.Hash.Size();
-        lps->OutSize += fileSize;
+        lps->OutSize += hb_Use->CurSize;
 
         hb_Use->Final(isDir, isAltStream, path);
 
@@ -1503,7 +1472,7 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
             if (hs.DigestSize == hp.Hash.Size()) {
                 opRes = NArchive::NExtract::NOperationResult::kCRCError;
                 if (CheckDigests(hp.Hash, hs.Digests[0], hs.DigestSize))
-                    if (!hp.Size_from_Arc_Defined || hp.Size_from_Arc == fileSize)
+                    if (!hp.Size_from_Arc_Defined || hp.Size_from_Arc == hb_Use->CurSize)
                         opRes = NArchive::NExtract::NOperationResult::kOK;
             }
         }
@@ -1654,8 +1623,8 @@ Z7_COM7F_IMF(CHandler::UpdateItems(ISequentialOutStream *outStream, UInt32 numIt
     lps->Init(callback, true);
 
     const UInt32 kBufSize = 1 << 15;
-    CHashMidBuf buf;
-    if (!buf.Alloc(kBufSize))
+    CMyBuffer buf;
+    if (!buf.Allocate(kBufSize))
         return E_OUTOFMEMORY;
 
     CDynLimBuf hashFileString((size_t)1 << 31);
@@ -1689,7 +1658,6 @@ Z7_COM7F_IMF(CHandler::UpdateItems(ISequentialOutStream *outStream, UInt32 numIt
 
         if (ui.NewData) {
             UInt64 currentComplexity = ui.Size;
-            UInt64 fileSize = 0;
 
             CMyComPtr<ISequentialInStream> fileInStream;
             bool needWrite = true;
@@ -1735,7 +1703,7 @@ Z7_COM7F_IMF(CHandler::UpdateItems(ISequentialOutStream *outStream, UInt32 numIt
             if (needWrite && fileInStream && !isDir) {
                 for (UInt32 step = 0;; step++) {
                     if ((step & 0xFF) == 0) {
-                        RINOK(lps.Interface()->SetRatioInfo(&fileSize, NULL))
+                        RINOK(lps.Interface()->SetRatioInfo(&hb.CurSize, NULL))
                         // RINOK(callback->SetCompleted(&completeValue));
                     }
                     UInt32 size;
@@ -1743,9 +1711,8 @@ Z7_COM7F_IMF(CHandler::UpdateItems(ISequentialOutStream *outStream, UInt32 numIt
                     if (size == 0)
                         break;
                     hb.Update(buf, size);
-                    fileSize += size;
                 }
-                currentComplexity = fileSize;
+                currentComplexity = hb.CurSize;
             }
 
             fileInStream.Release();

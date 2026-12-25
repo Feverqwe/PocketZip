@@ -100,20 +100,19 @@ QString ControlCaption(QObject *object, const QVariant &id) {
 }
 
 void SetText(QObject *object) {
-    if (auto *widget = qobject_cast<QWidget *>(object))
-        if (object->property("languageToolTipEnglish").isValid())
-            widget->setToolTip(TranslateProperty(object, "languageToolTipEnglish",
-                                                 "languageToolTipContext", false) +
-                               object->property("languageToolTipSuffix").toString());
+    auto *widget = qobject_cast<QWidget *>(object);
+    if (widget && object->property("languageToolTipEnglish").isValid())
+        widget->setToolTip(TranslateProperty(object, "languageToolTipEnglish",
+                                             "languageToolTipContext", false) +
+                           object->property("languageToolTipSuffix").toString());
     const QVariant id = object->property("languageID");
     const QVariant local = object->property("languageLocalEnglish");
     if (!id.isValid() && !local.isValid())
         return;
     QString text = ControlCaption(object, id);
     text += object->property("languageSuffix").toString();
-    if (auto *widget = qobject_cast<QWidget *>(object))
+    if (widget) {
         text = QtWrapControlText(*widget, text);
-    if (auto *widget = qobject_cast<QWidget *>(object)) {
         if (object->property("languageToolTip").toBool())
             widget->setToolTip(QString(text).remove('&'));
         if (object->property("languagePlaceholder").toBool())
@@ -121,7 +120,7 @@ void SetText(QObject *object) {
                 edit->setPlaceholderText(QString(text).remove('&'));
     }
     if (object->property("languageAccessibleOnly").toBool()) {
-        if (auto *widget = qobject_cast<QWidget *>(object)) {
+        if (widget) {
             QString name = text;
             name.remove('&');
             widget->setAccessibleName(name);
@@ -136,7 +135,7 @@ void SetText(QObject *object) {
         button->setText(text);
     else if (auto *group = qobject_cast<QGroupBox *>(object))
         group->setTitle(text);
-    else if (auto *widget = qobject_cast<QWidget *>(object))
+    else if (widget)
         widget->setWindowTitle(text);
 }
 class QtLangTextFilter final : public QObject {

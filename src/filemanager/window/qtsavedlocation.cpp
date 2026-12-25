@@ -52,6 +52,16 @@ QtArchiveLocation QtArchiveLocation::Capture(const CPanel &panel,
     return location;
 }
 
+bool QtArchiveLocation::operator==(const QtArchiveLocation &other) const {
+    if (physicalPath.isEmpty())
+        return other.physicalPath.isEmpty();
+    return SameArchiveChain(other) && folder == other.folder && directories == other.directories;
+}
+
+bool QtArchiveLocation::SameArchiveChain(const QtArchiveLocation &other) const {
+    return !physicalPath.isEmpty() && physicalPath == other.physicalPath && nested == other.nested;
+}
+
 QJsonObject QtArchiveLocation::Save() const {
     if (physicalPath.isEmpty())
         return {};

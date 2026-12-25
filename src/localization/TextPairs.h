@@ -14,16 +14,13 @@ struct CTextPair {
 class CPairsStorage {
     CObjectVector<CTextPair> Pairs;
 
-    int FindID(const UString &id, unsigned &insertPos) const;
     int FindID(const UString &id) const;
-    void Sort();
 
   public:
     void Clear() { Pairs.Clear(); }
-    bool ReadFromString(const UString &text);
+    void ReadFromString(const UString &text);
 
     bool GetValue(const UString &id, UString &value) const;
-    UString GetValue(const UString &id) const;
 };
 
 #endif

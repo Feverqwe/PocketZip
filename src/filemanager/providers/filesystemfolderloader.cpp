@@ -3,9 +3,9 @@
 #include "filemanager/providers/qtlocationfolder.h"
 #include <QScopeGuard>
 
-FilesystemFolderLoader::FilesystemFolderLoader(QString directory, QObject *parent, bool flat,
+FilesystemFolderLoader::FilesystemFolderLoader(const QString &directory, QObject *parent, bool flat,
                                                IFolderFolder *boundFolder)
-    : QThread(parent), directory_(std::move(directory)), flat_(flat) {
+    : QThread(parent), flat_(flat) {
     try {
         if (boundFolder) {
             if (dynamic_cast<NFsFolder::CFSFolder *>(boundFolder)) {
@@ -14,7 +14,7 @@ FilesystemFolderLoader::FilesystemFolderLoader(QString directory, QObject *paren
             } else
                 result_ = E_INVALIDARG;
         } else
-            result_ = CreateFilesystemFolder(directory_, &folder_);
+            result_ = CreateFilesystemFolder(directory, &folder_);
         loadingFolder_ = folder_;
     } catch (...) {
         result_ = E_OUTOFMEMORY;

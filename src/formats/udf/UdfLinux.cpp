@@ -143,21 +143,7 @@ HRESULT CInArchive::LoadLinuxMaps(CLogVol &volume, const Byte *data, UInt32 size
     if (result)
         return result == -ENOMEM ? E_OUTOFMEMORY : S_FALSE;
     for (uint32_t i = 0; i < count; ++i) {
-        CPartitionMap map{};
-        map.Native = maps[i];
-        map.Type = maps[i].type;
-        map.VolumeSequenceNumber = maps[i].volume_sequence;
-        map.PartitionNumber = maps[i].partition_number;
-        map.MetadataFileLocation = maps[i].metadata_file;
-        if (map.Type == 2 && maps[i].bytes >= 36)
-            map.PartitionTypeId.Parse(maps[i].data + 4);
-        map.IsVirtual = maps[i].kind == UDF_VIRTUAL_MAP15 || maps[i].kind == UDF_VIRTUAL_MAP20;
-        map.IsVat20 = maps[i].kind == UDF_VIRTUAL_MAP20;
-        if (maps[i].kind == UDF_SPARABLE_MAP15)
-            map.SparableMap.CopyFrom(maps[i].data, sizeof(maps[i].data));
-        if (maps[i].kind == UDF_METADATA_MAP25)
-            map.MetadataMap.CopyFrom(maps[i].data, sizeof(maps[i].data));
-        volume.PartitionMaps.Add(map);
+        volume.PartitionMaps.AddNew().Native = maps[i];
     }
     const unsigned volIndex = LogVols.Size() - 1;
     FOR_VECTOR(p, volume.PartitionMaps)
@@ -183,7 +169,7 @@ HRESULT CInArchive::LoadLinuxPartition(unsigned volIndex, unsigned partitionRef,
                                : S_OK;
 }
 
-HRESULT CInArchive::LoadLinuxPartitionDescriptor(unsigned index) {
+HRESULT CInArchive::LoadLinuxPartitionDescriptor(unsigned index, const Byte *descriptor) {
     FOR_VECTOR(v, LogVols) {
         CLogVol &volume = LogVols[v];
         CRecordVector<pocketzip_udf_map> maps;
@@ -198,34 +184,23 @@ HRESULT CInArchive::LoadLinuxPartitionDescriptor(unsigned index) {
         map.PartitionIndex = index;
         if (map.IsSparable())
             pocketzip_udf_sparing_root(map.Sparing.get(), Partitions[index].Pos);
-        RINOK(LoadLinuxPartition(v, physical, Partitions[index].RawDescriptor))
+        RINOK(LoadLinuxPartition(v, physical, descriptor))
         if (dependent < maps.Size()) {
             volume.PartitionMaps[dependent].PartitionIndex = index;
-            RINOK(LoadLinuxPartition(v, dependent, Partitions[index].RawDescriptor))
+            RINOK(LoadLinuxPartition(v, dependent, descriptor))
             if (volume.PartitionMaps[dependent].IsMetadata()) {
-                RINOK(LoadLinuxMetadata(v, dependent))
+                RINOK(LoadLinuxMetadata(v, dependent, physical))
             } else {
-                RINOK(LoadLinuxVat(v, dependent))
+                RINOK(LoadLinuxVat(v, dependent, physical))
             }
         }
     }
     return S_OK;
 }
 
-HRESULT CInArchive::LoadLinuxMetadata(unsigned volIndex, unsigned partitionRef) {
+HRESULT CInArchive::LoadLinuxMetadata(unsigned volIndex, unsigned partitionRef, unsigned backing) {
     const CLogVol &vol = LogVols[volIndex];
     CPartitionMap &map = LogVols[volIndex].PartitionMaps[partitionRef];
-    unsigned backing = vol.PartitionMaps.Size();
-    FOR_VECTOR(i, vol.PartitionMaps) {
-        const CPartitionMap &candidate = vol.PartitionMaps[i];
-        if (candidate.PartitionNumber == map.PartitionNumber &&
-            (candidate.Native.kind == UDF_TYPE1_MAP15 || candidate.IsSparable())) {
-            backing = i;
-            break;
-        }
-    }
-    if (backing == vol.PartitionMaps.Size())
-        return S_FALSE;
     auto context = std::make_shared<CVatBuilder>();
     context->archive = this;
     context->volume = volIndex;
@@ -234,7 +209,7 @@ HRESULT CInArchive::LoadLinuxMetadata(unsigned volIndex, unsigned partitionRef) 
     const int result = pocketzip_udf_metadata_create(
         context.get(), CVatBuilder::Open, CVatBuilder::ReadBlock, CVatBuilder::Close,
         CVatBuilder::Status, vol.BlockSize, vol.PartitionMaps.Size(), (UInt16)partitionRef,
-        (UInt16)backing, map.MetadataMap, &state);
+        (UInt16)backing, map.Native.data, &state);
     std::shared_ptr<pocketzip_udf_metadata> owner(
         state, [context](pocketzip_udf_metadata *p) { pocketzip_udf_metadata_free(p); });
     if (context->fatal != S_OK)
@@ -248,20 +223,9 @@ HRESULT CInArchive::LoadLinuxMetadata(unsigned volIndex, unsigned partitionRef) 
     return S_OK;
 }
 
-HRESULT CInArchive::LoadLinuxVat(unsigned volIndex, unsigned partitionRef) {
+HRESULT CInArchive::LoadLinuxVat(unsigned volIndex, unsigned partitionRef, unsigned backing) {
     const CLogVol &vol = LogVols[volIndex];
     CPartitionMap &map = LogVols[volIndex].PartitionMaps[partitionRef];
-    unsigned backing = vol.PartitionMaps.Size();
-    FOR_VECTOR(i, vol.PartitionMaps) {
-        const CPartitionMap &candidate = vol.PartitionMaps[i];
-        if (candidate.PartitionNumber == map.PartitionNumber &&
-            (candidate.Native.kind == UDF_TYPE1_MAP15 || candidate.IsSparable())) {
-            backing = i;
-            break;
-        }
-    }
-    if (backing == vol.PartitionMaps.Size())
-        return S_FALSE;
     const UInt64 blocks = FileSize / vol.BlockSize;
     if (!blocks || blocks > (UInt64)UINT32_MAX + 1)
         return S_FALSE;
@@ -270,7 +234,7 @@ HRESULT CInArchive::LoadLinuxVat(unsigned volIndex, unsigned partitionRef) {
     const int result = pocketzip_udf_virtual_create(
         &builder, CVatBuilder::Open, CVatBuilder::Read, CVatBuilder::Close, vol.BlockSize,
         vol.PartitionMaps.Size(), blocks, _lastRecordedBlock, Partitions[map.PartitionIndex].Pos,
-        (UInt16)partitionRef, (UInt16)backing, map.IsVat20, &state);
+        (UInt16)partitionRef, (UInt16)backing, map.Native.kind == UDF_VIRTUAL_MAP20, &state);
     std::shared_ptr<pocketzip_udf_virtual> owner(state, pocketzip_udf_virtual_free);
     if (builder.fatal != S_OK)
         return builder.fatal;
@@ -315,7 +279,7 @@ HRESULT CInArchive::LoadLinuxSparing(unsigned volIndex, unsigned partitionRef) {
     const int result = pocketzip_udf_sparing_create(
         &context, ReadLinuxPhysical, LogVols[volIndex].BlockSize,
         map.PartitionIndex < Partitions.Size() ? Partitions[map.PartitionIndex].Pos : 0,
-        map.SparableMap, &state);
+        map.Native.data, &state);
     std::shared_ptr<pocketzip_udf_sparing> owner(state, pocketzip_udf_sparing_free);
     if (context.progressResult != S_OK)
         return context.progressResult;

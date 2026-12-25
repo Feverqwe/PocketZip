@@ -56,10 +56,10 @@ class COverwriteDialog final : public QDialog {
     QLabel *_renameHint = nullptr;
     bool _multipleConflictsPossible = true;
     void SetFileInfoControl(const NOverwriteDialog::CFileInfo &info, unsigned textID,
-                            unsigned iconID, unsigned iconID_2);
+                            unsigned iconID);
     void SetItemText(unsigned id, const UString &text);
     static void FormatPathPart(UString &text);
-    bool OnButtonClicked(unsigned buttonID, QWidget *button);
+    void FinishChoice(unsigned buttonID);
     void BuildPresentation();
     void UpdateButtonSizes();
     void changeEvent(QEvent *event) override;

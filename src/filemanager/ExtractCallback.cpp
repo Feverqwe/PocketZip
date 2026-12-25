@@ -31,15 +31,14 @@ using namespace NWindows;
 #include "archive/callbacks/qtcallbackdialogs.h"
 
 CExtractCallbackImp::CExtractCallbackImp()
-    : _totalFiles_Defined(false), _totalBytes_Defined(false), MultiArcMode(false),
-      ProcessAltStreams(true), StreamMode(false), ThereAreMessageErrors(false),
+    : MultiArcMode(false), ProcessAltStreams(true), StreamMode(false), ThereAreMessageErrors(false),
       Src_Is_IO_FS_Folder(false)
 #ifndef Z7_NO_CRYPTO
       ,
-      PasswordIsDefined(false), PasswordWasAsked(false)
+      PasswordIsDefined(false)
 #endif
       ,
-      YesToAll(false), OverwriteMode(NExtract::NOverwriteMode::kAsk)
+      OverwriteMode(NExtract::NOverwriteMode::kAsk)
 #ifndef Z7_SFX
       ,
       _hashCalc(NULL)
@@ -57,7 +56,6 @@ void CExtractCallbackImp::Init() {
 
     NumArchiveErrors = 0;
     SomeItemsSkipped = false;
-    ExtractReport.Diagnostics.clear();
     ExtractReport.HadErrors = false;
     ThereAreMessageErrors = false;
 #ifndef Z7_SFX
@@ -79,11 +77,7 @@ void CExtractCallbackImp::AddError_Message_ShowArcPath(LPCWSTR s) {
 #ifndef Z7_SFX
 
 Z7_COM7F_IMF(CExtractCallbackImp::SetNumFiles(UInt64 numFiles)) {
-#ifdef Z7_SFX
-    UNUSED_VAR(numFiles)
-#else
     ProgressDialog->Sync.Set_NumFilesTotal(numFiles);
-#endif
     return S_OK;
 }
 
@@ -100,35 +94,15 @@ Z7_COM7F_IMF(CExtractCallbackImp::SetCompleted(const UInt64 *value)) {
 
 HRESULT CExtractCallbackImp::Open_CheckBreak() { return ProgressDialog->Sync.CheckStop(); }
 
-HRESULT CExtractCallbackImp::Open_SetTotal(const UInt64 *files, const UInt64 *bytes) {
-    HRESULT res = S_OK;
-    if (!MultiArcMode) {
-        if (files) {
-            _totalFiles_Defined = true;
-            // res = ProgressDialog->Sync.Set_NumFilesTotal(*files);
-        } else
-            _totalFiles_Defined = false;
-
-        if (bytes) {
-            _totalBytes_Defined = true;
-            ProgressDialog->Sync.Set_NumBytesTotal(*bytes);
-        } else
-            _totalBytes_Defined = false;
-    }
-
-    return res;
+HRESULT CExtractCallbackImp::Open_SetTotal(const UInt64 *, const UInt64 *bytes) {
+    if (!MultiArcMode && bytes)
+        ProgressDialog->Sync.Set_NumBytesTotal(*bytes);
+    return S_OK;
 }
 
-HRESULT CExtractCallbackImp::Open_SetCompleted(const UInt64 *files, const UInt64 *bytes) {
-    if (!MultiArcMode) {
-        if (files) {
-            ProgressDialog->Sync.Set_NumFilesCur(*files);
-        }
-
-        if (bytes) {
-        }
-    }
-
+HRESULT CExtractCallbackImp::Open_SetCompleted(const UInt64 *files, const UInt64 *) {
+    if (!MultiArcMode && files)
+        ProgressDialog->Sync.Set_NumFilesCur(*files);
     return ProgressDialog->Sync.CheckStop();
 }
 
@@ -140,30 +114,10 @@ HRESULT CExtractCallbackImp::Open_CryptoGetTextPassword(BSTR *password) {
     return CryptoGetTextPassword(password);
 }
 
-/*
-HRESULT CExtractCallbackImp::Open_GetPasswordIfAny(bool &passwordIsDefined, UString &password)
-{
-  passwordIsDefined = PasswordIsDefined;
-  password = Password;
-  return S_OK;
-}
-
-bool CExtractCallbackImp::Open_WasPasswordAsked()
-{
-  return PasswordWasAsked;
-}
-
-void CExtractCallbackImp::Open_Clear_PasswordWasAsked_Flag()
-{
-  PasswordWasAsked = false;
-}
-*/
-
 #endif
 
 #ifndef Z7_SFX
-Z7_COM7F_IMF(CExtractCallbackImp::SetRatioInfo(const UInt64 *inSize, const UInt64 *outSize)) {
-    ProgressDialog->Sync.Set_Ratio(inSize, outSize);
+Z7_COM7F_IMF(CExtractCallbackImp::SetRatioInfo(const UInt64 *, const UInt64 *)) {
     return S_OK;
 }
 #endif
@@ -350,7 +304,6 @@ HRESULT CExtractCallbackImp::SetPassword(const UString &password) {
 }
 
 Z7_COM7F_IMF(CExtractCallbackImp::CryptoGetTextPassword(BSTR *password)) {
-    PasswordWasAsked = true;
     if (!PasswordIsDefined) {
         const bool showPassword = NExtract::Read_ShowPassword(SettingsPath);
         bool selectedShowPassword = showPassword;

@@ -59,7 +59,6 @@ SmbReadOnlyServer::State::State(QList<SmbTreeEntry> entries, QString user, QStri
     Handlers.destruction_event = [](smb2_server *, smb2_context *context) {
         auto *closed = static_cast<Client *>(smb2_get_opaque(context));
         if (closed) {
-            --closed->Owner->Clients;
             closed->Owner->OpenClients.erase(closed);
             delete closed;
         }
@@ -298,7 +297,7 @@ int SmbReadOnlyServer::serve(quint16 port, std::function<void(quint16)> listenin
     state_->Listening = std::move(listening);
     auto connection = [state = state_.get()](smb2_context &session) noexcept {
         auto *context = &session;
-        if (state->Clients >= 32) {
+        if (state->OpenClients.size() >= 32) {
             smb2_close_context(context);
             return;
         }
@@ -307,7 +306,6 @@ int SmbReadOnlyServer::serve(quint16 port, std::function<void(quint16)> listenin
             client->Owner = state;
             client->Context = context;
             state->OpenClients.insert(client.get());
-            ++state->Clients;
             smb2_set_opaque(context, client.release());
             return 0;
         });

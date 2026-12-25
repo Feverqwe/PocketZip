@@ -1,5 +1,4 @@
 #include "archive/codecs/archivecodecprobe.h"
-#include "Common/StringConvert.h"
 #include "archive/codecs/archivecodelocation.h"
 #include "localization/qtlanguageservices.h"
 #include <QCoreApplication>
@@ -13,7 +12,7 @@
 
 struct ArchiveCodecProbe::Work {
     std::atomic<bool> cancelled{false};
-    std::atomic<bool> timedOut{false};
+    bool timedOut = false; // Read by the owner after joining the worker.
     const QDeadlineTimer deadline;
     ArchiveCodecProbeResult result;
     std::function<void(ArchiveCodecProbeResult)> completion;

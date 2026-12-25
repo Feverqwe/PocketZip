@@ -8,7 +8,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -42,7 +41,6 @@ struct timespec64 {
 #endif
 #define min(x, y) ((x) < (y) ? (x) : (y))
 #define min_t(t, x, y) min((t)(x), (t)(y))
-#define MAX_LFS_FILESIZE INT64_MAX
 #define kmalloc_objs(obj, count, flags) calloc((count), sizeof(obj))
 #define kvmalloc_objs(type, count) calloc((count), sizeof(type))
 #define kfree free
@@ -64,7 +62,6 @@ struct super_block {
     void *s_fs_info;
     unsigned long s_blocksize;
     unsigned int s_blocksize_bits;
-    int64_t s_maxbytes;
     uint64_t image_size;
     uint64_t source_size;
     void *context;
@@ -76,7 +73,6 @@ struct super_block {
     bool root_unallocated;
     unsigned int root_clusters;
     int (*visit_cluster)(void *, uint32_t);
-    char error[256];
 };
 struct buffer_head {
     char *b_data;
@@ -95,7 +91,8 @@ static inline bool test_bit_le(unsigned int bit, const void *data) {
 }
 // Readahead is a kernel performance service; userspace reads on demand.
 #define exfat_blk_readahead(...) (0)
-#define exfat_err(sb, ...) ((void)snprintf((sb)->error, sizeof((sb)->error), __VA_ARGS__))
+// The archive adapter exposes its read limitations through archive properties.
+#define exfat_err(...) ((void)0)
 #define exfat_fs_error exfat_err
 #define exfat_fs_error_ratelimit exfat_err
 #define exfat_warn(...) ((void)0)

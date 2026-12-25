@@ -23,6 +23,7 @@
 #include "7zip/Compress/DeflateEncoder.h"
 
 #include "formats/common/HandlerOut.h"
+#include "formats/common/openarchivewithcleanup.h"
 #endif
 #include "7zip/Archive/Common/InStreamWithCRC.h"
 #include "7zip/Archive/Common/OutStreamWithCRC.h"
@@ -549,7 +550,6 @@ Z7_CLASS_IMP_COM_1(CCompressProgressInfoImp, ICompressProgressInfo)
 CMyComPtr<IArchiveOpenCallback> Callback;
 
 public:
-UInt64 Offset;
 void Init(IArchiveOpenCallback *callback) { Callback = callback; }
 }
 ;
@@ -558,8 +558,7 @@ Z7_COM7F_IMF(CCompressProgressInfoImp::SetRatioInfo(const UInt64 *inSize,
                                                     const UInt64 * /* outSize */)) {
     if (Callback) {
         UInt64 files = 0;
-        UInt64 value = Offset + *inSize;
-        return Callback->SetCompleted(&files, &value);
+        return Callback->SetCompleted(&files, inSize);
     }
     return S_OK;
 }
@@ -569,17 +568,7 @@ Z7_COM7F_IMF(CCompressProgressInfoImp::SetRatioInfo(const UInt64 *inSize,
 
 Z7_COM7F_IMF(CHandler::Open(IInStream *stream, const UInt64 *, IArchiveOpenCallback *callback)) {
     COM_TRY_BEGIN
-    Close();
-    HRESULT result;
-    try {
-        result = Open2(stream, callback);
-    } catch (...) {
-        Close();
-        throw;
-    }
-    if (result != S_OK)
-        Close();
-    return result;
+    return OpenArchiveWithCleanup(*this, [&] { return Open2(stream, callback); });
     COM_TRY_END
 }
 
@@ -592,7 +581,6 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *callback) {
         RINOK(callback->SetTotal(NULL, &size))
     CMyComPtr2_Create<ICompressProgressInfo, CCompressProgressInfoImp> progress;
     progress->Init(callback);
-    progress->Offset = 0;
     RINOK(OpenSeq2(stream, progress))
     _isArc = false;
     UInt64 endPos;
@@ -607,17 +595,7 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *callback) {
 
 Z7_COM7F_IMF(CHandler::OpenSeq(ISequentialInStream *stream)) {
     COM_TRY_BEGIN
-    Close();
-    HRESULT result;
-    try {
-        result = OpenSeq2(stream, NULL);
-    } catch (...) {
-        Close();
-        throw;
-    }
-    if (result != S_OK)
-        Close();
-    return result;
+    return OpenArchiveWithCleanup(*this, [&] { return OpenSeq2(stream, NULL); });
     COM_TRY_END
 }
 

@@ -18,8 +18,6 @@ void COptionsPanel::CheckButton_BoolBox(bool supported, const CBoolPair &b2, CBo
     const bool isSet = b2.Def;
     const bool val = isSet ? b2.Val : bb.DefaultVal;
 
-    bb.IsSupported = supported;
-
     CheckButton(bb.Set_Id, isSet);
     ShowItem_Bool(bb.Set_Id, supported);
     CheckButton(bb.Id, val);
@@ -63,13 +61,8 @@ static void AddTimeOption(UString &s, UInt32 val, const UString &unit, const cha
     }
 }
 
-int COptionsPanel::AddPrec(unsigned prec, bool isDefault, UString *textOnly) {
+UString COptionsPanel::PrecisionText(unsigned prec) const {
     UString s;
-    UInt32 writePrec = prec;
-    if (isDefault) {
-        // s += "* ";
-        // writePrec = (UInt32)(Int32)-1;
-    }
     if (prec == kTimePrec_Win)
         AddTimeOption(s, 100, NsString, "Windows");
     else if (prec == kTimePrec_Unix)
@@ -87,25 +80,22 @@ int COptionsPanel::AddPrec(unsigned prec, bool isDefault, UString *textOnly) {
         AddTimeOption(s, d, NsString);
     } else
         s.Add_UInt32(prec);
-    if (textOnly) {
-        *textOnly = s;
-        return 0;
-    }
-    return (int)m_Prec.AddString_SetItemData(s, (qintptr)writePrec);
+    return s;
 }
 
-void COptionsPanel::OnLanguageChange() {
+void COptionsPanel::LoadTimeUnits() {
     LangString(IDS_COMPRESS_SEC, SecString);
     if (SecString.IsEmpty())
         SecString = "sec";
     LangString(IDS_COMPRESS_NS, NsString);
     if (NsString.IsEmpty())
         NsString = "ns";
-    for (int i = 0; i < m_Prec.GetCount(); ++i) {
-        UString text;
-        AddPrec(m_Prec.GetItemData(i), false, &text);
-        m_Prec.SetItemText(i, text);
-    }
+}
+
+void COptionsPanel::OnLanguageChange() {
+    LoadTimeUnits();
+    for (int i = 0; i < m_Prec.GetCount(); ++i)
+        m_Prec.SetItemText(i, PrecisionText(m_Prec.GetItemData(i)));
     // The existing format/method suffix is data, not translated UI text.
     auto *info = static_cast<QLabel *>(GetItem(IDT_COMPRESS_TIME_INFO));
     const QString suffix = info->text().mid(info->text().indexOf(':'));
@@ -176,7 +166,7 @@ void COptionsPanel::SetPrec() {
         if (((flags >> prec) & 1) == 0)
             continue;
         const bool isDefault = (defaultPrec == prec);
-        const int index = AddPrec(prec, isDefault);
+        const int index = m_Prec.AddString_SetItemData(PrecisionText(prec), qintptr(prec));
         if (isDefault)
             defaultPrecIndex = index;
         if (selectedPrec == prec)
@@ -184,7 +174,7 @@ void COptionsPanel::SetPrec() {
     }
 
     if (curSel < 0 && selectedPrec > kTimePrec_DOS)
-        curSel = AddPrec(selectedPrec, false); // isDefault
+        curSel = m_Prec.AddString_SetItemData(PrecisionText(selectedPrec), qintptr(selectedPrec));
     if (curSel < 0)
         curSel = defaultPrecIndex;
     if (curSel >= 0)
@@ -303,12 +293,7 @@ bool COptionsPanel::OnInit() {
 // LangSetDlgItemText(*this, IDX_COMPRESS_TIME_DEFAULT, IDX_COMPRESS_TIME_DEFAULT);
 #endif
 
-    LangString(IDS_COMPRESS_SEC, SecString);
-    if (SecString.IsEmpty())
-        SecString = "sec";
-    LangString(IDS_COMPRESS_NS, NsString);
-    if (NsString.IsEmpty())
-        NsString = "ns";
+    LoadTimeUnits();
 
     {
         // const CArcInfoEx &ai = cd->Get_ArcInfoEx();

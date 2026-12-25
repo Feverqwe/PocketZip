@@ -15,7 +15,7 @@ struct pocketzip_linux_frame_io {
 };
 int unlz4(struct pocketzip_linux_frame_io *, uint64_t *consumed);
 int unlzo(struct pocketzip_linux_frame_io *, uint64_t *consumed);
-int pocketzip_lzop_probe(unsigned char *, size_t);
+int pocketzip_lzop_probe(const unsigned char *, size_t);
 #ifdef __cplusplus
 }
 #endif

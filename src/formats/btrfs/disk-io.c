@@ -75,171 +75,43 @@ short_read:
     return -EUCLEAN;
 }
 
-int btrfs_validate_super(const struct btrfs_fs_info *fs_info, const struct btrfs_super_block *sb,
-                         int mirror_num) {
+int btrfs_validate_super(const struct btrfs_fs_info *fs_info) {
+    const struct btrfs_super_block *sb = &fs_info->super_copy;
     const u32 nodesize = btrfs_super_nodesize(sb);
     const u32 sectorsize = btrfs_super_sectorsize(sb);
-    int ret = 0;
-    const bool ignore_flags = false;
 
-    if (unlikely(btrfs_super_magic(sb) != BTRFS_MAGIC)) {
-        (void)0;
-        ret = -EINVAL;
-    }
-    if (unlikely(btrfs_super_flags(sb) & ~BTRFS_SUPER_FLAG_SUPP)) {
-        if (!ignore_flags) {
-            (void)0;
-            ret = -EINVAL;
-        } else {
-            (void)0;
-        }
-    }
-    if (unlikely(btrfs_super_root_level(sb) >= BTRFS_MAX_LEVEL)) {
-        (void)0;
-        ret = -EINVAL;
-    }
-    if (unlikely(btrfs_super_chunk_root_level(sb) >= BTRFS_MAX_LEVEL)) {
-        (void)0;
-        ret = -EINVAL;
-    }
-    if (unlikely(btrfs_super_log_root_level(sb) >= BTRFS_MAX_LEVEL)) {
-        (void)0;
-        ret = -EINVAL;
-    }
+    if (btrfs_super_magic(sb) != BTRFS_MAGIC ||
+        (btrfs_super_flags(sb) & ~BTRFS_SUPER_FLAG_SUPP) ||
+        btrfs_super_root_level(sb) >= BTRFS_MAX_LEVEL ||
+        btrfs_super_chunk_root_level(sb) >= BTRFS_MAX_LEVEL ||
+        btrfs_super_log_root_level(sb) >= BTRFS_MAX_LEVEL ||
+        !btrfs_supported_blocksize(sectorsize) || !is_power_of_2(nodesize) ||
+        nodesize < sectorsize || nodesize > BTRFS_MAX_METADATA_BLOCKSIZE ||
+        nodesize != get_unaligned_le32(&sb->__unused_leafsize))
+        return -EINVAL;
 
-    /*
-     * Check sectorsize and nodesize first, other check will need it.
-     * Check all possible sectorsize(4K, 8K, 16K, 32K, 64K) here.
-     */
-    if (unlikely(!is_power_of_2(sectorsize) || sectorsize < BTRFS_MIN_BLOCKSIZE ||
-                 sectorsize > BTRFS_MAX_METADATA_BLOCKSIZE)) {
-        (void)0;
-        ret = -EINVAL;
-    }
+    if (!IS_ALIGNED(btrfs_super_root(sb), sectorsize) ||
+        !IS_ALIGNED(btrfs_super_chunk_root(sb), sectorsize) ||
+        !IS_ALIGNED(btrfs_super_log_root(sb), sectorsize) ||
+        memcmp(fs_info->metadata_uuid, btrfs_sb_fsid_ptr(sb), BTRFS_FSID_SIZE) ||
+        memcmp(fs_info->metadata_uuid, sb->dev_item.fsid, BTRFS_FSID_SIZE))
+        return -EINVAL;
 
-    if (unlikely(!btrfs_supported_blocksize(sectorsize))) {
-        (void)0;
-        ret = -EINVAL;
-    }
+    const bool block_group_tree = btrfs_fs_compat_ro(fs_info, BLOCK_GROUP_TREE);
+    const bool free_space_tree_valid = btrfs_fs_compat_ro(fs_info, FREE_SPACE_TREE_VALID);
+    const bool no_holes = btrfs_fs_incompat(fs_info, NO_HOLES);
+    if (block_group_tree && (!free_space_tree_valid || !no_holes))
+        return -EINVAL;
+    if (btrfs_fs_incompat(fs_info, REMAP_TREE) &&
+        (!block_group_tree || !free_space_tree_valid || !no_holes ||
+         btrfs_fs_incompat(fs_info, MIXED_GROUPS) || btrfs_fs_incompat(fs_info, ZONED)))
+        return -EINVAL;
 
-    if (unlikely(!is_power_of_2(nodesize) || nodesize < sectorsize ||
-                 nodesize > BTRFS_MAX_METADATA_BLOCKSIZE)) {
-        (void)0;
-        ret = -EINVAL;
-    }
-    if (unlikely(nodesize != get_unaligned_le32(&sb->__unused_leafsize))) {
-        (void)0;
-        ret = -EINVAL;
-    }
-
-    /* Root alignment check */
-    if (unlikely(!IS_ALIGNED(btrfs_super_root(sb), sectorsize))) {
-        (void)0;
-        ret = -EINVAL;
-    }
-    if (unlikely(!IS_ALIGNED(btrfs_super_chunk_root(sb), sectorsize))) {
-        (void)0;
-        ret = -EINVAL;
-    }
-    if (unlikely(!IS_ALIGNED(btrfs_super_log_root(sb), sectorsize))) {
-        (void)0;
-        ret = -EINVAL;
-    }
-
-    if (unlikely(!false && memcmp(fs_info->super_copy.fsid, sb->fsid, BTRFS_FSID_SIZE) != 0)) {
-        (void)0;
-        ret = -EINVAL;
-    }
-
-    if (unlikely(memcmp(fs_info->metadata_uuid, btrfs_sb_fsid_ptr(sb), BTRFS_FSID_SIZE) != 0)) {
-        (void)0;
-        ret = -EINVAL;
-    }
-
-    if (unlikely(memcmp(fs_info->metadata_uuid, sb->dev_item.fsid, BTRFS_FSID_SIZE) != 0)) {
-        (void)0;
-        ret = -EINVAL;
-    }
-
-    /*
-     * Artificial requirement for block-group-tree to force newer features
-     * (free-space-tree, no-holes) so the test matrix is smaller.
-     */
-    if (unlikely(btrfs_fs_compat_ro(fs_info, BLOCK_GROUP_TREE) &&
-                 (!btrfs_fs_compat_ro(fs_info, FREE_SPACE_TREE_VALID) ||
-                  !btrfs_fs_incompat(fs_info, NO_HOLES)))) {
-        (void)0;
-        ret = -EINVAL;
-    }
-
-    if (btrfs_fs_incompat(fs_info, REMAP_TREE)) {
-        /*
-         * Reduce test matrix for remap tree by requiring block-group-tree
-         * and no-holes. Free-space-tree is a hard requirement.
-         */
-        if (unlikely(!btrfs_fs_compat_ro(fs_info, FREE_SPACE_TREE_VALID) ||
-                     !btrfs_fs_incompat(fs_info, NO_HOLES) ||
-                     !btrfs_fs_compat_ro(fs_info, BLOCK_GROUP_TREE))) {
-            (void)0;
-            ret = -EINVAL;
-        }
-
-        if (unlikely(btrfs_fs_incompat(fs_info, MIXED_GROUPS))) {
-            (void)0;
-            ret = -EINVAL;
-        }
-
-        if (unlikely(btrfs_fs_incompat(fs_info, ZONED))) {
-            (void)0;
-            ret = -EINVAL;
-        }
-
-        if (unlikely(sectorsize > BTRFS_MAX_METADATA_BLOCKSIZE)) {
-            (void)0;
-            ret = -EINVAL;
-        }
-    }
-
-    /*
-     * Hint to catch really bogus numbers, bitflips or so, more exact checks are
-     * done later
-     */
-    if (unlikely(btrfs_super_bytes_used(sb) < 6 * btrfs_super_nodesize(sb))) {
-        (void)0;
-        ret = -EINVAL;
-    }
-    if (unlikely(!is_power_of_2(btrfs_super_stripesize(sb)))) {
-        (void)0;
-        ret = -EINVAL;
-    }
-    if (unlikely(btrfs_super_num_devices(sb) > (1UL << 31)))
-        (void)0;
-    if (unlikely(btrfs_super_num_devices(sb) == 0)) {
-        (void)0;
-        ret = -EINVAL;
-    }
-
-    if (unlikely(mirror_num >= 0 && btrfs_super_bytenr(sb) != btrfs_sb_offset(mirror_num))) {
-        (void)0;
-        ret = -EINVAL;
-    }
-
-    if (unlikely(ret))
-        return ret;
-
-    ret = validate_sys_chunk_array(fs_info, sb);
-
-    /*
-     * The generation is a global counter, we'll trust it more than the others
-     * but it's still possible that it's the one that's wrong.
-     */
-    if (unlikely(btrfs_super_generation(sb) < btrfs_super_chunk_root_generation(sb)))
-        (void)0;
-    if (unlikely(btrfs_super_generation(sb) < btrfs_super_cache_generation(sb) &&
-                 btrfs_super_cache_generation(sb) != (u64)-1))
-        (void)0;
-
-    return ret;
+    if (btrfs_super_bytes_used(sb) < 6 * nodesize ||
+        !is_power_of_2(btrfs_super_stripesize(sb)) || !btrfs_super_num_devices(sb) ||
+        btrfs_super_bytenr(sb) != BTRFS_SUPER_INFO_OFFSET)
+        return -EINVAL;
+    return validate_sys_chunk_array(fs_info, sb);
 }
 
 int btrfs_check_super_csum(struct btrfs_fs_info *fs_info, const struct btrfs_super_block *disk_sb) {
@@ -296,11 +168,9 @@ int btrfs_validate_extent_buffer(struct extent_buffer *eb,
  * Retain the exact root-node owner check, distinct from shared descendant nodes.
  * btrfs_get_root_ref's live-root reference check follows the completed read. */
 int btrfs_read_tree_root(struct btrfs_fs_info *info, u64 id, struct btrfs_root *root) {
-    struct btrfs_path path = {0};
-    struct btrfs_key key = {id, BTRFS_ROOT_ITEM_KEY, UINT64_MAX};
     struct btrfs_root_item item;
     struct btrfs_tree_parent_check check = {0};
-    int ret = btrfs_find_root(&info->tree_root, &key, &path, &item, NULL);
+    int ret = btrfs_find_root(&info->tree_root, id, &item);
     if (ret)
         return ret > 0 ? -ENOENT : ret;
     *root = (struct btrfs_root){info, btrfs_root_bytenr(&item), btrfs_root_generation(&item),
@@ -320,26 +190,15 @@ int btrfs_read_tree_root(struct btrfs_fs_info *info, u64 id, struct btrfs_root *
     return ret;
 }
 
-u64 btrfs_sb_offset(int mirror) {
-    u64 start = 16384;
-    if (mirror)
-        return start << (12 * mirror);
-    return BTRFS_SUPER_INFO_OFFSET;
-}
-
 /* Stream adapter for Linux read_tree_block: no block repair is performed. */
 struct extent_buffer *read_tree_block(struct btrfs_fs_info *fs_info, u64 bytenr,
                                       const struct btrfs_tree_parent_check *check) {
     if (!check || !bytenr || !IS_ALIGNED(bytenr, fs_info->sectorsize))
         return ERR_PTR(-EUCLEAN);
-    struct extent_buffer *eb = calloc(1, sizeof(*eb));
+    struct extent_buffer *eb = malloc(sizeof(*eb) + fs_info->nodesize);
     if (!eb)
         return ERR_PTR(-ENOMEM);
-    eb->data = malloc(fs_info->nodesize);
-    if (!eb->data) {
-        free(eb);
-        return ERR_PTR(-ENOMEM);
-    }
+    eb->data = (u8 *)(eb + 1);
     eb->fs_info = fs_info;
     eb->start = bytenr;
     eb->len = fs_info->nodesize;
@@ -358,12 +217,7 @@ struct extent_buffer *read_tree_block(struct btrfs_fs_info *fs_info, u64 bytenr,
     return ERR_PTR(ret);
 }
 
-void free_extent_buffer(struct extent_buffer *eb) {
-    if (eb) {
-        free(eb->data);
-        free(eb);
-    }
-}
+void free_extent_buffer(struct extent_buffer *eb) { free(eb); }
 
 void read_extent_buffer(const struct extent_buffer *eb, void *dest, size_t start, size_t len) {
     /* Tree block and item validation precedes all offset-based access. */

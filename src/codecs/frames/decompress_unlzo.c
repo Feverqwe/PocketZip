@@ -28,11 +28,10 @@ static const unsigned char lzop_magic[] = {
 #define HEADER_SIZE_MIN       (9 + 5     + 4 + 8     + 1       + 4)
 #define HEADER_SIZE_MAX       (9 + 7 + 1 + 8 + 8 + 4 + 1 + 255 + 4)
 
-STATIC inline long INIT parse_header(u8 *input, long *skip, long in_len, u32 *flags_out)
+static int parse_header(const u8 *input, long *skip, long in_len, u32 *flags_out)
 {
 	int l;
-	u8 *parse = input;
-	u8 *end = input + in_len;
+	const u8 *parse = input;
 	u16 version;
 	u32 flags;
 
@@ -43,6 +42,7 @@ STATIC inline long INIT parse_header(u8 *input, long *skip, long in_len, u32 *fl
 	 */
 	if (in_len < HEADER_SIZE_MIN)
 		return 0;
+	const u8 *end = input + in_len;
 
 	/* read magic: 9 first bits */
 	for (l = 0; l < 9; l++) {
@@ -100,235 +100,134 @@ STATIC inline long INIT parse_header(u8 *input, long *skip, long in_len, u32 *fl
 	return 1;
 }
 
-int pocketzip_lzop_probe(unsigned char *input, size_t size)
+int pocketzip_lzop_probe(const unsigned char *input, size_t size)
 {
 	long skip;
 	u32 flags;
 	return size <= LONG_MAX && parse_header(input, &skip, (long)size, &flags);
 }
 
+/* Keep bytes already read with the header before asking the stream for more. */
+static int ensure_input(struct pocketzip_linux_frame_io *io, u8 *input,
+			long *available, long required)
+{
+	if (*available < required) {
+		const long size = io->fill(io->opaque, input + *available, required - *available);
+		if (size > 0)
+			*available += size;
+	}
+	if (*available >= required)
+		return 1;
+	io->error(io->opaque, "file corrupted");
+	return 0;
+}
+
+static int read_word(struct pocketzip_linux_frame_io *io, u8 **input,
+		     long *available, u32 *value)
+{
+	if (!ensure_input(io, *input, available, 4))
+		return 0;
+	*value = get_unaligned_be32(*input);
+	*input += 4;
+	*available -= 4;
+	return 1;
+}
+
 int unlzo(struct pocketzip_linux_frame_io *io, uint64_t *posp)
 {
-	u8 *input = NULL, *output = NULL;
-	long in_len = 0;
-	const int fill = 1, flush = 1;
-	if (!io || !io->fill || !io->flush || !io->error || !posp)
+	if (!pocketzip_frame_begin(io, posp))
 		return -1;
-	io->allocation_failed = 0;
 
-	u8 r = 0;
-	long skip = 0;
-	u32 src_len, dst_len;
-	u32 flags, sums[4];
-	size_t tmp;
-	u8 *in_buf, *in_buf_save, *out_buf;
-	int ret = -1;
-
-	if (output) {
-		out_buf = output;
-	} else if (!flush) {
-		error("NULL output pointer and no flush function provided");
-		goto exit;
-	} else {
-		out_buf = malloc(LZO_BLOCK_SIZE);
-		if (!out_buf) {
-			error("Could not allocate output buffer");
-			goto exit;
-		}
+	int result = -1;
+	u8 *output = pocketzip_frame_alloc(io, LZO_BLOCK_SIZE);
+	if (!output) {
+		io->error(io->opaque, "Could not allocate output buffer");
+		return -1;
+	}
+	u8 *buffer = pocketzip_frame_alloc(io, lzo1x_worst_compress(LZO_BLOCK_SIZE));
+	if (!buffer) {
+		io->error(io->opaque, "Could not allocate input buffer");
+		goto free_output;
 	}
 
-	if (input && fill) {
-		error("Both input pointer and fill function provided, don't know what to do");
-		goto exit_1;
-	} else if (input) {
-		in_buf = input;
-	} else if (!fill) {
-		error("NULL input pointer and missing fill function");
-		goto exit_1;
-	} else {
-		in_buf = malloc(lzo1x_worst_compress(LZO_BLOCK_SIZE));
-		if (!in_buf) {
-			error("Could not allocate input buffer");
-			goto exit_1;
-		}
+	*posp = 0;
+	long available = io->fill(io->opaque, buffer, HEADER_SIZE_MAX);
+	long header_size;
+	u32 flags;
+	if (!parse_header(buffer, &header_size, available, &flags)) {
+		io->error(io->opaque, "invalid header");
+		goto free_input;
 	}
-	in_buf_save = in_buf;
-
-	if (posp)
-		*posp = 0;
-
-	if (fill) {
-		/*
-		 * Start from in_buf + HEADER_SIZE_MAX to make it possible
-		 * to use memcpy() to copy the unused data to the beginning
-		 * of the buffer. This way memmove() isn't needed which
-		 * is missing from pre-boot environments of most archs.
-		 */
-		in_buf += HEADER_SIZE_MAX;
-		in_len = fill(in_buf, HEADER_SIZE_MAX);
-	}
-
-	if (!parse_header(in_buf, &skip, in_len, &flags)) {
-		error("invalid header");
-		goto exit_2;
-	}
-	in_buf += skip;
-	in_len -= skip;
-
-	if (fill) {
-		/* Move the unused data to the beginning of the buffer. */
-		memcpy(in_buf_save, in_buf, in_len);
-		in_buf = in_buf_save;
-	}
-
-	if (posp)
-		*posp = skip;
+	available -= header_size;
+	memmove(buffer, buffer + header_size, available);
+	*posp = header_size;
 
 	for (;;) {
-		/* read uncompressed block size */
-		if (fill && in_len < 4) {
-			skip = fill(in_buf + in_len, 4 - in_len);
-			if (skip > 0)
-				in_len += skip;
-		}
-		if (in_len < 4) {
-			error("file corrupted");
-			goto exit_2;
-		}
-		dst_len = get_unaligned_be32(in_buf);
-		in_buf += 4;
-		in_len -= 4;
-
-		/* exit if last block */
+		u8 *input = buffer;
+		u32 dst_len, src_len;
+		if (!read_word(io, &input, &available, &dst_len))
+			goto free_input;
 		if (dst_len == 0) {
-			if (posp)
-				*posp += 4;
+			*posp += 4;
 			break;
 		}
-
 		if (dst_len > LZO_BLOCK_SIZE) {
-			error("dest len longer than block size");
-			goto exit_2;
+			io->error(io->opaque, "dest len longer than block size");
+			goto free_input;
+		}
+		if (!read_word(io, &input, &available, &src_len))
+			goto free_input;
+		if (src_len == 0 || src_len > dst_len) {
+			io->error(io->opaque, "file corrupted");
+			goto free_input;
 		}
 
-		/* read compressed block size */
-		if (fill && in_len < 4) {
-			skip = fill(in_buf + in_len, 4 - in_len);
-			if (skip > 0)
-				in_len += skip;
+		/* Checksums are ordered as output Adler-32, output CRC-32,
+		 * then compressed Adler-32 and CRC-32 for compressed blocks. */
+		const int compressed = src_len != dst_len;
+		const u32 masks[] = {1, 0x100, 2, 0x200};
+		u32 sums[4];
+		for (unsigned i = 0; i < (compressed ? 4u : 2u); ++i) {
+			if ((flags & masks[i]) && !read_word(io, &input, &available, &sums[i]))
+				goto free_input;
 		}
-		if (in_len < 4) {
-			error("file corrupted");
-			goto exit_2;
-		}
-		src_len = get_unaligned_be32(in_buf);
-		in_buf += 4;
-		in_len -= 4;
+		if (!ensure_input(io, input, &available, src_len))
+			goto free_input;
 
-		if (src_len <= 0 || src_len > dst_len) {
-			error("file corrupted");
-			goto exit_2;
-		}
-		/* lzop checksum ordering is shared by stored and compressed blocks.
-		 * The kernel's fixed four-byte skip is only valid for one D checksum. */
-		for (unsigned i = 0; i < 4; ++i) {
-			const u32 mask = i == 0 ? 1 : i == 1 ? 0x100 : i == 2 ? 2 : 0x200;
-			sums[i] = 0;
-			if (!(flags & mask) || (i >= 2 && src_len == dst_len))
-				continue;
-			if (fill && in_len < 4) {
-				skip = fill(in_buf + in_len, 4 - in_len);
-				if (skip > 0) in_len += skip;
+		if (compressed) {
+			if (((flags & 2) && sums[2] != pocketzip_frame_checksum(0, input, src_len)) ||
+			    ((flags & 0x200) && sums[3] != pocketzip_frame_checksum(1, input, src_len))) {
+				io->error(io->opaque, "Compressed checksum violation");
+				goto free_input;
 			}
-			if (in_len < 4) {
-				error("file corrupted");
-				goto exit_2;
+			size_t decoded = dst_len;
+			if (lzo1x_decompress_safe(input, src_len, output, &decoded) != LZO_E_OK ||
+			    decoded != dst_len) {
+				io->error(io->opaque, "Compressed data violation");
+				goto free_input;
 			}
-			sums[i] = get_unaligned_be32(in_buf);
-			in_buf += 4;
-			in_len -= 4;
+		} else {
+			memcpy(output, input, src_len);
 		}
 
-		/* decompress */
-		if (fill && in_len < src_len) {
-			skip = fill(in_buf + in_len, src_len - in_len);
-			if (skip > 0)
-				in_len += skip;
+		if (((flags & 1) && sums[0] != pocketzip_frame_checksum(0, output, dst_len)) ||
+		    ((flags & 0x100) && sums[1] != pocketzip_frame_checksum(1, output, dst_len))) {
+			io->error(io->opaque, "Output checksum violation");
+			goto free_input;
 		}
-		if (in_len < src_len) {
-			error("file corrupted");
-			goto exit_2;
-		}
-		if (src_len != dst_len &&
-		    (((flags & 2) && sums[2] != pocketzip_frame_checksum(0, in_buf, src_len)) ||
-		     ((flags & 0x200) && sums[3] != pocketzip_frame_checksum(1, in_buf, src_len)))) {
-			error("Compressed checksum violation");
-			goto exit_2;
-		}
-		tmp = dst_len;
-
-		/* When the input data is not compressed at all,
-		 * lzo1x_decompress_safe will fail, so call memcpy()
-		 * instead */
-		if (unlikely(dst_len == src_len))
-			memcpy(out_buf, in_buf, src_len);
-		else {
-			r = lzo1x_decompress_safe((u8 *) in_buf, src_len,
-						out_buf, &tmp);
-
-			if (r != LZO_E_OK || dst_len != tmp) {
-				error("Compressed data violation");
-				goto exit_2;
-			}
-		}
-
-		if (((flags & 1) && sums[0] != pocketzip_frame_checksum(0, out_buf, dst_len)) ||
-		    ((flags & 0x100) && sums[1] != pocketzip_frame_checksum(1, out_buf, dst_len))) {
-			error("Output checksum violation");
-			goto exit_2;
-		}
-		if (flush && flush(out_buf, dst_len) != dst_len)
-			goto exit_2;
-		if (output)
-			out_buf += dst_len;
-		if (posp)
-			*posp += src_len + 8 + ((flags & 1) ? 4 : 0) + ((flags & 0x100) ? 4 : 0) +
-				(src_len < dst_len ? (((flags & 2) ? 4 : 0) + ((flags & 0x200) ? 4 : 0)) : 0);
-
-		in_buf += src_len;
-		in_len -= src_len;
-		if (fill) {
-			/*
-			 * If there happens to still be unused data left in
-			 * in_buf, move it to the beginning of the buffer.
-			 * Use a loop to avoid memmove() dependency.
-			 */
-			if (in_len > 0)
-				for (skip = 0; skip < in_len; ++skip)
-					in_buf_save[skip] = in_buf[skip];
-			in_buf = in_buf_save;
-		}
+		if (io->flush(io->opaque, output, dst_len) != (long)dst_len)
+			goto free_input;
+		input += src_len;
+		available -= src_len;
+		*posp += input - buffer;
+		if (available)
+			memmove(buffer, input, available);
 	}
+	result = 0;
 
-	ret = 0;
-exit_2:
-	if (!input)
-		free(in_buf_save);
-exit_1:
-	if (!output)
-		free(out_buf);
-exit:
-	return ret;
+free_input:
+	free(buffer);
+free_output:
+	free(output);
+	return result;
 }
-
-#ifdef PREBOOT
-STATIC int INIT __decompress(unsigned char *buf, long len,
-			   long (*fill)(void*, unsigned long),
-			   long (*flush)(void*, unsigned long),
-			   unsigned char *out_buf, long olen,
-			   long *pos,
-			   void (*error)(char *x))
-{
-	return unlzo(buf, len, fill, flush, out_buf, pos, error);
-}
-#endif

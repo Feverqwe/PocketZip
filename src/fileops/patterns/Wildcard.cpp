@@ -6,10 +6,7 @@
 #include "fileops/patterns/Wildcard.h"
 #ifdef QT_CORE_LIB
 #include "ui/diagnostics/qtdiagnostictext.h"
-#include <QString>
 #include <string>
-
-static char16_t MyCharUpper(char16_t c) { return QChar(c).toUpper().unicode(); }
 #endif
 
 extern bool g_CaseSensitive;
@@ -140,12 +137,10 @@ int CompareFileNames(const char *s1, const char *s2) {
 // ? - any char
 // * - any char or empty
 
-// One source algorithm serves native wchar_t paths and Qt UTF-16 selection.
-template <typename Char>
-static bool EnhancedMaskTest(const Char *mask, const Char *name, bool caseSensitive) {
+static bool EnhancedMaskTest(const wchar_t *mask, const wchar_t *name, bool caseSensitive) {
     for (;;) {
-        const Char m = *mask;
-        const Char c = *name;
+        const wchar_t m = *mask;
+        const wchar_t c = *name;
         if (m == 0)
             return (c == 0);
         if (m == '*') {
@@ -210,13 +205,6 @@ void SplitPathToParts_Smart(const UString &path, UString &dirPrefix, UString &na
     name = p;
 }
 
-/*
-UString ExtractDirPrefixFromPath(const UString &path)
-{
-  return path.Left(path.ReverseFind_PathSepar() + 1));
-}
-*/
-
 UString ExtractFileNameFromPath(const UString &path) {
     return UString(path.Ptr((unsigned)(path.ReverseFind_PathSepar() + 1)));
 }
@@ -226,16 +214,6 @@ bool DoesWildcardMatchName(const UString &mask, const UString &name) {
 }
 
 #ifdef QT_CORE_LIB
-bool DoesWildcardMatchName(const char16_t *mask, const char16_t *name) {
-    return EnhancedMaskTest(mask, name, false);
-}
-
-bool DoesWildcardMatchName(QStringView mask, QStringView name) {
-    const std::u16string maskString = mask.toString().toStdU16String();
-    const std::u16string nameString = name.toString().toStdU16String();
-    return DoesWildcardMatchName(maskString.c_str(), nameString.c_str());
-}
-
 void SplitPathToParts_Smart(const QString &path, QString &dirPrefix, QString &name) {
     const std::wstring native = path.toStdWString();
     UString prefix, leaf;

@@ -15,14 +15,12 @@ class CFoldersPage : public QWidget {
     QPushButton *_workBrowse;
     QString _settingsPath;
     bool _needSave = false;
-    bool _initMode = true;
     void MyEnableControls();
     void ModifiedEvent();
     void OnFoldersWorkButtonPath();
     bool ReadPath(UString &path);
     bool UsesSpecifiedPath() const;
-    bool OnInit();
-    bool OnButtonClicked(unsigned buttonID);
+    void LoadSettings();
 
   public:
     explicit CFoldersPage(const QString &settingsPath, QWidget *parent = nullptr);

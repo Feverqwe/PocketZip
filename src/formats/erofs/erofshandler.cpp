@@ -2,7 +2,6 @@
 // 7-Zip archive presentation for the Linux EROFS C read-side modules.
 #include "7zip/Common/RegisterArc.h"
 #include "7zip/Common/StreamObjects.h"
-#include "7zip/Common/StreamUtils.h"
 #include "Common/ComTry.h"
 #include "Common/IntToString.h"
 #include "Common/StringConvert.h"
@@ -10,12 +9,12 @@
 #include "Windows/PropVariant.h"
 #include "Windows/TimeUtils.h"
 #include "compat/linux/include/linux/kdev_t.h"
-#include "formats/erofs/erofsarchiveattributes.h"
+#include "archive/streams/seekposition.h"
+#include "formats/common/extractfilestreams.h"
+#include "archive/resources/archiveattributes.h"
 #include "formats/erofs/erofsarchivereader.h"
 #include <algorithm>
-#include <array>
 #include <cstring>
-#include <map>
 #include <set>
 #include <span>
 #include <string>
@@ -48,7 +47,7 @@ struct Item {
     UString path, symlink;
     erofs_item inode{};
     UInt32 parent = UInt32(-1);
-    std::shared_ptr<const ErofsAttribute> attribute;
+    std::shared_ptr<const ArchiveAttribute> attribute;
 };
 struct Pending {
     UString prefix;
@@ -88,18 +87,9 @@ class FileStream final : public IInStream, public CMyUnknownImp {
         return reader_->Result(result ? 0 : result.error().code);
     }
     Z7_COM7F_IMF(Seek(Int64 offset, UInt32 origin, UInt64 *position)) override {
-        if (origin > STREAM_SEEK_END)
-            return E_INVALIDARG;
-        const UInt64 base = origin == STREAM_SEEK_SET   ? 0
-                            : origin == STREAM_SEEK_CUR ? position_
-                                                        : size_;
-        if ((offset < 0 && UInt64(-(offset + 1)) + 1 > base) ||
-            (offset >= 0 && UInt64(offset) > UInt64(INT64_MAX) - base))
-            return E_INVALIDARG;
-        position_ = offset < 0 ? base - (UInt64(-(offset + 1)) + 1) : base + UInt64(offset);
-        if (position)
-            *position = position_;
-        return S_OK;
+        return SeekStreamPosition(offset, origin, size_, position_, position) == S_OK
+                   ? S_OK
+                   : E_INVALIDARG;
     }
 };
 } // namespace
@@ -126,7 +116,6 @@ class CHandler final : public IInArchive,
     HRESULT AddItem(Tree &, const char *, size_t, UInt64);
     HRESULT ReadTree();
     HRESULT ReadAttributes();
-    HRESULT ExtractItem(UInt32, Int32, IArchiveExtractCallback *);
 };
 
 int CHandler::Emit(void *context, const char *name, size_t size, uint64_t nid, unsigned int) {
@@ -200,71 +189,9 @@ HRESULT CHandler::ReadTree() {
 }
 
 HRESULT CHandler::ReadAttributes() {
-    using Values = std::vector<std::shared_ptr<const ErofsAttribute>>;
-    std::map<UInt64, Values> cache;
-    const auto load = [&](UInt64 nid, const Values *&values) -> HRESULT {
-        auto found = cache.find(nid);
-        if (found == cache.end()) {
-            ErofsFile file;
-            RINOK(reader_->OpenFile(nid, file))
-            std::vector<ErofsAttribute> attributes;
-            RINOK(ReadErofsAttributes(*reader_, file.get(), attributes))
-            Values owned;
-            for (auto &attribute : attributes)
-                owned.push_back(std::make_shared<ErofsAttribute>(std::move(attribute)));
-            found = cache.emplace(nid, std::move(owned)).first;
-        }
-        values = &found->second;
-        return S_OK;
-    };
-    const auto append = [&](UInt32 parent, const Values &values) -> HRESULT {
-        for (const auto &attribute : values) {
-            if (items_.size() == UINT32_MAX)
-                return S_FALSE;
-            Item item;
-            item.parent = parent;
-            item.attribute = attribute;
-            item.path = items_[parent].path;
-            item.path += L':';
-            item.path += attribute->name;
-            item.inode = items_[parent].inode;
-            item.inode.mode = regularType | 0444;
-            item.inode.size = item.inode.packed_size = attribute->value.size();
-            item.inode.nlink = 1;
-            items_.push_back(std::move(item));
-        }
-        return S_OK;
-    };
-    const UInt32 count = UInt32(items_.size());
-    for (UInt32 i = 0; i < count; ++i) {
-        const Values *values;
-        RINOK(load(items_[i].inode.nid, values))
-        RINOK(append(i, *values))
-    }
-    const Values *root;
-    RINOK(load(reader_->info.root_nid, root))
-    if (!root->empty()) {
-        if (items_.size() == UINT32_MAX)
-            return S_FALSE;
-        Item item;
-        item.path = L"[ROOT]";
-        for (;;) {
-            bool collision = false;
-            for (UInt32 i = 0; i < count; ++i)
-                if (items_[i].path.IsEqualTo_NoCase(item.path))
-                    collision = true;
-            if (!collision)
-                break;
-            item.path += L'_';
-        }
-        ErofsFile file;
-        RINOK(reader_->OpenFile(reader_->info.root_nid, file))
-        erofs_get_file_info(file.get(), &item.inode);
-        const UInt32 parent = UInt32(items_.size());
-        items_.push_back(std::move(item));
-        RINOK(append(parent, *root))
-    }
-    return S_OK;
+    return PublishArchiveAttributes<ErofsFile>(items_, reader_->info.root_nid, *reader_,
+                                               [](const erofs_item &inode) { return inode.nid; },
+                                               erofs_read_xattrs, erofs_get_file_info);
 }
 
 Z7_COM7F_IMF(CHandler::Open(IInStream *stream, const UInt64 *, IArchiveOpenCallback *callback)) {
@@ -436,78 +363,14 @@ Z7_COM7F_IMF(CHandler::GetStream(UInt32 index, ISequentialInStream **stream)) {
     COM_TRY_END
 }
 
-HRESULT CHandler::ExtractItem(UInt32 index, Int32 testMode, IArchiveExtractCallback *callback) {
-    const auto &item = items_[index];
-    const Int32 askMode = testMode ? NExtract::NAskMode::kTest : NExtract::NAskMode::kExtract;
-    CMyComPtr<ISequentialOutStream> output;
-    RINOK(callback->GetStream(index, &output, askMode))
-    const UInt64 size = HasData(item.inode) ? item.inode.size : 0;
-    if (!testMode && !output && !IsDir(item.inode)) {
-        reader_->completed += size;
-        return S_OK;
-    }
-    RINOK(callback->PrepareOperation(askMode))
-    Int32 operation = NExtract::NOperationResult::kOK;
-    if (!IsDir(item.inode) && size) {
-        CMyComPtr<ISequentialInStream> source;
-        HRESULT result = GetStream(index, &source);
-        if (FAILED(result))
-            return result;
-        if (result != S_OK)
-            operation = NExtract::NOperationResult::kDataError;
-        std::array<Byte, 65536> buffer;
-        UInt64 processedTotal = 0;
-        while (operation == NExtract::NOperationResult::kOK && processedTotal < size) {
-            UInt32 count = 0;
-            result = source->Read(buffer.data(), UInt32(buffer.size()), &count);
-            if (FAILED(result))
-                return result;
-            if (result != S_OK || !count || count > size - processedTotal) {
-                operation = NExtract::NOperationResult::kDataError;
-                break;
-            }
-            if (output)
-                RINOK(WriteStream(output, buffer.data(), count))
-            processedTotal += count;
-            if (item.attribute)
-                reader_->completed += count;
-        }
-    }
-    output.Release();
-    return callback->SetOperationResult(operation);
-}
-
 Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 count, Int32 testMode,
                                IArchiveExtractCallback *callback)) {
     COM_TRY_BEGIN
     if (!reader_)
         return E_FAIL;
-    const bool all = count == UInt32(-1);
-    if (all)
-        count = UInt32(items_.size());
-    UInt64 total = 0;
-    for (UInt32 i = 0; i < count; ++i) {
-        const UInt32 index = all ? i : indices[i];
-        if (index >= items_.size())
-            return E_INVALIDARG;
-        const UInt64 size = HasData(items_[index].inode) ? items_[index].inode.size : 0;
-        if (UINT64_MAX - total < size)
-            return E_INVALIDARG;
-        total += size;
-    }
-    RINOK(callback->SetTotal(total))
-    reader_->completed = 0;
-    reader_->ResetTransport();
-    reader_->extractCallback = callback;
-    struct Reset {
-        ErofsArchiveReader &reader;
-        ~Reset() { reader.extractCallback = nullptr; }
-    } reset{*reader_};
-    for (UInt32 i = 0; i < count; ++i) {
-        RINOK(callback->SetCompleted(&reader_->completed))
-        RINOK(ExtractItem(all ? i : indices[i], testMode, callback))
-    }
-    return callback->SetCompleted(&reader_->completed);
+    const auto readError = [] { return NExtract::NOperationResult::kDataError; };
+    return ExtractFileStreams(*this, items_, *reader_, indices, count, testMode, callback, IsDir,
+                              HasData, readError);
     COM_TRY_END
 }
 

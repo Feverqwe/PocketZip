@@ -32,7 +32,9 @@
 #include <errno.h>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
+#include <utility>
 // #include "../Compress/LzmaDecoder.h"
 
 namespace NArchive {
@@ -46,10 +48,6 @@ static const unsigned kNumDirLevelsMax = 1 << 10;
 #define LE_16(offs, dest) dest = GetUi16(p + (offs))
 #define LE_32(offs, dest) dest = GetUi32(p + (offs))
 #define LE_64(offs, dest) dest = GetUi64(p + (offs))
-
-#define GET_16(offs, dest) dest = GetUi16(p + (offs))
-#define GET_32(offs, dest) dest = GetUi32(p + (offs))
-#define GET_64(offs, dest) dest = GetUi64(p + (offs))
 
 static const UInt32 kSignature32_LE = 0x73717368;
 #define kMethod_ZLIB 1
@@ -81,17 +79,6 @@ static const UInt32 k_TypeToMode[] = {0,
                                       MY_LIN_S_IFIFO,
                                       MY_LIN_S_IFSOCK};
 
-enum {
-    kFlag_UNC_INODES,
-    kFlag_UNC_DATA,
-    kFlag_CHECK,
-    kFlag_UNC_FRAGS,
-    kFlag_NO_FRAGS,
-    kFlag_ALWAYS_FRAG,
-    kFlag_DUPLICATE,
-    kFlag_EXPORT
-};
-
 static const char *const k_Flags[] = {"UNCOMPRESSED_INODES",
                                       "UNCOMPRESSED_DATA",
                                       "CHECK",
@@ -117,7 +104,6 @@ struct CHeader {
     UInt32 NumInodes;
     UInt32 CTime;
     UInt32 BlockSize;
-    UInt32 NumFrags;
     UInt16 Method;
     UInt16 BlockSizeLog;
     UInt16 Flags;
@@ -126,31 +112,20 @@ struct CHeader {
     UInt16 Minor;
     UInt64 RootInode;
     UInt64 Size;
-    UInt64 UidTable;
-    UInt64 GidTable;
-    UInt64 XattrIdTable;
     UInt64 InodeTable;
     UInt64 DirTable;
-    UInt64 FragTable;
-    UInt64 LookupTable;
 
     void Parse4(const Byte *p) {
         LE_32(0x08, CTime);
         LE_32(0x0C, BlockSize);
-        LE_32(0x10, NumFrags);
         LE_16(0x14, Method);
         LE_16(0x16, BlockSizeLog);
         LE_16(0x18, Flags);
         LE_16(0x1A, NumIDs);
         LE_64(0x20, RootInode);
         LE_64(0x28, Size);
-        LE_64(0x30, UidTable);
-        LE_64(0x38, XattrIdTable);
         LE_64(0x40, InodeTable);
         LE_64(0x48, DirTable);
-        LE_64(0x50, FragTable);
-        LE_64(0x58, LookupTable);
-        GidTable = 0;
     }
 
     bool Parse(const Byte *p) {
@@ -165,7 +140,6 @@ struct CHeader {
         return InodeTable < DirTable && DirTable <= Size && BlockSizeLog >= 12 &&
                BlockSizeLog <= 20 && BlockSize == ((UInt32)1 << BlockSizeLog);
     }
-    unsigned GetFileNameOffset() const { return 8; }
     unsigned GetSymLinkOffset() const { return 24; }
 };
 
@@ -469,9 +443,9 @@ Z7_CLASS_IMP_CHandler_IInArchive_2(
                              uint64_t *start, unsigned *size);
   HRESULT GetLinuxPackSize(unsigned node, UInt64 &total);
   HRESULT _linuxReadResult = S_OK;
-  UInt64 _metadataReadEnd = 0;
   static int ReadLinux(void *opaque, uint64_t offset, void *data, size_t size);
   HRESULT InitLinuxDecoder();
+  UInt64 _metadataReadEnd = 0;
   static int ReadLinuxMetadata(void *, uint64_t, void *, unsigned *, uint64_t *);
   HRESULT LoadLinuxTables(UInt64 &directoryEnd);
   HRESULT LoadFragment(CNode &node);
@@ -487,8 +461,10 @@ Z7_CLASS_IMP_CHandler_IInArchive_2(
   std::set<UInt32> _incompleteAttributes;
   std::set<UInt32> _unavailableIds;
   std::set<UInt32> _incompleteDirectories;
-  std::map<UInt32, std::pair<UInt64, UInt16>> _inodeReferences;
-  std::map<UInt32, std::pair<UInt64, UInt16>> _inventoryReferences;
+  using CInodeReferences = std::map<UInt32, std::pair<UInt64, UInt16>>;
+  CInodeReferences _inodeReferences;
+  CInodeReferences _inventoryReferences;
+  void RecordInodeReference(CInodeReferences &references, const CNode &node, UInt64 reference);
   using CInodePosition = std::pair<UInt64, unsigned>;
   std::map<UInt64, std::pair<unsigned, CInodePosition>> _inodeNodes;
   std::set<UInt64> _badInodeReferences;
@@ -500,7 +476,7 @@ Z7_CLASS_IMP_CHandler_IInArchive_2(
   static HRESULT ReadInodeBytes(void *, UInt64 *, unsigned *, void *, unsigned);
   HRESULT ReadInode(UInt64 reference, CNode &node, std::vector<Byte> &link,
                     CInodePosition &end, bool complete);
-  HRESULT AddInode(UInt64 reference, const CNode &node, const std::vector<Byte> &link,
+  HRESULT AddInode(UInt64 reference, const CNode &node, std::vector<Byte> &&link,
                    const CInodePosition &end, int &index);
   HRESULT ReadNode(UInt64 reference, int &nodeIndex);
   bool _inodeMappingLimitations = false;
@@ -548,16 +524,13 @@ Z7_CLASS_IMP_CHandler_IInArchive_2(
     return InStream_SeekSet(_stream, offset);
   }
 
-  HRESULT Decompress(ISequentialOutStream *outStream, Byte *outBuf, bool *outBufWasWritten, UInt32 *outBufWasWrittenSize,
-      UInt32 inSize, UInt32 outSizeMax);
-  HRESULT ReadMetadataBlock(UInt32 &packSize, bool *boundaryKnown = NULL,
-                            CDynBufSeqOutStream *output = NULL);
-  HRESULT ReadDirectoryData(UInt64 end);
+  HRESULT Decompress(ISequentialOutStream *outStream, Byte *outBuf, UInt32 inSize,
+                     UInt32 outSizeMax, std::optional<UInt32> &directSize);
+  HRESULT ReadMetadataBlock(UInt32 &packSize);
 
   HRESULT OpenDir(int parent, UInt32 startBlock, UInt32 offset, unsigned level, int &nodeIndex);
   HRESULT Open2(IInStream *inStream);
   AString GetPath(unsigned index) const;
-  const Byte *GetItemName(unsigned index, unsigned &size) const;
   bool GetPackSize(unsigned index, UInt64 &res);
   HRESULT CreateReadStream(UInt32 index, ISequentialInStream **stream, CHandler **reader = NULL);
 
@@ -800,7 +773,17 @@ HRESULT CHandler::ReadInode(UInt64 reference, CNode &node, std::vector<Byte> &li
     return S_OK;
 }
 
-HRESULT CHandler::AddInode(UInt64 reference, const CNode &n, const std::vector<Byte> &link,
+void CHandler::RecordInodeReference(CInodeReferences &references, const CNode &node,
+                                     UInt64 reference) {
+    const UInt16 type = node.Type > kType_SOCK ? node.Type - 7 : node.Type;
+    const auto inserted = references.emplace(node.Number, std::make_pair(reference, type));
+    if (!inserted.second) {
+        inserted.first->second.first = UINT64_MAX;
+        _inodeMappingLimitations = true;
+    }
+}
+
+HRESULT CHandler::AddInode(UInt64 reference, const CNode &n, std::vector<Byte> &&link,
                            const CInodePosition &end, int &nodeIndex) {
     const CInodePosition start(_h.InodeTable + (reference >> 16), (unsigned)reference & 0xFFFF);
     auto next = _inodeNodes.lower_bound(reference);
@@ -811,17 +794,12 @@ HRESULT CHandler::AddInode(UInt64 reference, const CNode &n, const std::vector<B
     } else {
         if (_nodes.Size() >= kNumFilesMax)
             return S_FALSE;
-        const UInt16 type = n.Type > kType_SOCK ? n.Type - 7 : n.Type;
-        const auto inserted = _inodeReferences.emplace(n.Number, std::make_pair(reference, type));
-        if (!inserted.second) {
-            inserted.first->second.first = UINT64_MAX;
-            _inodeMappingLimitations = true;
-        }
+        RecordInodeReference(_inodeReferences, n, reference);
         const unsigned index = _nodes.Size();
         _attributes.resize(index + 1);
         _loadedNodes.Add(false);
         _nodeReferences.Add(reference);
-        _nodeLinks.push_back(link);
+        _nodeLinks.push_back(std::move(link));
         _nodes.Add(n);
         _activeDirs.Add(false);
         _inodeNodes.emplace_hint(next, reference, std::make_pair(index, end));
@@ -863,7 +841,7 @@ HRESULT CHandler::ReadNode(UInt64 reference, int &nodeIndex) {
         _badInodeReferences.insert(reference);
         return S_FALSE;
     }
-    RINOK(AddInode(reference, node, link, end, nodeIndex))
+    RINOK(AddInode(reference, node, std::move(link), end, nodeIndex))
     return S_OK;
 }
 
@@ -929,7 +907,8 @@ HRESULT CHandler::GetLinuxPackSize(unsigned index, UInt64 &total) {
     RINOK(created)
     const CNode &node = _nodes[index];
     total = 0;
-    for (UInt64 i = 0; i < node.GetNumBlocks(_h); ++i) {
+    const UInt64 blocks = node.GetNumBlocks(_h);
+    for (UInt64 i = 0; i < blocks; ++i) {
         uint64_t start;
         unsigned size;
         const HRESULT result = ReadLinuxFileBlock(file.get(), i, &start, &size);
@@ -1060,166 +1039,133 @@ static const CStatProp kArcProps[] = {
     {NULL, kpidBigEndian, VT_BOOL},  {NULL, kpidCTime, VT_FILETIME},
     {NULL, kpidCharacts, VT_BSTR},   {NULL, kpidCodePage, VT_BSTR},
     {NULL, kpidReadOnly, VT_BOOL},   {"Read-only limitations", kpidReadLimitations, VT_BSTR}};
-IMP_IInArchive_Props IMP_IInArchive_ArcProps_WITH_NAME
+IMP_IInArchive_Props
+IMP_IInArchive_ArcProps_WITH_NAME
 
-    HRESULT
-    CHandler::Decompress(ISequentialOutStream *outStream, Byte *outBuf, bool *outBufWasWritten,
-                         UInt32 *outBufWasWrittenSize, UInt32 inSize, UInt32 outSizeMax) {
-    if (outBuf) {
-        *outBufWasWritten = false;
-        *outBufWasWrittenSize = 0;
-    }
-    UInt32 method = _h.Method;
+HRESULT CHandler::Decompress(ISequentialOutStream *outStream, Byte *outBuf, UInt32 inSize,
+                              UInt32 outSizeMax, std::optional<UInt32> &directSize) {
+    const UInt32 method = _h.Method;
     if (method == kMethod_ZLIB) {
-        RINOK(SquashfsDecodeZlib(_limitedInStream, outStream, outSizeMax))
+        directSize.reset();
+        return SquashfsDecodeZlib(_limitedInStream, outStream, outSizeMax);
+    }
 
-    } else {
-        if (_inputBuffer.Size() < inSize)
-            _inputBuffer.Alloc(inSize);
-        RINOK(ReadStream_FALSE(_stream, _inputBuffer, inSize))
+    if (_inputBuffer.Size() < inSize)
+        _inputBuffer.Alloc(inSize);
+    RINOK(ReadStream_FALSE(_stream, _inputBuffer, inSize))
 
-        Byte *dest = outBuf;
-        if (!outBuf) {
-            dest = _dynOutStream->GetBufPtrForWriting(outSizeMax);
-            if (!dest)
+    SizeT destLen = outSizeMax, srcLen = inSize;
+
+    if (method == kMethod_LZO || method == kMethod_LZ4) {
+        const int result =
+            pocketzip_squashfs_decode(_linuxDecoder, _inputBuffer, inSize, outBuf, outSizeMax);
+        if (result < 0)
+            return result == -12 ? E_OUTOFMEMORY : S_FALSE;
+        destLen = (SizeT)result;
+    } else if (method == kMethod_ZSTD) {
+        const Byte *src = _inputBuffer;
+
+        if (!_zstd) {
+            _zstd = ZstdDec_Create(&g_AlignedAlloc, &g_AlignedAlloc);
+            if (!_zstd)
                 return E_OUTOFMEMORY;
         }
 
-        SizeT destLen = outSizeMax, srcLen = inSize;
+        CZstdDecState state;
+        ZstdDecState_Clear(&state);
 
-        if (method == kMethod_LZO || method == kMethod_LZ4) {
-            const int result =
-                pocketzip_squashfs_decode(_linuxDecoder, _inputBuffer, inSize, dest, outSizeMax);
-            if (result < 0)
-                return result == -12 ? E_OUTOFMEMORY : S_FALSE;
-            destLen = (SizeT)result;
-        } else if (method == kMethod_ZSTD) {
-            const Byte *src = _inputBuffer;
+        state.inBuf = src;
+        state.inLim = srcLen; //  + 1; for debug
+        // state.outStep = outSizeMax;
 
-            if (!_zstd) {
-                _zstd = ZstdDec_Create(&g_AlignedAlloc, &g_AlignedAlloc);
-                if (!_zstd)
-                    return E_OUTOFMEMORY;
-            }
+        state.outBuf_fromCaller = outBuf;
+        state.outBufSize_fromCaller = outSizeMax;
+        // state.mustBeFinished = True;
 
-            CZstdDecState state;
-            ZstdDecState_Clear(&state);
-
-            state.inBuf = src;
-            state.inLim = srcLen; //  + 1; for debug
-            // state.outStep = outSizeMax;
-
-            state.outBuf_fromCaller = dest;
-            state.outBufSize_fromCaller = outSizeMax;
-            // state.mustBeFinished = True;
-
-            ZstdDec_Init(_zstd);
-            SRes sres;
-            for (;;) {
-                sres = ZstdDec_Decode(_zstd, &state);
-                if (sres != SZ_OK)
-                    break;
-                if (state.status == ZSTD_STATUS_FINISHED_FRAME)
-                    break;
-                if (state.inLim == state.inPos && (state.status == ZSTD_STATUS_NEEDS_MORE_INPUT ||
-                                                   state.status == ZSTD_STATUS_FINISHED_FRAME))
-                    break;
-                // sres = sres;
-                // break; // for debug
-            }
-
-            CZstdDecResInfo info;
-            // ZstdDecInfo_Clear(&stat);
-            // stat->InSize = state.inPos;
-            ZstdDec_GetResInfo(_zstd, &state, sres, &info);
-            sres = info.decode_SRes;
-            if (sres == SZ_OK) {
-                if (state.status != ZSTD_STATUS_FINISHED_FRAME
-                    // ||stat.UnexpededEnd
-                    || info.extraSize != 0)
-                    sres = SZ_ERROR_DATA;
-            }
+        ZstdDec_Init(_zstd);
+        SRes sres;
+        for (;;) {
+            sres = ZstdDec_Decode(_zstd, &state);
             if (sres != SZ_OK)
-                return SResToHRESULT(sres);
-            if (state.winPos > outSizeMax)
-                return E_FAIL;
-            // memcpy(dest, state.dic, state.dicPos);
-            destLen = state.winPos;
-        } else {
-            ECoderStatus status;
-            const SRes res =
-                XzUnpacker_CodeFullOneStream(&_xz, dest, &destLen, _inputBuffer, &srcLen, &status);
-            if (res != 0)
-                return SResToHRESULT(res);
-            if (status != CODER_STATUS_FINISHED_WITH_MARK || !XzUnpacker_IsStreamWasFinished(&_xz))
-                return S_FALSE;
+                break;
+            if (state.status == ZSTD_STATUS_FINISHED_FRAME)
+                break;
+            if (state.inLim == state.inPos && (state.status == ZSTD_STATUS_NEEDS_MORE_INPUT ||
+                                               state.status == ZSTD_STATUS_FINISHED_FRAME))
+                break;
+            // sres = sres;
+            // break; // for debug
         }
 
-        if (outBuf) {
-            *outBufWasWritten = true;
-            *outBufWasWrittenSize = (UInt32)destLen;
-        } else
-            _dynOutStream->UpdateSize(destLen);
+        CZstdDecResInfo info;
+        // ZstdDecInfo_Clear(&stat);
+        // stat->InSize = state.inPos;
+        ZstdDec_GetResInfo(_zstd, &state, sres, &info);
+        sres = info.decode_SRes;
+        if (sres == SZ_OK) {
+            if (state.status != ZSTD_STATUS_FINISHED_FRAME
+                // ||stat.UnexpededEnd
+                || info.extraSize != 0)
+                sres = SZ_ERROR_DATA;
+        }
+        if (sres != SZ_OK)
+            return SResToHRESULT(sres);
+        if (state.winPos > outSizeMax)
+            return E_FAIL;
+        // memcpy(outBuf, state.dic, state.dicPos);
+        destLen = state.winPos;
+    } else {
+        ECoderStatus status;
+        const SRes res =
+            XzUnpacker_CodeFullOneStream(&_xz, outBuf, &destLen, _inputBuffer, &srcLen, &status);
+        if (res != 0)
+            return SResToHRESULT(res);
+        if (status != CODER_STATUS_FINISHED_WITH_MARK || !XzUnpacker_IsStreamWasFinished(&_xz))
+            return S_FALSE;
     }
+
+    directSize = (UInt32)destLen;
     return S_OK;
 }
 
 // in  : packSize : allowed packSize limit
 // out : packSize : real packSize in block
 // out(packSize) <= in(packSize)
-HRESULT CHandler::ReadMetadataBlock(UInt32 &packSize, bool *boundaryKnown,
-                                    CDynBufSeqOutStream *output) {
-    if (boundaryKnown)
-        *boundaryKnown = false;
-    if (!output)
-        output = _dynOutStream.ClsPtr();
-    Byte temp[3];
-    const unsigned offset = 2;
-    if (offset > packSize)
+HRESULT CHandler::ReadMetadataBlock(UInt32 &packSize) {
+    Byte temp[2];
+    if (sizeof(temp) > packSize)
         return S_FALSE;
-    RINOK(ReadStream_FALSE(_stream, temp, offset))
+    RINOK(ReadStream_FALSE(_stream, temp, sizeof(temp)))
     UInt32 size = GetUi16(temp);
     const bool isCompressed = ((size & kNotCompressedBit16) == 0);
     if (size != kNotCompressedBit16)
         size &= ~kNotCompressedBit16;
     if (size == 0 || size > kMetadataBlockSize)
         return S_FALSE;
-    const UInt32 packSize2 = offset + size;
+    const UInt32 packSize2 = sizeof(temp) + size;
     if (packSize2 > packSize)
         return S_FALSE;
     packSize = packSize2;
-    if (boundaryKnown)
-        *boundaryKnown = true;
     if (isCompressed) {
-        const size_t previousSize = output->GetSize();
-        Byte *buffer = output->GetBufPtrForWriting(kMetadataBlockSize);
+        const size_t previousSize = _dynOutStream->GetSize();
+        Byte *buffer = _dynOutStream->GetBufPtrForWriting(kMetadataBlockSize);
         if (!buffer)
             return E_OUTOFMEMORY;
-        bool written = false;
-        UInt32 writtenSize = 0;
+        std::optional<UInt32> directSize;
         _limitedInStream->Init(size);
-        RINOK(Decompress(output, buffer, &written, &writtenSize, size, kMetadataBlockSize))
-        if (written)
-            output->UpdateSize(writtenSize);
-        const size_t unpackSize = output->GetSize() - previousSize;
+        RINOK(Decompress(_dynOutStream, buffer, size, kMetadataBlockSize, directSize))
+        if (directSize)
+            _dynOutStream->UpdateSize(*directSize);
+        const size_t unpackSize = _dynOutStream->GetSize() - previousSize;
         if (unpackSize == 0 || unpackSize > kMetadataBlockSize)
             return S_FALSE;
     } else {
-        // size != 0 here
-        Byte *buf = output->GetBufPtrForWriting(size);
+        Byte *buf = _dynOutStream->GetBufPtrForWriting(size);
         if (!buf)
             return E_OUTOFMEMORY;
         RINOK(ReadStream_FALSE(_stream, buf, size))
-        output->UpdateSize(size);
+        _dynOutStream->UpdateSize(size);
     }
-    return S_OK;
-}
-
-HRESULT CHandler::ReadDirectoryData(UInt64 end) {
-    const UInt64 start = _h.DirTable;
-    if (end < start || end > _h.Size)
-        return S_FALSE;
-    _directoryDataEnd = end;
     return S_OK;
 }
 
@@ -1227,7 +1173,7 @@ HRESULT CHandler::ScanCachedInodes(bool forRecovery) {
     if (_inodeInventoryScanned || _inodeSnapshot.Size() == 0)
         return S_OK;
     const UInt32 end = (UInt32)_inodeSnapshot.Size();
-    decltype(_inventoryReferences) references;
+    CInodeReferences references;
     _inodeInventoryScanned = true;
     UInt32 pos = 0;
     for (UInt32 i = 0; i < _h.NumInodes; ++i) {
@@ -1254,19 +1200,14 @@ HRESULT CHandler::ScanCachedInodes(bool forRecovery) {
                                         ? CInodePosition(_h.DirTable, 0)
                                         : CInodePosition(_h.InodeTable, pos + length);
         int index;
-        const HRESULT result = AddInode(pos, node, link, next, index);
+        const HRESULT result = AddInode(pos, node, std::move(link), next, index);
         RINOK(_directoryCallbackResult)
         if (result == S_FALSE) {
             _inodeTableIncomplete = true;
             break;
         }
         RINOK(result)
-        const UInt16 type = node.Type > kType_SOCK ? node.Type - 7 : node.Type;
-        const auto inserted = references.emplace(node.Number, std::make_pair(pos, type));
-        if (!inserted.second) {
-            inserted.first->second.first = UINT64_MAX;
-            _inodeMappingLimitations = true;
-        }
+        RecordInodeReference(references, node, pos);
         pos += length;
     }
     if (pos != end)
@@ -1280,7 +1221,7 @@ HRESULT CHandler::EnsureInodeInventory() {
     RINOK(ScanCachedInodes(true))
     if (_inodeInventoryScanned || _inodeTableIncomplete)
         return S_OK;
-    decltype(_inventoryReferences) references;
+    CInodeReferences references;
     CInodePosition position(_h.InodeTable, 0);
     for (UInt32 i = 0; i < _h.NumInodes; ++i) {
         if (position.first >= _h.DirTable || position.first - _h.InodeTable > UINT32_MAX) {
@@ -1300,19 +1241,14 @@ HRESULT CHandler::EnsureInodeInventory() {
             break;
         }
         int index;
-        result = AddInode(reference, node, link, next, index);
+        result = AddInode(reference, node, std::move(link), next, index);
         RINOK(_directoryCallbackResult)
         if (result == S_FALSE) {
             _inodeTableIncomplete = true;
             break;
         }
         RINOK(result)
-        const UInt16 type = node.Type > kType_SOCK ? node.Type - 7 : node.Type;
-        const auto inserted = references.emplace(node.Number, std::make_pair(reference, type));
-        if (!inserted.second) {
-            inserted.first->second.first = UINT64_MAX;
-            _inodeMappingLimitations = true;
-        }
+        RecordInodeReference(references, node, reference);
         position = next;
     }
     if (position != CInodePosition(_h.DirTable, 0))
@@ -1410,19 +1346,16 @@ HRESULT CHandler::OpenDir(int parent, UInt32 startBlock, UInt32 offset, unsigned
 
 HRESULT CHandler::ReadDirItems(int parent, const CNode &n, CRecordVector<CTempItem> &tempItems,
                                HRESULT &callbackResult) {
-    UInt32 rem = 0;
-    const Byte *p = NULL;
     if ((UInt32)n.StartBlock != n.StartBlock)
         return S_FALSE;
-    uint64_t directoryBlock = 0;
     unsigned directoryOffset = n.Offset;
     UInt32 reads = 0;
     Byte field[256];
 
     if (n.FileSize < 3 || n.StartBlock >= _directoryDataEnd - _h.DirTable)
         return S_FALSE;
-    directoryBlock = _h.DirTable + n.StartBlock;
-    rem = (UInt32)n.FileSize - 3;
+    uint64_t directoryBlock = _h.DirTable + n.StartBlock;
+    UInt32 rem = (UInt32)n.FileSize - 3;
 
     const auto readField = [&](UInt32 size) -> HRESULT {
         if (size > rem || size > sizeof(field))
@@ -1442,34 +1375,22 @@ HRESULT CHandler::ReadDirItems(int parent, const CNode &n, CRecordVector<CTempIt
         }
         if (result != S_OK)
             return S_FALSE;
-        p = field;
-
+        rem -= size;
         return S_OK;
     };
-
-    AString tempString;
 
     while (rem != 0) {
         RINOK(readField(12))
         CTempItem tempItem;
-        tempItem.Number = 0;
-        UInt32 count = GetUi32(p);
-        tempItem.StartBlock = GetUi32(p + 4);
-        const UInt32 inodeNumber = GetUi32(p + 8);
-        p += 12;
-        rem -= 12;
+        UInt32 count = GetUi32(field);
+        tempItem.StartBlock = GetUi32(field + 4);
+        const UInt32 inodeNumber = GetUi32(field + 8);
         if (count >= 256)
             return S_FALSE;
         count++;
 
         for (UInt32 i = 0; i < count; i++) {
-            if (rem == 0)
-                return S_FALSE;
-
-            const UInt32 nameOffset = _h.GetFileNameOffset();
-            if (rem < nameOffset)
-                return S_FALSE;
-            RINOK(readField(nameOffset))
+            RINOK(readField(8))
 
             if (_items.Size() >= kNumFilesMax)
                 return S_FALSE;
@@ -1485,43 +1406,28 @@ HRESULT CHandler::ReadDirItems(int parent, const CNode &n, CRecordVector<CTempIt
             item.Construct();
             item.RecoveredInode = parent >= 0 && _items[parent].RecoveredInode;
 
-            UInt32 size;
+            tempItem.Offset = GetUi16(field);
 
-            GET_16(0, tempItem.Offset);
-
-            const Int64 number = (Int64)inodeNumber + (Int16)GetUi16(p + 2);
+            const Int64 number = (Int64)inodeNumber + (Int16)GetUi16(field + 2);
             tempItem.Number = number > 0 && (UInt64)number <= _h.NumInodes ? (UInt32)number : 0;
 
-            // GET_16 (2, tempItem.iNodeNumber2);
-            GET_16(4, tempItem.Type);
-            GET_16(6, size);
+            tempItem.Type = GetUi16(field + 4);
+            const UInt32 size = UInt32(GetUi16(field + 6)) + 1;
 
-            p += nameOffset;
-            rem -= nameOffset;
-            size++;
-            if (rem < size)
-                return S_FALSE;
             RINOK(readField(size))
 
-            if (size > 256 || tempItem.Type > kType_SOCK || (size == 1 && p[0] == '.') ||
-                (size == 2 && p[0] == '.' && p[1] == '.'))
+            if (tempItem.Type > kType_SOCK || (size == 1 && field[0] == '.') ||
+                (size == 2 && field[0] == '.' && field[1] == '.'))
                 return S_FALSE;
             for (UInt32 j = 0; j < size; j++)
-                if (p[j] == 0 || p[j] == '/')
+                if (field[j] == 0 || field[j] == '/')
                     return S_FALSE;
 
-            if (_openCodePage == CP_UTF8) {
-                tempString.SetFrom_CalcLen((const char *)p, size);
-                if (!CheckUTF8_AString(tempString))
-                    _openCodePage = CP_OEMCP;
-            }
+            AString &name = _itemNames.AddNew();
+            name.SetFrom((const char *)field, size);
+            if (_openCodePage == CP_UTF8 && !CheckUTF8_AString(name))
+                _openCodePage = CP_OEMCP;
 
-            AString name;
-            name.SetFrom_CalcLen((const char *)p, size);
-            _itemNames.Add(name);
-
-            p += size;
-            rem -= size;
             item.Parent = parent;
             _items.Add(item);
             tempItems.Add(tempItem);
@@ -1557,7 +1463,7 @@ HRESULT CHandler::Open2(IInStream *inStream) {
         return S_FALSE;
     RINOK(InitLinuxDecoder())
 
-    UInt64 dirEnd = _h.FragTable;
+    UInt64 dirEnd;
 
     RINOK(LoadLinuxTables(dirEnd))
 
@@ -1575,11 +1481,10 @@ HRESULT CHandler::Open2(IInStream *inStream) {
     if (!_nodes[root].IsDir())
         return S_FALSE;
 
-    RINOK(ReadDirectoryData(dirEnd))
+    if (dirEnd < _h.DirTable || dirEnd > _h.Size)
+        return S_FALSE;
+    _directoryDataEnd = dirEnd;
 
-    _activeDirs.ClearAndReserve(_nodes.Size());
-    FOR_VECTOR(i, _nodes)
-    _activeDirs.AddInReserved(false);
     int rootNodeIndex;
     RINOK(OpenDir(-1, (UInt32)absOffset, (UInt32)_h.RootInode & 0xFFFF, 0, rootNodeIndex))
 
@@ -1609,12 +1514,6 @@ HRESULT CHandler::Open2(IInStream *inStream) {
     return S_OK;
 }
 
-const Byte *CHandler::GetItemName(unsigned index, unsigned &size) const {
-    const AString &name = _itemNames[index];
-    size = name.Len();
-    return (const Byte *)name.Ptr();
-}
-
 AString CHandler::GetPath(unsigned index) const {
     const CItem &entry = _items[index];
     if (entry.Attribute == -2)
@@ -1634,9 +1533,7 @@ AString CHandler::GetPath(unsigned index) const {
     const unsigned indexMem = index;
     for (;;) {
         const CItem &item = _items[index];
-        unsigned i;
-        GetItemName(index, i);
-        len += i + 1;
+        len += _itemNames[index].Len() + 1;
         index = (unsigned)item.Parent;
         if (item.Parent < 0)
             break;
@@ -1648,10 +1545,9 @@ AString CHandler::GetPath(unsigned index) const {
     index = indexMem;
     for (;;) {
         const CItem &item = _items[index];
-        unsigned i;
-        const Byte *p = GetItemName(index, i);
-        dest -= i;
-        memcpy(dest, p, i);
+        const AString &name = _itemNames[index];
+        dest -= name.Len();
+        memcpy(dest, name.Ptr(), name.Len());
         index = (unsigned)item.Parent;
         if (item.Parent < 0)
             break;
@@ -1912,7 +1808,6 @@ Z7_COM7F_IMF(CHandler::GetArchiveProperty(PROPID propID, PROPVARIANT *value)) {
     case kpidCharacts:
         FLAGS_TO_PROP(k_Flags, _h.Flags, prop);
         break;
-    // case kpidNumBlocks: prop = _h.NumFrags; break;
     case kpidPhySize:
         prop = _sizeCalculated;
         break;
@@ -2202,15 +2097,9 @@ HRESULT CHandler::ReadBlock(UInt64 blockIndex, Byte *dest, size_t blockSize) {
 
         if (compressed) {
             _outStream->Init((Byte *)_cachedBlock, _h.BlockSize);
-            bool outBufWasWritten = false;
-            UInt32 outBufWasWrittenSize = 0;
-            HRESULT res = Decompress(_outStream, _cachedBlock, &outBufWasWritten,
-                                     &outBufWasWrittenSize, packBlockSize, _h.BlockSize);
-            RINOK(res)
-            if (outBufWasWritten)
-                _cachedUnpackBlockSize = outBufWasWrittenSize;
-            else
-                _cachedUnpackBlockSize = (UInt32)_outStream->GetPos();
+            std::optional<UInt32> directSize;
+            RINOK(Decompress(_outStream, _cachedBlock, packBlockSize, _h.BlockSize, directSize))
+            _cachedUnpackBlockSize = directSize.value_or((UInt32)_outStream->GetPos());
         } else {
             if (packBlockSize > _h.BlockSize)
                 return S_FALSE;

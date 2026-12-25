@@ -326,10 +326,8 @@ int pocketzip_squashfs_metadata_create(uint64_t bytes_used, pocketzip_squashfs_r
             if (fatal_table_error(error))
                 goto failed_disk;
         }
-        if (msblk->fragment_index &&
-            metadata_boundary(msblk, le64_to_cpu(msblk->fragment_index[0]), &directory_limit))
-            next_table = le64_to_cpu(msblk->fragment_index[0]);
-        else {
+        if (!msblk->fragment_index ||
+            !metadata_boundary(msblk, le64_to_cpu(msblk->fragment_index[0]), &directory_limit)) {
             free(msblk->fragment_index);
             msblk->fragment_index = NULL;
             reader->unavailable |= POCKETZIP_SQUASHFS_FRAGMENTS_UNAVAILABLE;

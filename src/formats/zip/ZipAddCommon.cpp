@@ -76,6 +76,27 @@ CAddCommon::~CAddCommon() { MidFree(_buf); }
 
 static const UInt32 kBufSize = ((UInt32)1 << 16);
 
+static Byte MethodExtractVersion(Byte method, Byte fallback = 0) {
+    switch (method) {
+    case NCompressionMethod::kDeflate:
+        return NCompressionMethod::kExtractVersion_Deflate;
+    case NCompressionMethod::kDeflate64:
+        return NCompressionMethod::kExtractVersion_Deflate64;
+    case NCompressionMethod::kZstdWz:
+        return NCompressionMethod::kExtractVersion_Zstd;
+    case NCompressionMethod::kXz:
+        return NCompressionMethod::kExtractVersion_Xz;
+    case NCompressionMethod::kPPMd:
+        return NCompressionMethod::kExtractVersion_PPMd;
+    case NCompressionMethod::kBZip2:
+        return NCompressionMethod::kExtractVersion_BZip2;
+    case NCompressionMethod::kLZMA:
+        return NCompressionMethod::kExtractVersion_LZMA;
+    default:
+        return fallback;
+    }
+}
+
 HRESULT CAddCommon::CalcStreamCRC(ISequentialInStream *inStream, UInt32 &resultCRC) {
     if (!_buf) {
         _buf = (Byte *)MidAlloc(kBufSize);
@@ -134,38 +155,9 @@ HRESULT CAddCommon::Set_Pre_CompressionResult(bool inSeqMode, bool outSeqMode, U
     }
 
     opRes.Method = method;
-    Byte ver = 0;
-
-    switch (method) {
-    case NCompressionMethod::kStore:
-        break;
-    case NCompressionMethod::kDeflate:
-        ver = NCompressionMethod::kExtractVersion_Deflate;
-        break;
-    case NCompressionMethod::kDeflate64:
-        ver = NCompressionMethod::kExtractVersion_Deflate64;
-        break;
-    case NCompressionMethod::kZstdWz:
-        ver = NCompressionMethod::kExtractVersion_Zstd;
-        break;
-    case NCompressionMethod::kXz:
-        ver = NCompressionMethod::kExtractVersion_Xz;
-        break;
-    case NCompressionMethod::kPPMd:
-        ver = NCompressionMethod::kExtractVersion_PPMd;
-        break;
-    case NCompressionMethod::kBZip2:
-        ver = NCompressionMethod::kExtractVersion_BZip2;
-        break;
-    case NCompressionMethod::kLZMA: {
-        ver = NCompressionMethod::kExtractVersion_LZMA;
-        const COneMethodInfo *oneMethodMain = &_options._methods[0];
-        opRes.LzmaEos = oneMethodMain->Get_Lzma_Eos();
-        break;
-    }
-    default:
-        break;
-    }
+    if (method == NCompressionMethod::kLZMA)
+        opRes.LzmaEos = _options._methods[0].Get_Lzma_Eos();
+    const Byte ver = MethodExtractVersion(method);
     if (opRes.ExtractVersion < ver)
         opRes.ExtractVersion = ver;
 
@@ -313,46 +305,25 @@ HRESULT CAddCommon::Compress(DECL_EXTERNAL_CODECS_LOC_VARS ISequentialInStream *
                 if (!_compressEncoder) {
                     CLzmaEncoder *_lzmaEncoder = NULL;
                     if (method == NCompressionMethod::kLZMA) {
-                        _compressExtractVersion = NCompressionMethod::kExtractVersion_LZMA;
                         _lzmaEncoder = new CLzmaEncoder();
                         _compressEncoder = _lzmaEncoder;
                     } else if (method == NCompressionMethod::kZstdWz) {
-                        _compressExtractVersion = NCompressionMethod::kExtractVersion_Zstd;
                         _compressEncoder = new NCompress::NZSTD::CEncoder();
                     } else if (method == NCompressionMethod::kXz) {
-                        _compressExtractVersion = NCompressionMethod::kExtractVersion_Xz;
-                        NCompress::NXz::CEncoder *encoder = new NCompress::NXz::CEncoder();
-                        _compressEncoder = encoder;
+                        _compressEncoder = new NCompress::NXz::CEncoder();
                     } else if (method == NCompressionMethod::kPPMd) {
-                        _compressExtractVersion = NCompressionMethod::kExtractVersion_PPMd;
-                        NCompress::NPpmdZip::CEncoder *encoder =
-                            new NCompress::NPpmdZip::CEncoder();
-                        _compressEncoder = encoder;
+                        _compressEncoder = new NCompress::NPpmdZip::CEncoder();
                     } else {
-                        CMethodId methodId;
-                        switch (method) {
-                        case NCompressionMethod::kBZip2:
-                            methodId = kMethodId_BZip2;
-                            _compressExtractVersion = NCompressionMethod::kExtractVersion_BZip2;
-                            break;
-                        default:
-                            _compressExtractVersion =
-                                ((method == NCompressionMethod::kDeflate64)
-                                     ? NCompressionMethod::kExtractVersion_Deflate64
-                                     : NCompressionMethod::kExtractVersion_Deflate);
-                            methodId = kMethodId_ZipBase + method;
-                            break;
-                        }
+                        const CMethodId methodId = method == NCompressionMethod::kBZip2
+                                                       ? kMethodId_BZip2
+                                                       : kMethodId_ZipBase + method;
                         RINOK(CreateCoder_Id(EXTERNAL_CODECS_LOC_VARS methodId, true,
                                              _compressEncoder))
                         if (!_compressEncoder)
                             return E_NOTIMPL;
-
-                        if (method == NCompressionMethod::kDeflate ||
-                            method == NCompressionMethod::kDeflate64) {
-                        } else if (method == NCompressionMethod::kBZip2) {
-                        }
                     }
+                    _compressExtractVersion =
+                        MethodExtractVersion(method, NCompressionMethod::kExtractVersion_Deflate);
                     {
                         CMyComPtr<ICompressSetCoderProperties> setCoderProps;
                         _compressEncoder.QueryInterface(IID_ICompressSetCoderProperties,

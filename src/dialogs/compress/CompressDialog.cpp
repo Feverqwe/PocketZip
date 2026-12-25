@@ -153,12 +153,10 @@ CCompressDialog::EPasswordError CCompressDialog::CheckPassword(const QString &pa
 
 void CCompressDialog::SetEncryptionMethod(const NCompression::CInfo &registry) {
     _encryptionMethod.clear();
-    _default_encryptionMethod_Index = -1;
     _encryptionMethod_Index = -1;
     if (Format == "7z") {
         _encryptionMethod.append("AES-256");
         _encryptionMethod_Index = 0;
-        _default_encryptionMethod_Index = 0;
     } else if (Format == "zip") {
         const int index = FindRegistryFormat(registry, Format);
         UString encryptionMethod;
@@ -166,14 +164,9 @@ void CCompressDialog::SetEncryptionMethod(const NCompression::CInfo &registry) {
             const NCompression::CFormatOptions &fo = registry.Formats[unsigned(index)];
             encryptionMethod = fo.EncryptionMethod.toStdWString().c_str();
         }
-        int sel = 0;
-        {
-            _encryptionMethod.append("ZipCrypto");
-            sel = encryptionMethod.IsPrefixedBy_Ascii_NoCase("aes") ? 1 : 0;
-            _default_encryptionMethod_Index = 0;
-        }
+        _encryptionMethod.append("ZipCrypto");
         _encryptionMethod.append("AES-256");
-        _encryptionMethod_Index = sel;
+        _encryptionMethod_Index = encryptionMethod.IsPrefixedBy_Ascii_NoCase("aes") ? 1 : 0;
     }
 }
 
@@ -253,15 +246,11 @@ bool CCompressDialog::OnOK(UInt64 memUsage, const NCompressDialog::CSystemInfo &
     return true;
 }
 
-QString CCompressDialog::GetEncryptionMethodSpec() const {
-    UString s;
-    if (!_encryptionMethod.isEmpty() && _encryptionMethod_Index >= 0 &&
-        _encryptionMethod_Index < _encryptionMethod.size() &&
-        _encryptionMethod_Index != _default_encryptionMethod_Index) {
-        s = _encryptionMethod[_encryptionMethod_Index].toStdWString().c_str();
-        s.RemoveChar(L'-');
-    }
-    return QString::fromWCharArray(s.Ptr());
+QString CCompressDialog::GetEncryptionMethodSpec(int index) const {
+    // The first choice uses the format's default method.
+    if (index <= 0 || index >= _encryptionMethod.size())
+        return {};
+    return QString(_encryptionMethod[index]).remove(u'-');
 }
 
 static int GetExtDotPos(const UString &s) {
@@ -400,7 +389,6 @@ void CCompressDialog::SetArchiveName2() {
 
 void CCompressDialog::SetArchiveName(const QString &name) {
     UString fileName(name.toStdWString().c_str());
-    Info.FormatIndex = (int)GetFormatIndex();
     const CArcInfoEx &ai = Get_ArcInfoEx();
     m_PrevFormat = Info.FormatIndex;
     if (ai.Flags_KeepName()) {

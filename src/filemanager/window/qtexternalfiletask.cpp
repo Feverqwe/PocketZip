@@ -64,8 +64,7 @@ bool CopyAndWait(const QString &source, const QString &destination,
                  QPointer<FileTransferOperation> &active) {
     auto *worker = new FileTransferOperation({source}, destination, false, nullptr, {},
                                              FileTransferOperation::DestinationKind::DirectPath);
-    auto *task =
-        new QtLocalFileTask(*worker, QtExternalFileTask::tr("Preparing edited file"), source);
+    auto *task = new QtLocalFileTask(*worker, QtExternalFileTask::tr("Preparing edited file"));
     active = worker;
     QEventLoop loop;
     bool success = false;
@@ -156,7 +155,7 @@ void QtExternalFileTask::Stop() {
         QTimer::singleShot(25, this, &QtExternalFileTask::Stop);
         return;
     }
-    state_->launcher.Exit(true);
+    state_->launcher.Exit();
     state_->target.reset();
     state_->known = false;
     state_->observation = QtExternalObservation::Stopped;

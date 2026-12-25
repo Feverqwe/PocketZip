@@ -816,38 +816,27 @@ bool CreateTempFile2(CFSTR prefix, bool addRandom, AString &postfix, NIO::COutFi
 }
 
 bool CTempFile::Create(CFSTR prefix, NIO::COutFile *outFile) {
-    if (!Remove())
-        return false;
-    _ownedLease.reset();
-    _path.Empty();
-    AString postfix;
-    if (!CreateTempFile2(prefix, false, postfix, outFile, _path)) {
-        _path.Empty();
-        return false;
-    }
-    _mustBeDeleted = true;
-    _ownedLease =
-        QtOwnedTempRegistry().RegisterCreated(QString::fromWCharArray(fs2us(_path).Ptr()));
-    if (!_ownedLease) {
-        outFile->Close();
-        Remove();
-        SetTempRegistrationError();
-        return false;
-    }
-    return true;
+    return CreateAtPrefix(prefix, outFile, false);
 }
 
 bool CTempFile::CreateRandomInTempFolder(CFSTR namePrefix, NIO::COutFile *outFile) {
+    return CreateAtPrefix(namePrefix, outFile, true);
+}
+
+bool CTempFile::CreateAtPrefix(CFSTR prefix, NIO::COutFile *outFile, bool inSystemTemp) {
     if (!Remove())
         return false;
     _ownedLease.reset();
     _path.Empty();
     FString tempPath;
-    if (!MyGetTempPath(tempPath))
-        return false;
+    if (inSystemTemp) {
+        if (!MyGetTempPath(tempPath))
+            return false;
+        tempPath += prefix;
+        prefix = tempPath.Ptr();
+    }
     AString postfix;
-    tempPath += namePrefix;
-    if (!CreateTempFile2(tempPath, true, postfix, outFile, _path)) {
+    if (!CreateTempFile2(prefix, inSystemTemp, postfix, outFile, _path)) {
         _path.Empty();
         return false;
     }
@@ -1258,20 +1247,13 @@ int my_chown_Link(CFSTR path, uid_t owner, gid_t group) {
 }
 
 bool SetFileAttrib_PosixHighDetect(CFSTR path, DWORD attrib) {
-    TRACE_SetFileAttrib("") mode_t mode;
+    TRACE_SetFileAttrib("")
     struct stat st;
-    bool use_lstat = true;
-    if (use_lstat) {
-        if (lstat(path, &st) != 0) {
-            TRACE_SetFileAttrib("bad lstat()") return false;
-        }
-        // TRACE_chmod("lstat", st.st_mode);
-    } else {
-        if (stat(path, &st) != 0) {
-            TRACE_SetFileAttrib("bad stat()") return false;
-        }
+    if (lstat(path, &st) != 0) {
+        TRACE_SetFileAttrib("bad lstat()")
+        return false;
     }
-    mode = st.st_mode;
+    mode_t mode = st.st_mode;
 
     if (attrib & FILE_ATTRIBUTE_UNIX_EXTENSION) {
         TRACE_SetFileAttrib("attrib & FILE_ATTRIBUTE_UNIX_EXTENSION") mode = attrib >> 16;

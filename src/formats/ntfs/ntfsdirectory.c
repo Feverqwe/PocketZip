@@ -26,8 +26,6 @@ int pocketzip_ntfs_directory_read(const struct pocketzip_ntfs_directory_input *i
     sbi.input.opaque = input->opaque;
     sbi.input.allocation_size = input->allocation_size;
     ni.mi.sbi = &sbi;
-    ni.vfs_inode.owner = &ni;
-    ni.vfs_inode.size = input->allocation_size;
     ni.directory_input = input;
     ni.root.data = input->root;
     ni.root.res.data_size = cpu_to_le32((u32)input->root_size);
@@ -35,6 +33,6 @@ int pocketzip_ntfs_directory_read(const struct pocketzip_ntfs_directory_input *i
     ni.directory_unverified = (input->allocation_size & (block - 1)) != 0;
     err = indx_init(&ni.dir, &sbi, &ni.root, INDEX_MUTEX_I30);
     if (!err)
-        err = ntfs_directory_count(&ni);
+        err = ntfs_directory_walk(&ni);
     return err ? err : sbi.fixup_corrected ? -EINVAL : 0;
 }

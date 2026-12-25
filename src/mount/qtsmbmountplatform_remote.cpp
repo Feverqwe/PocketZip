@@ -29,6 +29,11 @@ struct QtSmbMountPlatform::State {
     bool Reported = false, Disconnected = false, Exited = false;
     QUrl Endpoint;
     QString LaunchFailure;
+    void closeChannel() {
+        Host.reset();
+        Source.reset();
+        Directory.reset();
+    }
 #ifdef Q_OS_WIN
     HANDLE Process = nullptr;
     std::unique_ptr<QWinEventNotifier> Watcher;
@@ -76,9 +81,7 @@ void QtSmbMountPlatform::launchFailed(const QString &error) {
         emit unmountFinished(error);
     else {
         state_->Disconnected = true;
-        state_->Host.reset();
-        state_->Source.reset();
-        state_->Directory.reset();
+        state_->closeChannel();
         emit mountFinished({}, error);
     }
 }
@@ -98,9 +101,7 @@ void QtSmbMountPlatform::helperEnded() {
             return;
         }
     }
-    state_->Host.reset();
-    state_->Source.reset();
-    state_->Directory.reset();
+    state_->closeChannel();
     if (reportFailure)
         emit mountFinished({}, error);
 }
@@ -153,9 +154,7 @@ void QtSmbMountPlatform::mount(quint16 port, const QString &share, const QString
     QRemoteObjectHost::setLocalServerOptions(QLocalServer::UserAccessOption);
     if (!state_->Host->setHostUrl(endpoint) ||
         !state_->Host->enableRemoting<NativeClientSourceAPI>(state_->Source.get())) {
-        state_->Host.reset();
-        state_->Source.reset();
-        state_->Directory.reset();
+        state_->closeChannel();
         emit mountFinished({}, tr("Could not create the private system-mount channel."));
         return;
     }

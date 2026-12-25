@@ -106,22 +106,10 @@ void CInArchive::Skip(size_t size) {
         ReadByte();
 }
 
-void CInArchive::SkipZeros(size_t size) {
-    while (size-- != 0) {
-        Byte b = ReadByte();
-        if (b != 0)
-            throw CHeaderErrorException();
-    }
-}
-
 UInt16 CInArchive::ReadUInt16() {
     Byte b[4];
     ReadBytes(b, 4);
-    UInt32 val = 0;
-    for (int i = 0; i < 2; i++) {
-        val |= ((UInt32)(b[i]) << (8 * i));
-    }
-    return (UInt16)val;
+    return GetUi16(b);
 }
 
 UInt32 CInArchive::ReadUInt32Le() {
@@ -131,57 +119,17 @@ UInt32 CInArchive::ReadUInt32Le() {
     return val;
 }
 
-UInt32 CInArchive::ReadUInt32Be() {
-    UInt32 val = 0;
-    for (int i = 0; i < 4; i++) {
-        val <<= 8;
-        val |= ReadByte();
-    }
-    return val;
-}
-
 UInt32 CInArchive::ReadUInt32() {
     Byte b[8];
     ReadBytes(b, 8);
-    UInt32 val = 0;
-    for (int i = 0; i < 4; i++) {
-        val |= ((UInt32)(b[i]) << (8 * i));
-    }
-    return val;
-}
-
-unsigned CInArchive::ReadDigits(unsigned numDigits) {
-    unsigned res = 0;
-    unsigned mode = 0;
-    for (unsigned i = 0; i < numDigits; i++) {
-        const Byte b = ReadByte();
-        if (mode == 2)
-            continue;
-        const unsigned d = (unsigned)b - (unsigned)'0';
-        if (d > 9) {
-            // what exact cases are possible here?
-            if (b != 0 && b != ' ')
-                throw CHeaderErrorException();
-            if (mode == 1)
-                mode = 2;
-        } else {
-            mode = 1;
-            res *= 10;
-            res += d;
-        }
-    }
-    return res;
-}
-
-void CInArchive::ReadDateTime(CDateTime &d) {
-    d = CDateTime();
-    ReadBytes(d.Raw, sizeof(d.Raw));
+    return GetUi32(b);
 }
 
 void CInArchive::ReadBootRecordDescriptor(CBootRecordDescriptor &d) {
     ReadBytes(d.BootSystemId, sizeof(d.BootSystemId));
-    ReadBytes(d.BootId, sizeof(d.BootId));
-    ReadBytes(d.BootSystemUse, sizeof(d.BootSystemUse));
+    Skip(32); // Boot identifier
+    d.CatalogBlock = ReadUInt32Le();
+    Skip(1977 - 4); // Remaining boot system use
 }
 
 void CInArchive::ReadRecordingDateTime(CRecordingDateTime &t) {
@@ -201,9 +149,9 @@ void CInArchive::ReadDirRecord(CDirRecord &r, unsigned len, bool isJolietDescrip
     r.Size = ReadUInt32();
     ReadRecordingDateTime(r.DateTime);
     r.FileFlags = ReadByte();
-    r.FileUnitSize = ReadByte();
+    Skip(1); // File unit size
     r.InterleaveGapSize = ReadByte();
-    r.VolSequenceNumber = ReadUInt16();
+    Skip(4); // Volume sequence number in both byte orders
     unsigned idLen = ReadByte();
     /* for Descriptor Root Directory Record:
         idLen == 1 : by ISO Specification
@@ -220,7 +168,6 @@ void CInArchive::ReadDirRecord(CDirRecord &r, unsigned len, bool isJolietDescrip
     ReadBytes((Byte *)r.FileId, idLen);
     idLen += 33;
     const unsigned padSize = idLen & 1;
-    // SkipZeros(padSize);
     Skip(padSize); // it's bug in some cd's. Must be zeros
     idLen += padSize;
     if (len < idLen)
@@ -231,7 +178,7 @@ void CInArchive::ReadDirRecord(CDirRecord &r, unsigned len, bool isJolietDescrip
 }
 
 void CInArchive::ReadVolumeDescriptor(CVolumeDescriptor &d) {
-    d.VolFlags = ReadByte();
+    Skip(1); // Volume flags
     ReadBytes(d.SystemId, sizeof(d.SystemId));
     ReadBytes(d.VolumeId, sizeof(d.VolumeId));
     Skip(8);
@@ -240,11 +187,7 @@ void CInArchive::ReadVolumeDescriptor(CVolumeDescriptor &d) {
     d.VolumeSetSize = ReadUInt16();
     d.VolumeSequenceNumber = ReadUInt16();
     d.LogicalBlockSize = ReadUInt16();
-    d.PathTableSize = ReadUInt32();
-    d.LPathTableLocation = ReadUInt32Le();
-    d.LOptionalPathTableLocation = ReadUInt32Le();
-    d.MPathTableLocation = ReadUInt32Be();
-    d.MOptionalPathTableLocation = ReadUInt32Be();
+    Skip(8 + 4 * 4); // Path table size and locations
     {
         unsigned len;
         /* len = */ ReadByte();
@@ -262,24 +205,11 @@ void CInArchive::ReadVolumeDescriptor(CVolumeDescriptor &d) {
     ReadBytes(d.CopyrightFileId, sizeof(d.CopyrightFileId));
     ReadBytes(d.AbstractFileId, sizeof(d.AbstractFileId));
     ReadBytes(d.BibFileId, sizeof(d.BibFileId));
-    ReadDateTime(d.CTime);
-    ReadDateTime(d.MTime);
-    ReadDateTime(d.ExpirationTime);
-    ReadDateTime(d.EffectiveTime);
-    const Byte fileStructureVersion = ReadByte();
-    // d.FileStructureVersion = fileStructureVersion;
-    if (fileStructureVersion != 1 && // ECMA-119
-        fileStructureVersion != 2)   // some ISO files have fileStructureVersion == 2.
-    {
-        // v24.05: we ignore that field, because we don't know what exact values are allowed there
-        // throw CHeaderErrorException();
-    }
-    Skip(1); // Linux ignores the reserved descriptor byte.
-    ReadBytes(d.ApplicationUse, sizeof(d.ApplicationUse));
-    // Most ISO contain zeros in the following field (reserved for future standardization).
-    // But some ISO programs write some data to that area.
-    // So we disable check for zeros.
-    Skip(653); // SkipZeros(653);
+    ReadBytes(d.CTime.Raw, sizeof(d.CTime.Raw));
+    ReadBytes(d.MTime.Raw, sizeof(d.MTime.Raw));
+    Skip(2 * 17); // Expiration and effective dates
+    Skip(2); // File structure version and reserved byte
+    Skip(512 + 653); // Application use and reserved data
 }
 
 static const Byte kSig_CD001[5] = {'C', 'D', '0', '0', '1'};
@@ -298,10 +228,6 @@ static inline bool CheckSignature(const Byte *sig, const Byte *data) {
     return true;
 }
 
-void CInArchive::SeekToBlock(UInt32 blockIndex) {
-    SeekToPosition((UInt64)blockIndex * VolDescs[MainVolDescIndex].LogicalBlockSize);
-}
-
 void CInArchive::SeekToPosition(UInt64 position) {
     const HRESULT res = _stream->Seek((Int64)position, STREAM_SEEK_SET, &_position);
     if (res != S_OK)
@@ -310,11 +236,11 @@ void CInArchive::SeekToPosition(UInt64 position) {
     m_BufferSize = 0;
 }
 
-bool CInArchive::CheckRecord(const CDirRecord &record) const {
+bool CInArchive::CheckDataRange(const CDirRecord &record, UInt64 size) const {
     const UInt64 start = GetDataPosition(record);
     const UInt64 volume = VolDescs[MainVolDescIndex].Get_VolumeSpaceSize_inBytes();
-    return start <= volume && record.Size <= volume - start && start <= _fileSize &&
-           record.Size <= _fileSize - start;
+    return start <= volume && size <= volume - start && start <= _fileSize &&
+           size <= _fileSize - start;
 }
 
 bool CInArchive::CheckRef(const CRef &ref) const {
@@ -325,15 +251,8 @@ bool CInArchive::CheckRef(const CRef &ref) const {
         const CDirRecord &record = ref.Dir->_subItems[ref.Index + i];
         const UInt64 size = GetExtentSize(ref, i, offset);
         offset += size;
-        if (size == record.Size) {
-            if (!CheckRecord(record))
-                return false;
-        } else if (size) {
-            CDirRecord part = record;
-            part.Size = (UInt32)size;
-            if (!CheckRecord(part))
-                return false;
-        }
+        if ((size || record.Size == 0) && !CheckDataRange(record, size))
+            return false;
     }
     return true;
 }
@@ -364,31 +283,14 @@ bool CInArchive::IsSupported(const CRef &ref) const {
     return true;
 }
 
-unsigned CInArchive::DirSectionCount(const CDir &d, const CRef *sections) const {
-    if (d.DirectoryRead)
-        return d.DirectorySections.Size();
-    return sections ? sections->NumExtents : 1;
-}
-
-const CDirRecord &CInArchive::DirSection(const CDir &d, const CRef *sections,
-                                         unsigned index) const {
-    if (d.DirectoryRead)
-        return d.DirectorySections[index];
-    return sections ? sections->Dir->_subItems[sections->Index + index] : d;
-}
-
-HRESULT CInArchive::ReadDirRecords(CDir &d, bool root, const CRef *sections) {
-    if (!d.IsDir())
-        return S_OK;
+HRESULT CInArchive::ReadDirRecords(CDir &d, bool root) {
     if (_openCallback)
         RINOK(_openCallback->SetCompleted(&_numFiles, &_processedBytes))
 
     RINOK(ReadDirectory(d))
-    const unsigned sectionCount = DirSectionCount(d, sections);
+    const unsigned sectionCount = d.DirectorySections.Size();
     for (unsigned section = 0; section < sectionCount; section++) {
-        const CDirRecord &part = DirSection(d, sections, section);
-        if (!CheckRecord(part) || part.InterleaveGapSize)
-            return S_FALSE;
+        const CDirRecord &part = d.DirectorySections[section];
         FOR_VECTOR(i, UniqStartLocations)
         if (UniqStartLocations[i] == part.GetDataBlock()) {
             SelfLinkedDirs = true;
@@ -398,7 +300,7 @@ HRESULT CInArchive::ReadDirRecords(CDir &d, bool root, const CRef *sections) {
     }
 
     for (unsigned section = 0; section < sectionCount; section++) {
-        const CDirRecord &part = DirSection(d, sections, section);
+        const CDirRecord &part = d.DirectorySections[section];
         SeekToPosition(GetDataPosition(part));
         const UInt64 startPos = _position;
         bool firstItem = true;
@@ -473,30 +375,19 @@ HRESULT CInArchive::ReadDirRecords(CDir &d, bool root, const CRef *sections) {
     return S_OK;
 }
 
-HRESULT CInArchive::ReadDir(CDir &d, const unsigned level, const CRef *sections) {
-    if (!d.IsDir())
-        return S_OK;
+HRESULT CInArchive::ReadDir(CDir &d) {
     struct CFrame {
         CDir *Dir;
-        CRef Sections;
         unsigned Next;
-        bool HasSections, Entered, Root;
+        bool Entered;
     };
     CRecordVector<CFrame> stack;
-    CFrame first = {};
-    first.Dir = &d;
-    first.Next = 0;
-    first.HasSections = sections != NULL;
-    if (sections)
-        first.Sections = *sections;
-    first.Entered = false;
-    first.Root = level == 0;
+    const CFrame first = {&d, 0, false};
     stack.Add(first);
     while (!stack.IsEmpty()) {
         CFrame &frame = stack.Back();
         if (!frame.Entered) {
-            RINOK(
-                ReadDirRecords(*frame.Dir, frame.Root, frame.HasSections ? &frame.Sections : NULL))
+            RINOK(ReadDirRecords(*frame.Dir, frame.Dir == &d))
             frame.Entered = true;
         }
         if (frame.Next < frame.Dir->_subItems.Size()) {
@@ -506,17 +397,10 @@ HRESULT CInArchive::ReadDir(CDir &d, const unsigned level, const CRef *sections)
                 continue;
             if (!ref.Valid)
                 return S_FALSE;
-            CFrame next;
-            next.Dir = &child;
-            next.Sections = ref;
-            next.Next = 0;
-            next.HasSections = true;
-            next.Entered = false;
-            next.Root = false;
+            const CFrame next = {&child, 0, false};
             stack.Add(next);
         } else {
-            const unsigned count =
-                DirSectionCount(*frame.Dir, frame.HasSections ? &frame.Sections : NULL);
+            const unsigned count = frame.Dir->DirectorySections.Size();
             for (unsigned i = 0; i < count; ++i)
                 UniqStartLocations.DeleteBack();
             stack.DeleteBack();
@@ -605,8 +489,7 @@ void CInArchive::ReadBootInfo() {
     if (memcmp(_bootDesc.BootSystemId, kElToritoSpec, sizeof(_bootDesc.BootSystemId)) != 0)
         return;
 
-    UInt32 blockIndex = GetUi32(_bootDesc.BootSystemUse);
-    SeekToPosition((UInt64)blockIndex * kBlockSize);
+    SeekToPosition((UInt64)_bootDesc.CatalogBlock * kBlockSize);
 
     Byte buf[32];
     ReadBytes(buf, 32);
@@ -621,12 +504,6 @@ void CInArchive::ReadBootInfo() {
             sum += GetUi16(buf + i);
         if ((sum & 0xFFFF) != 0)
             return;
-        /*
-        CBootValidationEntry e;
-        e.PlatformId = buf[1];
-        memcpy(e.Id, buf + 4, sizeof(e.Id));
-        // UInt16 checkSum = GetUi16(p + 28);
-        */
     }
 
     ReadBytes(buf, 32);
@@ -779,7 +656,7 @@ HRESULT CInArchive::Open2() {
 
     (CDirRecord &)_rootDir = vd.RootDirRecord;
     _rootDir.FileFlags |= NFileFlags::kDirectory;
-    RINOK(ReadDir(_rootDir, 0))
+    RINOK(ReadDir(_rootDir))
     CreateRefs(_rootDir);
     ReadBootInfo();
 
@@ -860,7 +737,6 @@ void CInArchive::Clear() {
     IsArc = false;
     UnexpectedEnd = false;
     HeadersError = false;
-    TooDeepDirs = false;
     TooBigMetadata = false;
     SelfLinkedDirs = false;
 

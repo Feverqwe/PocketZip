@@ -197,25 +197,10 @@ void CQtProgressDialog::ShowItem_Bool(unsigned id, bool visible) {
         item->setVisible(visible);
 }
 void CQtProgressDialog::HideItem(unsigned id) { ShowItem_Bool(id, false); }
-void CQtProgressDialog::GetItemSizes(unsigned id, int &width, int &height) const {
-    width = GetItem(id)->width();
-    height = GetItem(id)->height();
-}
-void CQtProgressDialog::GetClientRectOfItem(unsigned id, CQtProgressRect &rect) const {
-    const QRect geometry = GetItem(id)->geometry();
-    rect = {geometry.x(), geometry.y(), geometry.x() + geometry.width(),
-            geometry.y() + geometry.height()};
-}
-void CQtProgressDialog::MoveItem(unsigned id, int x, int y, int width, int height) {
-    GetItem(id)->setGeometry(x, y, width, height);
-}
 int CQtProgressDialog::Units_To_Pixels_X(int units) const {
     return int(std::round(units * _unitX));
 }
 UInt32 CQtProgressDialog::GetTickCount() const { return UInt32(_clock.elapsed()); }
-void CQtProgressDialog::ChangeSubWindowSizeX(QWidget *widget, int width) {
-    widget->resize(width, widget->height());
-}
 void CQtProgressDialog::ClipboardSetText(const UString &text) {
     QApplication::clipboard()->setText(ToQString(text));
 }

@@ -15,8 +15,6 @@ class QtSourceSummary;
 class CAboutDialog : public QDialog {
   public:
     explicit CAboutDialog(QWidget *parent = nullptr);
-    bool OnInit();
-    int Create() { return exec(); }
 
   protected:
     void changeEvent(QEvent *event) override;
@@ -26,6 +24,7 @@ class CAboutDialog : public QDialog {
     void BuildIdentity(QVBoxLayout &layout);
     void BuildUpstream(QVBoxLayout &layout);
     void BuildDetails(QVBoxLayout &layout);
+    void RefreshBuildText();
     QString ValueOrUnknown(const QString &value) const;
     struct BuildDetail {
         QString value;

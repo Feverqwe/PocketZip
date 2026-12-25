@@ -55,21 +55,23 @@ static int read_inline_extent(struct btrfs_file *file, const struct btrfs_path *
     const size_t input_size = btrfs_item_size(leaf, slot) - BTRFS_FILE_EXTENT_INLINE_DATA_START;
     const u8 *input =
         leaf->data + btrfs_item_ptr_offset(leaf, slot) + BTRFS_FILE_EXTENT_INLINE_DATA_START;
+    if (!compression) {
+        if (input_size < ram_size)
+            return -EUCLEAN;
+        const size_t available = start < ram_size ? (size_t)min_t(u64, size, ram_size - start) : 0;
+        if (available)
+            memcpy(data, input + start, available);
+        if (available < size)
+            memset((u8 *)data + available, 0, size - available);
+        return 0;
+    }
+    if (!info->source.decode)
+        return -EOPNOTSUPP;
     u8 *decoded = calloc(1, info->sectorsize);
     if (!decoded)
         return -ENOMEM;
-    int ret = 0;
-    if (!compression) {
-        if (input_size < ram_size)
-            ret = -EUCLEAN;
-        else
-            memcpy(decoded, input, ram_size);
-    } else if (!info->source.decode) {
-        ret = -EOPNOTSUPP;
-    } else {
-        ret = info->source.decode(info->source.context, compression, info->sectorsize, 1, input,
-                                  input_size, decoded, ram_size);
-    }
+    const int ret = info->source.decode(info->source.context, compression, info->sectorsize, 1,
+                                        input, input_size, decoded, ram_size);
     if (!ret)
         memcpy(data, decoded + start, size);
     free(decoded);

@@ -27,37 +27,25 @@ CLangPage::CLangPage(const QString &settingsPath, QWidget *parent, const QString
     _langCombo->setProperty("sourceControlID", IDC_LANG_LANG);
     label->setBuddy(_langCombo);
     layout->addWidget(_langCombo);
-    OnInit();
-    connect(_langCombo, &QComboBox::currentIndexChanged, this,
-            [this] { OnCommand(IDC_LANG_LANG); });
-}
-
-bool CLangPage::OnInit() {
-    _langCombo->clear();
+    const QString selected = QString::fromWCharArray(g_LangID);
     for (const auto &language : QtAvailableLanguages(_directory)) {
         _langCombo->addItem(language.name, language.code);
-        if (language.code == QString::fromWCharArray(g_LangID))
+        if (language.code == selected)
             _langCombo->setCurrentIndex(_langCombo->count() - 1);
     }
-    return true;
+    connect(_langCombo, &QComboBox::currentIndexChanged, this, [this] {
+        _needSave = true;
+        emit Changed();
+    });
 }
 
-long CLangPage::OnApply() {
-    if (_needSave) {
+bool CLangPage::Apply() {
+    const bool changed = _needSave;
+    if (changed) {
         const std::wstring code = _langCombo->currentData().toString().toStdWString();
         SaveRegLang(UString(code.c_str()), _settingsPath);
     }
     _needSave = false;
     ReloadLang(_settingsPath, _directory);
-    LangWasChanged = true;
-    return 0;
-}
-
-bool CLangPage::OnCommand(unsigned itemID) {
-    if (itemID == IDC_LANG_LANG) {
-        _needSave = true;
-        Changed();
-        return true;
-    }
-    return false;
+    return changed;
 }

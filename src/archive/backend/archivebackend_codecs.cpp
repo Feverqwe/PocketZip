@@ -34,7 +34,7 @@ HRESULT LoadProviders(const std::shared_ptr<const ArchiveCodecCatalog> &catalog,
 }
 
 HRESULT ValidateNativeUpdatePaths(UInt32 count, IArchiveUpdateCallback *callback,
-                                  bool allowAbsolute = false) {
+                                  bool allowAbsolute) {
     if (!callback)
         return E_INVALIDARG;
     for (UInt32 i = 0; i < count; ++i) {
@@ -213,33 +213,23 @@ HRESULT ArchiveBackend::setNativeArchiveProperties(const std::shared_ptr<Archive
 
 HRESULT ArchiveBackend::updateNativeArchive(const std::shared_ptr<ArchiveNativeOpen> &reader,
                                             ISequentialOutStream *output, UInt32 count,
-                                            IArchiveUpdateCallback *callback) const {
-    if (!reader || !reader->arc().Archive || reader->arc().IsReadOnly || reader->hasNestedStream())
-        return E_NOTIMPL;
-    std::lock_guard<std::mutex> lock(reader->itemStreamMutex());
-    CMyComPtr<IOutArchive> writer;
-    RINOK(reader->arc().Archive.QueryInterface(IID_IOutArchive, &writer))
-    RINOK(ValidateNativeUpdatePaths(count, callback))
-    // AgentOut::CommonUpdate retains the handler's properties and calls it
-    // directly with the original callback, including tree/raw/crypto services.
-    return writer->UpdateItems(output, count, callback);
-}
-
-HRESULT ArchiveBackend::updateNativeArchive(const std::shared_ptr<ArchiveNativeOpen> &reader,
-                                            ISequentialOutStream *output, UInt32 count,
                                             IArchiveUpdateCallback *callback,
-                                            const CompressionOptions &options) const {
+                                            const CompressionOptions *options) const {
     if (!reader || !reader->arc().Archive || reader->arc().IsReadOnly || reader->hasNestedStream())
         return E_NOTIMPL;
     std::lock_guard<std::mutex> lock(reader->itemStreamMutex());
     CMyComPtr<IOutArchive> writer;
     RINOK(reader->arc().Archive.QueryInterface(IID_IOutArchive, &writer))
-    RINOK(ValidateNativeUpdatePaths(count, callback, options.PathMode == NWildcard::k_AbsPath))
+    RINOK(ValidateNativeUpdatePaths(count, callback,
+                                    options && options->PathMode == NWildcard::k_AbsPath))
+    // AgentOut::CommonUpdate retains properties already set by its caller.
+    if (!options)
+        return writer->UpdateItems(output, count, callback);
     const auto *format = reader->formatInfo();
-    if (!format || (options.SymLinks.Val && !format->Flags_SymLinks()) ||
-        (options.HardLinks.Val && !format->Flags_HardLinks()) ||
-        (options.AltStreams.Val && !format->Flags_AltStreams()) ||
-        (options.NtSecurity.Val && !format->Flags_NtSecurity()))
+    if (!format || (options->SymLinks.Val && !format->Flags_SymLinks()) ||
+        (options->HardLinks.Val && !format->Flags_HardLinks()) ||
+        (options->AltStreams.Val && !format->Flags_AltStreams()) ||
+        (options->NtSecurity.Val && !format->Flags_NtSecurity()))
         return E_NOTIMPL;
     CMyComPtr<ICryptoGetTextPassword2> crypto;
     callback->QueryInterface(IID_ICryptoGetTextPassword2, (void **)&crypto);
@@ -254,7 +244,7 @@ HRESULT ArchiveBackend::updateNativeArchive(const std::shared_ptr<ArchiveNativeO
     CObjectVector<CProperty> properties;
     QString error;
     if (!compressionProperties(QString::fromWCharArray(format->Name.Ptr()).toLower(), password,
-                               options.EncryptHeaders, options, &properties, &error))
+                               options->EncryptHeaders, *options, &properties, &error))
         return E_INVALIDARG;
     // Common/Update.cpp's writer property and callback sequence. No staging
     // layer intervenes between native reparse properties and the handler.

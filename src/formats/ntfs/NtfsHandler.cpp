@@ -9,7 +9,6 @@
 #include <stdio.h>
 #endif
 
-#include "C/RotateDefs.h"
 #include "platform/cpu/CpuArch.h"
 
 #include "Common/ComTry.h"
@@ -27,6 +26,7 @@
 #include "7zip/Common/StreamObjects.h"
 #include "7zip/Common/StreamUtils.h"
 #include "archive/compression/MethodProps.h"
+#include "archive/streams/seekposition.h"
 
 #include "7zip/Compress/CopyCoder.h"
 #include "formats/ntfs/ntfsbitmap.h"
@@ -106,6 +106,7 @@ static const unsigned kRecIndex_RootDir = 5;
 static const unsigned kRecIndex_Bitmap = 6;
 static const unsigned kRecIndex_BadClus = 8;
 static const unsigned kRecIndex_Security = 9;
+static const unsigned k_MftRecordSizeLog_MAX = 12;
 
 static const Byte k_Signature[] = {'N', 'T', 'F', 'S', ' ', ' ', ' ', ' ', 0};
 
@@ -190,26 +191,15 @@ bool CHeader::Parse(const Byte *const p) {
             then the size of the file record is 2 raised to the absolute value of this number.
             example: (0xF6 == -10) means 2^10 = 1024 bytes.
     */
-    {
-        UInt32 numClusters_per_MftRecord;
-        numClusters_per_MftRecord = p[0x40];
-        if (numClusters_per_MftRecord <= 0x7f)
-            MftRecordSizeLog = GetLog(numClusters_per_MftRecord) + ClusterSizeLog;
-        else
-            MftRecordSizeLog = 0x100 - numClusters_per_MftRecord;
-#define k_MftRecordSizeLog_MAX 12
-        if (MftRecordSizeLog < 9 || MftRecordSizeLog > k_MftRecordSizeLog_MAX)
-            return false;
-    }
-    {
-        UInt32 numClusters_per_IndexBlock;
-        numClusters_per_IndexBlock = p[0x44];
-        const unsigned indexLog = numClusters_per_IndexBlock <= 0x7f
-                                      ? GetLog(numClusters_per_IndexBlock) + ClusterSizeLog
-                                      : 0x100 - numClusters_per_IndexBlock;
-        return indexLog >= 9 && indexLog <= 12 &&
-               (IsMftLocationValid(MftCluster) || IsMftLocationValid(Mft2Cluster));
-    }
+    const auto recordSizeLog = [this](unsigned value) {
+        return value <= 0x7f ? GetLog(value) + ClusterSizeLog : 0x100 - value;
+    };
+    MftRecordSizeLog = recordSizeLog(p[0x40]);
+    if (MftRecordSizeLog < 9 || MftRecordSizeLog > k_MftRecordSizeLog_MAX)
+        return false;
+    const unsigned indexLog = recordSizeLog(p[0x44]);
+    return indexLog >= 9 && indexLog <= 12 &&
+           (IsMftLocationValid(MftCluster) || IsMftLocationValid(Mft2Cluster));
 }
 
 struct CMftRef {
@@ -399,9 +389,6 @@ struct CAttr {
 
 // We support only 2 values for CompressionUnit: 0 (no compression) and 4, which means 16 clusters.
 #define COMPRESSION_UNIT_VAL_4 4
-    bool IsCompressionUnitSupported() const {
-        return CompressionUnit == 0 || CompressionUnit == COMPRESSION_UNIT_VAL_4;
-    }
     bool HasPackedSize() const { return (Flags & 0x8001) != 0; }
 
     UInt32 ParseAttr(const Byte *p, unsigned size, UInt32 &type);
@@ -997,17 +984,8 @@ Z7_COM7F_IMF(CInStream::Read(void *const data, UInt32 size, UInt32 *const proces
         } else {
             const size_t destSizeRes = Lznt1Dec(dest, destLen, _inBuf, offs);
             // (destSizeRes > destLen) is normal case for win10 ntfs
-            if (destSizeRes < destLen) {
-                // destSizeRes = 0; // to discard partial data.
+            if (destSizeRes < destLen)
                 memset(dest + destSizeRes, 0, destLenMax - destSizeRes);
-#if 1 // 0 for debug : 0 to ignore any errors in compressed data
-                if (InUse) {
-                    // we don't want to return any partial decoded data
-                    _tags[cacheIndex] = kEmptyTag;
-                    return S_FALSE;
-                }
-#endif
-            }
         }
         _tags[cacheIndex] = cacheTag;
     }
@@ -1032,37 +1010,10 @@ Z7_COM7F_IMF(CInStream::Read(void *const data, UInt32 size, UInt32 *const proces
 }
 
 Z7_COM7F_IMF(CInStream::Seek(Int64 offset, UInt32 seekOrigin, UInt64 *newPosition)) {
-    UInt64 base;
-    switch (seekOrigin) {
-    case STREAM_SEEK_SET:
-        base = 0;
-        break;
-    case STREAM_SEEK_CUR:
-        base = _virtPos;
-        break;
-    case STREAM_SEEK_END:
-        base = Size;
-        break;
-    default:
-        return STG_E_INVALIDFUNCTION;
-    }
-    if (offset < 0) {
-        const UInt64 distance = (UInt64)0 - (UInt64)offset;
-        if (distance > base)
-            return HRESULT_WIN32_ERROR_NEGATIVE_SEEK;
-        base -= distance;
-    } else {
-        if (base > ((UInt64)1 << 63) - 1 - (UInt64)offset)
-            return E_INVALIDARG;
-        base += (UInt64)offset;
-    }
-    offset = (Int64)base;
-    if (_virtPos != (UInt64)offset) {
+    const UInt64 previous = _virtPos;
+    RINOK(SeekStreamPosition(offset, seekOrigin, Size, _virtPos, newPosition, E_INVALIDARG))
+    if (_virtPos != previous)
         _curRem = 0;
-        _virtPos = (UInt64)offset;
-    }
-    if (newPosition)
-        *newPosition = (UInt64)offset;
     return S_OK;
 }
 
@@ -1163,12 +1114,11 @@ struct CVolumeInfo {
     UString2 VolName;
     int FsVerMajor; // -1 if not defined
     Byte FsVerMinor;
-    bool StateKnown = false;
     bool Dirty = false;
     CVolumeInfo() : FsVerMajor(-1) /* , Minor(-1) */ {}
     void Clear() {
         FsVerMajor = -1;
-        StateKnown = Dirty = false;
+        Dirty = false;
         if (!VolName.IsEmpty())
             VolName.SetFromAscii("");
     }
@@ -1279,18 +1229,7 @@ struct CMftRec {
         src.FileNames.ClearAndFree();
     }
 
-    UInt64 GetPackSize() const {
-        UInt64 res = 0;
-        for (unsigned i = 0; i < DataAttrs.Size();) {
-            const CAttr &attr = DataAttrs[i];
-            res += attr.GetPackSize();
-            i = attr.NextAttrIndex;
-        }
-        return res;
-    }
-
-    bool ParseRec(Byte *p, unsigned sectorSizeLog, unsigned numSectors, unsigned recNumber,
-                  CObjectVector<CByteBuffer> &, CVolumeInfo *volInfo);
+    bool ParseRec(Byte *p, unsigned sectorSizeLog, unsigned numSectors, unsigned recNumber);
 
     bool Is_Magic_Empty() const {
         // what exact Magic values are possible for empty and unused records?
@@ -1380,21 +1319,24 @@ class CDeferredNtfsAds final : public IInStream, public CMyUnknownImp {
     Z7_COM_UNKNOWN_IMP_2(ISequentialInStream, IInStream)
     CMyComPtr<IInStream> source_, stream_;
     CMftRec record_;
-    int index_;
     unsigned clusterBits_;
     UInt64 clusters_;
     HRESULT EnsureStream() {
         if (stream_)
             return S_OK;
-        return record_.GetStream(source_, index_, clusterBits_, clusters_, &stream_);
+        return record_.GetStream(source_, 0, clusterBits_, clusters_, &stream_);
     }
 
   public:
-    CDeferredNtfsAds(IInStream *source, const CMftRec &record, int index, unsigned clusterBits,
+    CDeferredNtfsAds(IInStream *source, const CMftRec &record, unsigned index, unsigned clusterBits,
                      UInt64 clusters)
-        : source_(source), index_(index), clusterBits_(clusterBits), clusters_(clusters) {
+        : source_(source), clusterBits_(clusterBits), clusters_(clusters) {
         record_.Flags = record.Flags;
-        record_.DataAttrs = record.DataAttrs;
+        const unsigned end = record.DataAttrs[index].NextAttrIndex;
+        record_.DataAttrs.ClearAndReserve(end - index);
+        for (unsigned i = index; i < end; ++i)
+            record_.DataAttrs.AddInReserved(record.DataAttrs[i]);
+        record_.DataAttrs[0].NextAttrIndex = record_.DataAttrs.Size();
     }
     Z7_COM7F_IMF(Read(void *data, UInt32 size, UInt32 *processed)) override {
         if (processed)
@@ -1447,7 +1389,7 @@ HRESULT CMftRec::GetStream(IInStream *mainStream, const int dataIndex,
                 if (ads.Name.IsEmpty() || ads.Name.Compare(L"WofCompressedData") != 0)
                     continue;
                 CMyComPtr<IInStream> adsStream = new CDeferredNtfsAds(
-                    mainStream, *this, (int)i, clusterSizeLog, numPhysClusters);
+                    mainStream, *this, i, clusterSizeLog, numPhysClusters);
                 return PocketZipNtfsWofStream(adsStream, data.Size, data.InitializedSize,
                                              ads.GetSize(), WofFrameBits, destStream);
             }
@@ -1455,10 +1397,7 @@ HRESULT CMftRec::GetStream(IInStream *mainStream, const int dataIndex,
                                          destStream);
         }
     }
-    CBufferInStream *streamSpec = new CBufferInStream;
-    CMyComPtr<IInStream> streamTemp = streamSpec;
-
-    if (dataIndex >= 0 /* (unsigned)dataIndex < GetNumDataRefs() */) {
+    if (dataIndex >= 0) {
         const CAttr &attr0 = DataAttrs[dataIndex];
         if ((attr0.Flags & 0x4000) != 0)
             return E_NOTIMPL;
@@ -1500,10 +1439,12 @@ HRESULT CMftRec::GetStream(IInStream *mainStream, const int dataIndex,
             *destStream = streamTemp2.Detach();
             return S_OK;
         }
-
-        streamSpec->Buf = attr0.Data;
     }
 
+    CBufferInStream *streamSpec = new CBufferInStream;
+    CMyComPtr<IInStream> streamTemp = streamSpec;
+    if (dataIndex >= 0)
+        streamSpec->Buf = DataAttrs[dataIndex].Data;
     streamSpec->Init();
     *destStream = streamTemp.Detach();
     return S_OK;
@@ -1540,8 +1481,7 @@ unsigned CMftRec::GetNumExtents(const int dataIndex, const unsigned clusterSizeL
 }
 
 bool CMftRec::ParseRec(Byte *const p, const unsigned sectorSizeLog, const unsigned numSectors,
-                       const unsigned recNumber, CObjectVector<CByteBuffer> &,
-                       CVolumeInfo *volInfo) {
+                       const unsigned recNumber) {
     G32(p, Magic);
     if (!Is_Magic_FILE())
         return Is_Magic_CanIgnore();
@@ -1630,11 +1570,8 @@ bool CMftRec::ParseRec(Byte *const p, const unsigned sectorSizeLog, const unsign
                 break;
             }
             CSiAttr value;
-            if (!attr.ParseSi(value)) {
-                if (InUse())
-                    return false;
+            if (!attr.ParseSi(value))
                 break;
-            }
             if (!SiDefined) {
                 SiAttr = value;
                 SiDefined = true;
@@ -1687,18 +1624,6 @@ bool CMftRec::ParseRec(Byte *const p, const unsigned sectorSizeLog, const unsign
           break;
         */
         default:
-            // if (attrs) attrs->Add(attr);
-            if (volInfo) {
-                if (type == ATTR_TYPE_VOLUME_NAME && volInfo->VolName.IsEmpty())
-                    GetString(attr.Data, (unsigned)attr.Data.Size() / 2, volInfo->VolName);
-                else if (type == ATTR_TYPE_VOLUME_INFO /* && volInfo->FsVerMajor < 0 */) {
-                    if (attr.Data.Size() < 10)
-                        return false;
-                    volInfo->FsVerMajor = attr.Data[8];
-                    volInfo->FsVerMinor = attr.Data[9];
-                    // volInfo->Flags = Get16(attr.Data + 10);
-                }
-            }
             break;
         }
     }
@@ -1777,8 +1702,6 @@ struct CDatabase {
 
     CObjectVector<CByteBuffer> ReparseDataVector;
 
-    CByteBuffer SecurData;
-    CRecordVector<UInt32> SecurOffsets;
     CRecordVector<UInt32> SecurIds; // sorted
     CObjectVector<CByteBuffer> IndexedSecurData;
     CRecordVector<UInt32> UnavailableSecurIds;
@@ -1819,8 +1742,6 @@ struct CDatabase {
 
     void ClearSecurInfo() {
         SecurIds.Clear();
-        SecurOffsets.Clear();
-        SecurData.Free();
         IndexedSecurData.ClearAndFree();
         UnavailableSecurIds.Clear();
     }
@@ -1863,7 +1784,6 @@ struct CDatabase {
         */
     }
 
-    HRESULT ParseSecuritySDS(ISequentialInStream *stream, const size_t size);
     HRESULT LoadMftAttributes(CMftRec &rec, UInt64 bootstrapCluster, HRESULT &callbackResult);
     HRESULT LoadMftBootstrap(UInt64 cluster, CMftRec &rec, IInStream **stream, bool &incomplete,
                              HRESULT &callbackResult);
@@ -2017,6 +1937,7 @@ void CDatabase::GetItemPath(const unsigned index, NCOM::CPropVariant &path) cons
         }
     }
 
+    const wchar_t *prefix = nullptr;
     for (unsigned i = 0;; i++) {
         size += Recs[item->RecIndex].FileNames[item->NameIndex].Name.Len();
         if (i > Items.Size() || size >= 1u << 15) {
@@ -2025,9 +1946,8 @@ void CDatabase::GetItemPath(const unsigned index, NCOM::CPropVariant &path) cons
         }
         if (item->RecIndex == kRecIndex_RootDir)
             break;
-        const wchar_t *serv;
         if (item->RecIndex < kNumSysRecs)
-            serv = kVirtualFolder_System;
+            prefix = kVirtualFolder_System;
         else {
             const int index2 = item->ParentFolder;
             if (index2 >= 0) {
@@ -2037,12 +1957,13 @@ void CDatabase::GetItemPath(const unsigned index, NCOM::CPropVariant &path) cons
             }
             if (index2 == -1)
                 break;
-            serv = (index2 == k_ParentFolderIndex_Lost) ? kVirtualFolder_Lost_Normal
-                                                        : kVirtualFolder_Lost_Deleted;
+            prefix = (index2 == k_ParentFolderIndex_Lost) ? kVirtualFolder_Lost_Normal
+                                                          : kVirtualFolder_Lost_Deleted;
         }
-        size += MyStringLen(serv) + 1;
         break;
     }
+    if (prefix)
+        size += MyStringLen(prefix) + 1;
 
     wchar_t *s = path.AllocBstr(size);
 
@@ -2053,117 +1974,20 @@ void CDatabase::GetItemPath(const unsigned index, NCOM::CPropVariant &path) cons
         s[--size] = ':';
     }
 
-    item = &Items[index];
-    for (;;) {
-        {
-            const UString2 &name = Recs[item->RecIndex].FileNames[item->NameIndex].Name;
-            const unsigned len = name.Len();
-            size -= len;
-            CopyName(s + size, name.GetRawPtr(), len);
-        }
-        if (item->RecIndex == kRecIndex_RootDir)
+    const CItem *const top = item;
+    for (item = &Items[index];; item = &Items[item->ParentFolder]) {
+        const UString2 &name = Recs[item->RecIndex].FileNames[item->NameIndex].Name;
+        const unsigned len = name.Len();
+        size -= len;
+        CopyName(s + size, name.GetRawPtr(), len);
+        if (item == top)
             break;
-        const wchar_t *serv;
-        if (item->RecIndex < kNumSysRecs)
-            serv = kVirtualFolder_System;
-        else {
-            const int index2 = item->ParentFolder;
-            if (index2 >= 0) {
-                s[--size] = WCHAR_PATH_SEPARATOR;
-                item = &Items[index2];
-                continue;
-            }
-            if (index2 == -1)
-                break;
-            serv = (index2 == k_ParentFolderIndex_Lost) ? kVirtualFolder_Lost_Normal
-                                                        : kVirtualFolder_Lost_Deleted;
-        }
         s[--size] = WCHAR_PATH_SEPARATOR;
-        // if (size != MyStringLen(serv)) throw 1;
-        CopyName(s, serv, size);
-        break;
     }
-}
-
-HRESULT CDatabase::ParseSecuritySDS(ISequentialInStream *stream, const size_t size) {
-    /* In most cases, identifiers (IDs) are listed sequentially with a step of 1, starting from
-       0x100. However, gaps in the IDs numbering are possible. So we use SecurIds[] array. The
-       security data contains a duplicate copy every 256 KB. */
-    const size_t kDupStep = (size_t)1 << 18; // 256 KB
-    if (size == 0 || (size & 3))
-        return S_FALSE;
-    if (((size - 1) & kDupStep) == 0) // we check that there is duplicate block
-        return S_FALSE;
-    const size_t skipDupSize = ((size - 1) & ~(kDupStep * 2 - 1)) / 2;
-    const size_t allocSize = size - skipDupSize;
-    SecurData.Alloc(allocSize);
-    size_t posInFile = 0;
-    size_t destPos = 0;
-    UInt32 idPrev = 0;
-    SecurOffsets.Add(0);
-    for (;;) {
-        size_t rem = size - posInFile;
-        if (rem == 0)
-            break;
-        rem = MyMin(rem, kDupStep * 2);
-        if (destPos + rem > allocSize)
-            return S_FALSE; // internal code failure
-        Byte *const p = SecurData + destPos;
-        RINOK(ReadStream_FALSE(stream, p, rem))
-        const size_t readSize = rem;
-        if (rem < kDupStep)
-            return S_FALSE;
-        rem -= kDupStep;
-        if (memcmp(p, p + kDupStep, rem))
-            return S_FALSE;
-        /* Garbage (non-zero) data is possible after the last entry
-           in the main block but before the last block of duplicates.
-           So we don't check zeros padding in last block.
-        */
-        for (size_t pos = 0;;) {
-            const unsigned kEntrySize = 20;
-            UInt32 id;
-            if ((pos & 0xF) || rem < kEntrySize || (id = Get32(p + pos + 4)) == 0) {
-                if (rem < 4)
-                    break;
-                // we skip zeros of padding or hole in data:
-                if (*(const UInt32 *)(const void *)(p + pos))
-                    return S_FALSE;
-                pos += 4;
-                rem -= 4;
-                continue;
-            }
-            if (id <= idPrev)
-                return S_FALSE;
-            idPrev = id;
-            if (Get64(p + pos + 8) != posInFile + pos) // entry offset
-                return S_FALSE;
-            const UInt32 entrySize = Get32(p + pos + 16);
-            if (entrySize < kEntrySize || (entrySize & 3) || rem < entrySize)
-                return S_FALSE;
-            rem -= entrySize;
-            {
-                const Byte *p2 = p + pos + kEntrySize;
-                UInt32 hash = 0;
-                unsigned num = entrySize - kEntrySize;
-                if (num)
-                    do {
-                        hash = rotlFixed(hash, 3) + Get32(p2);
-                        p2 += 4;
-                    } while (num -= 4);
-                if (hash != Get32(p + pos))
-                    return S_FALSE;
-            }
-            memmove(SecurData + destPos, p + pos + kEntrySize, entrySize - kEntrySize);
-            pos += entrySize;
-            destPos += entrySize - kEntrySize;
-            SecurOffsets.Add((UInt32)destPos);
-            SecurIds.Add(id);
-        }
-        posInFile += readSize;
+    if (prefix) {
+        s[--size] = WCHAR_PATH_SEPARATOR;
+        CopyName(s, prefix, size);
     }
-    SecurData.ChangeSize_KeepData(destPos, destPos);
-    return S_OK;
 }
 
 enum { kMetadataReferenceInvalid = -1, kMetadataListInvalid = -2 };
@@ -2421,7 +2245,6 @@ void CDatabase::ResolveParentCycles(bool &normalLost, bool &deletedLost) {
 }
 
 HRESULT CDatabase::LoadVolumeMetadata() {
-    VolumeInfo.Clear();
     if (Recs.Size() <= kRecIndex_Volume)
         return S_OK;
     const CMftRec &base = Recs[kRecIndex_Volume];
@@ -2444,7 +2267,6 @@ HRESULT CDatabase::LoadVolumeMetadata() {
         VolumeInfo.FsVerMajor = state.major;
         VolumeInfo.FsVerMinor = state.minor;
         VolumeInfo.Dirty = state.dirty != 0;
-        VolumeInfo.StateKnown = true;
     }
     return S_OK;
 }
@@ -2703,8 +2525,8 @@ HRESULT CDatabase::SelectActiveEaMetadata() {
             eaAttrs.ClearAndFree();
         } else
             RINOK(result)
-        rec.EaInfoAttrs = infoAttrs;
-        rec.EaAttrs = eaAttrs;
+        rec.EaInfoAttrs.Swap(infoAttrs);
+        rec.EaAttrs.Swap(eaAttrs);
     }
     return S_OK;
 }
@@ -2759,7 +2581,7 @@ HRESULT CDatabase::SelectActiveDataAttributes() {
             RINOK(OpenCallback->SetCompleted(NULL, NULL))
         CObjectVector<CAttr> selected;
         if (rec.AttrListAttrs.IsEmpty())
-            selected = rec.DataAttrs;
+            selected.Swap(rec.DataAttrs);
         else {
             CByteBuffer list;
             const HRESULT result = ReadMetadataList(i, list);
@@ -2881,14 +2703,17 @@ HRESULT CDatabase::SelectActiveDataAttributes() {
                 DataLimitations = true;
             }
         }
-        rec.DataAttrs.Clear();
+        unsigned kept = 0;
         FOR_VECTOR(j, selected) {
-            selected[j].MetadataUnverified |= rec.MftIncomplete;
-            if (selected[j].NameValid)
-                rec.DataAttrs.Add(selected[j]);
-            else
+            if (!selected[j].NameValid) {
                 DataLimitations = true;
+                continue;
+            }
+            selected[j].MetadataUnverified |= rec.MftIncomplete;
+            selected.MoveOneItem(kept++, j);
         }
+        selected.DeleteFrom(kept);
+        rec.DataAttrs.Swap(selected);
         rec.ParseDataNames();
         if (i == kRecIndex_Bitmap && !rec.AttrListAttrs.IsEmpty() && rec.DataAttrs.IsEmpty())
             DataLimitations = true;
@@ -2996,8 +2821,7 @@ HRESULT CDatabase::LoadMftAttributes(CMftRec &rec, UInt64 bootstrapCluster,
                 RINOK(InStream_SeekSet(InStream, physical))
                 RINOK(ReadStream_FALSE(InStream, buffer, recSize))
             }
-            if (!extension.ParseRec(buffer, 9, (unsigned)(recSize >> 9), (unsigned)number,
-                                    ReparseDataVector, NULL) ||
+            if (!extension.ParseRec(buffer, 9, (unsigned)(recSize >> 9), (unsigned)number) ||
                 !extension.Is_Magic_FILE() || !extension.InUse() ||
                 extension.BaseMftRef.GetIndex() != 0 ||
                 extension.BaseMftRef.GetNumber() != rec.SeqNumber ||
@@ -3190,41 +3014,37 @@ HRESULT CDatabase::ReadDirectoryMetadata(UInt32 index) {
     }
     CMftRec selected[3];
     const UInt32 types[] = {0x90, 0xA0, 0xB0};
-    for (unsigned t = 0; t < 3; ++t) {
-        if (useList) {
-            size_t cursor = SIZE_MAX;
-            UInt32 previous = 0;
-            for (;;) {
-                pocketzip_ntfs_list_entry entry;
-                const int next = pocketzip_ntfs_list_next(list, list.Size(), &cursor, &entry);
-                if (next < 0 || (next && entry.type < previous))
-                    return S_FALSE;
-                if (!next)
-                    break;
-                previous = entry.type;
-                if (entry.type != types[t])
-                    continue;
-                UString2 name;
-                GetString((const Byte *)entry.name, entry.name_len, name);
-                if (entry.name_len != 4 || name != L"$I30")
-                    continue;
-                const CAttr *attr = FindListedMetadataAttribute(index, types[t], entry);
-                if (!attr) {
-                    attr = FindListedMetadataAttribute(index, types[t], entry, true);
-                    if (attr)
-                        rec.MetadataUnverified = true;
-                }
+    if (useList) {
+        size_t cursor = SIZE_MAX;
+        pocketzip_ntfs_list_entry entry;
+        while (pocketzip_ntfs_list_next(list, list.Size(), &cursor, &entry) > 0) {
+            unsigned t = 0;
+            while (t < 3 && types[t] != entry.type)
+                ++t;
+            if (t == 3 || entry.name_len != 4)
+                continue;
+            UString2 name;
+            GetString((const Byte *)entry.name, entry.name_len, name);
+            if (name != L"$I30")
+                continue;
+            const CAttr *attr = FindListedMetadataAttribute(index, entry.type, entry);
+            if (!attr) {
+                attr = FindListedMetadataAttribute(index, entry.type, entry, true);
                 if (!attr)
                     return S_FALSE;
-                selected[t].DataAttrs.Add(*attr);
+                rec.MetadataUnverified = true;
             }
-        } else {
+            selected[t].DataAttrs.Add(*attr);
+        }
+    } else {
+        for (unsigned t = 0; t < 3; ++t) {
             const auto &attrs = MetadataAttributes(rec, types[t]);
             FOR_VECTOR(i, attrs)
             if (attrs[i].NameValid && attrs[i].Name == L"$I30")
                 selected[t].DataAttrs.Add(attrs[i]);
         }
-        selected[t].Flags = rec.Flags;
+    }
+    for (unsigned t = 0; t < 3; ++t) {
         selected[t].ParseDataNames();
         FOR_VECTOR(i, selected[t].DataAttrs) {
             const CAttr &attr = selected[t].DataAttrs[i];
@@ -3767,7 +3587,7 @@ HRESULT CDatabase::ReadEaMetadata(CMftRec &rec, UInt32 limit) {
         }
     }
     rec.Wsl = projected.Wsl;
-    rec.DataAttrs = projected.DataAttrs;
+    rec.DataAttrs.Swap(projected.DataAttrs);
     rec.ParseDataNames();
     return S_OK;
 }
@@ -3782,8 +3602,7 @@ HRESULT CDatabase::LoadMftBootstrap(UInt64 cluster, CMftRec &rec, IInStream **st
         return S_FALSE;
     RINOK(SeekToCluster(cluster))
     RINOK(ReadStream_FALSE(InStream, ByteBuf, recSize))
-    const bool parsed =
-        rec.ParseRec(ByteBuf, 9, (unsigned)(recSize >> 9), 0, ReparseDataVector, NULL);
+    const bool parsed = rec.ParseRec(ByteBuf, 9, (unsigned)(recSize >> 9), 0);
     if ((!parsed && !rec.FrameValidated) || !rec.Is_Magic_FILE() || rec.IsDir() ||
         !rec.BaseMftRef.IsBaseItself())
         return S_FALSE;
@@ -3830,7 +3649,7 @@ HRESULT CDatabase::Open() {
        The immutable archive adapter can use a validated backup boot sector
        and readable MFT copy; format detection is owned by the archive opener.
     */
-    const size_t kBufSize = (size_t)1 << MyMax(15, k_MftRecordSizeLog_MAX);
+    const size_t kBufSize = (size_t)1 << MyMax(15u, k_MftRecordSizeLog_MAX);
     ByteBuf.Alloc(kBufSize);
     if (!ByteBuf.IsAllocated())
         return E_OUTOFMEMORY;
@@ -3971,8 +3790,6 @@ HRESULT CDatabase::Open() {
 
             for (Byte *p = ByteBuf; readSize >= recSize; p += recSize, readSize -= recSize) {
                 PRF(printf("\n---------------------\n%5u:", Recs.Size()));
-                CMftRec rec;
-                CVolumeInfo *volInfo = NULL;
                 const unsigned recIndex = Recs.Size();
                 if (blockResult != S_OK) {
                     // Keep the original bulk scan, isolating an I/O failure to
@@ -3985,20 +3802,14 @@ HRESULT CDatabase::Open() {
                     if (OpenCallback)
                         RINOK(OpenCallback->SetCompleted(nullptr, nullptr))
                     if (recordResult != S_OK) {
-                        rec.MakeUnavailable();
-                        Recs.Add(rec);
+                        Recs.AddNew().MakeUnavailable();
                         MftLimitations = true;
                         CatalogIncomplete = true;
                         continue;
                     }
                 }
-                switch (recIndex) {
-                case kRecIndex_Volume:
-                    volInfo = &VolumeInfo;
-                    break;
-                    // case kRecIndex_Security: attrs = &SecurityAttrs; break;
-                }
-                if (!rec.ParseRec(p, 9, numSectorsInRec, recIndex, ReparseDataVector, volInfo)) {
+                CMftRec &rec = Recs.AddNew();
+                if (!rec.ParseRec(p, 9, numSectorsInRec, recIndex)) {
                     CatalogIncomplete |= !rec.FrameValidated || rec.InUse() || _showDeletedFiles;
                     if (!rec.FrameValidated)
                         rec.MakeUnavailable();
@@ -4020,7 +3831,6 @@ HRESULT CDatabase::Open() {
                     CatalogIncomplete = true;
                 }
                 MftLimitations |= rec.MftIncomplete;
-                Recs.Add(rec);
             }
         }
         if (!readableRecord) {
@@ -4028,49 +3838,6 @@ HRESULT CDatabase::Open() {
             return firstReadFailure == S_OK ? S_FALSE : firstReadFailure;
         }
     }
-
-    /*
-    // that code looks too complex. And we can get security info without index parsing
-    for (i = 0; i < SecurityAttrs.Size(); i++)
-    {
-      const CAttr &attr = SecurityAttrs[i];
-      if (attr.Name.IsEqualTo("$SII"))
-      {
-        if (attr.Type == ATTR_TYPE_INDEX_ROOT)
-        {
-          const Byte *data = attr.Data;
-          size_t size = attr.Data.Size();
-          // Index Root
-          UInt32 attrType = Get32(data);
-          UInt32 collationRule = Get32(data + 4);
-          UInt32 indexAllocationEtrySizeSize = Get32(data + 8);
-          UInt32 clustersPerIndexRecord = Get32(data + 0xC);
-          data += 0x10;
-          // Index Header
-          UInt32 firstEntryOffset = Get32(data);
-          UInt32 totalSize = Get32(data + 4);
-          UInt32 allocSize = Get32(data + 8);
-          UInt32 flags = Get32(data + 0xC);
-          int num = 0;
-          for (int j = 0 ; j < num; j++)
-          {
-            if (Get32(data) != 0x1414 || // offset and size
-                Get32(data + 4) != 0 ||
-                Get32(data + 8) != 0x428) // KeySize / EntrySize
-              break;
-            UInt32 flags = Get32(data + 12);
-            UInt32 id = Get32(data + 0x10);
-            if (id = Get32(data + 0x18))
-              break;
-            UInt32 descriptorOffset = Get64(data + 0x1C);
-            UInt32 descriptorSize = Get64(data + 0x24);
-            data += 0x28;
-          }
-          // break;
-        }
-      }
-    }
-    */
 
     RINOK(SelectActiveFileMetadata())
     RINOK(LoadVolumeMetadata())
@@ -4414,8 +4181,11 @@ Z7_class_CHandler_final
       public IInArchiveGetStream,
       public ISetProperties,
       public CMyUnknownImp,
-      public CDatabase{Z7_IFACES_IMP_UNK_4(IInArchive, IArchiveGetRawProps, IInArchiveGetStream,
-                                           ISetProperties)};
+      public CDatabase {
+    HRESULT OpenItemStream(const CItem &item, ISequentialInStream **stream,
+                           CMyComPtr2<IInStream, CInStream> *reusable = nullptr);
+    Z7_IFACES_IMP_UNK_4(IInArchive, IArchiveGetRawProps, IInArchiveGetStream, ISetProperties)
+};
 
 Z7_COM7F_IMF(CHandler::GetNumRawProps(UInt32 *numProps)) {
     *numProps = 2;
@@ -4519,13 +4289,9 @@ Z7_COM7F_IMF(CHandler::GetRawProp(const UInt32 index, const PROPID propID, const
     return S_OK;
 }
 
-Z7_COM7F_IMF(CHandler::GetStream(const UInt32 index, ISequentialInStream **const stream)) {
-    COM_TRY_BEGIN
+HRESULT CHandler::OpenItemStream(const CItem &item, ISequentialInStream **stream,
+                                 CMyComPtr2<IInStream, CInStream> *reusable) {
     *stream = NULL;
-    if (index >= Items.Size())
-        return S_OK;
-    IInStream *stream2;
-    const CItem &item = Items[index];
     const CMftRec &rec = Recs[item.RecIndex];
     if (rec.Link && !item.IsAltStream()) {
         if (item.LinkTargetIndex < 0)
@@ -4534,10 +4300,19 @@ Z7_COM7F_IMF(CHandler::GetStream(const UInt32 index, ISequentialInStream **const
         Create_BufInStream_WithNewBuffer(target.Ptr(), target.Len(), stream);
         return S_OK;
     }
-    HRESULT res = rec.GetStream(InStream, item.DataIndex, Header.ClusterSizeLog, Header.NumClusters,
-                                &stream2);
-    *stream = (ISequentialInStream *)stream2;
+    IInStream *dataStream;
+    const HRESULT res = rec.GetStream(InStream, item.DataIndex, Header.ClusterSizeLog,
+                                      Header.NumClusters, &dataStream, reusable);
+    *stream = dataStream;
     return res;
+}
+
+Z7_COM7F_IMF(CHandler::GetStream(const UInt32 index, ISequentialInStream **const stream)) {
+    COM_TRY_BEGIN
+    *stream = NULL;
+    if (index >= Items.Size())
+        return S_OK;
+    return OpenItemStream(Items[index], stream);
     COM_TRY_END
 }
 
@@ -4649,7 +4424,7 @@ Z7_COM7F_IMF(CHandler::GetArchiveProperty(const PROPID propID, PROPVARIANT *cons
         break;
     case kpidReadLimitations: {
         AString reasons;
-        if (!VolumeInfo.StateKnown)
+        if (VolumeInfo.FsVerMajor < 0)
             reasons = "The volume state is unavailable. Files may be inconsistent.";
         else if (VolumeInfo.Dirty)
             reasons = "The NTFS volume is marked dirty. Some data may be corrupt.";
@@ -4742,21 +4517,6 @@ Z7_COM7F_IMF(CHandler::GetArchiveProperty(const PROPID propID, PROPVARIANT *cons
     case kpidPhySize:
         prop = PhySize;
         break;
-    /*
-    case kpidHeadersSize:
-    {
-      UInt64 val = 0;
-      for (unsigned i = 0; i < kNumSysRecs; i++)
-      {
-        printf("\n%2d: %8I64d ", i, Recs[i].GetPackSize());
-        if (i == 8)
-          i = i
-        val += Recs[i].GetPackSize();
-      }
-      prop = val;
-      break;
-    }
-    */
     case kpidCTime:
         if (volRec && volRec->SiDefined)
             NtfsTimeToProp(volRec->SiAttr.CTime, prop);
@@ -5152,7 +4912,7 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
         const UInt32 index = allFilesMode ? i : indices[i];
         if (index >= Items.Size())
             continue;
-        const CItem &item = Items[allFilesMode ? i : indices[i]];
+        const CItem &item = Items[index];
         const CMftRec &rec = Recs[item.RecIndex];
         if (rec.Link && !item.IsAltStream()) {
             if (item.LinkTargetIndex >= 0)
@@ -5214,27 +4974,14 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
         }
         int res = NExtract::NOperationResult::kDataError;
         {
-            CMyComPtr<IInStream> inStream;
-            HRESULT hres;
-            CMyComPtr<ISequentialInStream> linkStream;
-            if (link) {
-                hres = item.LinkTargetIndex < 0 ? E_NOTIMPL : S_OK;
-                if (hres == S_OK) {
-                    const AString &target = LinkTargets[(unsigned)item.LinkTargetIndex];
-                    Create_BufInStream_WithNewBuffer(target.Ptr(), target.Len(), &linkStream);
-                }
-            } else
-                hres = rec.GetStream(InStream, item.DataIndex, Header.ClusterSizeLog,
-                                     Header.NumClusters, &inStream, &inStream_Object);
+            CMyComPtr<ISequentialInStream> input;
+            HRESULT hres = OpenItemStream(item, &input, &inStream_Object);
             if (hres == E_NOTIMPL)
                 res = NExtract::NOperationResult::kUnsupportedMethod;
             else if (hres == S_FALSE)
                 res = NExtract::NOperationResult::kDataError;
             else {
                 RINOK(hres)
-                ISequentialInStream *input = inStream;
-                if (linkStream)
-                    input = linkStream;
                 if (input) {
                     hres = copyCoder.Interface()->Code(input, outStream, NULL, NULL, lps);
                     if (hres == S_OK) {

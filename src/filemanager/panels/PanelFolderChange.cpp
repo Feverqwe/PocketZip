@@ -96,7 +96,6 @@ void CPanel::LoadFullPath() {
 
 void CPanel::SetToRootFolder() {
     ReleaseFolder();
-    _library.Free();
     CRootFolder *rootFolderSpec = new CRootFolder;
     SetNewFolder(rootFolderSpec);
     rootFolderSpec->Init();

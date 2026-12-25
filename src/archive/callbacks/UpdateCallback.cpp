@@ -572,6 +572,28 @@ void CArchiveUpdateCallback::UpdateProcessedItemStatus(unsigned dirIndex) {
     }
 }
 
+void CArchiveUpdateCallback::MarkPropertyOnlyInputsProcessed() {
+    if (!ProcessedItemsStatuses)
+        return;
+    // A successful writer may store reparse points and empty files without streams.
+    FOR_VECTOR(i, *UpdatePairs) {
+        const CUpdatePair2 &pair = (*UpdatePairs)[i];
+        if (pair.NewData && pair.DirIndex >= 0) {
+            const CDirItem &item = DirItems->Items[(unsigned)pair.DirIndex];
+            if (item.AreReparseData() || (!item.IsDir() && item.Size == 0))
+                ProcessedItemsStatuses[(unsigned)pair.DirIndex] = 1;
+        }
+    }
+}
+
+void CArchiveUpdateCallback::MergeLatestMTime(CFiTime &time, bool &defined) const {
+    if (!LatestMTime_Defined)
+        return;
+    if (!defined || Compare_FiTime(&time, &LatestMTime) < 0)
+        time = LatestMTime;
+    defined = true;
+}
+
 Z7_COM7F_IMF(CArchiveUpdateCallback::GetStream2(UInt32 index, ISequentialInStream **inStream,
                                                 UInt32 mode)) {
     COM_TRY_BEGIN

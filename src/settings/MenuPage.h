@@ -40,17 +40,16 @@ class CMenuPage : public QWidget {
     QListWidget *_listView;
     QComboBox *_zoneCombo;
     void BuildPresentation(bool zoneSupported);
+    void LoadSettings();
     void Clear_MenuChanged();
-    bool OnButtonClicked(unsigned buttonID);
-    bool OnCommand(unsigned itemID);
-    bool OnItemChanged(QListWidgetItem *item);
+    void OnButtonClicked(unsigned buttonID);
+    void OnItemChanged(QListWidgetItem *item);
 
   public:
     explicit CMenuPage(const QString &settingsPath, QWidget *parent = nullptr,
                        bool zoneSupported = IsZonePropagationSupported(),
                        std::shared_ptr<IQtMenuPageServices> services = {});
-    bool OnInit();
-    long OnApply();
+    void Apply();
     bool IsModified() const;
     bool IntegrationSupported() const;
     void ReloadLangItems();

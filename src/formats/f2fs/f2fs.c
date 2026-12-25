@@ -89,17 +89,6 @@
 #define NODE_IND2_BLOCK           (DEF_ADDRS_PER_INODE + 4)
 #define NODE_DIND_BLOCK           (DEF_ADDRS_PER_INODE + 5)
 
-#define MAX_INLINE_DATA           (4 * (DEF_ADDRS_PER_INODE - \
-                                        F2FS_INLINE_XATTR_ADDRS - 1))
-#define NR_INLINE_DENTRY          (MAX_INLINE_DATA * BITS_PER_BYTE / \
-                                        ((SIZE_OF_DIR_ENTRY + F2FS_SLOT_LEN) * \
-                                        BITS_PER_BYTE + 1))
-#define INLINE_DENTRY_BITMAP_SIZE ((NR_INLINE_DENTRY + BITS_PER_BYTE - 1) / \
-                                        BITS_PER_BYTE)
-#define INLINE_RESERVED_SIZE      (MAX_INLINE_DATA - \
-                                        ((SIZE_OF_DIR_ENTRY + F2FS_SLOT_LEN) * \
-                                        NR_INLINE_DENTRY + \
-                                        INLINE_DENTRY_BITMAP_SIZE))
 #define CURSEG_HOT_DATA           0
 
 #define CKPT_FLAG_SET(ckpt, f)    (ckpt)->ckpt_flags & \
@@ -108,19 +97,9 @@
 #define F2FS_INLINE_XATTR         0x01  /* File inline xattr flag. */
 #define F2FS_INLINE_DATA          0x02  /* File inline data flag. */
 #define F2FS_INLINE_DENTRY        0x04  /* File inline dentry flag. */
-#define F2FS_DATA_EXIST           0x08  /* File inline data exist flag. */
-#define F2FS_INLINE_DOTS          0x10  /* File having implicit dot dentries. */
 
 #define MAX_VOLUME_NAME           512
 #define MAX_NAT_BITMAP_SIZE       3900
-
-enum FILE_TYPE
-{
-  F2FS_FT_UNKNOWN,
-  F2FS_FT_REG_FILE                = 1,
-  F2FS_FT_DIR                     = 2,
-  F2FS_FT_SYMLINK                 = 7
-};
 
 #pragma pack(push, 1)
 struct grub_f2fs_superblock
@@ -212,14 +191,6 @@ struct grub_f2fs_dir_entry
   grub_uint8_t                    file_type;
 } GRUB_PACKED;
 
-struct grub_f2fs_inline_dentry
-{
-  grub_uint8_t                    dentry_bitmap[INLINE_DENTRY_BITMAP_SIZE];
-  grub_uint8_t                    reserved[INLINE_RESERVED_SIZE];
-  struct grub_f2fs_dir_entry      dentry[NR_INLINE_DENTRY];
-  grub_uint8_t                    filename[NR_INLINE_DENTRY][F2FS_SLOT_LEN];
-} GRUB_PACKED;
-
 struct grub_f2fs_dentry_block {
   grub_uint8_t                    dentry_bitmap[SIZE_OF_DENTRY_BITMAP];
   grub_uint8_t                    reserved[SIZE_OF_RESERVED];
@@ -286,7 +257,6 @@ struct grub_fshelp_node
   struct grub_f2fs_data           *data;
   struct grub_f2fs_node           inode;
   grub_uint32_t                   ino;
-  int inode_read;
 };
 
 struct grub_f2fs_data
@@ -305,14 +275,12 @@ struct grub_f2fs_data
   grub_uint32_t                   nat_bitmap_size;
 
   grub_disk_t                     disk;
-  struct grub_f2fs_node           *inode;
-  struct grub_fshelp_node         diropen;
 };
 
 struct grub_f2fs_dir_iter_ctx
 {
   struct grub_f2fs_data           *data;
-  grub_fshelp_iterate_dir_hook_t  hook;
+  int                             (*emit)(void *, const char *, uint32_t);
   void                            *hook_data;
   grub_uint8_t                    *bitmap;
   grub_uint8_t                    (*filename)[F2FS_SLOT_LEN];
@@ -331,7 +299,7 @@ grub_f2fs_test_bit_le (int nr, const grub_uint8_t *addr)
  * Copyright (c) 2012 Samsung Electronics Co., Ltd. http://www.samsung.com/
  * Copyright (c) 2019, 2020 Google Inc. http://www.google.com/
  * Robin Hsu <robinhsu@google.com>, LGPL-2.1 option per upstream COPYING. */
-static unsigned extra_isize(struct grub_f2fs_inode *inode)
+static unsigned extra_isize(const struct grub_f2fs_inode *inode)
 {
   return (inode->i_inline & 0x20) ? (grub_le_to_cpu32(inode->i_addr[0]) & 0xffff) / 4 : 0;
 }
@@ -357,17 +325,11 @@ grub_f2fs_file_size (struct grub_f2fs_inode *inode)
 }
 
 static grub_uint32_t
-start_cp_addr (struct grub_f2fs_data *data)
-{
-  return data->selected_cp;
-}
-
-static grub_uint32_t
 start_sum_block (struct grub_f2fs_data *data)
 {
   struct grub_f2fs_checkpoint *ckpt = &data->ckpt;
 
-  return start_cp_addr (data) + grub_le_to_cpu32 (ckpt->cp_pack_start_sum);
+  return data->selected_cp + grub_le_to_cpu32 (ckpt->cp_pack_start_sum);
 }
 
 static grub_uint32_t
@@ -375,7 +337,7 @@ sum_blk_addr (struct grub_f2fs_data *data, int base, int type)
 {
   struct grub_f2fs_checkpoint *ckpt = &data->ckpt;
 
-  return start_cp_addr (data) +
+  return data->selected_cp +
            grub_le_to_cpu32 (ckpt->cp_pack_total_block_count) -
            (base + 1) + type;
 }
@@ -514,6 +476,15 @@ grub_f2fs_read_sb (struct grub_f2fs_data *data, grub_disk_addr_t offset)
   return grub_f2fs_sanity_check_sb (&data->sblock);
 }
 
+static int
+checkpoint_crc_valid (grub_uint32_t *page)
+{
+  const struct grub_f2fs_checkpoint *checkpoint = (const struct grub_f2fs_checkpoint *)page;
+  const grub_uint32_t offset = grub_le_to_cpu32(checkpoint->checksum_offset);
+  return offset == CHECKSUM_OFFSET &&
+    grub_f2fs_crc_valid(grub_le_to_cpu32(page[U32_CHECKSUM_OFFSET]), page, offset);
+}
+
 static void *
 validate_checkpoint (struct grub_f2fs_data *data, grub_uint32_t cp_addr,
                      grub_uint64_t *version)
@@ -521,8 +492,6 @@ validate_checkpoint (struct grub_f2fs_data *data, grub_uint32_t cp_addr,
   grub_uint32_t *cp_page_1, *cp_page_2;
   struct grub_f2fs_checkpoint *cp_block;
   grub_uint64_t cur_version = 0, pre_version = 0;
-  grub_uint32_t crc = 0;
-  grub_uint32_t crc_offset;
   grub_err_t err;
 
   /* Read the 1st cp block in this CP pack. */
@@ -539,12 +508,7 @@ validate_checkpoint (struct grub_f2fs_data *data, grub_uint32_t cp_addr,
       cp_block->cp_pack_total_block_count > data->blocks_per_seg ||
       cp_block->cp_pack_start_sum >= cp_block->cp_pack_total_block_count)
     goto invalid_cp1;
-  crc_offset = grub_le_to_cpu32 (cp_block->checksum_offset);
-  if (crc_offset != CHECKSUM_OFFSET)
-    goto invalid_cp1;
-
-  crc = grub_le_to_cpu32 (*(cp_page_1 + U32_CHECKSUM_OFFSET));
-  if (!grub_f2fs_crc_valid (crc, cp_block, crc_offset))
+  if (!checkpoint_crc_valid(cp_page_1))
     goto invalid_cp1;
 
   pre_version = grub_le_to_cpu64 (cp_block->checkpoint_ver);
@@ -561,12 +525,7 @@ validate_checkpoint (struct grub_f2fs_data *data, grub_uint32_t cp_addr,
     goto invalid_cp2;
 
   cp_block = (struct grub_f2fs_checkpoint *)cp_page_2;
-  crc_offset = grub_le_to_cpu32 (cp_block->checksum_offset);
-  if (crc_offset != CHECKSUM_OFFSET)
-    goto invalid_cp2;
-
-  crc = grub_le_to_cpu32 (*(cp_page_2 + U32_CHECKSUM_OFFSET));
-  if (!grub_f2fs_crc_valid (crc, cp_block, crc_offset))
+  if (!checkpoint_crc_valid(cp_page_2))
     goto invalid_cp2;
 
   cur_version = grub_le_to_cpu64 (cp_block->checkpoint_ver);
@@ -612,16 +571,12 @@ grub_f2fs_read_cp (struct grub_f2fs_data *data)
       return grub_errno;
     }
 
-  if (cp1 && cp2)
-    cur_page = (cp2_version > cp1_version) ? cp2 : cp1;
-  else if (cp1)
-    cur_page = cp1;
-  else if (cp2)
-    cur_page = cp2;
-  else
+  if (!cp1 && !cp2)
     return grub_error (GRUB_ERR_BAD_FS, "no checkpoints");
 
-  data->selected_cp = data->cp_blkaddr + (cur_page == cp2 ? data->blocks_per_seg : 0);
+  const int second = cp2 && (!cp1 || cp2_version > cp1_version);
+  cur_page = second ? cp2 : cp1;
+  data->selected_cp = data->cp_blkaddr + (second ? data->blocks_per_seg : 0);
   grub_memcpy (&data->ckpt, cur_page, F2FS_BLKSIZE);
 
   grub_free (cp1);
@@ -641,7 +596,8 @@ get_nat_journal (struct grub_f2fs_data *data)
   if (!buf)
     return grub_errno;
 
-  if (CKPT_FLAG_SET(&data->ckpt, CP_COMPACT_SUM_FLAG))
+  const int compact = CKPT_FLAG_SET(&data->ckpt, CP_COMPACT_SUM_FLAG);
+  if (compact)
     block = start_sum_block (data);
   else if (CKPT_FLAG_SET (&data->ckpt, CP_UMOUNT_FLAG))
     block = sum_blk_addr (data, NR_CURSEG_TYPE, CURSEG_HOT_DATA);
@@ -658,7 +614,7 @@ get_nat_journal (struct grub_f2fs_data *data)
   if (err)
     goto fail;
 
-  if (CKPT_FLAG_SET (&data->ckpt, CP_COMPACT_SUM_FLAG))
+  if (compact)
     grub_memcpy (&data->nat_j, buf, SUM_JOURNAL_SIZE);
   else
     grub_memcpy (&data->nat_j, buf + SUM_ENTRIES_SIZE, SUM_JOURNAL_SIZE);
@@ -751,89 +707,64 @@ get_node_blkaddr (struct grub_f2fs_data *data, grub_uint32_t nid)
 
 static int
 grub_get_node_path (struct grub_f2fs_data *data, struct grub_f2fs_inode *inode, grub_uint32_t block,
-                    grub_uint32_t offset[4], grub_uint32_t noffset[4])
+                    grub_uint32_t offset[4])
 {
-  grub_uint32_t direct_blks = ADDRS_PER_BLOCK;
-  grub_uint32_t dptrs_per_blk = NIDS_PER_BLOCK;
-  grub_uint32_t indirect_blks = ADDRS_PER_BLOCK * NIDS_PER_BLOCK;
-  grub_uint32_t dindirect_blks = indirect_blks * NIDS_PER_BLOCK;
-  grub_uint32_t direct_index = DEF_ADDRS_PER_INODE;
-  int n = 0;
-  int level = -1;
-
-  direct_index -= inline_xattrs(inode, data) + extra_isize(inode);
-
-  noffset[0] = 0;
+  const grub_uint32_t direct_blks = ADDRS_PER_BLOCK;
+  const grub_uint32_t indirect_blks = ADDRS_PER_BLOCK * NIDS_PER_BLOCK;
+  const grub_uint32_t dindirect_blks = indirect_blks * NIDS_PER_BLOCK;
+  const grub_uint32_t direct_index =
+    DEF_ADDRS_PER_INODE - inline_xattrs(inode, data) - extra_isize(inode);
 
   if (block < direct_index)
     {
-      offset[n] = block;
-      level = 0;
-      goto got;
+      offset[0] = block;
+      return 0;
     }
 
   block -= direct_index;
   if (block < direct_blks)
     {
-      offset[n++] = NODE_DIR1_BLOCK;
-      noffset[n] = 1;
-      offset[n] = block;
-      level = 1;
-      goto got;
+      offset[0] = NODE_DIR1_BLOCK;
+      offset[1] = block;
+      return 1;
     }
 
   block -= direct_blks;
   if (block < direct_blks)
     {
-      offset[n++] = NODE_DIR2_BLOCK;
-      noffset[n] = 2;
-      offset[n] = block;
-      level = 1;
-      goto got;
+      offset[0] = NODE_DIR2_BLOCK;
+      offset[1] = block;
+      return 1;
     }
 
   block -= direct_blks;
   if (block < indirect_blks)
     {
-      offset[n++] = NODE_IND1_BLOCK;
-      noffset[n] = 3;
-      offset[n++] = block / direct_blks;
-      noffset[n] = 4 + offset[n - 1];
-      offset[n] = block % direct_blks;
-      level = 2;
-      goto got;
+      offset[0] = NODE_IND1_BLOCK;
+      offset[1] = block / direct_blks;
+      offset[2] = block % direct_blks;
+      return 2;
     }
 
   block -= indirect_blks;
   if (block < indirect_blks)
     {
-      offset[n++] = NODE_IND2_BLOCK;
-      noffset[n] = 4 + dptrs_per_blk;
-      offset[n++] = block / direct_blks;
-      noffset[n] = 5 + dptrs_per_blk + offset[n - 1];
-      offset[n] = block % direct_blks;
-      level = 2;
-      goto got;
+      offset[0] = NODE_IND2_BLOCK;
+      offset[1] = block / direct_blks;
+      offset[2] = block % direct_blks;
+      return 2;
     }
 
   block -= indirect_blks;
   if (block < dindirect_blks)
     {
-      offset[n++] = NODE_DIND_BLOCK;
-      noffset[n] = 5 + (dptrs_per_blk * 2);
-      offset[n++] = block / indirect_blks;
-      noffset[n] = 6 + (dptrs_per_blk * 2) +
-      offset[n - 1] * (dptrs_per_blk + 1);
-      offset[n++] = (block / direct_blks) % dptrs_per_blk;
-      noffset[n] = 7 + (dptrs_per_blk * 2) +
-      offset[n - 2] * (dptrs_per_blk + 1) + offset[n - 1];
-      offset[n] = block % direct_blks;
-      level = 3;
-      goto got;
+      offset[0] = NODE_DIND_BLOCK;
+      offset[1] = block / indirect_blks;
+      offset[2] = (block / direct_blks) % NIDS_PER_BLOCK;
+      offset[3] = block % direct_blks;
+      return 3;
     }
-
- got:
-  return level;
+  return -1;
 }
 
 static grub_err_t
@@ -897,12 +828,8 @@ grub_f2fs_mount (grub_disk_t disk)
   if (err)
     goto fail;
 
-  data->diropen.data = data;
-  data->diropen.ino = data->root_ino;
-  data->diropen.inode_read = 1;
-  data->inode = &data->diropen.inode;
-
-  err = grub_f2fs_read_node (data, data->root_ino, data->inode);
+  struct grub_f2fs_node root;
+  err = grub_f2fs_read_node (data, data->root_ino, &root);
   if (err)
     goto fail;
 
@@ -923,7 +850,7 @@ grub_f2fs_get_block (grub_fshelp_node_t node, grub_disk_addr_t block_ofs)
 {
   struct grub_f2fs_data *data = node->data;
   struct grub_f2fs_inode *inode = &node->inode.i;
-  grub_uint32_t offset[4], noffset[4], nids[4];
+  grub_uint32_t offset[4];
   struct grub_f2fs_node *node_block;
   grub_uint32_t block_addr = -1;
   int level, i;
@@ -933,7 +860,7 @@ grub_f2fs_get_block (grub_fshelp_node_t node, grub_disk_addr_t block_ofs)
     return -1;
   }
 
-  level = grub_get_node_path (data, inode, block_ofs, offset, noffset);
+  level = grub_get_node_path (data, inode, block_ofs, offset);
 
   if (level < 0 || block_ofs > UINT32_MAX) {
     grub_error(GRUB_ERR_BAD_FS, "file offset outside node tree");
@@ -950,18 +877,18 @@ grub_f2fs_get_block (grub_fshelp_node_t node, grub_disk_addr_t block_ofs)
   if (!node_block)
     return -1;
 
-  nids[1] = get_node_id (&node->inode, offset[0], 1);
+  grub_uint32_t nid = get_node_id (&node->inode, offset[0], 1);
 
   /* Get indirect or direct nodes. */
   for (i = 1; i <= level; i++)
     {
-      if (!nids[i]) { block_addr = 0; goto fail; }
-      grub_f2fs_read_node (data, nids[i], node_block);
+      if (!nid) { block_addr = 0; goto fail; }
+      grub_f2fs_read_node (data, nid, node_block);
       if (grub_errno)
         goto fail;
 
       if (i < level)
-        nids[i + 1] = get_node_id (node_block, offset[i], 0);
+        nid = get_node_id (node_block, offset[i], 0);
     }
 
   block_addr = grub_le_to_cpu32 (node_block->dn.addr[offset[level]]);
@@ -978,7 +905,6 @@ grub_f2fs_get_block (grub_fshelp_node_t node, grub_disk_addr_t block_ofs)
 
 static grub_ssize_t
 grub_f2fs_read_file (grub_fshelp_node_t node,
-                     grub_disk_read_hook_t read_hook, void *read_hook_data,
                      grub_off_t pos, grub_size_t len, char *buf)
 {
   struct grub_f2fs_inode *inode = &node->inode.i;
@@ -997,9 +923,7 @@ grub_f2fs_read_file (grub_fshelp_node_t node,
       return len;
     }
 
-  return grub_fshelp_read_file (node->data->disk, node,
-                                read_hook, read_hook_data,
-                                pos, len, buf, grub_f2fs_get_block,
+  return grub_fshelp_read_file (node->data->disk, node, pos, len, buf, grub_f2fs_get_block,
                                 filesize,
                                 F2FS_BLK_SEC_BITS, 0);
 }
@@ -1007,26 +931,15 @@ grub_f2fs_read_file (grub_fshelp_node_t node,
 static int
 grub_f2fs_check_dentries (struct grub_f2fs_dir_iter_ctx *ctx)
 {
-  struct grub_fshelp_node *fdiro;
-  int i;
-
-  for (i = 0; i < ctx->max;)
+  for (int i = 0; i < ctx->max;)
     {
-      char *filename;
-      enum grub_fshelp_filetype type = GRUB_FSHELP_UNKNOWN;
-      enum FILE_TYPE ftype;
-      int name_len;
-      int ret;
-      int sz;
-
       if (grub_f2fs_test_bit_le (i, ctx->bitmap) == 0)
         {
           i++;
           continue;
         }
 
-      ftype = ctx->dentry[i].file_type;
-      name_len = grub_le_to_cpu16 (ctx->dentry[i].name_len);
+      const int name_len = grub_le_to_cpu16 (ctx->dentry[i].name_len);
 
       if (name_len <= 0 || name_len > F2FS_NAME_LEN ||
           (name_len + F2FS_SLOT_LEN - 1) / F2FS_SLOT_LEN > ctx->max - i) {
@@ -1034,44 +947,15 @@ grub_f2fs_check_dentries (struct grub_f2fs_dir_iter_ctx *ctx)
         return 0;
       }
 
-      if (grub_add (name_len, 1, &sz))
-	{
-	  grub_error (GRUB_ERR_OUT_OF_RANGE, N_("directory entry name length overflow"));
-	  return 0;
-	}
-      filename = grub_malloc (sz);
-      if (!filename)
-        return 0;
-
+      char filename[F2FS_NAME_LEN + 1];
       grub_memcpy (filename, ctx->filename[i], name_len);
       filename[name_len] = 0;
       if (memchr(filename, 0, name_len)) {
-        grub_free(filename);
         grub_error(GRUB_ERR_BAD_FS, "embedded NUL in directory name");
         return 0;
       }
 
-      fdiro = grub_malloc (sizeof (struct grub_fshelp_node));
-      if (!fdiro)
-        {
-          grub_free(filename);
-          return 0;
-        }
-
-      if (ftype == F2FS_FT_DIR)
-        type = GRUB_FSHELP_DIR;
-      else if (ftype == F2FS_FT_SYMLINK)
-        type = GRUB_FSHELP_SYMLINK;
-      else if (ftype == F2FS_FT_REG_FILE)
-        type = GRUB_FSHELP_REG;
-
-      fdiro->data = ctx->data;
-      fdiro->ino = grub_le_to_cpu32 (ctx->dentry[i].ino);
-      fdiro->inode_read = 0;
-
-      ret = ctx->hook (filename, type, fdiro, ctx->hook_data);
-      grub_free(filename);
-      if (ret)
+      if (ctx->emit(ctx->hook_data, filename, grub_le_to_cpu32(ctx->dentry[i].ino)))
         return 1;
 
       i += (name_len + F2FS_SLOT_LEN - 1) / F2FS_SLOT_LEN;
@@ -1101,25 +985,15 @@ grub_f2fs_iterate_inline_dir (struct grub_f2fs_inode *dir,
 
 static int
 grub_f2fs_iterate_dir (grub_fshelp_node_t dir,
-                       grub_fshelp_iterate_dir_hook_t hook, void *hook_data)
+                       int (*emit)(void *, const char *, uint32_t), void *context)
 {
-  struct grub_fshelp_node *diro = (struct grub_fshelp_node *) dir;
-  struct grub_f2fs_inode *inode;
+  struct grub_f2fs_inode *inode = &dir->inode.i;
   struct grub_f2fs_dir_iter_ctx ctx = {
-    .data = diro->data,
-    .hook = hook,
-    .hook_data = hook_data
+    .data = dir->data,
+    .emit = emit,
+    .hook_data = context
   };
   grub_off_t fpos = 0;
-
-  if (!diro->inode_read)
-    {
-      grub_f2fs_read_node (diro->data, diro->ino, &diro->inode);
-      if (grub_errno)
-        return 0;
-    }
-
-  inode = &diro->inode.i;
 
   if (inode->i_inline & F2FS_INLINE_DENTRY)
     return grub_f2fs_iterate_inline_dir (inode, &ctx);
@@ -1134,7 +1008,7 @@ grub_f2fs_iterate_dir (grub_fshelp_node_t dir,
       if (!buf)
         return 0;
 
-      grub_f2fs_read_file (diro, 0, 0, fpos, F2FS_BLKSIZE, buf);
+      grub_f2fs_read_file (dir, fpos, F2FS_BLKSIZE, buf);
       if (grub_errno)
         {
           grub_free (buf);
@@ -1180,14 +1054,11 @@ grub_f2fs_iterate_dir (grub_fshelp_node_t dir,
  */
 
 /* Read LEN bytes from the file NODE on disk DISK into the buffer BUF,
-   beginning with the block POS.  READ_HOOK should be set before
-   reading a block from the file.  READ_HOOK_DATA is passed through as
-   the DATA argument to READ_HOOK.  GET_BLOCK is used to translate
+   beginning with the block POS.  GET_BLOCK is used to translate
    file blocks to disk blocks.  The file is FILESIZE bytes big and the
    blocks have a size of LOG2BLOCKSIZE (in log2).  */
 static grub_ssize_t
 grub_fshelp_read_file (grub_disk_t disk, grub_fshelp_node_t node,
-		       grub_disk_read_hook_t read_hook, void *read_hook_data,
 		       grub_off_t pos, grub_size_t len, char *buf,
 		       grub_disk_addr_t (*get_block) (grub_fshelp_node_t node,
                                                       grub_disk_addr_t block),
@@ -1257,12 +1128,8 @@ grub_fshelp_read_file (grub_disk_t disk, grub_fshelp_node_t node,
 	 is zero filled instead.  */
       if (blknr)
 	{
-	  disk->read_hook = read_hook;
-	  disk->read_hook_data = read_hook_data;
-
 	  grub_disk_read (disk, blknr + blocks_start, skipfirst,
 			  blockend, buf);
-	  disk->read_hook = 0;
 	  if (grub_errno)
 	    return -1;
 	}
@@ -1345,9 +1212,6 @@ int f2fs_open_file(struct f2fs_volume *v, uint32_t ino, struct f2fs_file **out)
       ((i->i_inline & F2FS_INLINE_DATA) && i->i_size > inline_size(i, v->data))) {
     free(f); return F2FS_BAD;
   }
-  if (*(uint32_t *)(f->node.inode.dummy) != ino) {
-    free(f); return F2FS_BAD;
-  }
   /* f2fs-tools lib/libf2fs.c::f2fs_inode_chksum, LGPL-2.1 option.
      Copyright (c) 2013 Samsung Electronics Co., Ltd. http://www.samsung.com/
      Disk bytes include the node footer. */
@@ -1363,11 +1227,16 @@ int f2fs_open_file(struct f2fs_volume *v, uint32_t ino, struct f2fs_file **out)
     seed = f2fs_crc32(seed, (char *)i + offset + 4, F2FS_BLKSIZE - offset - 4);
     if (seed != i->i_addr[2]) { free(f); return F2FS_BAD; }
   }
-  f->node.inode_read = 1;
   *out = f;
   return 0;
 }
 void f2fs_close_file(struct f2fs_file *f) { free(f); }
+static int f2fs_inode_unsupported(const struct grub_f2fs_inode *i)
+{
+  return ((i->i_advise & 0x04) ? 1 : 0) |
+    (((i->i_mode & 0170000) == 0100000 && (i->i_flags & 0x04)) ? 2 : 0) |
+    ((i->i_advise & 0x40) ? 4 : 0);
+}
 void f2fs_file_info(const struct f2fs_file *f, struct f2fs_item *out)
 {
   const struct grub_f2fs_inode *i = &f->node.inode.i;
@@ -1375,52 +1244,32 @@ void f2fs_file_info(const struct f2fs_file *f, struct f2fs_item *out)
   out->ctime = UINT64_MAX; out->atime = i->i_atime;
   /* i_ctime is inode change time, not the archive ABI's creation time.
      f2fs-tools f2fs_inode::i_crtime lives in the extra attribute area. */
-  if ((f->node.data->sblock.feature & 0x100) && extra_isize((struct grub_f2fs_inode *)i) >= 6)
+  if ((f->node.data->sblock.feature & 0x100) && extra_isize(i) >= 6)
     memcpy(&out->ctime, &i->i_addr[3], sizeof(out->ctime));
   out->ino = f->node.ino; out->mode = i->i_mode;
   out->uid = i->i_uid; out->gid = i->i_gid;
-  // fscrypt, verity and compression need independent decoding/verification.
-  out->unsupported = ((i->i_advise & 0x04) ? 1 : 0) |
-    (((i->i_mode & 0170000) == 0100000 && (i->i_flags & 0x04)) ? 2 : 0) |
-    ((i->i_advise & 0x40) ? 4 : 0);
+  out->unsupported = f2fs_inode_unsupported(i);
 }
 int f2fs_pread(struct f2fs_file *f, uint64_t offset, void *buffer, size_t size, size_t *done)
 {
   grub_errno = 0;
   *done = 0;
-  struct f2fs_item info;
-  f2fs_file_info(f, &info);
-  if (info.unsupported) return F2FS_UNSUPPORTED;
-  if (offset >= info.size) return 0;
-  if (size > info.size - offset) size = (size_t)(info.size - offset);
+  const struct grub_f2fs_inode *i = &f->node.inode.i;
+  if (f2fs_inode_unsupported(i)) return F2FS_UNSUPPORTED;
+  if (offset >= i->i_size) return 0;
+  if (size > i->i_size - offset) size = (size_t)(i->i_size - offset);
   if (size > PTRDIFF_MAX) return F2FS_BAD;
-  grub_ssize_t result = grub_f2fs_read_file(&f->node, NULL, NULL, offset, size, buffer);
+  grub_ssize_t result = grub_f2fs_read_file(&f->node, offset, size, buffer);
   if (result < 0 || grub_errno) return grub_errno ? grub_errno : F2FS_BAD;
   *done = (size_t)result;
   return 0;
 }
-struct f2fs_emit_context {
-  void *context;
-  int (*emit)(void *, const char *, uint32_t);
-  int stopped;
-};
-static int f2fs_emit(const char *name, enum grub_fshelp_filetype type,
-                     grub_fshelp_node_t node, void *context)
-{
-  (void)type;
-  struct f2fs_emit_context *c = context;
-  c->stopped = c->emit(c->context, name, node->ino);
-  free(node);
-  return c->stopped;
-}
 int f2fs_directory(struct f2fs_file *f, void *context, int (*emit)(void *, const char *, uint32_t))
 {
   grub_errno = 0;
-  struct f2fs_item info;
-  f2fs_file_info(f, &info);
-  if ((info.mode & 0170000) != 0040000) return F2FS_BAD;
-  if (info.unsupported) return F2FS_UNSUPPORTED;
-  struct f2fs_emit_context c = {context, emit, 0};
-  grub_f2fs_iterate_dir(&f->node, f2fs_emit, &c);
-  return grub_errno ? grub_errno : c.stopped ? F2FS_BAD : 0;
+  const struct grub_f2fs_inode *i = &f->node.inode.i;
+  if ((i->i_mode & 0170000) != 0040000) return F2FS_BAD;
+  if (f2fs_inode_unsupported(i)) return F2FS_UNSUPPORTED;
+  const int stopped = grub_f2fs_iterate_dir(&f->node, emit, context);
+  return grub_errno ? grub_errno : stopped ? F2FS_BAD : 0;
 }

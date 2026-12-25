@@ -1,5 +1,5 @@
 #pragma once
-#include "filemanager/panels/Panel.h"
+#include "filemanager/state/qtpanelslots.h"
 #include <array>
 #include <functional>
 #include <memory>
@@ -10,9 +10,7 @@
 class QtAppOperationState {
   public:
     enum class Kind { Idle, Scan, Open, Operation };
-    template <class Panels>
-    explicit QtAppOperationState(Panels &panels)
-        : panel_([&panels](unsigned index) -> CPanel & { return panels[index]; }) {}
+    explicit QtAppOperationState(QtPanelSlots &panels) : panels_(panels) {}
     bool Begin(Kind kind, unsigned scanningPanels = 3);
     void End();
     void ContinueScanAfterSourceCall(unsigned panel);
@@ -40,7 +38,7 @@ class QtAppOperationState {
         CPanel::CDisableNotify notify;
         explicit PanelGuards(CPanel &panel) : timer(&panel), notify(panel) {}
     };
-    std::function<CPanel &(unsigned)> panel_;
+    QtPanelSlots &panels_;
     std::array<std::unique_ptr<PanelGuards>, 2> guards_;
     Kind kind_ = Kind::Idle;
     bool closed_ = false;

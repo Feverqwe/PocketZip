@@ -50,15 +50,6 @@ struct CDString {
 struct CTime {
     Byte Data[12];
 
-    unsigned GetType() const { return Data[1] >> 4; }
-    bool IsLocal() const { return GetType() == 1; }
-    int GetMinutesOffset() const {
-        int t = (Data[0] | ((unsigned)Data[1] << 8)) & 0xFFF;
-        if ((t >> 11) != 0)
-            t -= (1 << 12);
-        return (t > (60 * 24) || t < -(60 * 24)) ? 0 : t;
-    }
-    unsigned GetYear() const { return (Data[2] | ((unsigned)Data[3] << 8)); }
     void Parse(const Byte *buf);
 };
 
@@ -77,15 +68,6 @@ struct CRegId {
 
 // ---------- ECMA Part 3: Volume Structure ----------
 
-// ECMA 3/7.1
-
-struct CExtent {
-    UInt32 Len;
-    UInt32 Pos; // logical sector number
-
-    void Parse(const Byte *p);
-};
-
 // ECMA 3/10.1
 // UDF 2.2.2 PrimaryVolumeDescriptor
 
@@ -102,8 +84,6 @@ struct CPrimeVol {
     CDString128 VolumeSetId;
     // charspec DescriptorCharacterSet; // (1/7.2.1)
     // charspec ExplanatoryCharacterSet; // (1/7.2.1)
-    // CExtent VolumeAbstract;
-    // CExtent VolumeCopyrightNotice;
     CRegId ApplicationId;
     CTime RecordingTime;
     CRegId ImplId;
@@ -118,11 +98,9 @@ struct CPrimeVol {
 // UDF 2.2.14 PartitionDescriptor
 
 struct CPartition {
-    CByteBuffer RawDescriptor;
     UInt32 Pos;
     UInt32 Len;
 
-    UInt16 Flags;
     UInt16 Number;
     CRegId ContentsId;
     // Byte ContentsUse[128];
@@ -131,17 +109,7 @@ struct CPartition {
     CRegId ImplId;
     // Byte ImplUse[128];
 
-    // int VolIndex;
-    CMap32 Map;
-
-    bool IsMetadata;
-
-    CPartition()
-        : //  VolIndex(-1),
-          IsMetadata(false) {}
-
-    // bool IsNsr() const { return (strncmp(ContentsId.Id, "+NSR0", 5) == 0); }
-    // bool IsAllocated() const { return ((Flags & 1) != 0); }
+    bool IsMetadata = false;
 };
 
 // ECMA 4/7.1 lb_addr
@@ -158,19 +126,6 @@ enum EShortAllocDescType {
     SHORT_ALLOC_DESC_TYPE_NotRecordedButAllocated = 1,
     SHORT_ALLOC_DESC_TYPE_NotRecordedAndNotAllocated = 2,
     SHORT_ALLOC_DESC_TYPE_NextExtent = 3
-};
-
-// ECMA 4/14.14.1 short_ad
-
-struct CShortAllocDesc {
-    UInt32 Len;
-    UInt32 Pos;
-
-    // UInt32 GetLen() const { return Len & 0x3FFFFFFF; }
-    // UInt32 GetType() const { return Len >> 30; }
-    // bool IsRecAndAlloc() const { return GetType() == SHORT_ALLOC_DESC_TYPE_RecordedAndAllocated;
-    // }
-    void Parse(const Byte *p);
 };
 
 /*
@@ -192,9 +147,6 @@ struct CLongAllocDesc {
     // Byte ImplUse[6];
     // CADImpUse adImpUse; // UDF
 
-    UInt32 GetLen() const { return Len & 0x3FFFFFFF; }
-    UInt32 GetType() const { return Len >> 30; }
-    bool IsRecAndAlloc() const { return GetType() == SHORT_ALLOC_DESC_TYPE_RecordedAndAllocated; }
     void Parse(const Byte *p);
 };
 
@@ -204,35 +156,15 @@ struct CLongAllocDesc {
 struct CPartitionMap {
     pocketzip_udf_map Native{};
     unsigned PartitionIndex = (unsigned)-1;
-    CByteBuffer SparableMap;
     std::shared_ptr<pocketzip_udf_sparing> Sparing;
     std::shared_ptr<pocketzip_udf_virtual> Virtual;
-    CByteBuffer MetadataMap;
     std::shared_ptr<pocketzip_udf_metadata> Metadata;
-    bool IsVirtual = false;
-    bool IsVat20 = false;
-    bool IsSparable() const { return SparableMap.Size() != 0; }
-    bool IsMetadata() const { return MetadataMap.Size() != 0; }
 
-    Byte Type;
-    // Byte Len;
-
-    // ECMA 10.7.2
-    UInt16 VolumeSequenceNumber;
-    UInt16 PartitionNumber;
-
-    CRegId PartitionTypeId;
-
-    // UDF 2.2.10 Metadata Partition Map
-    UInt32 MetadataFileLocation;
-    // UInt32 MetadataMirrorFileLocation;
-    // UInt32 MetadataBitmapFileLocation;
-    // UInt32 AllocationUnitSize; // (Blocks)
-    // UInt16 AlignmentUnitSize; // (Blocks)
-    // Byte Flags;
-
-    // Byte Data[256];
-    // CPartitionMap(): PartitionIndex(-1) {}
+    bool IsVirtual() const {
+        return Native.kind == UDF_VIRTUAL_MAP15 || Native.kind == UDF_VIRTUAL_MAP20;
+    }
+    bool IsSparable() const { return Native.kind == UDF_SPARABLE_MAP15; }
+    bool IsMetadata() const { return Native.kind == UDF_METADATA_MAP25; }
 };
 
 // ECMA 4/14.6.6
@@ -312,7 +244,6 @@ struct CItem {
     // UInt32 Uid;
     // UInt32 Gid;
     // UInt32 Permissions;
-    UInt16 FileLinkCount;
     // Byte RecordFormat;
     // Byte RecordDisplayAttr;
     // UInt32 RecordLen;
@@ -412,7 +343,6 @@ struct CLogVol {
 
     CRegId ImplId;
     // Byte ImplUse[128];
-    // CExtent IntegritySequenceExtent;
 
     UString GetName() const { return Id.GetString(); }
 };
@@ -439,7 +369,6 @@ class CInArchive {
     bool IsArc;
     bool Unsupported;
     bool UnexpectedEnd;
-    bool NoEndAnchor;
 
     CObjectVector<CPrimeVol> PrimeVols;
 
@@ -461,15 +390,13 @@ class CInArchive {
     CProgressVirt *_progress;
 
     HRESULT Read(unsigned volIndex, unsigned partitionRef, UInt32 blockPos, UInt32 len, Byte *buf);
-    HRESULT ReadLad(unsigned volIndex, const CLongAllocDesc &lad, Byte *buf);
-    HRESULT ReadFromFile(unsigned volIndex, const CItem &item, CByteBuffer &buf);
     struct CLinuxContext;
     struct CDiscoveryContext;
     UInt32 _lastRecordedBlock;
     HRESULT LoadLinuxDiscovery();
     HRESULT LoadLinuxMaps(CLogVol &volume, const Byte *data, UInt32 size);
     HRESULT LoadLinuxPartition(unsigned volIndex, unsigned partitionRef, const Byte *descriptor);
-    HRESULT LoadLinuxPartitionDescriptor(unsigned index);
+    HRESULT LoadLinuxPartitionDescriptor(unsigned index, const Byte *descriptor);
     HRESULT GetLinuxInodeKey(unsigned volIndex, const CLongAllocDesc &location, UInt32 &key);
     static pocketzip_udf_cached_inode *GetLinuxInode(void *, UInt32);
     static UInt32 MapLinuxInode(void *, UInt16, UInt32);
@@ -483,8 +410,8 @@ class CInArchive {
     HRESULT LoadLinuxSparing(unsigned volIndex, unsigned partitionRef);
     struct CVatSource;
     struct CVatBuilder;
-    HRESULT LoadLinuxVat(unsigned volIndex, unsigned partitionRef);
-    HRESULT LoadLinuxMetadata(unsigned volIndex, unsigned partitionRef);
+    HRESULT LoadLinuxVat(unsigned volIndex, unsigned partitionRef, unsigned backing);
+    HRESULT LoadLinuxMetadata(unsigned volIndex, unsigned partitionRef, unsigned backing);
     HRESULT ReadLinuxItem(unsigned volIndex, CLongAllocDesc &location, CByteBuffer &data,
                           CItem &item, bool hidden, HRESULT *progressResult,
                           const UInt32 *inodeKey);
@@ -514,7 +441,6 @@ class CInArchive {
             PhySize = val;
     }
 
-    void UpdatePhySize(const CExtent &e) { UpdatePhySize(((UInt64)e.Pos << SecLogSize) + e.Len); }
 };
 
 API_FUNC_IsArc IsArc_Udf(const Byte *p, size_t size);

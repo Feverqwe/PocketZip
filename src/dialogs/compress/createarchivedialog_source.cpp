@@ -265,15 +265,15 @@ void CreateArchiveDialog::validateAndAccept() {
         return;
     }
     SaveOptionsInMem();
-    NCompressDialog::CInfo volumeInfo;
+    CompressionOptions options;
     const auto volumeResult = volume_->isEnabled()
-                                  ? CCompressDialog::OnOK(volume_->text(), volumeInfo)
+                                  ? CCompressDialog::OnOK(volume_->text(), options)
                                   : CCompressDialog::kVolumeOK;
     if (volumeResult == CCompressDialog::kIncorrectVolumeSize) {
-        checkVolumeSizes(volumeResult, volumeInfo);
+        checkVolumeSizes(volumeResult, options);
         return;
     }
-    const QString acceptedPath = validateDestination(volumeInfo.VolumeSizes.IsEmpty());
+    const QString acceptedPath = validateDestination(options.VolumeSizes.IsEmpty());
     if (acceptedPath.isEmpty())
         return;
     const auto sourcesAvailable = [&] {
@@ -293,11 +293,11 @@ void CreateArchiveDialog::validateAndAccept() {
         }
         return true;
     };
-    if (!sourcesAvailable() || !checkVolumeSizes(volumeResult, volumeInfo) ||
+    if (!sourcesAvailable() || !checkVolumeSizes(volumeResult, options) ||
         (volumeResult == CCompressDialog::kConfirmSmallVolume && !sourcesAvailable()))
         return;
-    auto request = readRequest(acceptedPath);
-    m_RegistryInfo.ArcType = format_->currentText();
+    readCompressionControls(options);
+    auto request = readRequest(acceptedPath, std::move(options));
     m_RegistryInfo.ShowPassword = showPassword_ && showPassword_->isChecked();
     m_RegistryInfo.EncryptHeaders = encryptHeaders_ && encryptHeaders_->isChecked();
     m_RegistryInfo.Save(compressionSettingsPath());
@@ -314,6 +314,13 @@ CompressionOptions CreateArchiveDialog::compressionOptions() const {
     if (accepted_)
         return accepted_->Options;
     CompressionOptions options;
+    readCompressionControls(options);
+    if (volume_ && volume_->isEnabled())
+        CCompressDialog::OnOK(volume_->text(), options);
+    return options;
+}
+
+void CreateArchiveDialog::readCompressionControls(CompressionOptions &options) const {
     options.format = format_->currentText();
     CCompressDialog metadata;
     prepareMetadataSource(metadata);
@@ -339,8 +346,6 @@ CompressionOptions CreateArchiveDialog::compressionOptions() const {
         options.ATime = fo.ATime;
         options.SetArcMTime = fo.SetArcMTime;
     }
-    if (volume_ && volume_->isEnabled())
-        CCompressDialog::OnOK(volume_->text(), options);
     if (updateMode_)
         options.UpdateMode =
             static_cast<NCompressDialog::NUpdateMode::EEnum>(updateMode_->currentData().toInt());
@@ -363,7 +368,6 @@ CompressionOptions CreateArchiveDialog::compressionOptions() const {
         NCompressDialog::OnOK(
             solidBlock_->isEnabled() ? solidBlock_->currentData().toUInt() : UInt32(-1), options);
     }
-    return options;
 }
 
 QString CreateArchiveDialog::target() const {
@@ -383,23 +387,24 @@ bool CreateArchiveDialog::encryptHeaders() const {
 }
 
 NCompressDialog::CInfo CreateArchiveDialog::sourceInfo() const {
-    const auto request = accepted_ ? *accepted_ : readRequest({});
+    const auto request = accepted_ ? *accepted_ : readRequest({}, compressionOptions());
     NCompressDialog::CInfo info = request.Options;
     info.Level = request.SourceLevel;
     return info;
 }
 
-CreateArchiveDialog::AcceptedRequest CreateArchiveDialog::readRequest(const QString &target) const {
+CreateArchiveDialog::AcceptedRequest
+CreateArchiveDialog::readRequest(const QString &target, CompressionOptions options) const {
     // Source GetLevelSpec returns Auto for an empty or single-entry combo.
     // The standalone CLI options retain their normalized effective level.
-    AcceptedRequest request{compressionOptions(), CCompressDialog::GetComboValue(*level_, 1)};
+    AcceptedRequest request{std::move(options), CCompressDialog::GetComboValue(*level_, 1)};
     auto &info = request.Options;
     info.KeepName = archiveNameState_.Info.KeepName;
     info.ArcPath = target.toStdWString().c_str();
     info.FormatIndex = codecs_ ? codecs_->formatIndex(info.format) : -1;
     info.Password = password();
     info.EncryptHeadersIsAllowed =
-        NCompressDialog::GetFormatInfo(format_->currentText()).EncryptFileNames_();
+        NCompressDialog::GetFormatInfo(info.format).EncryptFileNames_();
     info.EncryptHeaders = encryptHeaders();
     return request;
 }

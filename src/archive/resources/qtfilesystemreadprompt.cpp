@@ -13,34 +13,41 @@
 #include <QMessageBox>
 #include <QPushButton>
 
-bool ConfirmLimitedFilesystemRead(QWidget *parent, const QString &limitations) {
-    const auto heading =
-        QCoreApplication::translate("qtdevicecommands", "Open read-only with limitations?");
-    QMessageBox warning(
-        QMessageBox::Warning, heading,
-        QCoreApplication::translate(
-            "qtdevicecommands",
-            "You can copy readable files, but unsupported features or unfinished recovery may "
-            "leave some files missing, outdated or unreadable. Nothing will be written to the "
-            "source. PocketZip will not replay the journal, clean up orphaned files or repair "
-            "the filesystem."),
-        QMessageBox::Cancel, parent);
-    warning.setObjectName("filesystemReadLimitationsWarning");
+namespace {
+bool ConfirmReadOnly(QWidget *parent, const char *dialogName, const char *openButtonName,
+                     const QString &heading, const QString &explanation,
+                     const QString &limitations) {
+    QMessageBox warning(QMessageBox::Warning, heading, heading, QMessageBox::Cancel, parent);
+    warning.setObjectName(QLatin1String(dialogName));
     QtApplyDialogSurface(warning);
     warning.setTextFormat(Qt::PlainText);
-    QStringList translated;
-    for (const QString &line : limitations.split('\n'))
-        translated.append(
-            QString::fromWCharArray(QtArchiveDiagnosticText(UString(line.toStdWString().c_str()))));
-    warning.setInformativeText(warning.text() + QStringLiteral("\n\n") + translated.join('\n'));
-    warning.setText(heading);
+    warning.setInformativeText(explanation + QStringLiteral("\n\n") + limitations);
     auto *open = warning.addButton(
         QCoreApplication::translate("qtdevicecommands", "Open read-only"), QMessageBox::AcceptRole);
-    open->setObjectName("deviceOpenWithoutRecoveryButton");
+    open->setObjectName(QLatin1String(openButtonName));
     warning.setDefaultButton(QMessageBox::Cancel);
     warning.setEscapeButton(QMessageBox::Cancel);
     warning.exec();
     return warning.clickedButton() == open;
+}
+} // namespace
+
+bool ConfirmLimitedFilesystemRead(QWidget *parent, const QString &limitations) {
+    const auto heading =
+        QCoreApplication::translate("qtdevicecommands", "Open read-only with limitations?");
+    const auto explanation = QCoreApplication::translate(
+        "qtdevicecommands",
+        "You can copy readable files, but unsupported features or unfinished recovery may "
+        "leave some files missing, outdated or unreadable. Nothing will be written to the "
+        "source. PocketZip will not replay the journal, clean up orphaned files or repair "
+        "the filesystem.");
+    QStringList translated;
+    for (const QString &line : limitations.split('\n'))
+        translated.append(
+            QString::fromWCharArray(QtArchiveDiagnosticText(UString(line.toStdWString().c_str()))));
+    return ConfirmReadOnly(parent, "filesystemReadLimitationsWarning",
+                           "deviceOpenWithoutRecoveryButton", heading, explanation,
+                           translated.join('\n'));
 }
 
 namespace {
@@ -84,27 +91,15 @@ HRESULT ConfirmLimitedRead(CProgressDialog *dialog, IOpenCallbackUI *callback,
             return ConfirmLimitedFilesystemRead(dialog, limitations) ? S_OK : E_ABORT;
         const auto heading =
             QCoreApplication::translate("qtfilesystemreadprompt", "Open archive with limitations?");
-        QMessageBox warning(
-            QMessageBox::Warning, heading,
-            QCoreApplication::translate(
-                "qtfilesystemreadprompt",
-                "The archive may be damaged or incomplete. You can copy readable files, but some "
-                "files may be missing or unreadable. Extracted data may be incomplete or fail "
-                "integrity checks. Nothing will be written to the source archive."),
-            QMessageBox::Cancel, dialog);
-        warning.setObjectName("archiveReadLimitationsWarning");
-        QtApplyDialogSurface(warning);
-        warning.setTextFormat(Qt::PlainText);
-        warning.setInformativeText(warning.text() + QStringLiteral("\n\n") + limitations);
-        warning.setText(heading);
-        auto *open =
-            warning.addButton(QCoreApplication::translate("qtdevicecommands", "Open read-only"),
-                              QMessageBox::AcceptRole);
-        open->setObjectName("archiveOpenReadOnlyButton");
-        warning.setDefaultButton(QMessageBox::Cancel);
-        warning.setEscapeButton(QMessageBox::Cancel);
-        warning.exec();
-        return warning.clickedButton() == open ? S_OK : E_ABORT;
+        const auto explanation = QCoreApplication::translate(
+            "qtfilesystemreadprompt",
+            "The archive may be damaged or incomplete. You can copy readable files, but some "
+            "files may be missing or unreadable. Extracted data may be incomplete or fail "
+            "integrity checks. Nothing will be written to the source archive.");
+        return ConfirmReadOnly(dialog, "archiveReadLimitationsWarning",
+                               "archiveOpenReadOnlyButton", heading, explanation, limitations)
+                   ? S_OK
+                   : E_ABORT;
     }))
     return callback->Open_CheckBreak();
 }

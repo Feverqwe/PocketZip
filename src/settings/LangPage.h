@@ -13,12 +13,9 @@ class CLangPage : public QWidget {
     QString _directory;
 
   public:
-    bool LangWasChanged = false;
     explicit CLangPage(const QString &settingsPath, QWidget *parent = nullptr,
                        const QString &directory = {});
-    bool OnInit();
-    bool OnCommand(unsigned itemID);
-    long OnApply();
+    bool Apply();
     bool IsModified() const { return _needSave; }
 
   signals:

@@ -30,11 +30,8 @@ class IQtProcessHandle {
 class IQtProcessServices {
   public:
     virtual ~IQtProcessServices() = default;
-    virtual void GetSnapshot(CObjectVector<CSnapshotProcess> &items) = 0;
     virtual void GetSnapshot(CObjectVector<CSnapshotProcess> &items,
-                             const CRecordVector<UInt32> &) {
-        GetSnapshot(items);
-    }
+                             const CRecordVector<UInt32> &roots) = 0;
     virtual IQtProcessHandle *OpenProcess(UInt32 id) = 0;
     virtual UInt32 CurrentProcessId() const = 0;
 };
@@ -43,9 +40,8 @@ class IQtProcessServices {
 // the copied CChildProcesses and MyThreadFunction bodies.
 class QtNativeProcessServices final : public IQtProcessServices {
   public:
-    void GetSnapshot(CObjectVector<CSnapshotProcess> &items) override;
     void GetSnapshot(CObjectVector<CSnapshotProcess> &items,
-                     const CRecordVector<UInt32> &roots) override;
+                     const CRecordVector<UInt32> &roots = {}) override;
     IQtProcessHandle *OpenProcess(UInt32 id) override;
     UInt32 CurrentProcessId() const override;
 #ifdef _WIN32

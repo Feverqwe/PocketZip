@@ -33,10 +33,6 @@ using namespace NWindows;
 
 namespace NArchive {
 
-namespace NFat {
-API_FUNC_IsArc IsArc_Fat(const Byte *p, size_t size);
-}
-
 namespace NMbr {
 static int32_t ReadNested(void *context, uint64_t offset, void *data, unsigned size);
 
@@ -53,11 +49,6 @@ struct CChs {
         Head = p[0];
         SectCyl = p[1];
         Cyl8 = p[2];
-    }
-    bool Check() const {
-        if ((Head | SectCyl | Cyl8) == 0)
-            return true;
-        return GetSector() > 0;
     }
 };
 
@@ -99,14 +90,14 @@ struct CPartition {
     UInt64 GetPos(unsigned sectorSizeLog) const { return (UInt64)Lba << sectorSizeLog; }
     UInt64 GetSize(unsigned sectorSizeLog) const { return (UInt64)NumBlocks << sectorSizeLog; }
 
-    bool Parse(const Byte *p) {
+    void Parse(const Byte *p) {
+        // LBA tables do not require valid CHS; EBR boot flags are unused.
         Status = p[0];
         BeginChs.Parse(p + 1);
         Type = p[4];
         EndChs.Parse(p + 5);
         Lba = GetUi32(p + 8);
         NumBlocks = GetUi32(p + 12);
-        return true; // LBA tables do not require valid CHS; EBR boot flags are unused.
     }
 
 #ifdef SHOW_DEBUG_INFO
@@ -160,8 +151,7 @@ static const CPartType kPartTypes[] = {{0x01, kFat, "FAT12"},
                                        {0xBF, NULL, "New Solaris x86"},
                                        {0xC2, NULL, "Linux-Hidden"},
                                        {0xC3, NULL, "Linux swap-Hidden"},
-                                       {0xEE, NULL, "GPT"},
-                                       {0xEE, NULL, "EFI"}};
+                                       {0xEE, NULL, "GPT"}};
 
 static int FindPartType(UInt32 type) {
     for (unsigned i = 0; i < Z7_ARRAY_SIZE(kPartTypes); i++)
@@ -187,8 +177,6 @@ Z7_class_CHandler_final : public CHandlerCont {
 
     CObjectVector<CItem> _items;
     UInt64 _totalSize;
-    CByteBuffer _buffer;
-
     UInt32 _signature;
     unsigned _sectorSizeLog;
     unsigned _numLogical;
@@ -204,8 +192,8 @@ Z7_class_CHandler_final : public CHandlerCont {
         return NExtract::NOperationResult::kOK;
     }
 
-    HRESULT ReadTables(IInStream * stream, UInt64 baseLba, UInt64 lba, unsigned level,
-                       UInt64 extendedSize = 0);
+    HRESULT ReadTables(IInStream * stream, CByteBuffer &buffer, UInt64 baseLba, UInt64 lba,
+                       unsigned level, UInt64 extendedSize = 0);
     HRESULT Open2(IInStream * stream);
 };
 
@@ -221,8 +209,8 @@ static bool IsEmptyBuffer(const Byte *data, size_t size)
 
 const char *GetFileSystem(ISequentialInStream *stream, UInt64 partitionSize, HRESULT &status);
 
-HRESULT CHandler::ReadTables(IInStream *stream, UInt64 baseLba, UInt64 lba, unsigned level,
-                             UInt64 extendedSize) {
+HRESULT CHandler::ReadTables(IInStream *stream, CByteBuffer &buffer, UInt64 baseLba, UInt64 lba,
+                             unsigned level, UInt64 extendedSize) {
     const unsigned kNumHeaderParts = 4;
     CPartition parts[kNumHeaderParts];
     CRecordVector<UInt64> visited;
@@ -239,9 +227,9 @@ HRESULT CHandler::ReadTables(IInStream *stream, UInt64 baseLba, UInt64 lba, unsi
         UInt32 bufSize = kSectorSize;
         if (level == 0 && _totalSize >= (1 << 12))
             bufSize = (1 << 12);
-        _buffer.Alloc(bufSize);
+        buffer.Alloc(bufSize);
         {
-            Byte *buf = _buffer;
+            Byte *buf = buffer;
             const UInt64 newPos = (UInt64)lba << _sectorSizeLog;
             if (newPos > _totalSize || bufSize > _totalSize - newPos)
                 return level == 0 ? S_FALSE : S_OK;
@@ -295,7 +283,6 @@ HRESULT CHandler::ReadTables(IInStream *stream, UInt64 baseLba, UInt64 lba, unsi
                         // && _totalSize - lim12 < (1 << 28) // we can try to exclude false positive
                         // cases
                         )
-                    // if (IsEmptyBuffer(&_buffer[(1 << 9)], (1 << 12) - (1 << 9)))
                     {
                         HRESULT status = InStream_SeekSet(stream, (UInt64)firstLba << 12);
                         if (status == E_ABORT)
@@ -348,7 +335,7 @@ HRESULT CHandler::ReadTables(IInStream *stream, UInt64 baseLba, UInt64 lba, unsi
 
             const unsigned numItems = _items.Size();
             if (part.IsExtended()) {
-                RINOK(ReadTables(stream, newLba, newLba, 1, declaredBlocks))
+                RINOK(ReadTables(stream, buffer, newLba, newLba, 1, declaredBlocks))
             }
 
             CItem n;
@@ -416,7 +403,6 @@ HRESULT CHandler::ReadSubtypes(IInStream *stream) {
     if (result == -EINVAL)
         return E_INVALIDARG;
     RINOK(result)
-    _numLogical += count;
     const UInt64 diskSectors = _totalSize >> 9;
     for (unsigned i = 0; i < count; ++i) {
         const pocketzip_msdos_part &part = parts[i];
@@ -460,7 +446,10 @@ HRESULT CHandler::Open2(IInStream *stream) {
         }
     }
     RINOK(InStream_GetSize_SeekToEnd(stream, _totalSize))
-    RINOK(ReadTables(stream, 0, 0, 0))
+    {
+        CByteBuffer buffer;
+        RINOK(ReadTables(stream, buffer, 0, 0, 0))
+    }
     if (_items.IsEmpty())
         return S_FALSE;
     {
@@ -505,7 +494,6 @@ Z7_COM7F_IMF(CHandler::Close()) {
     _sectorSizeLog = 0;
     _sectorSizeKnown = false;
     _numLogical = 0;
-    _buffer.Free();
     _items.Clear();
     _stream.Release();
     return S_OK;

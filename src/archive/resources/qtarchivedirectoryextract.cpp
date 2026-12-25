@@ -13,6 +13,7 @@
 #include "archive/resources/qtextractpathpolicy.h"
 #include <QDir>
 #include <QMutexLocker>
+#include <QSet>
 
 namespace {
 class CDirectoryCallback final : public IFolderArchiveExtractCallback,
@@ -193,11 +194,13 @@ HRESULT ExtractQtArchiveDirectory(QtArchiveReadOperation &operation,
             AddLiteral(censor, path, true);
     // Copy's public selection is literal. Move also needs the selected host's
     // streams: its source deletion includes them, just like Agent::CopyTo.
-    if (request.Options.Purpose == QtArchiveExtractPurpose::Copy)
+    if (request.Options.Purpose == QtArchiveExtractPurpose::Copy && !request.Selected.isEmpty()) {
+        const QSet<QString> selected(request.Selected.cbegin(), request.Selected.cend());
         for (const auto &entry : listing.Entries)
             if (entry.properties.value(QStringLiteral("Alternate Stream")) == "+" &&
-                !request.Selected.isEmpty() && !request.Selected.contains(entry.path))
+                !selected.contains(entry.path))
                 AddLiteral(censor, entry.path, false);
+    }
 
     CQtExtractPathPolicy policy(request.Destination,
                                 {QString::fromWCharArray(sourcePath.Ptr(), sourcePath.Len())});

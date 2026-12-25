@@ -147,9 +147,9 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
             break;
         RINOK(InStream_SeekSet(_stream, offset))
         Byte next[9];
-        size_t size = _lzo ? sizeof(kLzoMagic) : sizeof(kLz4Magic);
-        RINOK(ReadStream(_stream, next, &size))
         const size_t magicSize = _lzo ? sizeof(kLzoMagic) : sizeof(kLz4Magic);
+        size_t size = magicSize;
+        RINOK(ReadStream(_stream, next, &size))
         if (size != magicSize || memcmp(next, _lzo ? kLzoMagic : kLz4Magic, magicSize)) {
             op = NExtract::NOperationResult::kDataAfterEnd;
             _errorFlags = kpv_ErrorFlags_DataAfterEnd;

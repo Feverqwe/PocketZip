@@ -75,9 +75,9 @@ UString CPanel::GetResumeFolderPath() const {
     return _parentFolders.IsEmpty() ? _currentFolderPrefix : _parentFolders[0].ParentFolderPath;
 }
 
-void CPanel::ExitExternalWorkers(bool hardExit) {
+void CPanel::ExitExternalWorkers() {
     if (_exitEventLauncher)
-        _exitEventLauncher->Exit(hardExit);
+        _exitEventLauncher->Exit();
     for (const auto &weak : _externalSessions)
         if (const auto session = weak.lock())
             session->Stop();
@@ -150,20 +150,14 @@ void CPanel::ReleasePanel() {
     Disable_Processing_Timer_Notify_StatusBar();
     // Local per-panel launcher replaces the original global exit owner. Join
     // before folder cleanup, since its workers may still refer to this panel.
-    ExitExternalWorkers(true);
+    ExitExternalWorkers();
     // It's for unloading COM dll's: don't change it.
     CloseOpenFolders();
     // Win32 context-menu COM objects have no Qt owner here. Their mandatory
     // menu integration remains P0-03/P0-09/P2-09; do not add dummy COM members.
 }
 
-CPanel::~CPanel() {
-    // Native destructor folder cleanup, after stopping Qt notifications and
-    // joining the per-panel external-file workers that can refer to this owner.
-    Disable_Processing_Timer_Notify_StatusBar();
-    ExitExternalWorkers(true);
-    CloseOpenFolders();
-}
+CPanel::~CPanel() { ReleasePanel(); }
 
 int CPanel::FindDir_InOperatedList(const CRecordVector<UInt32> &operatedIndices) const {
     const UInt32 *indices = operatedIndices.ConstData();

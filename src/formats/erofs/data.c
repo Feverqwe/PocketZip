@@ -6,24 +6,13 @@
  */
 #include "formats/erofs/internal.h"
 
-void erofs_unmap_metabuf(struct erofs_buf *buf)
-{
-	if (!buf->base)
-		return;
-	kunmap_local(buf->base);
-	buf->base = NULL;
-}
-
 void erofs_put_metabuf(struct erofs_buf *buf)
 {
-	if (!buf->page)
-		return;
-	erofs_unmap_metabuf(buf);
-	folio_put(page_folio(buf->page));
-	buf->page = NULL;
+	free(buf->folio);
+	buf->folio = NULL;
 }
 
-void *erofs_bread(struct erofs_buf *buf, erofs_off_t offset, bool need_kmap)
+void *erofs_bread(struct erofs_buf *buf, erofs_off_t offset)
 {
 	struct super_block *sb = buf->sb;
 	if (!sb && buf->mapping)
@@ -34,26 +23,16 @@ void *erofs_bread(struct erofs_buf *buf, erofs_off_t offset, bool need_kmap)
 		return ERR_PTR(-EIO);
 	if (sb->poll && sb->poll(sb->context))
 		return ERR_PTR(-ECANCELED);
-	pgoff_t index = (buf->off + offset) >> PAGE_SHIFT;
-	struct folio *folio = NULL;
 
-	if (buf->page) {
-		folio = page_folio(buf->page);
-		if (folio_file_page(folio, index) != buf->page)
-			erofs_unmap_metabuf(buf);
-	}
-	if (!folio || !folio_contains(folio, index)) {
+	const pgoff_t index = offset >> PAGE_SHIFT;
+	if (!buf->folio || buf->folio->index != index) {
 		erofs_put_metabuf(buf);
-		folio = erofs_read_cache_folio(buf, index);
+		struct folio *folio = erofs_read_cache_folio(buf, index);
 		if (IS_ERR(folio))
 			return folio;
+		buf->folio = folio;
 	}
-	buf->page = folio_file_page(folio, index);
-	if (!need_kmap)
-		return NULL;
-	if (!buf->base)
-		buf->base = kmap_local_page(buf->page);
-	return (char *)buf->base + ((buf->off + offset) & ~PAGE_MASK);
+	return buf->folio->data + (offset & ~PAGE_MASK);
 }
 
 void *erofs_read_metabuf(struct erofs_buf *buf, struct super_block *sb,
@@ -64,7 +43,7 @@ void *erofs_read_metabuf(struct erofs_buf *buf, struct super_block *sb,
 	err = erofs_init_metabuf(buf, sb, in_metabox);
 	if (err)
 		return ERR_PTR(err);
-	return erofs_bread(buf, offset, true);
+	return erofs_bread(buf, offset);
 }
 
 
@@ -168,14 +147,6 @@ out:
 	return err;
 }
 
-static void erofs_fill_from_devinfo(struct erofs_map_dev *map,
-		struct super_block *sb, struct erofs_device_info *dif)
-{
-	map->m_sb = sb;
-	map->m_dif = dif;
-	/* Device/block-file handles are supplied by the archive transport. */
-}
-
 int erofs_map_dev(struct super_block *sb, struct erofs_map_dev *map)
 {
 	/* The immutable stream table replaces the kernel IDR and its read lock. */
@@ -184,7 +155,7 @@ int erofs_map_dev(struct super_block *sb, struct erofs_map_dev *map)
 	erofs_off_t startoff;
 	unsigned int id;
 
-	erofs_fill_from_devinfo(map, sb, &EROFS_SB(sb)->dif0);
+	map->m_dif = &devs->dif0;
 	if (map->m_deviceid) {
 		dif = map->m_deviceid <= devs->extra_devices ?
 			&devs->devices[map->m_deviceid - 1] : NULL;
@@ -196,7 +167,7 @@ int erofs_map_dev(struct super_block *sb, struct erofs_map_dev *map)
 				return -EFSCORRUPTED;
 			return 0;
 		}
-		erofs_fill_from_devinfo(map, sb, dif);
+		map->m_dif = dif;
 	} else if (devs->extra_devices && !devs->flatdev) {
 		for (id = 0; id < devs->extra_devices; ++id) {
 			dif = &devs->devices[id];
@@ -207,7 +178,7 @@ int erofs_map_dev(struct super_block *sb, struct erofs_map_dev *map)
 			if (map->m_pa >= startoff &&
 			    erofs_blknr(sb, map->m_pa - startoff) < dif->blocks) {
 				map->m_pa -= startoff;
-				erofs_fill_from_devinfo(map, sb, dif);
+				map->m_dif = dif;
 				break;
 			}
 		}

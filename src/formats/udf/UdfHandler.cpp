@@ -19,6 +19,11 @@
 namespace NArchive {
 namespace NUdf {
 
+static const CItem &LookupItem(const CInArchive &archive, const CRef2 &position) {
+    const CRef &ref = archive.LogVols[position.Vol].FileSets[position.Fs].Refs[position.Ref];
+    return archive.Items[archive.Files[ref.FileIndex].ItemIndex];
+}
+
 static void UdfTimeToFileTime(const CTime &t, NWindows::NCOM::CPropVariant &prop) {
     pocketzip_udf_time time{};
     pocketzip_udf_stamp(t.Data, &time);
@@ -106,8 +111,6 @@ Z7_COM7F_IMF(CHandler::GetArchiveProperty(PROPID propID, PROPVARIANT *value)) {
             v |= kpv_ErrorFlags_UnsupportedFeature;
         if (_archive.UnexpectedEnd)
             v |= kpv_ErrorFlags_UnexpectedEnd;
-        if (_archive.NoEndAnchor)
-            v |= kpv_ErrorFlags_HeadersError;
         prop = v;
         break;
     }
@@ -194,9 +197,7 @@ Z7_COM7F_IMF(CHandler::GetProperty(UInt32 index, PROPID propID, PROPVARIANT *val
     {
         const CRef2 &ref2 = _refs2[index];
         const CLogVol &vol = _archive.LogVols[ref2.Vol];
-        const CRef &ref = vol.FileSets[ref2.Fs].Refs[ref2.Ref];
-        const CFile &file = _archive.Files[ref.FileIndex];
-        const CItem &item = _archive.Items[file.ItemIndex];
+        const CItem &item = LookupItem(_archive, ref2);
         // USE has no FE/EFE timestamps. Do not publish uninitialized VFS/slab dates.
         if (item.IsUnallocated && (propID == kpidMTime || propID == kpidATime ||
                                    propID == kpidCTime || propID == kpidChangeTime)) {
@@ -269,11 +270,7 @@ Z7_COM7F_IMF(CHandler::GetStream(UInt32 index, ISequentialInStream **stream)) {
     *stream = NULL;
 
     const CRef2 &ref2 = _refs2[index];
-    const CLogVol &vol = _archive.LogVols[ref2.Vol];
-    const CRef &ref = vol.FileSets[ref2.Fs].Refs[ref2.Ref];
-    const CFile &file = _archive.Files[ref.FileIndex];
-    const CItem &item = _archive.Items[file.ItemIndex];
-    return _archive.GetItemStream(ref2.Vol, item, stream);
+    return _archive.GetItemStream(ref2.Vol, LookupItem(_archive, ref2), stream);
 }
 
 Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 testMode,
@@ -289,10 +286,7 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
 
     for (i = 0; i < numItems; i++) {
         const UInt32 index = (allFilesMode ? i : indices[i]);
-        const CRef2 &ref2 = _refs2[index];
-        const CRef &ref = _archive.LogVols[ref2.Vol].FileSets[ref2.Fs].Refs[ref2.Ref];
-        const CFile &file = _archive.Files[ref.FileIndex];
-        const CItem &item = _archive.Items[file.ItemIndex];
+        const CItem &item = LookupItem(_archive, _refs2[index]);
         if (!item.IsDir())
             totalSize += item.Size;
     }
@@ -317,9 +311,7 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
         RINOK(extractCallback->GetStream(index, &realOutStream, askMode))
 
         const CRef2 &ref2 = _refs2[index];
-        const CRef &ref = _archive.LogVols[ref2.Vol].FileSets[ref2.Fs].Refs[ref2.Ref];
-        const CFile &file = _archive.Files[ref.FileIndex];
-        const CItem &item = _archive.Items[file.ItemIndex];
+        const CItem &item = LookupItem(_archive, ref2);
 
         if (item.IsDir()) {
             RINOK(extractCallback->PrepareOperation(askMode))
@@ -338,7 +330,7 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
         Int32 opRes;
         {
             CMyComPtr<ISequentialInStream> udfInStream;
-            const HRESULT res = GetStream(index, &udfInStream);
+            const HRESULT res = _archive.GetItemStream(ref2.Vol, item, &udfInStream);
             if (res == E_NOTIMPL)
                 opRes = NExtract::NOperationResult::kUnsupportedMethod;
             else if (res != S_OK)

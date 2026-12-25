@@ -15,7 +15,7 @@ qint64 SignedSize(UInt64 value) {
 }
 struct CField {
     PROPID Id;
-    UString Name;
+    QString Name;
 };
 HRESULT Fields(IInArchive *archive, QList<CField> &fields, bool header) {
     UInt32 count;
@@ -27,7 +27,7 @@ HRESULT Fields(IInArchive *archive, QList<CField> &fields, bool header) {
         VARTYPE type;
         RINOK(header ? archive->GetArchivePropertyInfo(i, &name, &id, &type)
                      : archive->GetPropertyInfo(i, &name, &id, &type))
-        fields.append({id, GetListingPropertyName(id, name)});
+        fields.append({id, Text(GetListingPropertyName(id, name))});
     }
     return S_OK;
 }
@@ -85,7 +85,6 @@ HRESULT Item(const CArc &arc, UInt32 index, const QList<CField> &fields, Archive
         RINOK(arc.Archive->GetProperty(index, field.Id, &prop))
         if (prop.vt == VT_EMPTY && field.Id != kpidAttrib)
             continue;
-        const QString value = Text(GetListingItemPropertyValue(field.Id, prop, item.IsDir));
         switch (field.Id) {
         case kpidPath:
             break; // CArc supplies default/tree/alternate-stream path semantics.
@@ -101,11 +100,12 @@ HRESULT Item(const CArc &arc, UInt32 index, const QList<CField> &fields, Archive
         case kpidMTime:
             if (prop.vt != VT_FILETIME)
                 return E_FAIL;
-            entry.modified = value;
+            entry.modified = Text(GetListingItemPropertyValue(field.Id, prop, item.IsDir));
             entry.modifiedTime = prop;
             break;
-        default:
-            entry.properties.insert(Text(field.Name), value);
+        default: {
+            const QString value = Text(GetListingItemPropertyValue(field.Id, prop, item.IsDir));
+            entry.properties.insert(field.Name, value);
             if (field.Id == kpidCRC && prop.vt == VT_UI4)
                 entry.crc = prop.ulVal;
             if (field.Id == kpidSymLink || field.Id == kpidHardLink)
@@ -114,6 +114,7 @@ HRESULT Item(const CArc &arc, UInt32 index, const QList<CField> &fields, Archive
                 entry.link |= value.startsWith('l');
             if (field.Id == kpidAttrib)
                 entry.link |= value.contains('l') || value.contains("Link", Qt::CaseInsensitive);
+        }
         }
     }
     return RawFields(arc, index, entry, progress);
@@ -145,8 +146,7 @@ HRESULT ReadNativeArchiveListing(const ArchiveNativeOpen &reader, NativeArchiveL
             if (prop.vt != VT_EMPTY) {
                 if (field.Id == kpidEncrypted && prop.vt == VT_BOOL)
                     info.encrypted |= prop.boolVal != VARIANT_FALSE;
-                info.properties.insert(Text(field.Name),
-                                       Text(GetListingPropertyValue(field.Id, prop)));
+                info.properties.insert(field.Name, Text(GetListingPropertyValue(field.Id, prop)));
                 if (field.Id == kpidNumVolumes || field.Id == kpidTotalPhySize) {
                     UInt64 value;
                     if (!ConvertPropVariantToUInt64(prop, value))
@@ -167,7 +167,7 @@ HRESULT ReadNativeArchiveListing(const ArchiveNativeOpen &reader, NativeArchiveL
                 NWindows::NCOM::CPropVariant prop;
                 RINOK(layer.Archive->GetProperty(link.Arcs[a + 1].SubfileIndex, field.Id, &prop))
                 if (prop.vt != VT_EMPTY && field.Id != kpidPath)
-                    info.properties.insert(Text(field.Name),
+                    info.properties.insert(field.Name,
                                            Text(GetListingPropertyValue(field.Id, prop)));
             }
         }

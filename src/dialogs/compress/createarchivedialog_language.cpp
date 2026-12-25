@@ -17,12 +17,12 @@ void CreateArchiveDialog::BindLanguage() {
             if (QWidget *label = form->labelForField(field))
                 QtBindResourceText(label, id, caption);
     };
-    for (auto *widget :
-         {static_cast<QWidget *>(name_), findChild<QWidget *>("archivePathRow"),
-          static_cast<QWidget *>(findChild<QLabel *>("archiveLabel"))})
+    auto *archiveLabel = findChild<QWidget *>("archiveLabel");
+    for (auto *widget : {static_cast<QWidget *>(name_), findChild<QWidget *>("archivePathRow"),
+                         archiveLabel})
         QtBindLocalText(widget, "ArchiveRedesign",
                         QT_TRANSLATE_NOOP("ArchiveRedesign", "Archive name"),
-                        widget != findChild<QLabel *>("archiveLabel"));
+                        widget != archiveLabel);
     row(format_, IDT_COMPRESS_FORMAT, "Archive &format:");
     row(updateMode_, IDT_COMPRESS_UPDATE_MODE, "&Update mode:");
     row(pathMode_, IDT_COMPRESS_PATH_MODE, "Path mode:");
@@ -47,8 +47,6 @@ void CreateArchiveDialog::BindLanguage() {
                         entry.second);
     }
     row(encryption_, IDT_COMPRESS_ENCRYPTION_METHOD, "&Encryption method:");
-    if (auto *label = findChild<QLabel *>("archiveEncryptionMethodLabel"))
-        QtBindResourceText(label, IDT_COMPRESS_ENCRYPTION_METHOD, "&Encryption method:");
     QtBindResourceText(sharedFiles_, IDX_COMPRESS_SHARED, "Compress shared files");
     if (password_) {
         QtBindResourceText(showPassword_, IDX_PASSWORD_SHOW, "Show Password");

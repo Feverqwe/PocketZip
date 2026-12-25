@@ -3,16 +3,11 @@
 #ifndef ZIP7_INC_COMMON_WILDCARD_H
 #define ZIP7_INC_COMMON_WILDCARD_H
 
+#include "Common/MyString.h"
 #ifdef QT_CORE_LIB
-#include "Common/MyString.h"
-#include <QStringView>
+#include <QString>
 
-// Qt selection retains Windows UTF-16 units and case-insensitive matching.
-bool DoesWildcardMatchName(const char16_t *mask, const char16_t *name);
-bool DoesWildcardMatchName(QStringView mask, QStringView name);
 void SplitPathToParts_Smart(const QString &path, QString &dirPrefix, QString &name);
-#else
-#include "Common/MyString.h"
 #endif
 
 int CompareFileNames(const wchar_t *s1, const wchar_t *s2) STRING_UNICODE_THROW;
@@ -27,7 +22,6 @@ void SplitPathToParts_2(const UString &path, UString &dirPrefix, UString &name);
 void SplitPathToParts_Smart(const UString &path, UString &dirPrefix,
                             UString &name); // ignores dir delimiter at the end of (path)
 
-UString ExtractDirPrefixFromPath(const UString &path);
 UString ExtractFileNameFromPath(const UString &path);
 
 bool DoesNameContainWildcard(const UString &path);

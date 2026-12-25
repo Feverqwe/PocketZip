@@ -233,6 +233,12 @@ def runtime_header_dependencies(snapshot, members, overlays, extra_c=(), format_
     # retained runtime snapshot moves between original upstream baselines.
     # Upstream's DllExports2 object rule does not list this header.
     headers.update({"C/7zVersion.h"} & sources)
+    suffixes = {}
+    for name in sources:
+        suffix = name
+        while suffix:
+            suffixes.setdefault(suffix, []).append(name)
+            suffix = suffix.partition("/")[2]
     reverse = {}
     pattern = re.compile(r'^\s*#\s*include\s*["<]([^">]+)[">]', re.MULTILINE)
     for name in sources:
@@ -240,8 +246,7 @@ def runtime_header_dependencies(snapshot, members, overlays, extra_c=(), format_
             local = posixpath.normpath(posixpath.join(posixpath.dirname(name), include))
             # Relative includes have one owner. For include-directory searches,
             # retain all possible source-tree matches rather than miss a consumer.
-            matches = [local] if local in sources else [path for path in sources
-                                                        if path == include or path.endswith("/" + include)]
+            matches = (local,) if local in sources else suffixes.get(include, ())
             for dependency in matches:
                 reverse.setdefault(dependency, set()).add(name)
     dependencies = {}
@@ -855,7 +860,6 @@ def main():
             if not args.upstream:
                 raise ValueError("Reference commands require --upstream")
             data = json.loads(args.manifest.read_text(encoding="utf-8"))
-            count = verify_reference(data, args.upstream)
             if args.command == "reference-review":
                 if not args.new_revision or not args.output:
                     raise ValueError("Review requires --new-revision and --output")
@@ -864,6 +868,7 @@ def main():
                     output.write(report)
                 print("Wrote " + str(args.output))
             else:
+                count = verify_reference(data, args.upstream)
                 print(f"Verified {count} original reference files at {data['revision']}")
             return 0
         data = load_manifest(args.manifest)

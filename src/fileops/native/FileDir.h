@@ -134,6 +134,7 @@ class CTempFile MY_UNCOPYABLE {
     bool _mustBeDeleted;
     FString _path;
     std::shared_ptr<QtOwnedTempLease> _ownedLease;
+    bool CreateAtPrefix(CFSTR prefix, NIO::COutFile *outFile, bool inSystemTemp);
 
   public:
     CTempFile() : _mustBeDeleted(false) {}

@@ -88,9 +88,7 @@ void QtArchiveMountManager::refresh() {
         })) {
         closingOwner_ = false;
         showManager();
-    } else if (std::all_of(sessions_.cbegin(), sessions_.cend(), [](const Session &entry) {
-                   return entry.instance->status() == Status::Stopped;
-               })) {
+    } else if (!hasActiveSessions()) {
         closingOwner_ = false;
         if (owner_)
             QTimer::singleShot(0, this, [this] { owner_->close(); });

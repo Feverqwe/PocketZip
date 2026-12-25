@@ -43,6 +43,7 @@ class ArchiveReadOnlyView final {
     };
     DirectoryResult listDirectory(quint64 id);
     const QList<Entry> &entries() const;
+    QString entryPath(quint64 id) const;
     QString limitations() const;
     const QStringList &skippedEntries() const;
     HRESULT needsCache(bool &required);

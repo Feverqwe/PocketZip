@@ -8,7 +8,7 @@
 int btrfs_read_locked_inode(struct btrfs_inode *inode) {
     struct btrfs_path path = {0};
     struct btrfs_key location = {inode->info.ino, BTRFS_INODE_ITEM_KEY, 0};
-    int ret = btrfs_lookup_inode(NULL, inode->root, &path, &location, 0);
+    int ret = btrfs_search_slot(inode->root, &location, &path);
     if (ret) {
         if (ret > 0)
             ret = -ENOENT;
@@ -48,7 +48,7 @@ static int fixup_tree_root_location(struct btrfs_inode *dir, const char *name, s
     struct btrfs_fs_info *fs_info = dir->root->fs_info;
     struct btrfs_path path = {0};
     struct btrfs_key key = {dir->root->objectid, BTRFS_ROOT_REF_KEY, location->objectid};
-    int ret = btrfs_search_slot(NULL, &fs_info->tree_root, &key, &path, 0, 0);
+    int ret = btrfs_search_slot(&fs_info->tree_root, &key, &path);
     if (ret) {
         if (ret > 0)
             ret = -ENOENT;
@@ -87,7 +87,7 @@ int btrfs_real_readdir(struct btrfs_inode *inode, void *context, btrfs_dir_emit 
     struct btrfs_path path = {0};
     struct btrfs_root *root = inode->root;
     struct btrfs_key key = {inode->info.ino, BTRFS_DIR_INDEX_KEY, 0}, found_key;
-    int ret = btrfs_search_slot_for_read(root, &key, &path, 1, 0);
+    int ret = btrfs_search_slot_for_read(root, &key, &path);
     while (!ret) {
         struct extent_buffer *leaf = path.nodes[0];
         const int slot = path.slots[0];
@@ -127,7 +127,7 @@ int btrfs_real_readdir(struct btrfs_inode *inode, void *context, btrfs_dir_emit 
             ret = btrfs_poll(root->fs_info);
         if (ret)
             break;
-        ret = btrfs_next_item(root, &path);
+        ret = btrfs_next_item(&path);
     }
     btrfs_release_path(&path);
     return ret > 0 ? 0 : ret;
@@ -153,7 +153,7 @@ int btrfs_get_extent(struct btrfs_inode *inode, u64 start, u64 len, struct btrfs
     em->start = EXTENT_MAP_HOLE;
     em->disk_bytenr = EXTENT_MAP_HOLE;
     em->len = UINT64_MAX;
-    ret = btrfs_lookup_file_extent(NULL, root, path, objectid, start, 0);
+    ret = btrfs_lookup_file_extent(root, path, objectid, start);
     if (ret < 0) {
         goto out;
     } else if (ret > 0) {
@@ -196,7 +196,7 @@ next:
     if (start >= extent_end) {
         path->slots[0]++;
         if (path->slots[0] >= btrfs_header_nritems(leaf)) {
-            ret = btrfs_next_leaf(root, path);
+            ret = btrfs_next_leaf(path);
             if (ret < 0)
                 goto out;
             else if (ret > 0)

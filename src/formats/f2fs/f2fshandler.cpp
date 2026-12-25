@@ -5,6 +5,7 @@
 #include "Common/ComTry.h"
 #include "Common/UTFConvert.h"
 #include "Windows/PropVariant.h"
+#include "archive/streams/seekposition.h"
 #include "formats/f2fs/f2fsarchivereader.h"
 #include <array>
 #include <cstring>
@@ -47,19 +48,9 @@ class FileStream final : public IInStream, public CMyUnknownImp {
         COM_TRY_END
     }
     Z7_COM7F_IMF(Seek(Int64 offset, UInt32 origin, UInt64 *position)) override {
-        if (origin > STREAM_SEEK_END)
-            return E_INVALIDARG;
-        const UInt64 base = origin == STREAM_SEEK_SET   ? 0
-                            : origin == STREAM_SEEK_CUR ? position_
-                                                        : size_;
-        const UInt64 magnitude = offset < 0 ? UInt64(-(offset + 1)) + 1 : UInt64(offset);
-        if ((offset < 0 && magnitude > base) ||
-            (offset >= 0 && magnitude > UInt64(INT64_MAX) - base))
-            return E_INVALIDARG;
-        position_ = offset < 0 ? base - magnitude : base + magnitude;
-        if (position)
-            *position = position_;
-        return S_OK;
+        return SeekStreamPosition(offset, origin, size_, position_, position) == S_OK
+                   ? S_OK
+                   : E_INVALIDARG;
     }
 };
 } // namespace
@@ -132,8 +123,9 @@ HRESULT CHandler::Add(Directory &dir, const char *name, UInt32 ino) {
     return S_OK;
 }
 HRESULT CHandler::ReadTree(IArchiveOpenCallback *callback) {
-    std::vector<std::pair<UString, UInt32>> pending{{UString(), reader_->Root()}};
-    std::set<UInt32> seen{reader_->Root()};
+    const UInt32 root = reader_->Root();
+    std::vector<std::pair<UString, UInt32>> pending{{UString(), root}};
+    std::set<UInt32> seen{root};
     reader_->opening = callback;
     struct ResetOpening {
         F2fsArchiveReader &reader;

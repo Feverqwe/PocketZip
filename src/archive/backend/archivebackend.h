@@ -182,14 +182,11 @@ class ArchiveBackend : public QObject {
                                 const std::shared_ptr<const ArchiveCodecCatalog> &catalog) const;
     HRESULT updateNativeArchive(const std::shared_ptr<ArchiveNativeOpen> &reader,
                                 ISequentialOutStream *output, UInt32 count,
-                                IArchiveUpdateCallback *callback) const;
+                                IArchiveUpdateCallback *callback,
+                                const CompressionOptions *options = nullptr) const;
     HRESULT setNativeArchiveProperties(const std::shared_ptr<ArchiveNativeOpen> &reader,
                                        const wchar_t *const *names, const PROPVARIANT *values,
                                        UInt32 count) const;
-    HRESULT updateNativeArchive(const std::shared_ptr<ArchiveNativeOpen> &reader,
-                                ISequentialOutStream *output, UInt32 count,
-                                IArchiveUpdateCallback *callback,
-                                const CompressionOptions &options) const;
     static HRESULT extractNativeArchive(const std::shared_ptr<ArchiveNativeOpen> &reader,
                                         const UInt32 *indices, UInt32 count, Int32 testMode,
                                         IArchiveExtractCallback *callback);

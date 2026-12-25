@@ -51,10 +51,11 @@ class CreateArchiveDialog : public QDialog {
         CompressionOptions Options;
         UInt32 SourceLevel;
     };
-    AcceptedRequest readRequest(const QString &target) const;
+    void readCompressionControls(CompressionOptions &options) const;
+    AcceptedRequest readRequest(const QString &target, CompressionOptions options) const;
     void showEvent(QShowEvent *event) override;
     QPushButton *createArchiveDestination(QFormLayout *form);
-    void createArchiveForm(QVBoxLayout *layout);
+    void createArchiveForm(QVBoxLayout *layout, const QString &defaultFormat);
     void createOptionSections(QVBoxLayout *layout, QFormLayout *basic);
     QtDisclosure *createSourcesSection(QWidget *parent);
     void configureFormMetrics();
@@ -112,7 +113,7 @@ class CreateArchiveDialog : public QDialog {
     std::shared_ptr<const ArchiveCodecCatalog> codecs_;
     CCompressDialog archiveNameState_;
     void configureArchiveName(const QString &format);
-    void populateArchiveFormats();
+    void populateArchiveFormats(const QString &defaultFormat);
     void prepareInitialSources(const QStringList &sources);
     void initializeSourceControls(const NCompressDialog::CInfo &info);
     bool fixedSources_ = false;

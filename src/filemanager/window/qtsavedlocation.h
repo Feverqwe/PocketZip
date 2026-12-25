@@ -12,11 +12,13 @@ struct QtArchiveLocation {
     struct Directory {
         QString name;
         QString target;
+        bool operator==(const Directory &) const = default;
     };
     struct Link {
         QString parentFolder;
         QString entry;
         QList<Directory> directories;
+        bool operator==(const Link &) const = default;
     };
     QString physicalPath;
     QList<Link> nested;
@@ -24,6 +26,8 @@ struct QtArchiveLocation {
     QList<Directory> directories;
     static QtArchiveLocation Capture(const CPanel &panel,
                                      const std::vector<QtAddressSegment> &ancestors);
+    bool operator==(const QtArchiveLocation &other) const;
+    bool SameArchiveChain(const QtArchiveLocation &other) const;
     QJsonObject Save() const;
     QString MoveToParent();
     static QtArchiveLocation Restore(const QJsonObject &value);

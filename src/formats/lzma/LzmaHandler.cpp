@@ -16,6 +16,7 @@
 
 #ifndef POCKETZIP_INITRAMFS_FRAME_ONLY
 #include "7zip/Compress/BcjCoder.h"
+#include "formats/common/openarchivewithcleanup.h"
 #endif
 #include "7zip/Compress/LzmaDecoder.h"
 
@@ -371,17 +372,7 @@ API_FUNC_static_IsArc IsArc_Lzma86(const Byte *p, size_t size) {
 
 Z7_COM7F_IMF(CHandler::Open(IInStream *inStream, const UInt64 *, IArchiveOpenCallback *callback)) {
     COM_TRY_BEGIN
-    Close();
-    HRESULT result;
-    try {
-        result = Open2(inStream, callback);
-    } catch (...) {
-        Close();
-        throw;
-    }
-    if (result != S_OK)
-        Close();
-    return result;
+    return OpenArchiveWithCleanup(*this, [&] { return Open2(inStream, callback); });
     COM_TRY_END
 }
 

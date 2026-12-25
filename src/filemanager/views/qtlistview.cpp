@@ -1,4 +1,4 @@
-// Qt presentation adapter for Win32 CListView styles used by ListViewDialog.
+// Qt presentation adapter for the progress dialog's messages.
 #include "filemanager/views/qtlistview.h"
 
 CListView::CListView(QWidget *parent) : QTreeWidget(parent) {

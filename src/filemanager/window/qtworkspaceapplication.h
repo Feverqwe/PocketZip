@@ -37,6 +37,8 @@ class QtWorkspaceApplication final : public QObject {
     bool NativeTabsEnabled() const { return nativeTabsEnabled_; }
 #endif
     void Save();
+    static void PublishArchiveChange(MainWindow *standalone, const QString &archive,
+                                     const CPanel *updated);
     void ArchivePublished(const QString &archive, const CPanel *updated = nullptr);
     void FilesystemPublished(const QStringList &directories, const MainWindow *exclude = nullptr);
     void FileListSettingsChanged(const MainWindow &source);

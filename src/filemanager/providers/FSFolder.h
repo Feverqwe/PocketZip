@@ -7,7 +7,6 @@
 #include "Windows/FileFind.h"
 #include "common/collections/MyVector.h"
 #include "localization/TextPairs.h"
-#include <QFileDevice>
 #include <QFileInfo>
 #include <QString>
 #include <functional>
@@ -133,7 +132,7 @@ class CFSFolder final : public IFolderFolder,
     bool _commentsAreLoaded = false;
     CPairsStorage _comments;
     std::unordered_map<std::basic_string<FChar>, CFsFolderSizeResult> _calculatedFolderSizes;
-    bool LoadComments();
+    void LoadComments();
     bool ReadFileInfo(CDirItem &item);
     void ReadChangeTime(CDirItem &item);
 };
@@ -148,7 +147,7 @@ struct CCopyStateIO {
     IProgress *Progress = nullptr;
     std::function<bool(quint64)> QtProgress;
     HRESULT MyCopyFile(CFSTR inPath, CFSTR outPath, DWORD attrib = DWORD(-1));
-    bool MyCopyFile(const QString &inPath, const QString &outPath, QFileDevice::Permissions attrib);
+    bool MyCopyFile(const QString &inPath, const QString &outPath);
 };
 bool IsDestChild(const QString &src, const QString &dest);
 
@@ -169,10 +168,8 @@ struct CCopyState {
     bool CopyFile_NT(const wchar_t *oldFile, const wchar_t *newFile);
     bool CopyFile_Sys(CFSTR oldFile, CFSTR newFile);
 #endif
-    bool CopyFile_Sys(const QString &oldFile, const QString &newFile,
-                      QFileDevice::Permissions attrib);
-    bool MoveFile_Sys(const QString &oldFile, const QString &newFile,
-                      QFileDevice::Permissions attrib);
+    bool CopyFile_Sys(const QString &oldFile, const QString &newFile);
+    bool MoveFile_Sys(const QString &oldFile, const QString &newFile);
     DWORD ReportSystemProgress(UInt64 total, UInt64 current);
     bool CallProgress();
 };

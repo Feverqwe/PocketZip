@@ -12,7 +12,6 @@ class QtAppPresentation final : public IQtAppPresentation {
     explicit QtAppPresentation(MainWindow &window) : window_(window) {}
     void Initialize(CApp &app) override;
     bool CreatePanel(CPanel &panel, unsigned index) override;
-    CPanelCallback *PanelCallback(unsigned index) override;
     bool AllowPanelFocusChange(unsigned index) const override;
     bool AllowPanelTitleChange(unsigned index) const override;
     bool IsCopyDestinationAvailable(unsigned index) const override;

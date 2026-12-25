@@ -151,14 +151,6 @@ void CRegId::AddUdfVersionTo(UString &s) const {
 
 // ---------- ECMA Part 3: Volume Structure ----------
 
-void CExtent::Parse(const Byte *p) {
-    /* Len shall be less than < 2^30.
-       Unless otherwise specified, the length shall be an integral multiple of the logical sector
-       size. If (Len == 0), no extent is specified and (Pos) shall contain 0 */
-    G32(0, Len);
-    G32(4, Pos);
-}
-
 // ECMA 3/7.2
 
 struct CTag {
@@ -229,11 +221,6 @@ void CLogBlockAddr::Parse(const Byte *p) {
     G16(4, PartitionRef);
 }
 
-void CShortAllocDesc::Parse(const Byte *p) {
-    G32(0, Len);
-    G32(4, Pos);
-}
-
 /*
 void CADImpUse::Parse(const Byte *p)
 {
@@ -279,7 +266,7 @@ bool CInArchive::CheckExtent(unsigned volIndex, unsigned partitionRef, UInt32 bl
         return false;
     const CPartitionMap &map = vol.PartitionMaps[partitionRef];
     if (map.PartitionIndex >= Partitions.Size())
-        return !map.IsVirtual && !map.IsMetadata() &&
+        return !map.IsVirtual() && !map.IsMetadata() &&
                ((UInt64)blockPos * vol.BlockSize + len) <= FileSize;
     const CPartition &partition = Partitions[map.PartitionIndex];
     return ((UInt64)blockPos * vol.BlockSize + len) <= ((UInt64)partition.Len << SecLogSize);
@@ -316,7 +303,7 @@ HRESULT CInArchive::GetPhysicalSpan(unsigned volIndex, unsigned partitionRef, UI
         root = Partitions[map.PartitionIndex].Pos;
     offset = ((UInt64)root << SecLogSize) + ((UInt64)block + blockOffset) * vol.BlockSize;
     size = length;
-    if (map.IsVirtual) {
+    if (map.IsVirtual()) {
         uint16_t backing;
         uint32_t mapped;
         if (!map.Virtual)
@@ -449,32 +436,6 @@ HRESULT CInArchive::GetItemStream(unsigned volIndex, const CItem &item,
     return S_OK;
 }
 
-HRESULT CInArchive::ReadLad(unsigned volIndex, const CLongAllocDesc &lad, Byte *buf) {
-    return Read(volIndex, lad.Location.PartitionRef, lad.Location.Pos, lad.GetLen(), (Byte *)buf);
-}
-
-HRESULT CInArchive::ReadFromFile(unsigned volIndex, const CItem &item, CByteBuffer &buf) {
-    if (item.Size >= (UInt32)1 << 30)
-        return S_FALSE;
-    if (item.IsInline) {
-        buf = item.InlineData;
-        return S_OK;
-    }
-    buf.Alloc((size_t)item.Size);
-    size_t pos = 0;
-    FOR_VECTOR(i, item.Extents) {
-        if (pos == item.Size)
-            break;
-        const CMyExtent &e = item.Extents[i];
-        const UInt32 len = (UInt32)MyMin(item.Size - pos, (UInt64)e.GetLen());
-        if (!e.IsRecAndAlloc())
-            return S_FALSE;
-        RINOK(Read(volIndex, e.PartitionRef, e.Pos, len, (Byte *)buf + pos))
-        pos += len;
-    }
-    return pos == item.Size ? S_OK : S_FALSE;
-}
-
 void CIcbTag::Parse(const Byte *p) {
     // G32 (0, PriorDirectNum);
     // G16 (4, StrategyType);
@@ -495,7 +456,6 @@ void CItem::Parse(const Byte *p) {
     // G32 (36, Uid);
     // G32 (40, Gid);
     // G32 (44, Permissions);
-    G16(48, FileLinkCount);
     // RecordFormat = p[50];
     // RecordDisplayAttr = p[51];
     // G32 (52, RecordLen);
@@ -594,8 +554,6 @@ HRESULT CInArchive::ReadFileItem(unsigned volIndex, unsigned fsIndex, const CLon
 
 HRESULT CInArchive::ReadItem(unsigned volIndex, int fsIndex, const CLongAllocDesc &lad, bool isDir,
                              HRESULT *progressResult, const UInt32 *inodeKey) {
-    (void)progressResult;
-    (void)inodeKey;
     if (Items.Size() >= kNumItemsMax)
         return S_FALSE;
     CItem &item = Items.AddNew();
@@ -609,20 +567,17 @@ HRESULT CInArchive::ReadItem(unsigned volIndex, int fsIndex, const CLongAllocDes
     RINOK(ReadLinuxItem(volIndex, resolved, buf, item, fsIndex < 0, progressResult, inodeKey))
     item.Location = resolved.Location;
 
-    CTag tag;
     const Byte *p = buf;
-    tag.Id = Get16(p);
-    tag.CrcLen = Get16(p + 10);
+    const UInt16 tagId = Get16(p);
 
-    item.IsExtended = (tag.Id == DESC_TYPE_ExtendedFile);
-    if (tag.Id == DESC_TYPE_UnallocatedSpaceEntry) {
+    item.IsExtended = (tagId == DESC_TYPE_ExtendedFile);
+    if (tagId == DESC_TYPE_UnallocatedSpaceEntry) {
         if (isDir)
             return S_FALSE;
         item.IsUnallocated = true;
         item.IcbTag.Parse(p + 16);
         item.IsInline = item.IcbTag.GetDescriptorType() == ICB_DESC_TYPE_INLINE;
         item.Size = item.NumLogBlockRecorded = 0;
-        item.FileLinkCount = (UInt16)item.LinuxAttributes.links;
         const UInt32 allocationSize = Get32(p + 36);
         if (fsIndex < 0)
             item.LinuxAllocData.CopyFrom(p + 40, allocationSize);
@@ -632,7 +587,7 @@ HRESULT CInArchive::ReadItem(unsigned volIndex, int fsIndex, const CLongAllocDes
 
     if (size < kExtendOffset + 176)
         return S_FALSE;
-    if (tag.Id != DESC_TYPE_File && tag.Id != DESC_TYPE_ExtendedFile)
+    if (tagId != DESC_TYPE_File && tagId != DESC_TYPE_ExtendedFile)
         return S_FALSE;
 
     item.IcbTag.Parse(p + 16);
@@ -768,7 +723,6 @@ API_FUNC_IsArc IsArc_Udf(const Byte *p, size_t size) {
 
 HRESULT CInArchive::ParseVolumeDescriptor(const Byte *buf, size_t bufSize, UInt16 id,
                                           UInt32 *linuxFlags) {
-    (void)linuxFlags;
     if (id == DESC_TYPE_PrimVol) {
         CPrimeVol &pm = PrimeVols.AddNew();
         pm.Parse(buf);
@@ -776,6 +730,7 @@ HRESULT CInArchive::ParseVolumeDescriptor(const Byte *buf, size_t bufSize, UInt1
     }
 
     if (id == DESC_TYPE_Partition) {
+        const UInt16 number = Get16(buf + 22);
         if (linuxFlags) {
             FOR_VECTOR(v, LogVols)
             LogVols[v].LinuxFlags = *linuxFlags;
@@ -785,7 +740,7 @@ HRESULT CInArchive::ParseVolumeDescriptor(const Byte *buf, size_t bufSize, UInt1
             FOR_VECTOR(p, LogVols[v].PartitionMaps) {
                 const CPartitionMap &map = LogVols[v].PartitionMaps[p];
                 if ((map.Native.kind == UDF_TYPE1_MAP15 || map.IsSparable()) &&
-                    map.PartitionNumber == Get16(buf + 22))
+                    map.Native.partition_number == number)
                     used = true;
             }
         }
@@ -795,10 +750,7 @@ HRESULT CInArchive::ParseVolumeDescriptor(const Byte *buf, size_t bufSize, UInt1
         // ECMA 3/10.5
         // UDF 2.2.14
         CPartition partition;
-        partition.RawDescriptor.CopyFrom(buf, 512);
-        // const UInt32 volDescSeqNumer = Get32(buf + 16);
-        partition.Flags = Get16(buf + 20);
-        partition.Number = Get16(buf + 22);
+        partition.Number = number;
         partition.ContentsId.Parse(buf + 24);
 
         // memcpy(partition.ContentsUse, buf + 56, sizeof(partition.ContentsUse));
@@ -814,7 +766,7 @@ HRESULT CInArchive::ParseVolumeDescriptor(const Byte *buf, size_t bufSize, UInt1
 
         PRF(printf("\nPartition number = %2d   pos = %d   len = %d", partition.Number,
                    partition.Pos, partition.Len));
-        const HRESULT result = LoadLinuxPartitionDescriptor(Partitions.Add(partition));
+        const HRESULT result = LoadLinuxPartitionDescriptor(Partitions.Add(partition), buf);
         if (linuxFlags && !LogVols.IsEmpty())
             *linuxFlags = LogVols[0].LinuxFlags;
         return result;
@@ -830,13 +782,8 @@ HRESULT CInArchive::ParseVolumeDescriptor(const Byte *buf, size_t bufSize, UInt1
         CLogVol &vol = LogVols.AddNew();
 
         vol.Id.Parse(buf + 84);
-        vol.BlockSize = Get32(buf + 212);
         // Linux uses the block size chosen during anchor discovery.
         vol.BlockSize = (UInt32)1 << SecLogSize;
-        /*
-        if (vol.BlockSize < 512 || vol.BlockSize > ((UInt32)1 << 30))
-          return S_FALSE;
-        */
 
         vol.DomainId.Parse(buf + 216);
 
@@ -868,34 +815,6 @@ HRESULT CInArchive::Open2() {
     UInt64 fileSize;
     RINOK(InStream_GetSize_SeekToEnd(_stream, fileSize))
     FileSize = fileSize;
-
-    // Some UDFs contain additional pad zeros (2 KB).
-    // Seek to STREAM_SEEK_END for direct DVD reading can return 8 KB more, so we check last 16 KB.
-    // And when we read last block, result read size can be smaller than required size.
-
-    /*
-    const size_t kBufSize = 1 << 14;
-    Byte buf[kBufSize];
-    size_t readSize = (fileSize < kBufSize) ? (size_t)fileSize : kBufSize;
-    RINOK(InStream_SeekSet(_stream, fileSize - readSize))
-    RINOK(ReadStream(_stream, buf, &readSize));
-    size_t i = readSize;
-    for (;;)
-    {
-      const size_t kSecSizeMin = 1 << 8;
-      if (i < kSecSizeMin)
-        return S_FALSE;
-      i -= kSecSizeMin;
-      SecLogSize = (readSize - i < ((size_t)1 << 11)) ? 8 : 11;
-      CTag tag;
-      if (tag.Parse(buf + i, (1 << SecLogSize)) == S_OK)
-        if (tag.Id == DESC_TYPE_AnchorVolPtr)
-          break;
-    }
-    PhySize = fileSize;
-    CExtent extentVDS;
-    extentVDS.Parse(buf + i + 16);
-    */
 
     /*
     An Anchor Volume Descriptor Pointer structure shall be recorded in at
@@ -1038,8 +957,6 @@ HRESULT CInArchive::Open2() {
 
     // Linux accepts the already validated primary anchor, including open media
     // and previous inode revisions followed by unreferenced rewrite records.
-    NoEndAnchor = false;
-
     if (PhySize < fileSize) {
         UInt64 rem = fileSize - PhySize;
         const size_t secSize = (size_t)1 << SecLogSize;
@@ -1068,11 +985,10 @@ HRESULT CInArchive::Open2() {
                 break;
 
             // some udf contain many EndAnchors
-            if (readSize == secSize /* && NoEndAnchor */) {
+            if (readSize == secSize) {
                 CTag tag;
                 if (tag.Parse(buf, readSize) == S_OK && tag.Id == DESC_TYPE_AnchorVolPtr &&
                     Get32(buf + 12) == (UInt32)((fileSize - rem) >> SecLogSize)) {
-                    NoEndAnchor = false;
                     rem -= readSize;
                     PhySize = fileSize - rem;
                     continue;
@@ -1128,7 +1044,6 @@ void CInArchive::Clear() {
     IsArc = false;
     Unsupported = false;
     UnexpectedEnd = false;
-    NoEndAnchor = false;
 
     PhySize = 0;
     FileSize = 0;
@@ -1346,19 +1261,16 @@ UString CInArchive::GetComment() const {
                         s.Add_LF();
                     const CPartitionMap &pm = vol.PartitionMaps[j];
                     AddComment_UInt32_2(s, "PartitionMap", j);
-                    AddComment_UInt32_2(s, "Type", pm.Type);
-                    AddComment_UInt32_2(s, "VolumeSequenceNumber", pm.VolumeSequenceNumber);
-                    AddComment_UInt32_2(s, "PartitionNumber", pm.PartitionNumber);
-                    if (pm.Type == 2) {
-                        AddComment_UInt32_2(s, "MetadataFileLocation", pm.MetadataFileLocation);
-                        // AddComment_UInt32_2(s, "MetadataMirrorFileLocation",
-                        // pm.MetadataMirrorFileLocation); AddComment_UInt32_2(s,
-                        // "MetadataBitmapFileLocation", pm.MetadataBitmapFileLocation);
-                        // AddComment_UInt32_2(s, "AllocationUnitSize", pm.AllocationUnitSize);
-                        // AddComment_UInt32_2(s, "AlignmentUnitSize", pm.AlignmentUnitSize);
-                        // AddComment_UInt32_2(s, "Flags", pm.Flags);
+                    AddComment_UInt32_2(s, "Type", pm.Native.type);
+                    AddComment_UInt32_2(s, "VolumeSequenceNumber", pm.Native.volume_sequence);
+                    AddComment_UInt32_2(s, "PartitionNumber", pm.Native.partition_number);
+                    if (pm.Native.type == 2) {
+                        AddComment_UInt32_2(s, "MetadataFileLocation", pm.Native.metadata_file);
+                        CRegId type{};
+                        if (pm.Native.bytes >= 36)
+                            type.Parse(pm.Native.data + 4);
                         AddComment_Align(s);
-                        AddComment_RegId_UdfId(s, "PartitionTypeId", pm.PartitionTypeId);
+                        AddComment_RegId_UdfId(s, "PartitionTypeId", type);
                     }
                 }
             }

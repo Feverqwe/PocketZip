@@ -25,22 +25,22 @@ class CFolderArchiveProperties final : public IInArchive,
                                        public IArchiveGetRawProps,
                                        public CMyUnknownImp {
     Z7_COM_QI_BEGIN2(IInArchive)
-    else if (NativeArchive() && _resourceSpec->HasNativeItemStreamService() &&
-             iid == IID_IInArchiveGetStream) {
+    else if (iid == IID_IInArchiveGetStream && NativeArchive() &&
+             _resourceSpec->HasNativeItemStreamService()) {
         *outObject = static_cast<IInArchiveGetStream *>(this);
     }
-    else if (NativeArchive() && _resourceSpec->HasNativeItemStreamService() &&
-             iid == IID_IArchiveGetStreamWithRequest) {
+    else if (iid == IID_IArchiveGetStreamWithRequest && NativeArchive() &&
+             _resourceSpec->HasNativeItemStreamService()) {
         *outObject = static_cast<IArchiveGetStreamWithRequest *>(this);
     }
-    else if (RawProperties() && iid == IID_IArchiveGetRawProps) {
+    else if (iid == IID_IArchiveGetRawProps && RawProperties()) {
         *outObject = static_cast<IArchiveGetRawProps *>(this);
     }
-    else if (CanUpdate() && iid == IID_IOutArchive) {
+    else if (iid == IID_IOutArchive && CanUpdate()) {
         *outObject = static_cast<IOutArchive *>(this);
     }
-    else if (NativeArchive() && _resourceSpec->HasNativePropertyService() &&
-             iid == IID_ISetProperties) {
+    else if (iid == IID_ISetProperties && NativeArchive() &&
+             _resourceSpec->HasNativePropertyService()) {
         *outObject = static_cast<ISetProperties *>(this);
     }
     Z7_COM_QI_END

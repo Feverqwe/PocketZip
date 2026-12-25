@@ -125,9 +125,6 @@ DWORD CDropTarget::GetEffect(DWORD keyState, DWORD allowedEffect) const {
         return 0;
     if (m_IsRightButton && !IsFsFolderPath())
         allowedEffect &= DROPEFFECT_COPY;
-    if (!IsFsFolderPath() || !m_TargetPath_WasSent_ToDataObject) {
-        // Original source leaves this disabled: allowedEffect &= ~DROPEFFECT_MOVE;
-    }
     DWORD effect;
     {
         effect = GetEffect_ForKeys(keyState);
@@ -344,13 +341,7 @@ HRESULT CDropTarget::Drop(CDataObject *dataObject, DWORD keyState, int x, int y,
                 cmd = NDragMenu::k_AddToArc;
             else if (m_Panel) {
                 if (IsFsFolderPath()) {
-                    const bool is7zip = m_TargetPath_WasSent_ToDataObject;
-                    bool createNewArchive = false;
-                    if (is7zip)
-                        createNewArchive = false;
-                    else
-                        createNewArchive = true;
-                    if (createNewArchive)
+                    if (!m_TargetPath_WasSent_ToDataObject)
                         cmd = NDragMenu::k_AddToArc;
                     else {
                         if (opEffect != 0)

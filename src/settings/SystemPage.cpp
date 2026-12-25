@@ -124,7 +124,7 @@ CSystemPage::CSystemPage(IFolderManager *manager, std::shared_ptr<IQtAssociation
     // Refresh the Qt choices before external state observers run. The bulk
     // selector already blocks intermediate Changed notifications.
     connect(this, &CSystemPage::Changed, this, &CSystemPage::RefreshFormatChoices);
-    OnInit(manager);
+    LoadAssociations(manager);
 }
 
 void CSystemPage::ReloadLangItems() {
@@ -139,13 +139,8 @@ void CSystemPage::ReloadLangItems() {
     RefreshAvailability();
 }
 
-bool CSystemPage::OnInit(IFolderManager *manager) {
-    _needSave = false;
-    _extDB.Exts.Clear();
+void CSystemPage::LoadAssociations(IFolderManager *manager) {
     _extDB.Read(manager);
-    _items.Clear();
-    _imageList.Clear();
-    _listView->clear();
     FOR_VECTOR(i, _extDB.Exts) {
         const CExtPlugins &extInfo = _extDB.Exts[i];
         CAssoc assoc;
@@ -171,13 +166,16 @@ bool CSystemPage::OnInit(IFolderManager *manager) {
     RefreshAvailability();
     if (!_items.IsEmpty())
         _listView->setCurrentItem(_listView->topLevelItem(0), 0, QItemSelectionModel::NoUpdate);
-    return true;
 }
 
 void CSystemPage::RefreshAvailability() {
     for (unsigned g = 0; g < 2; g++) {
         auto *button = g == 0 ? _current : _all;
-        button->setVisible(_services && _services->CanApply(g));
+        const bool canApply = _services && _services->CanApply(g);
+        const bool groupUnavailable = _services && !canApply;
+        const QString unavailableReason = groupUnavailable ? _services->UnavailableReason(g)
+                                                            : QString();
+        button->setVisible(canApply);
         bool available = false;
         FOR_VECTOR(i, _extDB.Exts) {
             const bool supported = _services && _services->CanApplyFormat(g, _extDB.Exts[i].Ext);
@@ -185,16 +183,16 @@ void CSystemPage::RefreshAvailability() {
             _listView->topLevelItem(int(i))->setToolTip(
                 int(g + 1),
                 supported ? QString()
-                : _services && !_services->CanApply(g)
-                    ? _services->UnavailableReason(g)
+                : groupUnavailable
+                    ? unavailableReason
                     : QCoreApplication::translate(
                           "SystemPage", "Association changes are unavailable for this format."));
         }
         button->setEnabled(available);
         button->setToolTip(
             available ? _services->ApplyExplanation(g)
-            : _services && !_services->CanApply(g)
-                ? _services->UnavailableReason(g)
+            : groupUnavailable
+                ? unavailableReason
                 : QCoreApplication::translate(
                       "SystemPage", "No supported formats are available for association changes."));
     }
@@ -223,13 +221,12 @@ void CSystemPage::PrepareAssociationPresentation(unsigned group, unsigned realIn
 }
 
 void CSystemPage::RefreshListItem(unsigned group, unsigned listIndex) {
-    const CAssoc &assoc = _items[GetRealIndex(listIndex)];
-    _listView->topLevelItem(int(listIndex))
-        ->setText(int(group + 1),
-                  QString::fromWCharArray(GetUnicodeString(assoc.Pair[group].GetString()).Ptr()));
+    const CAssoc &assoc = _items[listIndex];
+    auto *row = _listView->topLevelItem(int(listIndex));
+    row->setText(int(group + 1),
+                 QString::fromWCharArray(GetUnicodeString(assoc.Pair[group].GetString()).Ptr()));
     const int imageIndex = assoc.GetIconIndex();
-    _listView->topLevelItem(int(listIndex))
-        ->setIcon(0, imageIndex == -1 ? QIcon() : _imageList[(unsigned)imageIndex]);
+    row->setIcon(0, imageIndex == -1 ? QIcon() : _imageList[(unsigned)imageIndex]);
 }
 
 void CSystemPage::ChangeState(unsigned group, const CUIntVector &requested) {
@@ -239,7 +236,7 @@ void CSystemPage::ChangeState(unsigned group, const CUIntVector &requested) {
     // Filter unavailable rows before the original mixed-selection algorithm.
     CUIntVector indices;
     FOR_VECTOR(index, requested)
-    if (_services->CanApplyFormat(group, _extDB.Exts[GetRealIndex(requested[index])].Ext))
+    if (_services->CanApplyFormat(group, _extDB.Exts[requested[index]].Ext))
         indices.Add(requested[index]);
     if (indices.IsEmpty())
         return;
@@ -247,7 +244,7 @@ void CSystemPage::ChangeState(unsigned group, const CUIntVector &requested) {
     unsigned counters[3] = {0, 0, 0};
     unsigned i;
     for (i = 0; i < indices.Size(); i++) {
-        const CModifiedExtInfo &mi = _items[GetRealIndex(indices[i])].Pair[group];
+        const CModifiedExtInfo &mi = _items[indices[i]].Pair[group];
         int state = kExtState_7Zip;
         if (mi.State == kExtState_7Zip)
             state = kExtState_Clear;
@@ -265,7 +262,7 @@ void CSystemPage::ChangeState(unsigned group, const CUIntVector &requested) {
         state = kExtState_7Zip;
     for (i = 0; i < indices.Size(); i++) {
         unsigned listIndex = indices[i];
-        CAssoc &assoc = _items[GetRealIndex(listIndex)];
+        CAssoc &assoc = _items[listIndex];
         CModifiedExtInfo &mi = assoc.Pair[group];
         bool change = false;
         switch (state) {
@@ -311,9 +308,8 @@ LONG CSystemPage::OnApply() {
     const UString command = GetProgramCommand();
     LONG res = 0;
     FOR_VECTOR(listIndex, _extDB.Exts) {
-        unsigned realIndex = GetRealIndex(listIndex);
-        const CExtPlugins &extInfo = _extDB.Exts[realIndex];
-        CAssoc &assoc = _items[realIndex];
+        const CExtPlugins &extInfo = _extDB.Exts[listIndex];
+        CAssoc &assoc = _items[listIndex];
         for (unsigned g = 0; g < 2; g++) {
             CModifiedExtInfo &mi = assoc.Pair[g];
             if (mi.OldState != mi.State) {
@@ -334,25 +330,23 @@ LONG CSystemPage::OnApply() {
                     mi.OldState = mi.State;
                 mi.State = mi.OldState;
                 if (res2 == 1237 && _services->Read(g, extInfo.Ext, mi))
-                    PrepareAssociationPresentation(g, realIndex, mi);
+                    PrepareAssociationPresentation(g, listIndex, mi);
                 RefreshListItem(g, listIndex);
             }
         }
     }
     _services->NotifyChanged();
-    WasChanged = true;
     _needSave = false;
     // Native MIME/UTType changes affect aliases together. After the source
     // Apply loop finishes (and no pending decisions remain), show their actual
     // native handlers. Windows keeps independent source extension semantics.
     if (_services->RefreshNativeStateAfterApply())
         FOR_VECTOR(listIndex, _extDB.Exts) {
-            const unsigned realIndex = GetRealIndex(listIndex);
             for (unsigned g = 0; g < 2; ++g) {
                 CModifiedExtInfo detected;
-                if (_services->Read(g, _extDB.Exts[realIndex].Ext, detected)) {
-                    PrepareAssociationPresentation(g, realIndex, detected);
-                    _items[realIndex].Pair[g] = detected;
+                if (_services->Read(g, _extDB.Exts[listIndex].Ext, detected)) {
+                    PrepareAssociationPresentation(g, listIndex, detected);
+                    _items[listIndex].Pair[g] = detected;
                     RefreshListItem(g, listIndex);
                 }
             }

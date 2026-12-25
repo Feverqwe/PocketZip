@@ -172,10 +172,6 @@ QtFileTransferTransaction::decideOverwrite(const OverwriteSource &source) {
     return *rememberedOverwrite_;
 }
 
-bool QtFileTransferTransaction::removeEntry(const QString &path) {
-    return QtRemoveFileSystemEntry(path);
-}
-
 QString FileTransferOperation::checkDirectoryPaths(const QStringList &sources,
                                                    const QString &destination, bool move) {
     if (const QString error = DirectorySearchError(QFileInfo(destination)); !error.isEmpty())
@@ -266,7 +262,7 @@ void QtFileTransferTransaction::discardBackup(const TransferEntry &entry) {
             QCoreApplication::translate("qtfiletransfertransaction",
                                         "Backup changed during transfer and was kept: %1")
                 .arg(entry.backup));
-    } else if (!removeEntry(entry.backup)) {
+    } else if (!QtRemoveFileSystemEntry(entry.backup)) {
         rollbackErrors_.append(
             QCoreApplication::translate("qtfiletransfertransaction", "Could not remove backup: %1")
                 .arg(entry.backup));
@@ -292,7 +288,7 @@ void QtFileTransferTransaction::rollbackEntry(const TransferEntry &entry, Rollba
             rollbackErrors_.append(QCoreApplication::translate("qtfiletransfertransaction",
                                                                "Could not restore %1 from %2.")
                                        .arg(entry.source, entry.ownedPath));
-    } else if (!removeEntry(entry.ownedPath) &&
+    } else if (!QtRemoveFileSystemEntry(entry.ownedPath) &&
                (QFileInfo::exists(entry.ownedPath) || QtIsFileSystemLink(entry.ownedPath))) {
         rollbackErrors_.append(QCoreApplication::translate("qtfiletransfertransaction",
                                                            "Could not remove transfer output: %1")
@@ -672,9 +668,6 @@ bool QtFileTransferTransaction::transferEntry(const TransferPath &path,
 }
 
 FileTransferOperation::Completion QtFileTransferTransaction::run() {
-    rememberedOverwrite_.reset();
-    failureKind_.reset();
-    rollbackErrors_.clear();
     QString error;
     const auto targets = prepareTargets(error);
     QList<TransferEntry> completed;

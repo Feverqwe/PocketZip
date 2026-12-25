@@ -12,11 +12,6 @@ static bool IsPanelContextMenuKey(const QKeyEvent &key) {
     return key.keyCombination() == QtApplicationKeys::ContextMenu;
 }
 
-static bool IsPanelTab(const QKeyEvent &key) {
-    return (key.key() == QtApplicationKeys::SwitchPanel.key() || key.key() == Qt::Key_Backtab) &&
-           !(key.modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier));
-}
-
 static bool IsAddressEditKey(const QKeyEvent &key) {
     return !(key.modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)) &&
            (key.key() == Qt::Key_Return || key.key() == Qt::Key_Enter ||
@@ -130,7 +125,7 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event) {
 }
 
 bool MainWindow::overridePanelKey(const QKeyEvent &key) const {
-    return IsPanelContextMenuKey(key) || panelShortcut(key) || IsPanelTab(key);
+    return IsPanelContextMenuKey(key) || panelShortcut(key) || QtPanelSwitchKey(key);
 }
 
 bool MainWindow::handlePanelKey(PanelInputTarget target, QKeyEvent *key) {
@@ -147,7 +142,7 @@ bool MainWindow::handlePanelKey(PanelInputTarget target, QKeyEvent *key) {
         }
         // The source address command focuses its own list. Qt may need to
         // wait for publication or use the unavailable-location control.
-        if (IsPanelTab(*key)) {
+        if (QtPanelSwitchKey(*key)) {
             workspace_->RequestListFocus(projectedPanel_);
             return true;
         }
@@ -161,7 +156,7 @@ bool MainWindow::handlePanelListKey(QKeyEvent *key) {
         app_.QtOperations().callActive() || sourceArchiveProgress_ ||
         projectedUi().scanningArchive() || QApplication::activeModalWidget())
         return true;
-    if (IsPanelTab(*key)) {
+    if (QtPanelSwitchKey(*key)) {
         if (app_.NumPanels == 2)
             workspace_->RequestListFocus(1 - projectedPanel_, true);
         return true;

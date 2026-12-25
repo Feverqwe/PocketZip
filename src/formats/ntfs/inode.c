@@ -257,7 +257,7 @@ static noinline int ntfs_readlink_hlp(const struct dentry *link_de,
 	if (!get_unaligned_le16((const u8 *)uname + (ulen - 1) * sizeof(*uname)))
 		ulen -= 1;
 
-	err = ntfs_utf16_to_nls(sbi, uname, ulen, (u8 *)buffer, buflen);
+	err = ntfs_link_name_to_utf8(uname, ulen, (u8 *)buffer, buflen);
 
 	if (err < 0)
 		goto out;

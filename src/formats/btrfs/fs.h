@@ -55,10 +55,8 @@ enum btrfs_compression_type {
     BTRFS_NR_COMPRESS_TYPES = 4
 };
 #define BTRFS_FILE_EXTENT_INLINE_DATA_START offsetof(struct btrfs_file_extent_item, disk_bytenr)
-int btrfs_find_root(struct btrfs_root *, const struct btrfs_key *, struct btrfs_path *,
-                    struct btrfs_root_item *, struct btrfs_key *);
-int btrfs_lookup_inode(void *, struct btrfs_root *, struct btrfs_path *, struct btrfs_key *, int);
-int btrfs_lookup_file_extent(void *, struct btrfs_root *, struct btrfs_path *, u64, u64, int);
+int btrfs_find_root(struct btrfs_root *, u64 id, struct btrfs_root_item *);
+int btrfs_lookup_file_extent(struct btrfs_root *, struct btrfs_path *, u64, u64);
 int btrfs_read_tree_root(struct btrfs_fs_info *, u64, struct btrfs_root *);
 int btrfs_read_locked_inode(struct btrfs_inode *);
 int btrfs_real_readdir(struct btrfs_inode *, void *, btrfs_dir_emit);
@@ -71,7 +69,7 @@ static inline u64 btrfs_name_hash(const char *name, int len) {
     return (u64)crc32c((u32)~1, name, len);
 }
 
-int btrfs_validate_super(const struct btrfs_fs_info *, const struct btrfs_super_block *, int);
+int btrfs_validate_super(const struct btrfs_fs_info *);
 int btrfs_check_super_csum(struct btrfs_fs_info *, const struct btrfs_super_block *);
 int btrfs_validate_extent_buffer(struct extent_buffer *, const struct btrfs_tree_parent_check *);
 int btrfs_check_leaf(struct extent_buffer *);
@@ -83,7 +81,6 @@ int btrfs_read_logical(struct btrfs_fs_info *, u64, void *, size_t, unsigned int
 int btrfs_read_physical(struct btrfs_fs_info *, u64 devid, const u8 *, u64, void *, size_t);
 unsigned int btrfs_num_copies(struct btrfs_fs_info *, u64);
 void btrfs_free_mapping_tree(struct btrfs_fs_info *);
-u64 btrfs_sb_offset(int mirror);
 int btrfs_poll(struct btrfs_fs_info *);
 u16 btrfs_csum_type_size(u16);
 #define btrfs_fs_incompat(info, opt)                                                               \

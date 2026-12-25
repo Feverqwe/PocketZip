@@ -83,7 +83,11 @@ void CMenuPage::BuildPresentation(bool zoneSupported) {
         QtBindLocalToolTip(_listView);
     _listView->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     layout->addWidget(_listView, 1);
-    connect(_zoneCombo, &QComboBox::currentIndexChanged, this,
-            [this] { OnCommand(IDC_SYSTEM_ZONE); });
+    connect(_zoneCombo, &QComboBox::currentIndexChanged, this, [this] {
+        if (!_initMode && _zoneCombo->isEnabled()) {
+            _writeZone_Changed = true;
+            emit Changed();
+        }
+    });
     connect(_listView, &QListWidget::itemChanged, this, &CMenuPage::OnItemChanged);
 }

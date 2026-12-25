@@ -32,7 +32,7 @@ set_target_properties(pocketzip_erofs_core PROPERTIES AUTOMOC OFF AUTOUIC OFF
     POSITION_INDEPENDENT_CODE ON C_STANDARD 11 C_STANDARD_REQUIRED ON)
 
 add_library(pocketzip_erofs MODULE
-    src/formats/erofs/erofshandler.cpp src/formats/erofs/erofsarchivereader.cpp src/formats/erofs/erofsarchiveattributes.cpp
+    src/formats/erofs/erofshandler.cpp src/formats/erofs/erofsarchivereader.cpp
     src/archive/resources/archiveattributes.cpp src/formats/common/moduleexports.cpp
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Archive/ArchiveExports.cpp
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Common/StreamUtils.cpp

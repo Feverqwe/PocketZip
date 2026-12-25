@@ -108,23 +108,6 @@ static bool Delete_EmptyFolder_And_EmptySubFolders(const FString &path) {
     return RemoveDir(path);
 }
 
-struct C_CopyFileProgress_to_FolderCallback_MoveArc Z7_final : public ICopyFileProgress {
-    IFolderArchiveUpdateCallback_MoveArc *Callback;
-    HRESULT CallbackResult;
-
-    virtual DWORD CopyFileProgress(UInt64 total, UInt64 current) Z7_override {
-        HRESULT res = Callback->MoveArc_Progress(total, current);
-        CallbackResult = res;
-        // Atomic publication keeps the original on an interrupted copy, so the
-        // source no longer needs to suppress cancellation after deleting it.
-        return res == S_OK ? PROGRESS_CONTINUE : PROGRESS_CANCEL;
-    }
-
-    C_CopyFileProgress_to_FolderCallback_MoveArc(
-        IFolderArchiveUpdateCallback_MoveArc *callback Z7_lifetimebound)
-        : Callback(callback), CallbackResult(S_OK) {}
-};
-
 HRESULT CAgentFolder::CommonUpdateOperation(AGENT_OP operation, bool moveMode,
                                             const wchar_t *newItemName,
                                             const NUpdateArchive::CActionSet *actionSet,
@@ -147,13 +130,13 @@ HRESULT CAgentFolder::CommonUpdateOperation(AGENT_OP operation, bool moveMode,
 
     auto writeLease =
         QtArchiveWriteLease::Acquire({QString::fromWCharArray(_agentSpec->_archiveFilePath)});
+    CMyComPtr<IUnknown> resourceOwner = _agentSpec->GetEngineResource();
+    auto *resource = dynamic_cast<QtArchiveFileResource *>(resourceOwner.Interface());
     QString error = writeLease ? QString{} : writeLease.error();
-    if (writeLease)
-        if (auto *resource = dynamic_cast<QtArchiveFileResource *>(_agentSpec->GetEngineResource()))
-            if (const auto reader = resource->NativeReaderLease();
-                reader && !reader->sourceIsCurrent())
-                error = QCoreApplication::translate(
-                    "QtOperation", "The archive changed on disk. Refresh it before editing.");
+    if (writeLease && resource)
+        if (const auto reader = resource->NativeReaderLease(); reader && !reader->sourceIsCurrent())
+            error = QCoreApplication::translate(
+                "QtOperation", "The archive changed on disk. Refresh it before editing.");
     if (!writeLease || !error.isEmpty()) {
         if (updateCallback100)
             updateCallback100->UpdateErrorMessage(error.toStdWString().c_str());
@@ -161,8 +144,6 @@ HRESULT CAgentFolder::CommonUpdateOperation(AGENT_OP operation, bool moveMode,
     }
 
     try {
-        CMyComPtr<IUnknown> resourceOwner = _agentSpec->GetEngineResource();
-        auto *resource = dynamic_cast<QtArchiveFileResource *>(resourceOwner.Interface());
         if (resource)
             resource->DiscardDeleteInputs();
         const auto discardDeleteInputs = qScopeGuard([&] {
@@ -218,15 +199,12 @@ HRESULT CAgentFolder::CommonUpdateOperation(AGENT_OP operation, bool moveMode,
                 result = _agentSpec->UpdateOneFile(tailStream, indices, numItems, newItemName,
                                                    updateCallback100);
                 break;
-            case AGENT_OP_Uni: {
-                Byte actionSetByte[NUpdateArchive::NPairState::kNumValues];
-                for (unsigned i = 0; i < NUpdateArchive::NPairState::kNumValues; i++)
-                    actionSetByte[i] = (Byte)actionSet->StateActions[i];
-                result =
-                    _agentSpec->DoOperation(&requestedPaths, &processedPaths, NULL, -1, tailStream,
-                                            actionSetByte, NULL, updateCallback100);
+            case AGENT_OP_Uni:
+                result = _agentSpec->UpdateFromDisk(moveMode ? &requestedPaths : nullptr,
+                                                    moveMode ? &processedPaths : nullptr,
+                                                    tailStream, *actionSet, updateCallback100,
+                                                    resource);
                 break;
-            }
             default:
                 return E_FAIL;
             }
@@ -270,7 +248,7 @@ HRESULT CAgentFolder::CommonUpdateOperation(AGENT_OP operation, bool moveMode,
                 fs2us(tempFilePath), fs2us(tempFile.Get_OriginalFilePath()), totalSize,
                 1)) // updateMode
 
-            C_CopyFileProgress_to_FolderCallback_MoveArc prox(updateCallback_MoveArc);
+            ArchivePublicationProgress prox(*updateCallback_MoveArc.Interface());
             res = tempFile.MoveToOriginal(true, // deleteOriginal
                                           &prox, published);
             if (res == S_OK) {
@@ -278,8 +256,8 @@ HRESULT CAgentFolder::CommonUpdateOperation(AGENT_OP operation, bool moveMode,
                 res = updateCallback_MoveArc->MoveArc_Finish();
                 // we don't return after E_ABORT here, because
                 // we want to reopen new archive still.
-            } else if (prox.CallbackResult != S_OK)
-                res = prox.CallbackResult;
+            } else if (prox.Result() != S_OK)
+                res = prox.Result();
 
             // if updating callback returned E_ABORT,
             // then openCallback still can return E_ABORT also.

@@ -20,7 +20,6 @@ struct QtArchiveExtractStatus {
 struct QtArchiveExtractReport {
     QtArchiveExtractPurpose Purpose = QtArchiveExtractPurpose::Copy;
     std::optional<QtArchiveExtractStatus> Status;
-    QStringList Diagnostics;
     bool HadErrors = false;
     bool ResultPresented = false;
 };

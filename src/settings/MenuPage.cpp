@@ -56,7 +56,7 @@ CMenuPage::CMenuPage(const QString &settingsPath, QWidget *parent, bool zoneSupp
     : QWidget(parent), _settingsPath(settingsPath),
       _services(services ? std::move(services) : CreateNativeMenuPageServices()) {
     BuildPresentation(zoneSupported);
-    OnInit();
+    LoadSettings();
     ReloadLangItems();
 }
 
@@ -168,9 +168,7 @@ void CMenuPage::ReloadLangItems() {
     }
 }
 
-bool CMenuPage::OnInit() {
-    _initMode = true;
-    Clear_MenuChanged();
+void CMenuPage::LoadSettings() {
     _dlls[0].ctrl = IDX_SYSTEM_INTEGRATE_TO_MENU;
     _dlls[1].ctrl = IDX_SYSTEM_INTEGRATE_TO_MENU_2;
     _dlls[0].wow = 0;
@@ -235,10 +233,9 @@ bool CMenuPage::OnInit() {
         item->setData(Qt::UserRole + 1, item->checkState());
     }
     _initMode = false;
-    return true;
 }
 
-long CMenuPage::OnApply() {
+void CMenuPage::Apply() {
     for (unsigned d = 2; d != 0;) {
         d--;
         CShellDll &dll = _dlls[d];
@@ -272,10 +269,9 @@ long CMenuPage::OnApply() {
         ci.Save(_settingsPath);
         Clear_MenuChanged();
     }
-    return 0;
 }
 
-bool CMenuPage::OnButtonClicked(unsigned buttonID) {
+void CMenuPage::OnButtonClicked(unsigned buttonID) {
     switch (buttonID) {
     case IDX_SYSTEM_INTEGRATE_TO_MENU:
     case IDX_SYSTEM_INTEGRATE_TO_MENU_2:
@@ -295,32 +291,21 @@ bool CMenuPage::OnButtonClicked(unsigned buttonID) {
         _elimDup_Changed = true;
         break;
     default:
-        return false;
+        return;
     }
-    Changed();
-    return true;
+    emit Changed();
 }
 
-bool CMenuPage::OnCommand(unsigned itemID) {
-    if (!_initMode && _zoneCombo->isEnabled() && itemID == IDC_SYSTEM_ZONE) {
-        _writeZone_Changed = true;
-        Changed();
-        return true;
-    }
-    return false;
-}
-
-bool CMenuPage::OnItemChanged(QListWidgetItem *item) {
+void CMenuPage::OnItemChanged(QListWidgetItem *item) {
     if (_initMode)
-        return true;
+        return;
     const int oldState = item->data(Qt::UserRole + 1).toInt();
     const int newState = item->checkState();
     if (oldState != newState) {
         item->setData(Qt::UserRole + 1, newState);
         if (_listView->isEnabled()) {
             _flags_Changed = true;
-            Changed();
+            emit Changed();
         }
     }
-    return true;
 }

@@ -30,7 +30,6 @@ namespace NCompressDialog {
 // and owns modal presentation after this source decision block.
 HRESULT PrepareFormatSelection(CCompressDialog &dialog, const CCodecs &codecs,
                                const CObjectVector<NWildcard::CCensorPath> &censor);
-FString GetCompressionWorkingDir(const UString &arcPath, const QString &settingsPath);
 const NUpdateArchive::CActionSet *FindUpdateActionSet(NUpdateMode::EEnum mode);
 CObjectVector<CProperty> GetCompressionProperties(const CInfo &info, bool is7z);
 } // namespace NCompressDialog

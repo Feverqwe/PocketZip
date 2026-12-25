@@ -273,7 +273,6 @@ HRESULT ExtractGUI(
     extracter.DeferResultReview =
         extractCallback->ExtractReport.Purpose != QtArchiveExtractPurpose::Copy;
 
-    extracter.CompressingMode = false;
 
     extracter.ArchivePaths = &archivePaths;
     extracter.ArchivePathsFull = &archivePathsFull;
@@ -294,11 +293,6 @@ HRESULT ExtractGUI(
     extractCallback->ExtractReport.HadErrors = !extractCallback->IsOK();
     if (extractCallback->ExtractReport.Status && extractCallback->SomeItemsSkipped)
         extractCallback->ExtractReport.Status->Complete = false;
-    FOR_VECTOR(i, extracter.Sync.Messages)
-    extractCallback->ExtractReport.Diagnostics.append(ToQString(extracter.Sync.Messages[i]));
-    if (!extracter.Sync.FinalMessage.ErrorMessage.Message.IsEmpty())
-        extractCallback->ExtractReport.Diagnostics.append(
-            ToQString(extracter.Sync.FinalMessage.ErrorMessage.Message));
     messageWasDisplayed = extracter.ThreadFinishedOK && extracter.MessagesDisplayed;
     return extracter.Result;
 }

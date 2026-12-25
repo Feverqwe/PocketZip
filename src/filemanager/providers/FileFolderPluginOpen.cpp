@@ -220,8 +220,6 @@ HRESULT CFfpOpen::OpenFileFolderPlugin(IInStream *inStream, const FString &path,
 
     ErrorMessage.Empty();
 
-    NWindows::NDLL::CLibrary library;
-
     CThreadArchiveOpen t;
 
     t.FolderManager = FolderManager;
@@ -303,11 +301,8 @@ HRESULT CFfpOpen::OpenFileFolderPlugin(IInStream *inStream, const FString &path,
         Password = t.OpenCallback.Password;
     }
 
-    if (t.Result == S_OK) {
-        Library.Attach(library.Detach());
-        // Folder.Attach(t.Folder.Detach());
+    if (t.Result == S_OK)
         Folder = t.Folder;
-    }
 
     return t.Result;
 }

@@ -156,17 +156,12 @@ static int z_erofs_load_lz4_config(struct super_block *sb,
 }
 
 
-struct z_erofs_decompressor {
-	int (*config)(struct super_block *, struct erofs_super_block *, void *, int);
-};
-static const struct z_erofs_decompressor z_erofs_configs[] = {
-	{z_erofs_load_lz4_config},
-	{z_erofs_load_lzma_config},
-	{z_erofs_load_deflate_config},
-	{z_erofs_load_zstd_config},
-};
-static const struct z_erofs_decompressor *z_erofs_decomp[] = {
-	&z_erofs_configs[0], &z_erofs_configs[1], &z_erofs_configs[2], &z_erofs_configs[3]
+static int (*const z_erofs_configs[Z_EROFS_COMPRESSION_MAX])(
+	struct super_block *, struct erofs_super_block *, void *, int) = {
+	[Z_EROFS_COMPRESSION_LZ4] = z_erofs_load_lz4_config,
+	[Z_EROFS_COMPRESSION_LZMA] = z_erofs_load_lzma_config,
+	[Z_EROFS_COMPRESSION_DEFLATE] = z_erofs_load_deflate_config,
+	[Z_EROFS_COMPRESSION_ZSTD] = z_erofs_load_zstd_config,
 };
 int z_erofs_parse_cfgs(struct super_block *sb, struct erofs_super_block *dsb)
 {
@@ -190,7 +185,6 @@ int z_erofs_parse_cfgs(struct super_block *sb, struct erofs_super_block *dsb)
 	(void)erofs_init_metabuf(&buf, sb, false);
 	offset = EROFS_SUPER_OFFSET + sbi->sb_size;
 	for_each_set_bit(alg, &algs, Z_EROFS_COMPRESSION_MAX) {
-		const struct z_erofs_decompressor *dec = z_erofs_decomp[alg];
 		void *data;
 
 		data = erofs_read_metadata(sb, &buf, &offset, &size);
@@ -199,8 +193,8 @@ int z_erofs_parse_cfgs(struct super_block *sb, struct erofs_super_block *dsb)
 			break;
 		}
 
-		if (dec && dec->config) {
-			ret = dec->config(sb, dsb, data, size);
+		if (z_erofs_configs[alg]) {
+			ret = z_erofs_configs[alg](sb, dsb, data, size);
 		} else {
 			erofs_err(sb, "algorithm %ld isn't enabled on this kernel",
 				  alg);

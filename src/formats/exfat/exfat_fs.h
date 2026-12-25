@@ -31,9 +31,6 @@ enum {
 /*
  * Type Definitions
  */
-#define ES_2_ENTRIES 2
-#define ES_ALL_ENTRIES 0
-
 #define ES_IDX_FILE 0
 #define ES_IDX_STREAM 1
 #define ES_IDX_FIRST_FILENAME 2
@@ -161,20 +158,10 @@ struct exfat_entry_set_cache {
 #define IS_DYNAMIC_ES(es) ((es)->__bh != (es)->bh)
 
 struct exfat_dir_entry {
-    /* the cluster where file dentry is located */
-    struct exfat_chain dir;
-    /* the index of file dentry in ->dir */
-    int entry;
-    unsigned int type;
-    unsigned int start_clu;
-    unsigned char flags;
+    struct exfat_dentry file;
+    struct exfat_dentry stream;
+    unsigned int num_entries;
     unsigned short attr;
-    loff_t size;
-    loff_t valid_size;
-    unsigned int num_subdirs;
-    struct timespec64 atime;
-    struct timespec64 mtime;
-    struct timespec64 crtime;
     struct exfat_dentry_namebuf namebuf;
 };
 
@@ -201,9 +188,6 @@ struct exfat_sb_info {
     unsigned int map_sectors;      /* num of allocation bitmap sectors */
     struct buffer_head **vol_amap; /* allocation bitmap */
 
-    unsigned short *vol_utbl; /* upcase table */
-
-    unsigned int clu_srch_ptr;  /* cluster search pointer */
     unsigned int used_clusters; /* number of used clusters */
 };
 
@@ -357,8 +341,6 @@ unsigned int exfat_get_entry_type(struct exfat_dentry *);
 struct exfat_dentry *exfat_get_dentry(struct super_block *, struct exfat_chain *, int,
                                       struct buffer_head **);
 struct exfat_dentry *exfat_get_dentry_cached(struct exfat_entry_set_cache *, int);
-int exfat_get_dentry_set(struct exfat_entry_set_cache *, struct super_block *, struct exfat_chain *,
-                         int, unsigned int);
 int exfat_put_dentry_set(struct exfat_entry_set_cache *, int);
 int exfat_count_num_clusters(struct super_block *, struct exfat_chain *, unsigned int *);
 int exfat_load_bitmap(struct super_block *);

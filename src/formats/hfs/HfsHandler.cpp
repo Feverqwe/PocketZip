@@ -407,6 +407,13 @@ class CDatabase {
     const CItem &GetDataItem(const CRef &ref) const {
         return Items[Items[ref.ItemIndex].DataIndex];
     }
+    const UString &GetRefName(const CRef &ref) const {
+        if (ref.IsResource())
+            return ResFileName;
+        if (ref.AttrIndex >= 0)
+            return Attrs[ref.AttrIndex].Name;
+        return Items[ref.ItemIndex].Name;
+    }
 
     // CByteBuffer AttrBuf;
 
@@ -444,15 +451,14 @@ class CDatabase {
         // AttrBuf.Free();
     }
 
-    UInt64 Get_UnpackSize_of_Ref(const CRef &ref) const {
+    UInt64 GetUnpackSize(const CRef &ref, const CItem &item) const {
         if (ref.AttrIndex >= 0)
             return Attrs[ref.AttrIndex].GetSize();
-        const CItem &item = GetDataItem(ref);
         if (ref.IsResource())
             return item.ResourceFork.Size;
         if (item.IsDir())
             return 0;
-        else if (item.CompressHeader.IsCorrect)
+        if (item.CompressHeader.IsCorrect)
             return item.CompressHeader.UnpackSize;
         return item.DataFork.Size;
     }
@@ -565,16 +571,7 @@ void CDatabase::GetItemPath(unsigned index, NWindows::NCOM::CPropVariant &path) 
 
     for (;;) {
         const CRef &ref = Refs[cur];
-        const UString *s;
-
-        if (ref.IsResource())
-            s = &ResFileName;
-        else if (ref.AttrIndex >= 0)
-            s = &Attrs[ref.AttrIndex].Name;
-        else
-            s = &Items[ref.ItemIndex].Name;
-
-        len += s->Len();
+        len += GetRefName(ref).Len();
         len++;
         cur = (unsigned)ref.Parent;
         if (ref.Parent < 0)
@@ -588,22 +585,11 @@ void CDatabase::GetItemPath(unsigned index, NWindows::NCOM::CPropVariant &path) 
 
     for (;;) {
         const CRef &ref = Refs[cur];
-        const UString *s;
-        wchar_t delimChar = L':';
-
-        if (ref.IsResource())
-            s = &ResFileName;
-        else if (ref.AttrIndex >= 0)
-            s = &Attrs[ref.AttrIndex].Name;
-        else {
-            delimChar = WCHAR_PATH_SEPARATOR;
-            s = &Items[ref.ItemIndex].Name;
-        }
-
-        unsigned curLen = s->Len();
+        const UString &name = GetRefName(ref);
+        const unsigned curLen = name.Len();
         len -= curLen;
 
-        const wchar_t *src = (const wchar_t *)*s;
+        const wchar_t *src = name;
         wchar_t *dest = p + len;
         for (unsigned j = 0; j < curLen; j++) {
             wchar_t c = src[j];
@@ -615,14 +601,13 @@ void CDatabase::GetItemPath(unsigned index, NWindows::NCOM::CPropVariant &path) 
 
         if (len == 0)
             break;
-        p[--len] = delimChar;
+        p[--len] = ref.IsAltStream() ? L':' : WCHAR_PATH_SEPARATOR;
         cur = (unsigned)ref.Parent;
     }
 }
 
 bool CDatabase::CheckFork(const CFork &fork) const {
-    if (!fork.Check_NumBlocks() || fork.Size > (UInt64)fork.NumBlocks * Header.GetBlockSize() ||
-        SpecOffset > ArcFileSize)
+    if (!fork.IsOk(Header.BlockSizeLog) || SpecOffset > ArcFileSize)
         return false;
     const UInt64 sourceBlocks = (ArcFileSize - SpecOffset) / Header.GetBlockSize();
     FOR_VECTOR(i, fork.Extents) {
@@ -773,9 +758,34 @@ HRESULT CHeaderRec::Parse2(const CByteBuffer &buf, unsigned maxKeyLength) {
 }
 
 static const Byte kNodeType_Leaf = 0xFF;
-// static const Byte kNodeType_Index  = 0;
-// static const Byte kNodeType_Header = 1;
-// static const Byte kNodeType_Mode   = 2;
+
+template <class ConsumeLeaf>
+static HRESULT WalkLeaves(const CByteBuffer &tree, const CHeaderRec &header,
+                          ConsumeLeaf consumeLeaf) {
+    UInt32 node = header.FirstLeafNode;
+    if (node == 0)
+        return S_OK;
+    CByteArr visited(header.TotalNodes);
+    memset(visited, 0, header.TotalNodes);
+    const size_t nodeSize = (size_t)1 << header.NodeSizeLog;
+    UInt32 previousNode = 0;
+    UInt64 records = 0;
+    while (node != 0) {
+        if (node >= header.TotalNodes || visited[node])
+            return S_FALSE;
+        visited[node] = 1;
+        const Byte *leaf = tree + ((size_t)node << header.NodeSizeLog);
+        CNodeDescriptor descriptor;
+        if (!descriptor.Parse(leaf, header.NodeSizeLog) || descriptor.Kind != kNodeType_Leaf ||
+            descriptor.Height != 1 || descriptor.bLink != previousNode)
+            return S_FALSE;
+        RINOK(consumeLeaf(leaf, nodeSize, descriptor.NumRecords))
+        records += descriptor.NumRecords;
+        previousNode = node;
+        node = descriptor.fLink;
+    }
+    return previousNode == header.LastLeafNode && records == header.LeafRecords ? S_OK : S_FALSE;
+}
 
 static const Byte kExtentForkType_Data = 0;
 static const Byte kExtentForkType_Resource = 0xFF;
@@ -789,39 +799,12 @@ HRESULT CDatabase::LoadExtentFile(const CFork &fork, IInStream *inStream,
         return S_OK;
     CByteBuffer buf;
     RINOK(ReadFile(fork, buf, inStream))
-    const Byte *p = (const Byte *)buf;
-
-    // CNodeDescriptor nodeDesc;
-    // nodeDesc.Parse(p);
     CHeaderRec hr;
     RINOK(hr.Parse2(buf, 10))
 
-    UInt32 node = hr.FirstLeafNode;
-    if (node == 0)
-        return S_OK;
-    if (hr.TotalNodes == 0)
-        return S_FALSE;
-
-    CByteArr usedBuf(hr.TotalNodes);
-    memset(usedBuf, 0, hr.TotalNodes);
-
-    UInt64 leafRecords = 0;
-    UInt32 previousNode = 0;
-    while (node != 0) {
-        if (node >= hr.TotalNodes || usedBuf[node] != 0)
-            return S_FALSE;
-        usedBuf[node] = 1;
-
-        const size_t nodeOffset = (size_t)node << hr.NodeSizeLog;
-        CNodeDescriptor desc;
-        if (!desc.Parse(p + nodeOffset, hr.NodeSizeLog))
-            return S_FALSE;
-        if (desc.Kind != kNodeType_Leaf || desc.Height != 1 || desc.bLink != previousNode)
-            return S_FALSE;
-
-        for (unsigned i = 0; i < desc.NumRecords; i++) {
-            const UInt32 nodeSize = ((UInt32)1 << hr.NodeSizeLog);
-            const Byte *r = p + nodeOffset + nodeSize - i * 2;
+    return WalkLeaves(buf, hr, [&](const Byte *leaf, size_t nodeSize, unsigned numRecords) -> HRESULT {
+        for (unsigned i = 0; i < numRecords; i++) {
+            const Byte *r = leaf + nodeSize - i * 2;
             const UInt32 offs = Get16(r - 2);
             UInt32 recSize = Get16(r - 4) - offs;
             const unsigned kKeyLen = 10;
@@ -829,7 +812,7 @@ HRESULT CDatabase::LoadExtentFile(const CFork &fork, IInStream *inStream,
             if (recSize != 2 + kKeyLen + kNumFixedExtents * 8)
                 return S_FALSE;
 
-            r = p + nodeOffset + offs;
+            r = leaf + offs;
             if (Get16(r) != kKeyLen)
                 return S_FALSE;
 
@@ -884,13 +867,8 @@ HRESULT CDatabase::LoadExtentFile(const CFork &fork, IInStream *inStream,
             e.EndBlock = (UInt32)endBlock;
         }
 
-        leafRecords += desc.NumRecords;
-        previousNode = node;
-        node = desc.fLink;
-    }
-    if (previousNode != hr.LastLeafNode || leafRecords != hr.LeafRecords)
-        return S_FALSE;
-    return S_OK;
+        return S_OK;
+    });
 }
 
 static bool LoadName(const Byte *data, unsigned len, UString &dest, bool xattr) {
@@ -929,50 +907,19 @@ HRESULT CDatabase::LoadAttrs(const CFork &fork, IInStream *inStream,
 
     CByteBuffer AttrBuf;
     RINOK(ReadFile(fork, AttrBuf, inStream))
-    const Byte *p = (const Byte *)AttrBuf;
-
-    // CNodeDescriptor nodeDesc;
-    // nodeDesc.Parse(p);
     CHeaderRec hr;
     RINOK(hr.Parse2(AttrBuf, 266))
 
-    // CaseSensetive = (Header.IsHfsX() && hr.KeyCompareType == 0xBC);
-
-    UInt32 node = hr.FirstLeafNode;
-    if (node == 0)
-        return S_OK;
-    if (hr.TotalNodes == 0)
-        return S_FALSE;
-
-    CByteArr usedBuf(hr.TotalNodes);
-    memset(usedBuf, 0, hr.TotalNodes);
-
-    CFork resFork;
-
-    UInt64 leafRecords = 0;
-    UInt32 previousNode = 0;
-    while (node != 0) {
-        if (node >= hr.TotalNodes || usedBuf[node] != 0)
-            return S_FALSE;
-        usedBuf[node] = 1;
-
-        const size_t nodeOffset = (size_t)node << hr.NodeSizeLog;
-        CNodeDescriptor desc;
-        if (!desc.Parse(p + nodeOffset, hr.NodeSizeLog))
-            return S_FALSE;
-        if (desc.Kind != kNodeType_Leaf || desc.Height != 1 || desc.bLink != previousNode)
-            return S_FALSE;
-
-        for (unsigned i = 0; i < desc.NumRecords; i++) {
-            const UInt32 nodeSize = ((UInt32)1 << hr.NodeSizeLog);
-            const Byte *r = p + nodeOffset + nodeSize - i * 2;
+    return WalkLeaves(AttrBuf, hr, [&](const Byte *leaf, size_t nodeSize, unsigned numRecords) -> HRESULT {
+        for (unsigned i = 0; i < numRecords; i++) {
+            const Byte *r = leaf + nodeSize - i * 2;
             const UInt32 offs = Get16(r - 2);
             UInt32 recSize = Get16(r - 4) - offs;
             const unsigned kHeadSize = 14;
             if (recSize < kHeadSize)
                 return S_FALSE;
 
-            r = p + nodeOffset + offs;
+            r = leaf + offs;
             const UInt32 keyLen = Get16(r);
 
             // UInt16 pad = Get16(r + 2);
@@ -1027,11 +974,10 @@ HRESULT CDatabase::LoadAttrs(const CFork &fork, IInStream *inStream,
                 return S_FALSE;
             }
 
-            const int linuxSize = __hfsplus_getxattr(r, recSize, NULL, 0);
+            const Byte *inlineData;
+            const int linuxSize = pocketzip_hfsplus_inline_xattr(r, recSize, &inlineData);
             if (linuxSize >= 0) {
-                attr.Data.Alloc((size_t)linuxSize);
-                if (__hfsplus_getxattr(r, recSize, attr.Data, (size_t)linuxSize) != linuxSize)
-                    return S_FALSE;
+                attr.Data.CopyFrom(inlineData, (size_t)linuxSize);
                 continue;
             }
             // Preserve the SDK's larger inline values outside Linux's limit.
@@ -1049,17 +995,10 @@ HRESULT CDatabase::LoadAttrs(const CFork &fork, IInStream *inStream,
                 return S_FALSE;
 
             attr.Data.CopyFrom(r, dataSize);
-            // attr.DataPos = nodeOffset + offs + 2 + keyLen + kRecordHeaderSize;
-            // attr.Size = dataSize;
         }
 
-        leafRecords += desc.NumRecords;
-        previousNode = node;
-        node = desc.fLink;
-    }
-    if (previousNode != hr.LastLeafNode || leafRecords != hr.LeafRecords)
-        return S_FALSE;
-    return S_OK;
+        return S_OK;
+    });
 }
 
 bool CDatabase::Parse_decmpgfs(unsigned attrIndex, CItem &item, bool &skip) {
@@ -1087,8 +1026,6 @@ HRESULT CDatabase::LoadCatalog(const CFork &fork,
     RINOK(ReadFile(fork, buf, inStream))
     const Byte *p = (const Byte *)buf;
 
-    // CNodeDescriptor nodeDesc;
-    // nodeDesc.Parse(p);
     CHeaderRec hr;
     RINOK(hr.Parse2(buf, 516))
     CatalogCaseSensitive = Header.IsHfsX() && p[kNodeDescriptor_Size + 0x25] == 0xBC;
@@ -1107,41 +1044,17 @@ HRESULT CDatabase::LoadCatalog(const CFork &fork,
         IdToIndexMap.ClearAndReserve(reserveSize);
     }
 
-    // CaseSensetive = (Header.IsHfsX() && hr.KeyCompareType == 0xBC);
-
-    CByteArr usedBuf(hr.TotalNodes);
-    if (hr.TotalNodes != 0)
-        memset(usedBuf, 0, hr.TotalNodes);
-
-    CFork resFork;
-
-    UInt32 node = hr.FirstLeafNode;
     UInt32 numFiles = 0;
     UInt32 numFolders = 0;
-
-    UInt64 leafRecords = 0;
-    UInt32 previousNode = 0;
-    while (node != 0) {
-        if (node >= hr.TotalNodes || usedBuf[node] != 0)
-            return S_FALSE;
-        usedBuf[node] = 1;
-
-        const size_t nodeOffset = (size_t)node << hr.NodeSizeLog;
-        CNodeDescriptor desc;
-        if (!desc.Parse(p + nodeOffset, hr.NodeSizeLog))
-            return S_FALSE;
-        if (desc.Kind != kNodeType_Leaf || desc.Height != 1 || desc.bLink != previousNode)
-            return S_FALSE;
-
-        for (unsigned i = 0; i < desc.NumRecords; i++) {
-            const UInt32 nodeSize = (1 << hr.NodeSizeLog);
-            const Byte *r = p + nodeOffset + nodeSize - i * 2;
+    const auto consumeLeaf = [&](const Byte *leaf, size_t nodeSize, unsigned numRecords) -> HRESULT {
+        for (unsigned i = 0; i < numRecords; i++) {
+            const Byte *r = leaf + nodeSize - i * 2;
             const UInt32 offs = Get16(r - 2);
             UInt32 recSize = Get16(r - 4) - offs;
             if (recSize < 6)
                 return S_FALSE;
 
-            r = p + nodeOffset + offs;
+            r = leaf + offs;
             UInt32 keyLen = Get16(r);
             UInt32 parentID = Get32(r + 2);
             if (keyLen < 6 || (keyLen & 1) != 0 || keyLen + 2 > recSize)
@@ -1224,15 +1137,10 @@ HRESULT CDatabase::LoadCatalog(const CFork &fork,
             item.ATime = Get32(r + 0x18);
             // item.BackupDate = Get32(r + 0x1C);
 
-            item.OwnerID = Get32(r + 0x20);
-            item.GroupID = Get32(r + 0x24);
-            item.FileMode = Get16(r + 0x2A);
             item.Special = Get32(r + 0x2C);
             item.FileType = Get32(r + 0x30);
             item.FileCreator = Get32(r + 0x34);
             memcpy(item.Permissions, r + 0x20, sizeof(item.Permissions));
-            item.AdminFlags = r[0x28];
-            item.OwnerFlags = r[0x29];
             if (hfsplus_getxattr_finder_info(r, recSize, item.FinderInfo,
                                              sizeof(item.FinderInfo)) != 32)
                 return S_FALSE;
@@ -1273,12 +1181,9 @@ HRESULT CDatabase::LoadCatalog(const CFork &fork,
                 RINOK(progress->SetCompleted(&numItems, NULL))
             }
         }
-        leafRecords += desc.NumRecords;
-        previousNode = node;
-        node = desc.fLink;
-    }
-    if (previousNode != hr.LastLeafNode || leafRecords != hr.LeafRecords)
-        return S_FALSE;
+        return S_OK;
+    };
+    RINOK(WalkLeaves(buf, hr, consumeLeaf))
 
     if (Header.NumFiles != numFiles || Header.NumFolders + 1 != numFolders)
         HeadersError = true;
@@ -1499,10 +1404,6 @@ HRESULT CDatabase::Open2(IInStream *inStream, IArchiveOpenCallback *progress) {
         some old images contain boot data with "LK" signature at start of buf32.
         */
 
-        if (GetUi16a(p + 0x7c) != k_Signature_LE16_HPLUS &&
-            GetUi16a(p + 0x7c) != k_Signature_LE16_HFSX) {
-            return S_FALSE;
-        }
         /*
         h.CTime = Get32(p + 0x2);
         h.MTime = Get32(p + 0x6);
@@ -1529,8 +1430,6 @@ HRESULT CDatabase::Open2(IInStream *inStream, IArchiveOpenCallback *progress) {
             ReadLimitations =
                 "The HFS wrapper lacks protection flags. Embedded volume data may be inconsistent.";
         const UInt32 blockSize = wrapper.ablk_size;
-        if (blockSize == 0 || (blockSize & 0x1ff))
-            return S_FALSE;
         const unsigned numBlocks = Get16a(p + 0x12); // drNmAlBlks
         // UInt16 drFreeBks = Get16a(p + 0x22); // number of unused allocation blocks
         /*
@@ -1823,16 +1722,9 @@ Z7_COM7F_IMF(CHandler::GetRawProp(UInt32 index, PROPID propID, const void **data
     *propType = 0;
 #ifdef MY_CPU_LE
     if (propID == kpidName) {
-        const CRef &ref = Refs[index];
-        const UString *s;
-        if (ref.IsResource())
-            s = &ResFileName;
-        else if (ref.AttrIndex >= 0)
-            s = &Attrs[ref.AttrIndex].Name;
-        else
-            s = &Items[ref.ItemIndex].Name;
-        *data = (const wchar_t *)(*s);
-        *dataSize = (s->Len() + 1) * (UInt32)sizeof(wchar_t);
+        const UString &name = GetRefName(Refs[index]);
+        *data = name.Ptr();
+        *dataSize = (name.Len() + 1) * (UInt32)sizeof(wchar_t);
         *propType = PROP_DATA_TYPE_wchar_t_PTR_Z_LE;
         return S_OK;
     }
@@ -1852,17 +1744,9 @@ Z7_COM7F_IMF(CHandler::GetProperty(UInt32 index, PROPID propID, PROPVARIANT *val
     case kpidPath:
         GetItemPath(index, prop);
         break;
-    case kpidName: {
-        const UString *s;
-        if (ref.IsResource())
-            s = &ResFileName;
-        else if (ref.AttrIndex >= 0)
-            s = &Attrs[ref.AttrIndex].Name;
-        else
-            s = &Items[ref.ItemIndex].Name;
-        prop = *s;
+    case kpidName:
+        prop = GetRefName(ref);
         break;
-    }
     case kpidPackSize: {
         UInt64 size;
         if (ref.AttrIndex >= 0)
@@ -1885,21 +1769,10 @@ Z7_COM7F_IMF(CHandler::GetProperty(UInt32 index, PROPID propID, PROPVARIANT *val
         prop = size;
         break;
     }
-    case kpidSize: {
-        UInt64 size;
-        if (ref.AttrIndex >= 0)
-            size = Attrs[ref.AttrIndex].GetSize();
-        else if (ref.IsResource())
-            size = item.ResourceFork.Size;
-        else if (item.IsDir())
-            break;
-        else if (item.CompressHeader.IsCorrect)
-            size = item.CompressHeader.UnpackSize;
-        else
-            size = item.DataFork.Size;
-        prop = size;
+    case kpidSize:
+        if (ref.IsAltStream() || !item.IsDir())
+            prop = GetUnpackSize(ref, item);
         break;
-    }
     case kpidIsDir:
         prop = (ref.IsItem() && item.IsDir());
         break;
@@ -2016,7 +1889,7 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
     UInt64 totalSize = 0;
     for (i = 0; i < numItems; i++) {
         const CRef &ref = Refs[allFilesMode ? i : indices[i]];
-        totalSize += Get_UnpackSize_of_Ref(ref);
+        totalSize += GetUnpackSize(ref, GetDataItem(ref));
     }
     RINOK(extractCallback->SetTotal(totalSize))
 
@@ -2035,7 +1908,7 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
         const UInt32 index = allFilesMode ? i : indices[i];
         const CRef &ref = Refs[index];
         const CItem &item = GetDataItem(ref);
-        currentItemSize = Get_UnpackSize_of_Ref(ref);
+        currentItemSize = GetUnpackSize(ref, item);
 
         int opRes;
         {
@@ -2191,7 +2064,8 @@ Z7_COM7F_IMF(CHandler::GetStream(UInt32 index, ISequentialInStream **stream)) {
         return E_INVALIDARG;
 
     const CRef &ref = Refs[index];
-    if (GetDataItem(ref).UnsupportedLink || GetDataItem(ref).LinkError)
+    const CItem &item = GetDataItem(ref);
+    if (item.UnsupportedLink || item.LinkError)
         return S_FALSE;
     const CFork *fork = NULL;
     if (ref.AttrIndex >= 0) {
@@ -2202,7 +2076,6 @@ Z7_COM7F_IMF(CHandler::GetStream(UInt32 index, ISequentialInStream **stream)) {
         }
         fork = &attr.Fork;
     } else {
-        const CItem &item = GetDataItem(ref);
         if (ref.IsResource())
             fork = &item.ResourceFork;
         else if (item.IsDir())

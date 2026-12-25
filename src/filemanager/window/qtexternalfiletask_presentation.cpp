@@ -201,7 +201,7 @@ void QtExternalFileTask::SaveCopy(QWidget *parent, bool fromUpdate) {
         return;
     auto *worker = new FileTransferOperation({source}, destination, false, nullptr, {},
                                              FileTransferOperation::DestinationKind::DirectPath);
-    auto *task = new QtLocalFileTask(*worker, tr("Save copy"), destination);
+    auto *task = new QtLocalFileTask(*worker, tr("Save copy"));
     ++state_->exports;
     Refresh();
     connect(task, &QtLocalFileTask::transferCompleted, this,

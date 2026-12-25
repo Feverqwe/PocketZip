@@ -26,7 +26,6 @@ struct CDir : public CDirRecord {
     CDir *Parent = NULL;
     CObjectVector<CDir> _subItems;
     CObjectVector<CDirRecord> DirectorySections;
-    bool DirectoryRead = false;
 
     CDir() = default;
     CDir(const CDir &) = default;
@@ -53,7 +52,6 @@ struct CDir : public CDirRecord {
         }
         Parent = NULL;
         DirectorySections.Clear();
-        DirectoryRead = false;
     }
 
     AString GetPath(bool checkSusp, unsigned skipSize) const {
@@ -141,14 +139,6 @@ struct CDir : public CDirRecord {
 
 struct CDateTime {
     Byte Raw[17];
-    UInt16 Year;
-    Byte Month;
-    Byte Day;
-    Byte Hour;
-    Byte Minute;
-    Byte Second;
-    Byte Hundredths;
-    signed char GmtOffset; // min intervals from -48 (West) to +52 (East) recorded.
 
     bool NotSpecified() const {
         for (unsigned i = 0; i < 16; ++i)
@@ -177,13 +167,7 @@ struct CDateTime {
 
 struct CBootRecordDescriptor {
     Byte BootSystemId[32]; // a-characters
-    Byte BootId[32];       // a-characters
-    Byte BootSystemUse[1977];
-};
-
-struct CBootValidationEntry {
-    Byte PlatformId;
-    Byte Id[24]; // to identify the manufacturer/developer of the CD-ROM.
+    UInt32 CatalogBlock;
 };
 
 struct CBootInitialEntry {
@@ -214,7 +198,6 @@ struct CBootInitialEntry {
 };
 
 struct CVolumeDescriptor {
-    Byte VolFlags;
     Byte SystemId[32];      // a-characters. An identification of a system
                             // which can recognize and act upon the content of the Logical
                             // Sectors with logical Sector Numbers 0 to 15 of the volume.
@@ -226,11 +209,6 @@ struct CVolumeDescriptor {
     UInt16 VolumeSequenceNumber; // the ordinal number of the volume in the Volume Set of which the
                                  // volume is a member.
     UInt16 LogicalBlockSize;
-    UInt32 PathTableSize;
-    UInt32 LPathTableLocation;
-    UInt32 LOptionalPathTableLocation;
-    UInt32 MPathTableLocation;
-    UInt32 MOptionalPathTableLocation;
     CDirRecord RootDirRecord;
     Byte VolumeSetId[128];
     Byte PublisherId[128];
@@ -241,10 +219,6 @@ struct CVolumeDescriptor {
     Byte BibFileId[37];
     CDateTime CTime;
     CDateTime MTime;
-    CDateTime ExpirationTime;
-    CDateTime EffectiveTime;
-    // Byte FileStructureVersion; // = 1;
-    Byte ApplicationUse[512];
 
     bool IsJoliet() const {
         const Byte b = EscapeSequence[2];
@@ -273,29 +247,22 @@ class CInArchive {
     unsigned m_BufferSize;
 
     void Skip(size_t size);
-    void SkipZeros(size_t size);
     Byte ReadByte();
     void ReadBytes(Byte *data, UInt32 size);
     UInt16 ReadUInt16();
     UInt32 ReadUInt32Le();
-    UInt32 ReadUInt32Be();
     UInt32 ReadUInt32();
-    UInt64 ReadUInt64();
-    unsigned ReadDigits(unsigned numDigits);
-    void ReadDateTime(CDateTime &d);
     void ReadRecordingDateTime(CRecordingDateTime &t);
     void ReadDirRecord(CDirRecord &r, unsigned len, bool isJolietDescriptor = false);
 
     void ReadBootRecordDescriptor(CBootRecordDescriptor &d);
     void ReadVolumeDescriptor(CVolumeDescriptor &d);
 
-    void SeekToBlock(UInt32 blockIndex);
     void SeekToPosition(UInt64 position);
+    bool CheckDataRange(const CDirRecord &record, UInt64 size) const;
     CRef ReadExtentGroup(CDir &parent, unsigned &index);
-    HRESULT ReadDir(CDir &d, unsigned level, const CRef *sections = NULL);
-    HRESULT ReadDirRecords(CDir &d, bool root, const CRef *sections);
-    unsigned DirSectionCount(const CDir &d, const CRef *sections) const;
-    const CDirRecord &DirSection(const CDir &d, const CRef *sections, unsigned index) const;
+    HRESULT ReadDir(CDir &d);
+    HRESULT ReadDirRecords(CDir &d, bool root);
     void CreateRefs(CDir &d);
 
     void ReadBootInfo();
@@ -332,7 +299,6 @@ class CInArchive {
     bool IsArc;
     bool UnexpectedEnd;
     bool HeadersError;
-    bool TooDeepDirs;
     bool TooBigMetadata;
     bool SelfLinkedDirs;
     bool IsSusp;
@@ -353,7 +319,6 @@ class CInArchive {
     bool IsJoliet() const { return VolDescs[MainVolDescIndex].IsJoliet(); }
 
     UInt64 GetBootItemSize(unsigned index) const;
-    bool CheckRecord(const CDirRecord &record) const;
     bool CheckRef(const CRef &ref) const;
     UInt64 GetExtentSize(const CRef &ref, UInt32 index, UInt64 offset) const;
     bool IsSupported(const CRef &ref) const;

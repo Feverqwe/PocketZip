@@ -14,30 +14,20 @@
 #include <sys/stat.h>
 #endif
 
-static void SaveCuString(const QString &settingsPath, const char *valuePath, const UString &value) {
+void SaveRegLang(const UString &language, const QString &settingsPath) {
     if (settingsPath.isEmpty())
         return;
     QSettings key(settingsPath, QSettings::IniFormat);
-    key.beginGroup("FM");
-    key.setValue(QString::fromLatin1(valuePath), QString::fromWCharArray(value.Ptr()));
+    key.setValue("FM/Lang", QString::fromWCharArray(language.Ptr()));
 }
 
-static void ReadCuString(const QString &settingsPath, const char *valuePath, UString &res) {
-    res.Empty();
+void ReadRegLang(UString &language, const QString &settingsPath) {
+    language.Empty();
     if (settingsPath.isEmpty())
         return;
     QSettings key(settingsPath, QSettings::IniFormat);
-    key.beginGroup("FM");
-    const auto value = key.value(QString::fromLatin1(valuePath)).toString().toStdWString();
-    res = value.c_str();
-}
-
-void SaveRegLang(const UString &path, const QString &settingsPath) {
-    SaveCuString(settingsPath, "Lang", path);
-}
-
-void ReadRegLang(UString &path, const QString &settingsPath) {
-    ReadCuString(settingsPath, "Lang", path);
+    const auto value = key.value("FM/Lang").toString().toStdWString();
+    language = value.c_str();
 }
 
 QString FmSettingsPath() {
@@ -65,15 +55,15 @@ static void SaveOption(QSettings &key, const char *name, bool enabled) {
 }
 
 static void ReadOption(QSettings &key, const char *name, bool &dest) {
-    const QVariant value = key.value(QString::fromLatin1(name));
+    const QString value = key.value(QString::fromLatin1(name)).toString();
     // Registry GetValue_bool_IfOk preserves the default for invalid values.
-    if (value.toString() == "true")
+    if (value == "true")
         dest = true;
-    else if (value.toString() == "false")
+    else if (value == "false")
         dest = false;
     else {
         bool ok = false;
-        const qulonglong number = value.toString().toULongLong(&ok);
+        const qulonglong number = value.toULongLong(&ok);
         if (ok && number <= 0xFFFFFFFFu)
             dest = number != 0;
     }

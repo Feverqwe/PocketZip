@@ -112,8 +112,15 @@ def deploy_crt(root, runtime):
 
 def compact_and_sign(bundle):
     architecture = platform.machine()
+    binaries = []
+    containers = []
+    main_executable = bundle / "Contents/MacOS/PocketZip"
     for path in bundle.rglob("*"):
-        if path.is_symlink() or not path.is_file():
+        if path.is_symlink():
+            continue
+        if path.is_dir() and path.suffix in {".framework", ".bundle", ".app"}:
+            containers.append(path)
+        if not path.is_file():
             continue
         with path.open("rb") as stream:
             if stream.read(4) not in MACHO_MAGIC:
@@ -126,35 +133,15 @@ def compact_and_sign(bundle):
             subprocess.run(["lipo", str(path), "-thin", architecture, "-output", str(thin)], check=True)
             thin.replace(path)
         # Removing a signature first can leave __LINKEDIT padding rejected by
-        # Xcode 16 strip. Let strip process the signed layout; sign_bundle
-        # replaces the invalidated signatures and verifies the final payload.
+        # Xcode 16 strip. Replace invalidated signatures after compaction.
         subprocess.run(["strip", "-x", "-no_code_signature_warning", str(path)], check=True)
-    sign_bundle(bundle)
-
-
-def sign_bundle(bundle):
-    # Sign nested runtime code before its enclosing containers.
-    # Include the console engine/module in Resources as nested runtime code.
-    containers = []
-    main_executable = bundle / "Contents/MacOS/PocketZip"
-    for path in bundle.rglob("*"):
-        if path.is_symlink():
-            continue
-        if path.is_dir() and path.suffix in {".framework", ".bundle", ".app"}:
-            containers.append(path)
-        # Signing the main executable also signs its enclosing app, which must
-        # wait until all nested code has a valid signature.
-        if path.is_file() and path != main_executable:
-            with path.open("rb") as stream:
-                if stream.read(4) not in MACHO_MAGIC:
-                    continue
-            subprocess.run(["codesign", "--force", "--sign", "-",
-                            "--timestamp=none", str(path)], check=True)
-    for path in sorted(containers, key=lambda item: len(item.parts), reverse=True):
+        if path != main_executable:
+            binaries.append(path)
+    # Sign nested runtime code, then its containers, then the main bundle.
+    containers.sort(key=lambda item: len(item.parts), reverse=True)
+    for path in [*binaries, *containers, bundle]:
         subprocess.run(["codesign", "--force", "--sign", "-",
                         "--timestamp=none", str(path)], check=True)
-    subprocess.run(["codesign", "--force", "--sign", "-",
-                    "--timestamp=none", str(bundle)], check=True)
     subprocess.run(["codesign", "--verify", "--deep", "--strict", str(bundle)], check=True)
 
 

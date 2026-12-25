@@ -11,7 +11,7 @@
 
 #include "archive/operations/ZipRegistry.h"
 
-FString GetWorkDir(const NWorkDir::CInfo &workDirInfo, const FString &path, FString &fileName);
+FString GetWorkDir(const NWorkDir::CInfo &workDirInfo);
 
 class CWorkDirTempFile MY_UNCOPYABLE {
     FString _originalPath;

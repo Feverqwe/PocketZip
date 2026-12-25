@@ -10,9 +10,6 @@
 typedef uint8_t u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
-#define STATIC static
-#define INIT
-#define unlikely(x) (x)
 static inline u16 get_unaligned_be16(const void *p) {
     const u8 *b = p;
     return (u16)((u16)b[0] << 8 | b[1]);
@@ -35,10 +32,11 @@ static inline void *pocketzip_frame_alloc(struct pocketzip_linux_frame_io *io, s
         io->allocation_failed = 1;
     return p;
 }
-#define malloc(n) pocketzip_frame_alloc(io, n)
-#define large_malloc(n) pocketzip_frame_alloc(io, n)
-#define large_free(p) free(p)
-#define fill(p, n) io->fill(io->opaque, p, n)
-#define flush(p, n) io->flush(io->opaque, p, n)
-#define error(s) io->error(io->opaque, s)
+static inline int pocketzip_frame_begin(struct pocketzip_linux_frame_io *io,
+					const uint64_t *consumed) {
+    if (!io || !io->fill || !io->flush || !io->error || !consumed)
+        return 0;
+    io->allocation_failed = 0;
+    return 1;
+}
 #endif

@@ -39,21 +39,8 @@ static int erofs_init_inode_xattrs(struct inode *inode)
 	if (!vi->xattr_isize)
 		return -ENODATA;
 
-	/* the most case is that xattrs of this inode are initialized. */
-	if (test_bit(EROFS_I_EA_INITED_BIT, &vi->flags)) {
-		/*
-		 * paired with smp_mb() at the end of the function to ensure
-		 * fields will only be observed after the bit is set.
-		 */
-		smp_mb();
-		return 0;
-	}
-	if (wait_on_bit_lock(&vi->flags, EROFS_I_BL_XATTR_BIT, TASK_KILLABLE))
-		return -ERESTARTSYS;
-
-	/* someone has initialized xattrs for us? */
 	if (test_bit(EROFS_I_EA_INITED_BIT, &vi->flags))
-		goto out_unlock;
+		return 0;
 
 	/*
 	 * bypass all xattr operations if ->xattr_isize is not greater than
@@ -67,19 +54,19 @@ static int erofs_init_inode_xattrs(struct inode *inode)
 		erofs_err(sb, "xattr_isize %d of nid %llu is not supported yet",
 			  vi->xattr_isize, vi->nid);
 		ret = -EOPNOTSUPP;
-		goto out_unlock;
+		goto out;
 	} else if (vi->xattr_isize < sizeof(struct erofs_xattr_ibody_header)) {
 		erofs_err(sb, "bogus xattr ibody @ nid %llu", vi->nid);
 		DBG_BUGON(1);
 		ret = -EFSCORRUPTED;
-		goto out_unlock;
+		goto out;
 	}
 
 	pos = erofs_iloc(inode) + vi->inode_isize;
 	ih = erofs_read_metabuf(&buf, sb, pos, erofs_inode_in_metabox(inode));
 	if (IS_ERR(ih)) {
 		ret = PTR_ERR(ih);
-		goto out_unlock;
+		goto out;
 	}
 	vi->xattr_name_filter = le32_to_cpu(ih->h_name_filter);
 	vi->xattr_shared_count = ih->h_shared_count;
@@ -88,33 +75,30 @@ static int erofs_init_inode_xattrs(struct inode *inode)
 		erofs_err(sb, "invalid h_shared_count %u @ nid %llu",
 			  vi->xattr_shared_count, vi->nid);
 		ret = -EFSCORRUPTED;
-		goto out_unlock;
+		goto out;
 	}
 	vi->xattr_shared_xattrs = kmalloc_objs(uint, vi->xattr_shared_count);
 	if (!vi->xattr_shared_xattrs) {
 		ret = -ENOMEM;
-		goto out_unlock;
+		goto out;
 	}
 
 	/* skip the ibody header and read the shared xattr array */
 	pos += sizeof(struct erofs_xattr_ibody_header);
 	for (i = 0; i < vi->xattr_shared_count; ++i) {
-		xattr_id = erofs_bread(&buf, pos + i * sizeof(__le32), true);
+		xattr_id = erofs_bread(&buf, pos + i * sizeof(__le32));
 		if (IS_ERR(xattr_id)) {
 			kfree(vi->xattr_shared_xattrs);
 			vi->xattr_shared_xattrs = NULL;
 			ret = PTR_ERR(xattr_id);
-			goto out_unlock;
+			goto out;
 		}
 		vi->xattr_shared_xattrs[i] = le32_to_cpu(*xattr_id);
 	}
 
-	/* paired with smp_mb() at the beginning of the function. */
-	smp_mb();
 	set_bit(EROFS_I_EA_INITED_BIT, &vi->flags);
-out_unlock:
+out:
 	erofs_put_metabuf(&buf);
-	clear_and_wake_up_bit(EROFS_I_BL_XATTR_BIT, &vi->flags);
 	return ret;
 }
 
@@ -125,7 +109,7 @@ static int erofs_xattr_copy_to_buffer(struct erofs_xattr_iter *it,
 	struct super_block *sb = it->sb;
 
 	for (processed = 0; processed < len; processed += slice) {
-		it->kaddr = erofs_bread(&it->buf, it->pos, true);
+		it->kaddr = erofs_bread(&it->buf, it->pos);
 		if (IS_ERR(it->kaddr))
 			return PTR_ERR(it->kaddr);
 
@@ -228,7 +212,7 @@ static int erofs_getxattr_foreach(struct erofs_xattr_iter *it)
 
 	/* 2. handle xattr name */
 	for (processed = 0; processed < entry.e_name_len; processed += slice) {
-		it->kaddr = erofs_bread(&it->buf, it->pos, true);
+		it->kaddr = erofs_bread(&it->buf, it->pos);
 		if (IS_ERR(it->kaddr))
 			return PTR_ERR(it->kaddr);
 
@@ -275,7 +259,7 @@ static int erofs_xattr_iter_inline(struct erofs_xattr_iter *it,
 	it->pos = erofs_iloc(inode) + vi->inode_isize + xattr_header_sz;
 
 	while (remaining) {
-		it->kaddr = erofs_bread(&it->buf, it->pos, true);
+		it->kaddr = erofs_bread(&it->buf, it->pos);
 		if (IS_ERR(it->kaddr))
 			return PTR_ERR(it->kaddr);
 
@@ -317,7 +301,7 @@ static int erofs_xattr_iter_shared(struct erofs_xattr_iter *it,
 	while (i < vi->xattr_shared_count) {
 		it->pos = erofs_pos(sb, sbi->xattr_blkaddr) +
 				vi->xattr_shared_xattrs[i++] * sizeof(__le32);
-		it->kaddr = erofs_bread(&it->buf, it->pos, true);
+		it->kaddr = erofs_bread(&it->buf, it->pos);
 		if (IS_ERR(it->kaddr))
 			return PTR_ERR(it->kaddr);
 

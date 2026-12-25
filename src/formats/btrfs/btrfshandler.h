@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0
 #ifndef POCKETZIP_BTRFS_HANDLER_H
 #define POCKETZIP_BTRFS_HANDLER_H
-#include "formats/btrfs/btrfsarchiveattributes.h"
+#include "archive/resources/archiveattributes.h"
+#include "formats/btrfs/btrfsarchivereader.h"
 #include <set>
 #include <string>
 namespace NArchive::NBtrfs {
@@ -14,7 +15,7 @@ struct Item {
     UString path, symlink;
     btrfs_file_info inode{};
     UInt32 parent = UInt32(-1);
-    std::shared_ptr<const BtrfsAttribute> attribute;
+    std::shared_ptr<const ArchiveAttribute> attribute;
 };
 struct Pending {
     UString prefix;
@@ -45,7 +46,6 @@ class CHandler final : public IInArchive,
     HRESULT AddItem(Tree &, const char *, size_t, BtrfsId);
     HRESULT ReadTree();
     HRESULT ReadAttributes();
-    HRESULT ExtractItem(UInt32, Int32, IArchiveExtractCallback *);
 };
 
 } // namespace NArchive::NBtrfs

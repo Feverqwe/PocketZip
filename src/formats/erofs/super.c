@@ -33,7 +33,7 @@ void *erofs_read_metadata(struct super_block *sb, struct erofs_buf *buf,
 	int len, i, cnt;
 
 	*offset = round_up(*offset, 4);
-	ptr = erofs_bread(buf, *offset, true);
+	ptr = erofs_bread(buf, *offset);
 	if (IS_ERR(ptr))
 		return ptr;
 
@@ -49,7 +49,7 @@ void *erofs_read_metadata(struct super_block *sb, struct erofs_buf *buf,
 	for (i = 0; i < len; i += cnt) {
 		cnt = min_t(int, sb->s_blocksize - erofs_blkoff(sb, *offset),
 			    len - i);
-		ptr = erofs_bread(buf, *offset, true);
+		ptr = erofs_bread(buf, *offset);
 		if (IS_ERR(ptr)) {
 			kfree(buffer);
 			return ptr;
@@ -205,7 +205,6 @@ static int erofs_init_device(struct erofs_buf *buf, struct super_block *sb,
 		(_48bit ? (u64)le16_to_cpu(dis->blocks_hi) << 32 : 0);
 	dif->uniaddr = le32_to_cpu(dis->uniaddr_lo) |
 		(_48bit ? (u64)le16_to_cpu(dis->uniaddr_hi) << 32 : 0);
-	sbi->total_blocks += dif->blocks;
 	if (!sbi->flatdev) {
 		char tag[65];
 		memcpy(tag, dif->tag, 64);
@@ -230,7 +229,6 @@ int erofs_scan_devices(struct super_block *sb, struct erofs_super_block *dsb)
 		le16_to_cpu(dsb->extra_devices) : 0;
 	int err = 0;
 
-	sbi->total_blocks = sbi->dif0.blocks;
 	if (!count)
 		return 0;
 	if (pos > sb->image_size || (u64)count * EROFS_DEVT_SLOT_SIZE > sb->image_size - pos)

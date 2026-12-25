@@ -48,7 +48,8 @@ if(BUILD_TESTING)
     add_test(NAME sparse_image_ui COMMAND sparse_image_ui_tests -silent)
     set_tests_properties(sparse_image_ui PROPERTIES TIMEOUT 90 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     if(APPLE)
-        set_property(TEST sparse_image_ui PROPERTY ENVIRONMENT "QT_QPA_PLATFORM=cocoa")
+        set_tests_properties(sparse_image_ui PROPERTIES RESOURCE_LOCK pocketzip_native_ui
+            ENVIRONMENT "QT_QPA_PLATFORM=cocoa")
         add_test(NAME sparse_image_ui_quick COMMAND sparse_image_ui_tests -silent
             browseAndCopy:native-sparse-256
             browseAndCopy:native-sparsebundle-0
@@ -57,7 +58,8 @@ if(BUILD_TESTING)
             "browseApfsDirectories:en file-with-attributes"
             "browseApfsDirectories:ru deep-file"
             damagedWarning:en-decline damagedWarning:ru-read-only)
-        set_tests_properties(sparse_image_ui_quick PROPERTIES TIMEOUT 60 ENVIRONMENT
+        set_tests_properties(sparse_image_ui_quick PROPERTIES TIMEOUT 60
+            RESOURCE_LOCK pocketzip_native_ui ENVIRONMENT
             "QT_QPA_PLATFORM=cocoa;POCKETZIP_SETTINGS_PATH=${CMAKE_BINARY_DIR}/sparse-image-ui-quick.ini;POCKETZIP_UI_REPORT_DIR=${CMAKE_BINARY_DIR}/ui-reports")
         qt_add_executable(sparse_image_network_tests
             tests/formats/sparse-image/sparse_image_network_tests.cpp

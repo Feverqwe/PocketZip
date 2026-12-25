@@ -9,7 +9,6 @@
 #define SECTOR_SIZE 512
 #define E_NTFS_FIXUP 555
 #define E_NTFS_CORRUPT 558
-#define NTFS_DIRTY_DIRTY 1
 #define GFP_NOFS 0
 #define kmalloc(bytes, flags) malloc(bytes)
 #define kzalloc_obj(type, flags) ((type *)calloc(1, sizeof(type)))
@@ -44,21 +43,15 @@ struct runs_tree {
     unsigned source;
 };
 struct ntfs_index {
-    struct runs_tree bitmap_run, alloc_run;
+    struct runs_tree alloc_run;
     struct rw_semaphore run_lock;
-    size_t version;
     u8 index_bits, idx2vbn_bits, vbn2vbo_bits, type;
 };
 struct ntfs_inode;
-struct inode {
-    struct ntfs_inode *owner;
-    u64 size;
-};
 struct ntfs_sb_info {
     struct pocketzip_ntfs_security_input input;
     u32 cluster_size;
     unsigned cluster_bits;
-    int error;
     bool fixup_corrected;
     struct {
         struct ntfs_inode *ni;
@@ -82,11 +75,10 @@ struct ntfs_inode {
         struct runs_tree run;
     } file;
     struct ntfs_index dir;
-    struct ATTRIB root, bitmap;
+    struct ATTRIB root;
     const struct pocketzip_ntfs_directory_input *directory_input;
     bool directory_unverified;
     int ni_lock;
-    struct inode vfs_inode;
 };
 struct ntfs_buffers {
     int unused;
@@ -112,11 +104,6 @@ struct pocketzip_ntfs_security {
 extern const __le16 I30_NAME[4], SII_NAME[4], SDH_NAME[4], SO_NAME[2], SQ_NAME[2], SR_NAME[2];
 static inline void nb_put(struct ntfs_buffers *nb) { (void)nb; }
 static inline void run_close(struct runs_tree *run) { (void)run; }
-static inline void ntfs_set_state(struct ntfs_sb_info *sbi, int state) {
-    (void)state;
-    sbi->error = -EINVAL;
-}
-static inline void _ntfs_bad_inode(void *inode) { (void)inode; }
 static inline void *resident_data(const struct ATTRIB *attr) { return (void *)attr->data; }
 static inline void *resident_data_ex(const struct ATTRIB *attr, size_t bytes) {
     return bytes <= le32_to_cpu(attr->res.data_size) ? resident_data(attr) : NULL;
@@ -132,9 +119,7 @@ static inline struct ATTRIB *ni_find_attr(struct ntfs_inode *ni, struct ATTRIB *
     if (length != ARRAY_SIZE(SII_NAME) ||
         (memcmp(name, SII_NAME, sizeof(SII_NAME)) && memcmp(name, I30_NAME, sizeof(I30_NAME))))
         return NULL;
-    if (type == ATTR_ROOT)
-        return &ni->root;
-    return type == ATTR_BITMAP && ni->directory_input ? &ni->bitmap : NULL;
+    return type == ATTR_ROOT ? &ni->root : NULL;
 }
 static inline int attr_load_runs_range(struct ntfs_inode *ni, enum ATTR_TYPE type,
                                        const __le16 *name, size_t length, struct runs_tree *run,
@@ -213,8 +198,8 @@ static inline int indx_read(struct ntfs_index *indx, struct ntfs_inode *ni, CLST
 }
 int indx_find(struct ntfs_index *, struct ntfs_inode *, const struct INDEX_ROOT *, const void *,
               size_t, const void *, int *, struct NTFS_DE **, struct ntfs_fnd *);
-int indx_used_bit(struct ntfs_index *, struct ntfs_inode *, size_t *);
-int ntfs_directory_count(struct ntfs_inode *);
+int ntfs_directory_next_used_block(struct ntfs_inode *, size_t *);
+int ntfs_directory_walk(struct ntfs_inode *);
 int ntfs_get_security_by_id(struct ntfs_sb_info *, __le32, struct SECURITY_DESCRIPTOR_RELATIVE **,
                             size_t *);
 bool is_sd_valid(const struct SECURITY_DESCRIPTOR_RELATIVE *, u32);

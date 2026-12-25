@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QLocale>
+#include <QSet>
 #include <QTranslator>
 #include <algorithm>
 #include <limits>
@@ -32,6 +33,7 @@ QString NormalizedCode(QString code) { return code.replace('_', '-').toLower(); 
 QList<QtLanguageInfo> QtAvailableLanguages(const QString &directory) {
     InitTranslationResources();
     QList<QtLanguageInfo> languages{{"-", "English : English", {}}};
+    QSet<QString> acceptedCodes{QStringLiteral("-")};
     QStringList paths{QString(":/translations")};
     if (!directory.isEmpty())
         paths.prepend(directory);
@@ -43,25 +45,24 @@ QList<QtLanguageInfo> QtAvailableLanguages(const QString &directory) {
             dir.entryList({"pocketzip_*.qm"}, QDir::Files, QDir::Name);
         for (const QString &file : catalogs) {
             const QString code = QFileInfo(file).completeBaseName().section('_', 1);
+            const QString normalized = NormalizedCode(code);
             // English contains only the source language's grammatical forms.
             // The existing English choice already selects it as fallback.
-            if (NormalizedCode(code) == "en")
+            if (normalized == "en" || acceptedCodes.contains(normalized))
                 continue;
-            if (std::any_of(languages.cbegin(), languages.cend(), [&](const auto &item) {
-                    return NormalizedCode(item.code) == NormalizedCode(code);
-                }))
-                continue;
+            const QString catalogPath = dir.filePath(file);
             QTranslator catalog;
-            if (!catalog.load(dir.filePath(file)))
+            if (!catalog.load(catalogPath))
                 continue;
             const QLocale locale(catalog.language().isEmpty() ? code : catalog.language());
             QString native = locale.nativeLanguageName();
             if (!native.isEmpty())
                 native[0] = native[0].toUpper();
             QString name = QLocale::languageToString(locale.language()) + " : " + native;
-            if (NormalizedCode(code).contains('-'))
+            if (normalized.contains('-'))
                 name += " (" + locale.nativeTerritoryName() + ')';
-            languages.append({code, name, dir.filePath(file)});
+            acceptedCodes.insert(normalized);
+            languages.append({code, name, catalogPath});
         }
     }
     std::sort(languages.begin() + 1, languages.end(), [](const auto &a, const auto &b) {

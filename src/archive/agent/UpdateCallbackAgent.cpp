@@ -4,8 +4,6 @@
 
 #include "7zip/UI/Common/StdAfx.h"
 
-#include "Common/IntToString.h"
-
 #include "Windows/ErrorMsg.h"
 
 #include "archive/agent/UpdateCallbackAgent.h"
@@ -13,10 +11,8 @@
 
 using namespace NWindows;
 
-void CUpdateCallbackAgent::SetCallback(IFolderArchiveUpdateCallback *callback) {
-    Callback = callback;
-    _compressProgress.Release();
-    Callback2.Release();
+CUpdateCallbackAgent::CUpdateCallbackAgent(IFolderArchiveUpdateCallback *callback)
+    : Callback(callback) {
     if (Callback) {
         Callback.QueryInterface(IID_ICompressProgressInfo, &_compressProgress);
         Callback.QueryInterface(IID_IFolderArchiveUpdateCallback2, &Callback2);
@@ -60,44 +56,36 @@ HRESULT CUpdateCallbackAgent::Finalize()
 }
 */
 
+HRESULT CUpdateCallbackAgent::ReportFileError(const char *prefix, const FString &path,
+                                               DWORD systemError) {
+    UString message = QtDiagnosticText(prefix);
+    message += NError::MyFormatMessage(systemError);
+    message += ": ";
+    message += fs2us(path);
+    return Callback->UpdateErrorMessage(message);
+}
+
 HRESULT CUpdateCallbackAgent::OpenFileError(const FString &path, DWORD systemError) {
     const HRESULT hres = HRESULT_FROM_WIN32(systemError);
-    // if (systemError == ERROR_SHARING_VIOLATION)
-    {
-        if (Callback2) {
-            RINOK(Callback2->OpenFileError(fs2us(path), hres))
-            return S_FALSE;
-        }
-
-        if (Callback) {
-            UString s = QtDiagnosticText(QT_TRANSLATE_NOOP("PocketZipDiagnostics", "WARNING: "));
-            s += NError::MyFormatMessage(systemError);
-            s += ": ";
-            s += fs2us(path);
-            RINOK(Callback->UpdateErrorMessage(s))
-            return S_FALSE;
-        }
+    if (Callback2) {
+        RINOK(Callback2->OpenFileError(fs2us(path), hres))
+    } else if (Callback) {
+        RINOK(ReportFileError(QT_TRANSLATE_NOOP("PocketZipDiagnostics", "WARNING: "), path,
+                              systemError))
+    } else {
+        return hres;
     }
-    // FailedFiles.Add(name);
-    return hres;
+    return S_FALSE;
 }
 
 HRESULT CUpdateCallbackAgent::ReadingFileError(const FString &path, DWORD systemError) {
     const HRESULT hres = HRESULT_FROM_WIN32(systemError);
-
-    // if (systemError == ERROR_SHARING_VIOLATION)
-    {
-        if (Callback2) {
-            RINOK(Callback2->ReadingFileError(fs2us(path), hres))
-        } else if (Callback) {
-            UString s = QtDiagnosticText(QT_TRANSLATE_NOOP("PocketZipDiagnostics", "ERROR: "));
-            s += NError::MyFormatMessage(systemError);
-            s += ": ";
-            s += fs2us(path);
-            RINOK(Callback->UpdateErrorMessage(s))
-        }
+    if (Callback2) {
+        RINOK(Callback2->ReadingFileError(fs2us(path), hres))
+    } else if (Callback) {
+        RINOK(ReportFileError(QT_TRANSLATE_NOOP("PocketZipDiagnostics", "ERROR: "), path,
+                              systemError))
     }
-    // FailedFiles.Add(name);
     return hres;
 }
 

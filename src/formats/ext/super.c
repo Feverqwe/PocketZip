@@ -26,17 +26,6 @@
 
 /* Read-only archive subset: no write mounts, VFS probing or DAX. Casefold
  * lookup is not performed; directory entries retain their stored names. */
-static int ext4_feature_set_ok(struct super_block *sb, int readonly)
-{
-	if (ext4_has_unknown_ext4_incompat_features(sb))
-		return 0;
-
-	if (readonly)
-		return 1;
-
-	return 0;
-}
-
 int ext4_check_feature_compatibility(struct super_block *sb,
 				   struct ext4_super_block *es)
 {
@@ -52,7 +41,7 @@ int ext4_check_feature_compatibility(struct super_block *sb,
 			return -EINVAL;
 	}
 
-	if (!ext4_feature_set_ok(sb, 1))
+	if (ext4_has_unknown_ext4_incompat_features(sb))
 		return -EINVAL;
 
 	if (ext4_has_feature_encrypt(sb) && es->s_encryption_level)
@@ -478,47 +467,20 @@ int ext4_inode_info_init(struct super_block *sb,
 			ext4_msg(sb, KERN_ERR, "blocksize: %lu", sb->s_blocksize);
 			return -EINVAL;
 		}
-		/*
-		 * i_atime_extra is the last extra field available for
-		 * [acm]times in struct ext4_inode. Checking for that
-		 * field should suffice to ensure we have extra space
-		 * for all three.
-		 */
-		if (sbi->s_inode_size >= offsetof(struct ext4_inode, i_atime_extra) +
-			sizeof(((struct ext4_inode *)0)->i_atime_extra)) {
-			sb->s_time_gran = 1;
-			sb->s_time_max = EXT4_EXTRA_TIMESTAMP_MAX;
-		} else {
-			sb->s_time_gran = NSEC_PER_SEC;
-			sb->s_time_max = EXT4_NON_EXTRA_TIMESTAMP_MAX;
-		}
-		sb->s_time_min = EXT4_TIMESTAMP_MIN;
 	}
 
-	if (sbi->s_inode_size > EXT4_GOOD_OLD_INODE_SIZE) {
-		sbi->s_want_extra_isize = sizeof(struct ext4_inode) -
-			EXT4_GOOD_OLD_INODE_SIZE;
-		if (ext4_has_feature_extra_isize(sb)) {
-			unsigned v, max = (sbi->s_inode_size -
-					   EXT4_GOOD_OLD_INODE_SIZE);
-
-			v = le16_to_cpu(es->s_want_extra_isize);
-			if (v > max) {
-				ext4_msg(sb, KERN_ERR,
-					 "bad s_want_extra_isize: %d", v);
-				return -EINVAL;
-			}
-			if (sbi->s_want_extra_isize < v)
-				sbi->s_want_extra_isize = v;
-
-			v = le16_to_cpu(es->s_min_extra_isize);
-			if (v > max) {
-				ext4_msg(sb, KERN_ERR,
-					 "bad s_min_extra_isize: %d", v);
-				return -EINVAL;
-			}
-			if (sbi->s_want_extra_isize < v)
-				sbi->s_want_extra_isize = v;
+	if (sbi->s_inode_size > EXT4_GOOD_OLD_INODE_SIZE &&
+	    ext4_has_feature_extra_isize(sb)) {
+		unsigned max = sbi->s_inode_size - EXT4_GOOD_OLD_INODE_SIZE;
+		unsigned want = le16_to_cpu(es->s_want_extra_isize);
+		unsigned minimum = le16_to_cpu(es->s_min_extra_isize);
+		if (want > max) {
+			ext4_msg(sb, KERN_ERR, "bad s_want_extra_isize: %d", want);
+			return -EINVAL;
+		}
+		if (minimum > max) {
+			ext4_msg(sb, KERN_ERR, "bad s_min_extra_isize: %d", minimum);
+			return -EINVAL;
 		}
 	}
 
@@ -632,8 +594,6 @@ int ext4_check_geometry(struct super_block *sb,
 		return -EINVAL;
 	}
 	sbi->s_groups_count = blocks_count;
-	sbi->s_blockfile_groups = min(sbi->s_groups_count,
-			(EXT4_MAX_BLOCK_FILE_PHYS / EXT4_BLOCKS_PER_GROUP(sb)));
 	if (((u64)sbi->s_groups_count * sbi->s_inodes_per_group) !=
 	    le32_to_cpu(es->s_inodes_count)) {
 		ext4_msg(sb, KERN_ERR, "inodes count not valid: %u vs %llu",
@@ -727,7 +687,7 @@ int ext4_hash_info_init(struct super_block *sb)
 		if (i & EXT2_FLAGS_UNSIGNED_HASH)
 			sbi->s_hash_unsigned = 3;
 		else if ((i & EXT2_FLAGS_SIGNED_HASH) == 0) {
-#ifdef __CHAR_UNSIGNED__
+#if CHAR_MIN == 0
 			if (!sb_rdonly(sb))
 				es->s_flags |=
 					cpu_to_le32(EXT2_FLAGS_UNSIGNED_HASH);

@@ -108,11 +108,8 @@ HRESULT CPanel::OpenAsArc(IInStream *inStream, const CTempFileInfo &tempFileInfo
     if (!_parentFolders.IsEmpty())
         folderLink.ParentFolder = _folder;
     _parentFolders.Add(folderLink);
-    _parentFolders.Back().Library.Attach(_library.Detach());
     ReleaseFolder();
-    _library.Free();
     SetNewFolder(ffp.Folder);
-    _library.Attach(ffp.Library.Detach());
     _flatMode = _flatModeForArc;
     _thereAreDeletedItems = false;
     if (!openRes.ErrorMessage.IsEmpty())
@@ -193,10 +190,8 @@ bool CPanel::CloseOneLevel(bool allowCancel) {
     if (_archiveContextOutdated)
         PreserveOutdatedArchiveCopies();
     ReleaseFolder();
-    _library.Free();
     if (link.ParentFolder)
         SetNewFolder(link.ParentFolder);
-    _library.Attach(link.Library.Detach());
     QString publishedArchive;
     if (nested && !link.KeepOnOutdatedClose) {
         bool removeCopy = true;
@@ -231,7 +226,6 @@ void CPanel::CloseOpenFolders() {
         CloseOneLevel();
     _flatMode = _flatModeForDisk;
     ReleaseFolder();
-    _library.Free();
     _archiveContextOutdated = false;
 }
 
@@ -240,7 +234,6 @@ void CPanel::ReleaseArchiveContext(bool removeTemporaryFiles) {
     // navigation questions or turn a failed inner update into outer success.
     Disable_Processing_Timer_Notify_StatusBar();
     ReleaseFolder();
-    _library.Free();
     while (!_parentFolders.IsEmpty()) {
         if (removeTemporaryFiles)
             _parentFolders.Back().DeleteDirAndFile();

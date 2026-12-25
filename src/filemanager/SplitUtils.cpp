@@ -9,8 +9,7 @@
 
 #include "Common/StringToInt.h"
 
-bool ParseVolumeSizes(const UString &s, CRecordVector<UInt64> &values) {
-    values.Clear();
+static bool ParseVolumeSizes(const UString &s, CRecordVector<UInt64> &values) {
     bool prevIsNumber = false;
     for (unsigned i = 0; i < s.Len();) {
         wchar_t c = s[i++];

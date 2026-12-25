@@ -100,6 +100,7 @@ HRESULT ArchiveReadOnlyView::State::loadDirectory(quint64 id) {
     QHash<quint64, Item> files;
     QHash<quint64, UInt32> directories;
     QSet<QString> names;
+    const QString prefix = id == 1 ? QString() : entryPath(id) + u'/';
     FOR_VECTOR(i, nativeItems) {
         RINOK(request->SetCompleted(nullptr))
         const UInt32 index = nativeItems[i];
@@ -117,12 +118,8 @@ HRESULT ArchiveReadOnlyView::State::loadDirectory(quint64 id) {
             continue;
         }
         RINOK(Reader->arc().Archive->GetProperty(index, kpidIsDir, &isDirectory))
-        QString path = text;
-        for (quint64 ancestor = id; ancestor > 1;
-             ancestor = Entries[qsizetype(ancestor - 1)].Parent)
-            path.prepend(Entries[qsizetype(ancestor - 1)].Name + u'/');
         QString target;
-        const HRESULT linkResult = symlinkTarget(index, path, target);
+        const HRESULT linkResult = symlinkTarget(index, prefix + text, target);
         if (linkResult == S_FALSE)
             continue;
         RINOK(linkResult)

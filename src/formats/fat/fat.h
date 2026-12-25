@@ -58,6 +58,7 @@ static inline unsigned char *hex_byte_pack(unsigned char *out, unsigned int valu
     return out;
 }
 struct nls_table *fat_cp437_table(void);
+unsigned char fat_cp437_lower(unsigned char);
 struct timespec64 {
     time64_t tv_sec;
     long tv_nsec;

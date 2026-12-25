@@ -9,7 +9,6 @@ add_library(pocketzip_btrfs_core STATIC
     src/formats/btrfs/zstd.c
     src/formats/btrfs/disk-io.c
     src/formats/btrfs/inode.c
-    src/formats/btrfs/inode-item.c
     src/formats/btrfs/file-item.c
     src/formats/btrfs/fs.c
     src/formats/btrfs/root-tree.c
@@ -35,7 +34,7 @@ set_target_properties(pocketzip_btrfs_core PROPERTIES
     C_STANDARD 11 C_STANDARD_REQUIRED ON)
 
 add_library(pocketzip_btrfs MODULE
-    src/formats/btrfs/btrfshandler.cpp src/formats/btrfs/btrfsarchivereader.cpp src/formats/btrfs/btrfsarchiveattributes.cpp
+    src/formats/btrfs/btrfshandler.cpp src/formats/btrfs/btrfsarchivereader.cpp
     src/formats/btrfs/btrfsarchiveproperties.cpp
     src/archive/resources/archiveattributes.cpp src/formats/common/moduleexports.cpp
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Archive/ArchiveExports.cpp
@@ -90,6 +89,7 @@ if(BUILD_TESTING)
     target_link_libraries(btrfs_module_tests PRIVATE pocketzip_panel pocketzip_btrfs_core Qt6::Test)
     target_compile_definitions(btrfs_module_tests PRIVATE
         "POCKETZIP_BTRFS_MODULE=\"$<TARGET_FILE:pocketzip_btrfs>\""
+        "POCKETZIP_BTRFS_PACK=\"$<TARGET_FILE_NAME:pocketzip_format_gpl2>\""
         "POCKETZIP_MBR_MODULE=\"$<TARGET_FILE:pocketzip_mbr>\""
         "POCKETZIP_BTRFS_RUNTIME=\"${POCKETZIP_CODEC_RUNTIME_DIR}\""
         "POCKETZIP_BTRFS_FIXTURES=\"${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/btrfs\"")
@@ -105,6 +105,7 @@ if(BUILD_TESTING)
     target_link_libraries(btrfs_multidevice_tests PRIVATE pocketzip_panel pocketzip_btrfs_core Qt6::Test)
     target_compile_definitions(btrfs_multidevice_tests PRIVATE
         "POCKETZIP_BTRFS_MODULE=\"$<TARGET_FILE:pocketzip_btrfs>\""
+        "POCKETZIP_BTRFS_PACK=\"$<TARGET_FILE_NAME:pocketzip_format_gpl2>\""
         "POCKETZIP_BTRFS_FIXTURES=\"${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/btrfs\"")
     if(WIN32)
         target_link_libraries(btrfs_multidevice_tests PRIVATE oleaut32)

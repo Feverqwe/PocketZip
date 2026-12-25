@@ -3,12 +3,6 @@
 
 #include "formats/ext/ExtHeader.h"
 #include "platform/cpu/CpuArch.h"
-#define EXT_NODE_SIZE_MIN 128
-#define EXT4_GOOD_OLD_REV 0
-#define EXT4_FEATURE_INCOMPAT_FILETYPE (1 << 1)
-#define EXT4_FEATURE_INCOMPAT_64BIT (1 << 7)
-#define EXT4_GOOD_OLD_INODE_SIZE 128
-#define k_INODE_GOOD_OLD_FIRST 11
 #define LE_16(offs, dest) dest = GetUi16(p + (offs));
 #define LE_32(offs, dest) dest = GetUi32(p + (offs));
 #define LE_64(offs, dest) dest = GetUi64(p + (offs));
@@ -55,11 +49,6 @@ bool CHeader::Parse(const Byte *p) {
         return false;
     if (BlocksPerGroup == 0)
         return false;
-    if (BlocksPerGroup != ((UInt32)1 << (BlockBits + 3))) {
-        // it's allowed in ext2
-        // return false;
-    }
-
     LE_32(0x28, InodesPerGroup)
 
     if (InodesPerGroup < 1 || InodesPerGroup > NumInodes)
@@ -92,7 +81,7 @@ bool CHeader::Parse(const Byte *p) {
         LE_16(0x58, InodeSize)
         if (FirstInode < k_INODE_GOOD_OLD_FIRST)
             return false;
-        if (InodeSize > ((UInt32)1 << BlockBits) || InodeSize < EXT_NODE_SIZE_MIN ||
+        if (InodeSize > ((UInt32)1 << BlockBits) || InodeSize < EXT4_GOOD_OLD_INODE_SIZE ||
             GetLog(InodeSize) < 0)
             return false;
     }

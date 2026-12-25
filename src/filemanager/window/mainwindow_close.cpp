@@ -37,8 +37,8 @@ class QtFileManagerWindowServices final : public IQtFileManagerWindowServices {
             panel.Disable_Processing_Timer_Notify_StatusBar();
         window_.setEnabled(false);
     }
-    void ExitExternalWorkers(bool hardExit) override {
-        window_.workspace_->ExitExternalWorkers(hardExit);
+    void ExitExternalWorkers() override {
+        window_.workspace_->ExitExternalWorkers();
     }
     void RevokeDropTarget() override {
         if (window_.drag_)

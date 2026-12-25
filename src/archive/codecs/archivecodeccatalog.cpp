@@ -21,20 +21,18 @@ IInArchive *CreateSourceRarReader() { return new NArchive::NRar5::CHandler; }
 
 ArchiveCodecCatalog::ArchiveCodecCatalog(const QString &module, UInt32 expectedVersion,
                                          Scope scope, const QStringList &formatModules) {
-    codecs_ = new CCodecs;
-    owner_ = codecs_;
+    codecs_.Create_if_Empty();
     bool loaded = false;
     QString nativeModule = module;
     const bool deployment = scope != Scope::Module;
     if (deployment) {
-        auto image = ArchiveCodecImage::Create(
+        image_ = ArchiveCodecImage::Create(
             module, scope == Scope::DeploymentSubset ? std::optional(formatModules) : std::nullopt);
-        if (!image) {
+        if (!image_) {
             error_ = QCoreApplication::translate("archivecodeccatalog",
                                                  "Could not prepare the codec runtime snapshot.");
             return;
         }
-        image_ = std::move(*image);
         nativeModule = image_->module();
     }
     const auto path = QDir::toNativeSeparators(nativeModule).toStdWString();
@@ -46,6 +44,8 @@ ArchiveCodecCatalog::ArchiveCodecCatalog(const QString &module, UInt32 expectedV
     }
     UString message;
     codecs_->GetCodecsErrorMessage(message);
+    if (deployment)
+        error_ = QString::fromWCharArray(message.Ptr());
     if (result_ != S_OK || (!deployment && (!loaded || !codecs_->Errors.IsEmpty())) ||
         codecs_->Libs.IsEmpty() || codecs_->Formats.IsEmpty()) {
         result_ = E_FAIL;
@@ -72,22 +72,19 @@ ArchiveCodecCatalog::ArchiveCodecCatalog(const QString &module, UInt32 expectedV
         FOR_VECTOR(i, codecs_->Formats) {
             auto &format = codecs_->Formats[i];
             if (format.Is_Zip()) {
-                // These source factories are hooked after Load's g_NumArcs
-                // decision; retain their per-instance external codec context.
-                codecs_->NeedSetLibCodecs = true;
                 format.LibIndex = -1;
                 format.CreateInArchive = CreateSourceZipReader;
                 format.CreateOutArchive = CreateSourceZipWriter;
             }
 #ifdef POCKETZIP_SOURCE_RAR
             else if (format.Name.IsEqualTo("Rar5")) {
-                codecs_->NeedSetLibCodecs = true;
                 format.LibIndex = -1;
                 format.CreateInArchive = CreateSourceRarReader;
             }
 #endif
         }
-        Codecs_AddHashArcHandler(codecs_);
+        Codecs_AddHashArcHandler(codecs_.ClsPtr());
+        // Source factories registered here need their per-instance codec context.
         codecs_->NeedSetLibCodecs = true;
         codecs_->Formats.Sort();
     }
@@ -111,9 +108,6 @@ HRESULT ArchiveCodecCatalog::loadDeploymentPlugins() {
         const QString original = image_->originalPath(QString::fromWCharArray(fs2us(error.Path)));
         error.Path = us2fs(original.toStdWString().c_str());
     }
-    UString message;
-    codecs_->GetCodecsErrorMessage(message);
-    error_ = QString::fromWCharArray(message.Ptr());
     return codecs_->SetLibCodecs();
 }
 
@@ -149,9 +143,10 @@ void ArchiveCodecCatalog::getUserCodecs(CObjectVector<CCodecInfoUser> &codecs) c
 
 bool ArchiveCodecCatalog::parseOpenTypes(const QString &types,
                                          CObjectVector<COpenType> &parsed) const {
+    if (result_ == S_OK)
+        return ParseOpenTypes(*codecs_.ClsPtr(), UString(types.toStdWString().c_str()), parsed);
     parsed.Clear();
-    return result_ == S_OK &&
-           ParseOpenTypes(*codecs_, UString(types.toStdWString().c_str()), parsed);
+    return false;
 }
 
 HRESULT ArchiveCodecCatalog::openArchive(CArchiveLink &link, const QString &path,
@@ -163,9 +158,6 @@ HRESULT ArchiveCodecCatalog::openArchive(CArchiveLink &link, const QString &path
         return E_INVALIDARG;
     CIntVector excluded;
     COpenOptions options;
-    // The source API accepts CCodecs*, but only reads its catalog/factories.
-    // Keep that pointer confined to this owner rather than exposing mutable metadata.
-    options.codecs = codecs_;
     options.types = &types;
     options.excludedFormats = &excluded;
     options.props = nullptr;
@@ -180,7 +172,7 @@ HRESULT ArchiveCodecCatalog::openArchive(CArchiveLink &link, const COpenOptions 
     COpenOptions options = requested;
     // The source type indexes refer to this retained catalog or its copied
     // metadata table. Factories always come from the lifetime owner here.
-    options.codecs = codecs_;
+    options.codecs = codecs_.ClsPtr();
     options.QtOpenService = nullptr;
     return link.Open3(options, callback);
 }
@@ -209,6 +201,6 @@ HRESULT ArchiveCodecCatalog::updateArchive(const UString &path,
         return result_;
     // The source API reads factories through CCodecs*. Keep the pointer in its
     // lifetime owner, as for OpenArchive; copied format tables cannot own DLLs.
-    return ::UpdateArchive(codecs_, types, path, censor, options, errorInfo, openCallback, callback,
-                           needSetPath);
+    return ::UpdateArchive(codecs_.ClsPtr(), types, path, censor, options, errorInfo, openCallback,
+                           callback, needSetPath);
 }

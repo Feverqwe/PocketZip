@@ -138,7 +138,7 @@ HRESULT AlignCache(IInStream *cache, CheckedOutput *output, UInt64 &end) {
 }
 
 HRESULT ValidateCompressed(IInStream *cache, UInt64 start, UInt64 size,
-                           InitramfsReadRecord readRecord, bool &reset, bool &sawHeader,
+                           InitramfsReadRecord readRecord, bool &afterRecord,
                            Progress &progress) {
     CMyComPtr2_Create<IInStream, CExtentsStream> view;
     view->Stream = cache;
@@ -159,7 +159,7 @@ HRESULT ValidateCompressed(IInStream *cache, UInt64 start, UInt64 size,
         if (first == 0) {
             // At initial Start, Linux interprets zero bytes as a bad header.
             // Only Reset (a completed previous record) permits this padding.
-            if (!reset)
+            if (!afterRecord)
                 return S_FALSE;
             RINOK(SkipZeros(view, size, position, progress, false))
             continue;
@@ -172,11 +172,10 @@ HRESULT ValidateCompressed(IInStream *cache, UInt64 start, UInt64 size,
             (item.isTrailer && item.size))
             return S_FALSE;
         position = item.dataPosition + item.storedSize;
-        reset = true;
-        sawHeader = true;
+        afterRecord = true;
     }
     // Unlike an uncompressed final member, a decompressor must leave Reset.
-    return reset ? S_OK : S_FALSE;
+    return afterRecord ? S_OK : S_FALSE;
 }
 } // namespace
 
@@ -196,11 +195,10 @@ HRESULT NormalizeInitramfs(IInStream *source, IArchiveOpenCallback *callback,
     input->source = source;
     input->progress = &progress;
     CMyComPtr<IInStream> cache;
-    CMyComPtr<ISequentialOutStream> cacheOutput;
     CMyComPtr2_Create<ISequentialOutStream, CheckedOutput> output;
     output->progress = &progress;
     UInt64 position = 0, cacheEnd = 0;
-    bool reset = false, sawHeader = false;
+    bool afterRecord = false;
     while (position < physicalSize) {
         RINOK(progress.check(position))
         Byte bytes[2];
@@ -215,8 +213,7 @@ HRESULT NormalizeInitramfs(IInStream *source, IArchiveOpenCallback *callback,
         const InitramfsMethod method = InitramfsCompression(bytes, count);
         if (method != InitramfsMethod::None) {
             if (!cache) {
-                RINOK(CreateInitramfsCache(&cache, &cacheOutput))
-                output->output = cacheOutput;
+                RINOK(CreateInitramfsCache(&cache, &output->output))
                 output->physicalPosition = 0;
                 RINOK(CopyRange(input, 0, position, output.ClsPtr()))
                 cacheEnd = position;
@@ -225,7 +222,7 @@ HRESULT NormalizeInitramfs(IInStream *source, IArchiveOpenCallback *callback,
             const UInt64 start = cacheEnd;
             output->physicalPosition = position;
             output->written = 0;
-            output->checkPrefix = !reset;
+            output->checkPrefix = !afterRecord;
             output->prefixDone = false;
             output->prefixSize = 0;
             UInt64 consumed;
@@ -233,7 +230,7 @@ HRESULT NormalizeInitramfs(IInStream *source, IArchiveOpenCallback *callback,
                                        consumed))
             output->checkPrefix = false;
             cacheEnd += output->written;
-            RINOK(ValidateCompressed(cache, start, output->written, readRecord, reset, sawHeader,
+            RINOK(ValidateCompressed(cache, start, output->written, readRecord, afterRecord,
                                      progress))
             position += consumed;
             continue;
@@ -263,12 +260,11 @@ HRESULT NormalizeInitramfs(IInStream *source, IArchiveOpenCallback *callback,
             cacheEnd += next - position;
         }
         position = next;
-        reset = true;
-        sawHeader = true;
+        afterRecord = true;
     }
     if (!cache)
         return S_OK;
-    if (!sawHeader)
+    if (!afterRecord)
         return S_FALSE;
     RINOK(progress.check(physicalSize))
     RINOK(InStream_SeekSet(cache, 0))

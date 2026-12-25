@@ -1,9 +1,6 @@
 // Selection state adapted from 7-Zip CPP/7zip/UI/FileManager/PanelItems.cpp.
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
-#include "7zip/PropID.h"
 #include "Windows/FileName.h"
-#include "Windows/PropVariant.h"
-#include "Windows/WinDefs.h"
 #include "filemanager/panels/Panel.h"
 #include <algorithm>
 
@@ -173,13 +170,8 @@ HRESULT CPanel::RestoreLoadedSelection(const CSelectedState &state, bool revealF
                     if (prefix)
                         relPath = prefix;
                 }
-                if (!prefix) {
-                    NWindows::NCOM::CPropVariant prop;
-                    if (_folder->GetProperty(realIndex, kpidPrefix, &prop) != S_OK)
-                        throw 2723400;
-                    if (prop.vt == VT_BSTR)
-                        relPath.SetFromBstr(prop.bstrVal);
-                }
+                if (!prefix)
+                    relPath = GetItemPrefix(realIndex);
             }
             relPath += name;
             if (relPath == state.FocusedName)

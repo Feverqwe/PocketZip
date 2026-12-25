@@ -164,36 +164,29 @@ void FscryptKeyDialog::addKey() {
     });
 }
 
-QString FscryptKeyDialog::serialize(QString *error) const {
-    QStringList keys;
+QString FscryptKeyDialog::validateKeys(QStringList *keys) const {
     QSet<QString> descriptors;
     for (qsizetype i = 0; i < rows_.size(); ++i) {
         const auto &row = rows_[i];
         const QString key = Hex(row.key->text());
-        if (key.size() < 32 || key.size() > 128 || key.size() % 2 || !IsHex(key)) {
-            *error =
-                tr("Key %1: enter 32–128 hexadecimal characters (16–64 bytes). Spaces are allowed.")
-                    .arg(i + 1);
-            return {};
-        }
+        if (key.size() < 32 || key.size() > 128 || key.size() % 2 || !IsHex(key))
+            return tr("Key %1: enter 32–128 hexadecimal characters (16–64 bytes). Spaces are allowed.")
+                .arg(i + 1);
         if (row.version->currentIndex() == 1) {
             const QString descriptor = Hex(row.descriptor->text());
-            if (descriptor.size() != 16 || !IsHex(descriptor)) {
-                *error = tr("Key %1: the v1 descriptor must contain 16 hexadecimal characters.")
-                             .arg(i + 1);
-                return {};
-            }
-            if (descriptors.contains(descriptor)) {
-                *error =
-                    tr("Key %1: this v1 descriptor is already used by another key.").arg(i + 1);
-                return {};
-            }
+            if (descriptor.size() != 16 || !IsHex(descriptor))
+                return tr("Key %1: the v1 descriptor must contain 16 hexadecimal characters.")
+                    .arg(i + 1);
+            if (descriptors.contains(descriptor))
+                return tr("Key %1: this v1 descriptor is already used by another key.").arg(i + 1);
             descriptors.insert(descriptor);
-            keys.append(QStringLiteral("v1:") + descriptor + ':' + key);
-        } else
-            keys.append(QStringLiteral("v2:") + key);
+            if (keys)
+                keys->append(QStringLiteral("v1:") + descriptor + ':' + key);
+        } else if (keys) {
+            keys->append(QStringLiteral("v2:") + key);
+        }
     }
-    return QStringLiteral("fscrypt:") + keys.join(';');
+    return {};
 }
 
 void FscryptKeyDialog::updateState() {
@@ -204,9 +197,8 @@ void FscryptKeyDialog::updateState() {
         row.descriptorField->setVisible(v1);
         row.remove->setVisible(rows_.size() > 1);
     }
-    QString error;
-    const QString keys = serialize(&error);
-    open_->setEnabled(!keys.isEmpty());
+    const QString error = validateKeys();
+    open_->setEnabled(error.isEmpty());
     const bool untouched = rows_.size() == 1 && rows_.first().key->text().isEmpty() &&
                            rows_.first().descriptor->text().isEmpty();
     error_->setText(error);
@@ -214,13 +206,13 @@ void FscryptKeyDialog::updateState() {
 }
 
 void FscryptKeyDialog::accept() {
-    QString error;
-    const QString keys = serialize(&error);
-    if (keys.isEmpty()) {
+    QStringList keys;
+    const QString error = validateKeys(&keys);
+    if (!error.isEmpty()) {
         error_->setText(error);
-        error_->setVisible(!error.isEmpty());
+        error_->show();
         return;
     }
-    description_ = keys;
+    description_ = QStringLiteral("fscrypt:") + keys.join(';');
     QDialog::accept();
 }

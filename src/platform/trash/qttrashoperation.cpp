@@ -40,7 +40,6 @@ class TrashOperation final : public CProgressThreadVirt {
     unsigned MovedCount = 0;
     TrashOperation(const UStringVector &paths, IQtTrashService &trash)
         : paths_(paths), trash_(trash) {
-        ShowCompressionInfo = false;
     }
 };
 } // namespace

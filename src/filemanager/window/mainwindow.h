@@ -179,9 +179,12 @@ class MainWindow : public QMainWindow {
                          bool messageDisplayed = false,
                          std::optional<QtArchiveExtractStatus> extraction = std::nullopt,
                          const QString &filesystemOutput = {});
-    bool extractWithSource(const QString &destination, bool onlySelected, const QString &password,
-                           const ExtractionOptions &options, const QStringList &names,
-                           const CRecordVector<UInt32> *explicitIndices = nullptr);
+    void extractOpenArchive(const QString &destination, const QString &password,
+                            const ExtractionOptions &options, const CRecordVector<UInt32> &selected,
+                            bool panelTransfer = false);
+    bool extractWithSource(const QString &destination, const QString &password,
+                           const ExtractionOptions &options, const CRecordVector<UInt32> &selected,
+                           const QStringList &names, bool panelTransfer);
     void extractWithBackend(const QString &destination, const QStringList &names,
                             const QString &password, const ExtractionOptions &options);
     void beginBackendArchiveOperation(const QString &label, const QString &destination = {});
@@ -260,9 +263,7 @@ class MainWindow : public QMainWindow {
     void goBack();
     void goParent();
     HRESULT goParentImpl();
-    enum class RootLocation { Namespace, Drives };
-    void goRoot(bool remember = true, RootLocation location = RootLocation::Namespace);
-    HRESULT goRootImpl(RootLocation location);
+    void goComputer();
     QString archiveDisplayPath() const;
     HRESULT renderBoundFolder(bool updateAddress = true);
     HRESULT tryOpenPhysicalArchive(const QFileInfo &file, const QString &type, QString &message);
@@ -300,7 +301,6 @@ class MainWindow : public QMainWindow {
     void executeCopyDestination(unsigned sourceIndex,
                                 const QString &destination, const CRecordVector<UInt32> &indices,
                                 QtCopyRoute route);
-    QStringList selectedArchivePaths();
     QStringList archivePathsForIndices(const CRecordVector<UInt32> &indices);
     CRecordVector<UInt32> sourceOperatedIndices();
 

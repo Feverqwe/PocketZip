@@ -78,31 +78,10 @@ class CItem {
 
     CItem() {}
 
-    // NT uses Flags to store Low Case status
-    bool NameIsLow() const { return (Flags & 0x8) != 0; }
-    bool ExtIsLow() const { return (Flags & 0x10) != 0; }
     bool IsDir() const { return (Attrib & 0x10) != 0; }
     void GetShortName(UString &dest) const;
     void GetName(UString &name) const;
 };
-
-static char *CopyAndTrim(char *dest Z7_lifetimebound, const char *src, unsigned size,
-                         unsigned toLower) {
-    do {
-        if (src[(size_t)size - 1] != ' ') {
-            const unsigned range = toLower ? 'Z' - 'A' + 1 : 0;
-            do {
-                unsigned c = (Byte)*src++;
-                if ((unsigned)(c - 'A') < range)
-                    c += 0x20;
-                *dest++ = (char)c;
-            } while (--size);
-            break;
-        }
-    } while (--size);
-    *dest = 0;
-    return dest;
-}
 
 static void FatStringToUnicode(UString &dest, const char *s) {
     char utf8[64];
@@ -136,7 +115,6 @@ static unsigned ParseLongName(UInt16 *buf, unsigned numWords) {
     if (i == 0)
         return 0;
     SetUi16(buf + i, 0);
-    numWords -= i;
     i++;
     return i; // it includes NULL terminator
 }
@@ -160,7 +138,11 @@ void CItem::GetName(UString &name) const {
 
 static void GetVolName(const char dosName[11], NWindows::NCOM::CPropVariant &prop) {
     char s[12];
-    CopyAndTrim(s, dosName, 11, false);
+    unsigned size = 11;
+    while (size != 0 && dosName[size - 1] == ' ')
+        --size;
+    memcpy(s, dosName, size);
+    s[size] = 0;
     UString u;
     FatStringToUnicode(u, AString(s));
     prop = u;
@@ -288,19 +270,14 @@ HRESULT CDatabase::ReadDirItems(Int32 parent, UInt32 cluster, unsigned level,
     if (startIndex >= (1 << 30) || level > 256)
         return S_FALSE;
 
-    UInt32 blockSize = Header.ClusterSize();
+    const UInt32 blockSize = Header.SectorSize();
     const bool clusterMode = (Header.IsFat32() || parent >= 0);
     if (clusterMode && !Header.IsValidCluster(cluster))
         return S_FALSE;
-    blockSize = Header.SectorSize();
     UInt32 clusterSectorsLeft = 0;
     UInt64 nextSector = Header.RootDirSector;
     UInt32 validBlockSize = 0;
     bool gapAfterBlock = false;
-    if (!clusterMode) {
-        blockSize = Header.SectorSize();
-    }
-
     ByteBuf.Alloc(blockSize);
 
     const unsigned k_NumLfnRecords_MAX = 20; // 260 symbols limit (strict limit)
@@ -569,7 +546,6 @@ HRESULT CDatabase::ReadDir(Int32 parent, UInt32 cluster, unsigned level) {
 HRESULT CDatabase::Open() {
     Clear();
     RINOK(InStream_SeekSet(InStream, 0))
-    bool numFreeClusters_Defined = false;
     {
         UInt32 buf32[kHeaderSize / 4];
         RINOK(ReadStream_FALSE(InStream, buf32, kHeaderSize))
@@ -606,19 +582,14 @@ HRESULT CDatabase::Open() {
                 if (result == E_ABORT || result == E_OUTOFMEMORY)
                     return result;
             }
-            if (result == S_OK && 0xaa550000 == Get32a(buf32 + 508 / 4) &&
-                0x41615252 == Get32a(buf32) && 0x61417272 == Get32a(buf32 + 484 / 4)) {
-                NumFreeClusters = Get32a(buf32 + 488 / 4);
-                numFreeClusters_Defined = (NumFreeClusters <= Header.FatSize - 2);
-            } else
+            if (result != S_OK || 0xaa550000 != Get32a(buf32 + 508 / 4) ||
+                0x41615252 != Get32a(buf32) || 0x61417272 != Get32a(buf32 + 484 / 4))
                 Header.HeadersWarning = true;
         }
     }
 
     // Linux's default statfs path recounts the FAT rather than trusting FSINFO.
-    numFreeClusters_Defined = false;
-    if (!numFreeClusters_Defined)
-        NumFreeClusters = 0;
+    NumFreeClusters = 0;
 
     CByteBuffer byteBuf;
     CByteBuffer knownBuf;
@@ -644,24 +615,17 @@ HRESULT CDatabase::Open() {
             UInt32 *dest = Fat + i;
             const UInt32 *srcLim = src + size;
             const UInt32 *const srcStart = src;
-            if (numFreeClusters_Defined)
-                do
-                    *dest++ = knownBuf[(src - srcStart) * 4 + 3] ? Get32a(src) & 0x0FFFFFFF
-                                                                 : kFatItemUnknownMask;
-                while (++src != srcLim);
-            else {
-                UInt32 numFreeClusters = 0;
-                do {
-                    const UInt32 v = knownBuf[(src - srcStart) * 4 + 3] ? Get32a(src) & 0x0FFFFFFF
-                                                                        : kFatItemUnknownMask;
-                    *dest++ = v;
-                    numFreeClusters += (UInt32)(v - 1) >> 31;
-                } while (++src != srcLim);
-                NumFreeClusters += numFreeClusters;
-            }
+            UInt32 numFreeClusters = 0;
+            do {
+                const UInt32 v = knownBuf[(src - srcStart) * 4 + 3] ? Get32a(src) & 0x0FFFFFFF
+                                                                    : kFatItemUnknownMask;
+                *dest++ = v;
+                numFreeClusters += (UInt32)(v - 1) >> 31;
+            } while (++src != srcLim);
+            NumFreeClusters += numFreeClusters;
             i += size;
             if ((i & 0xFFFFF) == 0) {
-                RINOK(OpenProgressFat(!numFreeClusters_Defined))
+                RINOK(OpenProgressFat())
             }
         }
     } else {
@@ -681,12 +645,10 @@ HRESULT CDatabase::Open() {
                              ? (Get16(p + j * 3 / 2) >> ((j & 1) << 2)) & 0xFFF
                              : kFatItemUnknownMask;
 
-        if (!numFreeClusters_Defined) {
-            UInt32 numFreeClusters = 0;
-            for (UInt32 i = 0; i < fatSize; i++)
-                numFreeClusters += (UInt32)(fat[i] - 1) >> 31;
-            NumFreeClusters = numFreeClusters;
-        }
+        UInt32 numFreeClusters = 0;
+        for (UInt32 i = 0; i < fatSize; i++)
+            numFreeClusters += (UInt32)(fat[i] - 1) >> 31;
+        NumFreeClusters = numFreeClusters;
     }
 
     // Entries zero and one are reserved, not allocatable data clusters.

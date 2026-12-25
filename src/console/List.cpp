@@ -112,26 +112,14 @@ static const char *const kPropIdToName[] = {"0",
                                             "Dev Major",
                                             "Dev Minor"};
 
-static void GetPropName(PROPID propID, const wchar_t *name, AString &nameA, UString &nameU) {
-    if (propID < Z7_ARRAY_SIZE(kPropIdToName)) {
-        nameA = kPropIdToName[propID];
-        return;
-    }
-    if (name)
-        nameU = name;
-    else {
-        nameA.Empty();
-        nameA.Add_UInt32(propID);
-    }
-}
-
 UString GetListingPropertyName(PROPID id, const wchar_t *name) {
-    AString ascii;
-    UString unicode;
-    GetPropName(id, name, ascii, unicode);
-    if (!ascii.IsEmpty())
-        unicode = ascii;
-    return unicode;
+    if (id < Z7_ARRAY_SIZE(kPropIdToName))
+        return UString(kPropIdToName[id]);
+    if (name)
+        return UString(name);
+    UString number;
+    number.Add_UInt32(id);
+    return number;
 }
 UString GetListingPropertyValue(PROPID id, const PROPVARIANT &value) {
     UString result;

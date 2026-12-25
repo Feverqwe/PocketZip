@@ -1,3 +1,4 @@
+#include "filemanager/panels/qtnativepanelkeys.h"
 #include "filemanager/panels/qtpaneladdressedit.h"
 #include "filemanager/window/mainwindow.h"
 #include "filemanager/window/qtnavigationbar.h"
@@ -83,8 +84,7 @@ bool QtWindowWorkspace::eventFilter(QObject *object, QEvent *event) {
         if (key && (key->key() == Qt::Key_Control || key->key() == Qt::Key_Shift))
             return QObject::eventFilter(object, event);
         const unsigned panel = window_.projectedPanel_;
-        if (key && (key->key() == Qt::Key_Tab || key->key() == Qt::Key_Backtab) &&
-            !(key->modifiers() & (Qt::AltModifier | Qt::ControlModifier | Qt::MetaModifier)) &&
+        if (key && QtPanelSwitchKey(*key) &&
             widget == window_.panelUi_[panel].container && window_.app_.NumPanels == 2 &&
             (window_.scanningPanelMask() & (1u << panel)) && !modal &&
             !window_.app_.QtOperations().blocking()) {

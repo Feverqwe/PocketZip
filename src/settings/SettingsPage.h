@@ -35,8 +35,7 @@ class CSettingsPage : public QWidget {
     void changeEvent(QEvent *event) override;
     QCheckBox *_memSet;
     QtMemoryLimitSpin *_memSpin;
-    void EnableSpin(bool enable);
-    bool OnInit();
+    void LoadSettings();
     void OnButtonClicked();
 
   public:
@@ -46,8 +45,6 @@ class CSettingsPage : public QWidget {
     QWidget *appearanceControls() const { return _appearanceControls; }
     QWidget *memoryControls() const { return _memoryControls; }
     QWidget *listControls() const { return _listControls; }
-    bool IsMemoryModified() const { return _memx_wasChanged; }
-    bool IsListModified() const { return _wasChanged; }
     bool IsModified() const {
         return _wasChanged || _memx_wasChanged || _appearanceChanged || _archiveFormatChanged ||
                _newWindowChanged;

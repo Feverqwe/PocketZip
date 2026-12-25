@@ -11,10 +11,6 @@
 #include "platform/associations/qtassociatedfilelaunch_win.h"
 #endif
 
-namespace {
-bool OpenAssociation(const QUrl &url) { return QDesktopServices::openUrl(url); }
-} // namespace
-
 void QtShowAssociationOpenError(const QString &path, QWidget *window, const QString &details) {
     const bool folder = QDir::fromNativeSeparators(path).endsWith(u'/') || QFileInfo(path).isDir();
     const QString title =
@@ -43,7 +39,7 @@ QtAssociatedFileServices::QtAssociatedFileServices(
 
 bool QtAssociatedFileServices::ConfirmArchiveFallback(const UString &path, QWidget *window) {
     const QString file = ToQString(path);
-    if ((_hasAssociation ? _hasAssociation : QtFileHasOpenAssociation)(file))
+    if (_hasAssociation ? _hasAssociation(file) : QtFileHasOpenAssociation(file))
         return true;
     QMessageBox box(
         QMessageBox::Question,
@@ -98,14 +94,16 @@ HRESULT QtAssociatedFileServices::StartApplication(const UString &dir, const USt
     (void)dir;
 #endif
     // POSIX associations and explicitly injected openers have no waitable handle.
+    const QString file = ToQString(path);
     bool opened = false;
     try {
-        opened = (_opener ? _opener : OpenAssociation)(QUrl::fromLocalFile(ToQString(path)));
+        const QUrl url = QUrl::fromLocalFile(file);
+        opened = _opener ? _opener(url) : QDesktopServices::openUrl(url);
     } catch (...) {
         opened = false;
     }
     if (opened)
         return S_OK;
-    QtShowAssociationOpenError(ToQString(path), window);
+    QtShowAssociationOpenError(file, window);
     return E_FAIL;
 }

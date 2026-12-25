@@ -184,8 +184,6 @@ void QtPropertiesWindow::BuildGroup(qsizetype index, QVBoxLayout &layout) {
     values->setObjectName(scopeName(group));
     int count = 0;
     for (const auto row : group.rows) {
-        if (report_.selectionSummaryRow == row)
-            continue; // SourceSummary already owns the selected-object count.
         const auto property = report_.PropertyID(row);
         if (IsPrimaryComment(group.scope, row))
             continue;
@@ -426,8 +424,7 @@ QString QtPropertiesWindow::Information() const {
             continue;
         result.append("\n" + GroupTitle(group));
         for (const auto row : group.rows)
-            if (report_.selectionSummaryRow != row)
-                result.append(Caption(row, group.scope) + ": " + Value(row));
+            result.append(Caption(row, group.scope) + ": " + Value(row));
     }
     if (checksums_) {
         const auto checksums = checksums_->Information();

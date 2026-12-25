@@ -191,7 +191,8 @@ static bool ParseSignatures(const Byte *data, unsigned size,
 
 #ifdef Z7_EXTERNAL_CODECS
 
-FString GetBaseFolderPrefixFromRegistry(FString moduleFolderPrefix) {
+static FString GetBaseFolderPrefixFromRegistry() {
+    FString moduleFolderPrefix = NDLL::GetModuleDirPrefix();
 #ifdef _WIN32
     if (!NFind::DoesFileOrDirExist(moduleFolderPrefix + kMainDll) &&
         !NFind::DoesFileOrDirExist(moduleFolderPrefix + kCodecsFolderName) &&
@@ -207,10 +208,6 @@ FString GetBaseFolderPrefixFromRegistry(FString moduleFolderPrefix) {
 
     // printf("\nmoduleFolderPrefix = %s\n", (const char *)GetAnsiString(moduleFolderPrefix));
     return moduleFolderPrefix;
-}
-
-FString GetBaseFolderPrefixFromRegistry() {
-    return GetBaseFolderPrefixFromRegistry(NDLL::GetModuleDirPrefix());
 }
 
 static HRESULT GetCoderClass(Func_GetMethodProperty getMethodProperty, UInt32 index, PROPID propId,

@@ -15,7 +15,6 @@
  */
 
 #include "formats/fat/fat.h"
-#include "text/nls/system.h"
 
 /*
  * Maximum buffer size of short name.

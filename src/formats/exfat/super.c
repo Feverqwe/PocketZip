@@ -126,7 +126,6 @@ int exfat_read_boot_sector(struct super_block *sb)
 	sbi->vol_flags = le16_to_cpu(p_boot->vol_flags);
 	sbi->active_fat = sbi->vol_flags & VOLUME_ACTIVE_FAT;
 	sbi->vol_flags_persistent = sbi->vol_flags & (VOLUME_DIRTY | MEDIA_FAILURE);
-	sbi->clu_srch_ptr = EXFAT_FIRST_CLUSTER;
 
 	/* check consistencies */
 	if ((u64)sbi->num_FAT_sectors << p_boot->sect_size_bits <
@@ -146,15 +145,6 @@ int exfat_read_boot_sector(struct super_block *sb)
 		exfat_warn(sb, "Volume was not properly unmounted. Some data may be corrupt. Please run fsck.");
 	if (sbi->vol_flags & MEDIA_FAILURE)
 		exfat_warn(sb, "Medium has reported failures. Some data may be lost.");
-
-	/*
-	 * Set to the max possible volume size for this volume's cluster size so
-	 * that any integer overflow from bytes to cluster size conversion is
-	 * checked in inode_newsize_ok(). Clamped to MAX_LFS_FILESIZE for 32-bit
-	 * machines.
-	 */
-	sb->s_maxbytes = min(MAX_LFS_FILESIZE,
-			     exfat_cluster_to_bytes(sbi, (loff_t)EXFAT_MAX_NUM_CLUSTER));
 
 	/* check logical sector size */
 	if (exfat_calibrate_blocksize(sb, 1 << p_boot->sect_size_bits))

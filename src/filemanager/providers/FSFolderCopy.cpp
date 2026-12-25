@@ -143,17 +143,14 @@ HRESULT CCopyStateIO::MyCopyFile(CFSTR inPath, CFSTR outPath, DWORD attrib) {
     return S_OK;
 }
 
-bool CCopyStateIO::MyCopyFile(const QString &inPath, const QString &outPath,
-                              QFileDevice::Permissions attrib) {
-    Q_UNUSED(attrib)
-    ErrorFileIndex = -1;
-    ErrorMessage.clear();
-    CurrentSize = 0;
+bool CCopyStateIO::MyCopyFile(const QString &inPath, const QString &outPath) {
     const FString input = us2fs(QDir::toNativeSeparators(inPath).toStdWString().c_str());
     const FString output = us2fs(QDir::toNativeSeparators(outPath).toStdWString().c_str());
     NWindows::NFile::NFind::CFileInfo metadata;
     if (!metadata.Find(input) || metadata.IsOsSymLink()) {
         ErrorFileIndex = 0;
+        ErrorMessage.clear();
+        CurrentSize = 0;
         return true;
     }
     return MyCopyFile(input, output, metadata.GetWinAttrib()) == S_OK;
@@ -238,10 +235,8 @@ bool CCopyState::CopyFile_Sys(CFSTR oldFile, CFSTR newFile) {
 }
 #endif
 
-bool CCopyState::CopyFile_Sys(const QString &oldFile, const QString &newFile,
-                              QFileDevice::Permissions attrib) {
+bool CCopyState::CopyFile_Sys(const QString &oldFile, const QString &newFile) {
 #ifdef _WIN32
-    Q_UNUSED(attrib)
     const std::wstring oldWide = QDir::toNativeSeparators(oldFile).toStdWString();
     const std::wstring newWide = QDir::toNativeSeparators(newFile).toStdWString();
     FileSize = quint64(QFileInfo(oldFile).size());
@@ -266,7 +261,7 @@ bool CCopyState::CopyFile_Sys(const QString &oldFile, const QString &newFile,
             return false;
         return !Progress || Progress(completed);
     };
-    if (!state2.MyCopyFile(oldFile, newFile, attrib)) {
+    if (!state2.MyCopyFile(oldFile, newFile)) {
         if (!targetExistedBefore)
             QFile::remove(newFile);
         ErrorMessage = QCoreApplication::translate("FSFolderCopy", "Operation canceled.");
@@ -296,9 +291,7 @@ class QtMoveFileProgress final : public NWindows::NFile::NDir::ICopyFileProgress
     CCopyState &state_;
 };
 
-bool CCopyState::MoveFile_Sys(const QString &oldFile, const QString &newFile,
-                              QFileDevice::Permissions attrib) {
-    Q_UNUSED(attrib)
+bool CCopyState::MoveFile_Sys(const QString &oldFile, const QString &newFile) {
     // POSIX MyMoveFile_with_Progress copies EXDEV files; directories must
     // return to CopyFolder's recursive source branch instead.
     if (QFileInfo(oldFile).isDir())
@@ -440,8 +433,8 @@ bool CopyFile_Ask(CCopyState &state, const QString &srcPath, const QFileInfo &sr
         return state.CallProgress();
     }
     const bool copied = state.MoveMode
-                            ? state.MoveFile_Sys(srcPath, destPathNew, srcFileInfo.permissions())
-                            : state.CopyFile_Sys(srcPath, destPathNew, srcFileInfo.permissions());
+                            ? state.MoveFile_Sys(srcPath, destPathNew)
+                            : state.CopyFile_Sys(srcPath, destPathNew);
     if (!copied) {
         if (state.ErrorMessage.isEmpty())
             state.ErrorMessage =
@@ -484,7 +477,7 @@ bool CopyFolder(CCopyState &state, const QString &srcPath, const QString &destPa
             QCoreApplication::translate("FSFolderCopy", "Source unavailable: %1").arg(srcPath));
     const QFileInfo destination(destPath);
     const bool destinationExisted = destination.exists();
-    if (state.MoveMode && state.MoveFile_Sys(srcPath, destPath, source.permissions()))
+    if (state.MoveMode && state.MoveFile_Sys(srcPath, destPath))
         return true;
     if (QtIsFileSystemLink(destPath))
         return ReportError(state, QCoreApplication::translate("qtfiletransfertransaction",
@@ -500,8 +493,7 @@ bool CopyFolder(CCopyState &state, const QString &srcPath, const QString &destPa
     state.CreatedDirectory |= !destinationExisted;
 
     NWindows::NFile::NFind::CEnumerator enumerator;
-    const std::wstring sourceWide = QDir::toNativeSeparators(srcPath).toStdWString();
-    FString prefix = us2fs(sourceWide.c_str());
+    FString prefix = nativeSource;
     prefix.Add_PathSepar();
     enumerator.SetDirPrefix(prefix);
     for (;;) {
@@ -551,6 +543,19 @@ bool CopyFolder(CCopyState &state, const QString &srcPath, const QString &destPa
             state,
             QCoreApplication::translate("FSFolderCopy", "Cannot remove folder: %1").arg(srcPath));
     return true;
+}
+
+static HRESULT CopySelectedItem(CCopyState &state, const FString &sourcePath,
+                                const FString &targetPath, bool directory) {
+    if (directory && state.IsAltStreamsDest)
+        return SendMessageError(state.Callback, k_CannotCopyDirToAltStream, sourcePath);
+    const QString source = QDir::fromNativeSeparators(QString::fromWCharArray(fs2us(sourcePath)));
+    const QString target = QDir::fromNativeSeparators(QString::fromWCharArray(fs2us(targetPath)));
+    if (directory)
+        return CopyFolder(state, source, target) ? S_OK : E_ABORT;
+    if (CopyFile_Ask(state, source, QFileInfo(source), target))
+        return S_OK;
+    return state.ProgressResult != S_OK ? state.ProgressResult : E_ABORT;
 }
 
 Z7_COM7F_IMF(CFSFolder::CopyTo(Int32 moveMode, const UInt32 *indices, UInt32 numItems,
@@ -610,17 +615,7 @@ Z7_COM7F_IMF(CFSFolder::CopyTo(Int32 moveMode, const UInt32 *indices, UInt32 num
         if (!isDirectPath)
             destPath2 += fi.Name;
         const FString srcPath = _path + GetRelPath(fi);
-        const QString source = QDir::fromNativeSeparators(QString::fromWCharArray(fs2us(srcPath)));
-        const QString target =
-            QDir::fromNativeSeparators(QString::fromWCharArray(fs2us(destPath2)));
-        if (fi.IsDir() && !fi.IsOsSymLink()) {
-            if (isAltDest) {
-                RINOK(SendMessageError(callback, k_CannotCopyDirToAltStream, srcPath))
-            } else if (!CopyFolder(state, source, target))
-                return E_ABORT;
-        } else if (!CopyFile_Ask(state, source, QFileInfo(source), target)) {
-            return state.ProgressResult != S_OK ? state.ProgressResult : E_ABORT;
-        }
+        RINOK(CopySelectedItem(state, srcPath, destPath2, fi.IsDir() && !fi.IsOsSymLink()))
     }
     return S_OK;
 }
@@ -712,16 +707,7 @@ HRESULT CopyFileSystemItems(const UStringVector &itemsPaths, const FString &dest
         }
         FString destPath = destDirPrefix;
         destPath += fi.Name;
-        const QString source = QDir::fromNativeSeparators(QString::fromWCharArray(fs2us(path)));
-        const QString target = QDir::fromNativeSeparators(QString::fromWCharArray(fs2us(destPath)));
-        if (fi.IsDir() && !fi.IsOsSymLink()) {
-            if (isAltDest) {
-                RINOK(SendMessageError(callback, k_CannotCopyDirToAltStream, path))
-            } else if (!CopyFolder(state, source, target))
-                return E_ABORT;
-        } else if (!CopyFile_Ask(state, source, QFileInfo(source), target)) {
-            return state.ProgressResult != S_OK ? state.ProgressResult : E_ABORT;
-        }
+        RINOK(CopySelectedItem(state, path, destPath, fi.IsDir() && !fi.IsOsSymLink()))
     }
     return S_OK;
 }

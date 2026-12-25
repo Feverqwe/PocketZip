@@ -1,24 +1,23 @@
 #include "fileops/volumes/qtvolumemounts.h"
+#include <QSet>
 #include <QStorageInfo>
 
 QList<QtVolumeMount> QtSystemVolumeMounts() {
     QList<QtVolumeMount> result;
+    QSet<QString> paths;
     QList<QStorageInfo> volumes = QStorageInfo::mountedVolumes();
     volumes.prepend(QStorageInfo::root());
     for (const QStorageInfo &volume : volumes) {
         if (!volume.isValid() || !volume.isReady())
             continue;
         const QString path = volume.rootPath();
-        if (path.isEmpty())
+        if (path.isEmpty() || paths.contains(path))
             continue;
-        bool duplicate = false;
-        for (const QtVolumeMount &existing : result)
-            duplicate |= existing.path == path;
-        if (duplicate)
-            continue;
+        paths.insert(path);
         QtVolumeMount mount;
         mount.path = path;
-        mount.name = volume.displayName().isEmpty() ? path : volume.displayName();
+        const QString name = volume.displayName();
+        mount.name = name.isEmpty() ? path : name;
         mount.fileSystem = QString::fromUtf8(volume.fileSystemType());
         const QString type = mount.fileSystem.toLower();
         mount.network = type == "smbfs" || type == "cifs" || type == "nfs" || type == "nfs4" ||
@@ -28,10 +27,7 @@ QList<QtVolumeMount> QtSystemVolumeMounts() {
         mount.availableBytes = volume.bytesAvailable();
         result.append(mount);
     }
-    bool hasRoot = false;
-    for (const QtVolumeMount &mount : result)
-        hasRoot |= mount.path == QStringLiteral("/");
-    if (!hasRoot)
+    if (!paths.contains(QStringLiteral("/")))
         result.prepend({QStringLiteral("/"), QStringLiteral("/"), {}});
     return result;
 }

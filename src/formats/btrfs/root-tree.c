@@ -27,57 +27,29 @@ static void btrfs_read_root_item(struct extent_buffer *eb, int slot, struct btrf
     }
 }
 
-int btrfs_find_root(struct btrfs_root *root, const struct btrfs_key *search_key,
-                    struct btrfs_path *path, struct btrfs_root_item *root_item,
-                    struct btrfs_key *root_key) {
-    struct btrfs_key found_key;
-    struct extent_buffer *l;
-    int ret;
-    int slot;
-
-    ret = btrfs_search_slot(NULL, root, search_key, path, 0, 0);
-    if (ret < 0)
-        return ret;
-
-    if (search_key->offset != -1ULL) { /* the search key is exact */
-        if (ret > 0)
-            goto out;
-    } else {
-        /*
-         * Key with offset -1 found, there would have to exist a root
-         * with such id, but this is out of the valid range.
-         */
-        if (unlikely(ret == 0)) {
-            ret = -EUCLEAN;
-            goto out;
+int btrfs_find_root(struct btrfs_root *root, u64 id, struct btrfs_root_item *item) {
+    const struct btrfs_key key = {id, BTRFS_ROOT_ITEM_KEY, UINT64_MAX};
+    struct btrfs_path path = {0};
+    int ret = btrfs_search_slot(root, &key, &path);
+    if (!ret) {
+        /* A root cannot have the reserved maximum key offset. */
+        ret = -EUCLEAN;
+    } else if (ret > 0 && path.slots[0] > 0) {
+        struct extent_buffer *leaf = path.nodes[0];
+        const int slot = path.slots[0] - 1;
+        struct btrfs_key found_key;
+        btrfs_item_key_to_cpu(leaf, &found_key, slot);
+        if (found_key.objectid == id && found_key.type == BTRFS_ROOT_ITEM_KEY) {
+            const u32 size = btrfs_item_size(leaf, slot);
+            if (size == sizeof(*item) || size == btrfs_legacy_root_item_size()) {
+                memset(item, 0, sizeof(*item));
+                btrfs_read_root_item(leaf, slot, item);
+                ret = 0;
+            } else {
+                ret = -EUCLEAN;
+            }
         }
-        if (path->slots[0] == 0)
-            goto out;
-        path->slots[0]--;
-        ret = 0;
     }
-
-    l = path->nodes[0];
-    slot = path->slots[0];
-
-    btrfs_item_key_to_cpu(l, &found_key, slot);
-    if (found_key.objectid != search_key->objectid || found_key.type != BTRFS_ROOT_ITEM_KEY) {
-        ret = 1;
-        goto out;
-    }
-
-    if (root_item) {
-        if (btrfs_item_size(l, slot) != sizeof(*root_item) &&
-            btrfs_item_size(l, slot) != btrfs_legacy_root_item_size()) {
-            ret = -EUCLEAN;
-            goto out;
-        }
-        memset(root_item, 0, sizeof(*root_item));
-        btrfs_read_root_item(l, slot, root_item);
-    }
-    if (root_key)
-        memcpy(root_key, &found_key, sizeof(found_key));
-out:
-    btrfs_release_path(path);
+    btrfs_release_path(&path);
     return ret;
 }

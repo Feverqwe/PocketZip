@@ -220,7 +220,7 @@ HRESULT CThreadCrc::ProcessVirt() {
     FString path;
     NFind::CFileInfo fi;
     UInt64 numFiles = 0;
-    UInt64 numItems = 0, numItems_Prev = 0;
+    UInt64 numItems = 0;
     UInt64 totalSize = 0;
 
     for (;;) {
@@ -236,23 +236,7 @@ HRESULT CThreadCrc::ProcessVirt() {
             totalSize += fi.Size;
             numFiles++;
         }
-        numItems++;
-        bool needPrint = false;
-        // if (fi.IsDir())
-        {
-            if (numItems - numItems_Prev >= 100) {
-                needPrint = true;
-                numItems_Prev = numItems;
-            }
-        }
-        /*
-        else if (numFiles - numFiles_Prev >= 200)
-        {
-          needPrint = true;
-          numFiles_Prev = numFiles;
-        }
-        */
-        if (needPrint) {
+        if (++numItems % 100 == 0) {
             RINOK(sync.ScanProgress(numFiles, totalSize, path, fi.IsDir()))
         }
     }
@@ -318,9 +302,10 @@ HRESULT CThreadCrc::ProcessVirt() {
             }
         }
         if (error == 0) {
-            Hash.Final(fi.IsDir(), false, fs2us(path));
+            const UString logicalPath = fs2us(path);
+            Hash.Final(fi.IsDir(), false, logicalPath);
             if (!fi.IsDir())
-                AddCompletedFileHashes(CompletedFiles, fs2us(path), Hash);
+                AddCompletedFileHashes(CompletedFiles, logicalPath, Hash);
         }
         RINOK(sync.Set_NumBytesCur(errorsFilesSize + Hash.FilesSize))
     }
@@ -369,7 +354,6 @@ HRESULT CalculateFileCrc(const UString &methodName, const CExternalCodecs *exter
 
         t.Enumerator.EnterToDirs = enterToDirs;
 
-        t.ShowCompressionInfo = false;
 
         const UString title = LangString(IDS_CHECKSUM_CALCULATING);
 

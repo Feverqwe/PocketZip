@@ -127,19 +127,13 @@ Z7_COM7F_IMF(CDecoder::Code(ISequentialInStream *inStream, ISequentialOutStream 
     bool readWasFinished = false;
     SRes sres = SZ_OK;
     HRESULT hres = S_OK;
-    HRESULT hres_Read = S_OK;
 
     for (;;) {
         if (_state.inPos == _state.inLim && !readWasFinished) {
             _state.inPos = 0;
             _state.inLim = _inBufSize;
-            hres_Read = ReadStream(inStream, _inBuf, &_state.inLim);
-            RINOK(hres_Read)
-            // _state.inLim -= 5; readWasFinished = True; // for debug
-            if (_state.inLim != _inBufSize || hres_Read != S_OK) {
-                // hres_Read = 99; // for debug
-                readWasFinished = True;
-            }
+            RINOK(ReadStream(inStream, _inBuf, &_state.inLim))
+            readWasFinished = _state.inLim != _inBufSize;
         }
         {
             const size_t inPos_Start = _state.inPos;
@@ -208,25 +202,16 @@ Z7_COM7F_IMF(CDecoder::Code(ISequentialInStream *inStream, ISequentialOutStream 
              - SZ_ERROR_INPUT_EOF   : if ZSTD_STATUS_NEEDS_MORE_INPUT
         */
         _inProcessed -= ResInfo.extraSize;
-        if (hres_Read != S_OK && _state.inLim == _state.inPos && readWasFinished) {
-            /* if (there is stream reading error,
-                 and decoding was stopped because of end of input stream),
-                 then we use reading error as main error code */
-            if (sres == SZ_OK || sres == SZ_ERROR_INPUT_EOF || sres == SZ_ERROR_NO_ARCHIVE)
-                hres = hres_Read;
-        }
         if (sres == SZ_ERROR_INPUT_EOF && !FinishMode) {
             /* SZ_ERROR_INPUT_EOF case is allowed case for (!FinishMode) mode.
                So we restore SZ_OK result for that case: */
             ResInfo.decode_SRes = sres = SZ_OK;
         }
-        if (hres == S_OK) {
-            hres = SResToHRESULT(sres);
-            if (hres == S_OK && FinishMode) {
-                if ((inSize && *inSize != _inProcessed) || ResInfo.is_NonFinishedFrame ||
-                    (outSize && (*outSize != writtenSize || writtenSize != _state.outProcessed)))
-                    hres = S_FALSE;
-            }
+        hres = SResToHRESULT(sres);
+        if (hres == S_OK && FinishMode) {
+            if ((inSize && *inSize != _inProcessed) || ResInfo.is_NonFinishedFrame ||
+                (outSize && (*outSize != writtenSize || writtenSize != _state.outProcessed)))
+                hres = S_FALSE;
         }
     }
     return hres;
@@ -241,7 +226,6 @@ Z7_COM7F_IMF(CDecoder::GetInStreamProcessedSize(UInt64 *value)) {
 
 Z7_COM7F_IMF(CDecoder::SetOutStreamSize(const UInt64 *outSize)) {
     _inProcessed = 0;
-    _hres_Read = S_OK;
     _hres_Decode = S_OK;
     _writtenSize = 0;
     _readWasFinished = false;
@@ -337,10 +321,7 @@ Z7_COM7F_IMF(CDecoder::Read(void *data, UInt32 size, UInt32 *processedSize)) {
                 _wasFinished = true;
                 return _hres_Read;
             }
-            if (_state.inLim != _inBufSize || _hres_Read != S_OK) {
-                // _hres_Read = 99; // for debug
-                _readWasFinished = True;
-            }
+            _readWasFinished = _state.inLim != _inBufSize;
         }
 
         SRes sres;
@@ -364,24 +345,16 @@ Z7_COM7F_IMF(CDecoder::Read(void *data, UInt32 size, UInt32 *processedSize)) {
            So we still can have some data to flush,
            but we must all result variables .
         */
-        HRESULT hres = S_OK;
         ZstdDec_GetResInfo(_dec, &_state, sres, &ResInfo);
         sres = ResInfo.decode_SRes;
         _inProcessed -= ResInfo.extraSize;
-        if (_hres_Read != S_OK && inFinished) {
-            if (sres == SZ_OK || sres == SZ_ERROR_INPUT_EOF || sres == SZ_ERROR_NO_ARCHIVE)
-                hres = _hres_Read;
-        }
         if (sres == SZ_ERROR_INPUT_EOF && !FinishMode)
             ResInfo.decode_SRes = sres = SZ_OK;
-        if (hres == S_OK) {
-            hres = SResToHRESULT(sres);
-            if (hres == S_OK && FinishMode)
-                if (!inFinished || ResInfo.is_NonFinishedFrame ||
-                    (_state.outSize_Defined && _state.outSize != _state.outProcessed))
-                    hres = S_FALSE;
-        }
-        _hres_Decode = hres;
+        _hres_Decode = SResToHRESULT(sres);
+        if (_hres_Decode == S_OK && FinishMode &&
+            (!inFinished || ResInfo.is_NonFinishedFrame ||
+             (_state.outSize_Defined && _state.outSize != _state.outProcessed)))
+            _hres_Decode = S_FALSE;
     }
 }
 

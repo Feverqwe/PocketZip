@@ -36,7 +36,7 @@ QString PrepareExtractionDestination(ArchiveBackend &backend, QtArchiveFileResou
 
 HRESULT ExtractPanelItems(CPanel &panel, CAgentFolder &folder, const QString &output,
                           const QString &password, const ExtractionOptions &options,
-                          const CRecordVector<UInt32> &indices, bool explicitIndices,
+                          const CRecordVector<UInt32> &indices, bool panelTransfer,
                           UStringVector &messages, QtArchiveExtractReport &report) {
     CCopyToOptions sourceOptions;
     report.Purpose = options.Purpose;
@@ -61,7 +61,7 @@ HRESULT ExtractPanelItems(CPanel &panel, CAgentFolder &folder, const QString &ou
                                  ? NExtract::NPathMode::kAbsPaths
                                  : NExtract::NPathMode::kFullPaths;
     // Panel copies retain the registry-zone default. Explicit extraction has its own options.
-    if (!explicitIndices)
+    if (!panelTransfer)
         sourceOptions.NeedRegistryZone = false;
     sourceOptions.showErrorMessages = true;
     sourceOptions.overwriteMode =
@@ -87,15 +87,19 @@ void MainWindow::extractTo(const QString &destination, bool onlySelected, const 
     UInt32 count = 0;
     if (!metadata || metadata->GetNumberOfItems(&count) != S_OK || count == 0)
         return;
-    QStringList names;
-    if (onlySelected) {
-        names = selectedArchivePaths();
-        if (names.isEmpty())
-            return;
-    }
-    if (extractWithSource(destination, onlySelected, password, options, names))
+    const auto selected = onlySelected ? sourceOperatedIndices() : CRecordVector<UInt32>{};
+    if (!onlySelected || !selected.IsEmpty())
+        extractOpenArchive(destination, password, options, selected);
+}
+
+void MainWindow::extractOpenArchive(const QString &destination, const QString &password,
+                                    const ExtractionOptions &options,
+                                    const CRecordVector<UInt32> &selected, bool panelTransfer) {
+    const QStringList names = selected.IsEmpty() ? QStringList{} : archivePathsForIndices(selected);
+    if (!selected.IsEmpty() && names.isEmpty())
         return;
-    extractWithBackend(destination, names, password, options);
+    if (!extractWithSource(destination, password, options, selected, names, panelTransfer))
+        extractWithBackend(destination, names, password, options);
 }
 
 void MainWindow::extractWithBackend(const QString &destination, const QStringList &names,
@@ -106,10 +110,10 @@ void MainWindow::extractWithBackend(const QString &destination, const QStringLis
                       options);
 }
 
-bool MainWindow::extractWithSource(const QString &destination, bool onlySelected,
-                                   const QString &password, const ExtractionOptions &options,
-                                   const QStringList &names,
-                                   const CRecordVector<UInt32> *explicitIndices) {
+bool MainWindow::extractWithSource(const QString &destination, const QString &password,
+                                   const ExtractionOptions &options,
+                                   const CRecordVector<UInt32> &selected, const QStringList &names,
+                                   bool panelTransfer) {
     CPanel &panel = app_.GetFocusedPanel();
     auto *folder = projectedUi().state == State::Viewing
                        ? dynamic_cast<CAgentFolder *>(panel.GetFolder())
@@ -143,24 +147,17 @@ bool MainWindow::extractWithSource(const QString &destination, bool onlySelected
     }
     if (!extractAvailable || !sourceAvailable)
         return false;
-    const bool scoped = onlySelected || !projectedUi().archiveFolder.isEmpty() ||
+    const bool scoped = !selected.IsEmpty() || !projectedUi().archiveFolder.isEmpty() ||
                         resource->HasDirectInput() || resource->UsesNativeMetadata() ||
                         !resource->FilesystemReadLimitations().isEmpty();
-    CRecordVector<UInt32> indices;
+    CRecordVector<UInt32> allIndices;
+    const auto &indices = selected.IsEmpty() ? allIndices : selected;
     QStringList validationNames = names;
-    if (scoped) {
-        if (onlySelected)
-            indices = explicitIndices ? *explicitIndices : sourceOperatedIndices();
-        else {
-            UInt32 count = 0;
-            if (folder->GetNumberOfItems(&count) != S_OK)
-                return true;
-            for (UInt32 index = 0; index < count; ++index)
-                indices.Add(index);
-        }
-        if (indices.IsEmpty())
+    if (scoped && selected.IsEmpty()) {
+        panel.Get_ItemIndices_All(allIndices);
+        if (allIndices.IsEmpty())
             return true;
-        validationNames = archivePathsForIndices(indices);
+        validationNames = archivePathsForIndices(allIndices);
         if (validationNames.isEmpty())
             return true;
     }
@@ -168,7 +165,7 @@ bool MainWindow::extractWithSource(const QString &destination, bool onlySelected
         PrepareExtractionDestination(*backend_, *resource, destination, validationNames, options,
                                      projectedUi().archiveFolder, nativeIndexes, this);
     if (output.isEmpty()) {
-        if (explicitIndices)
+        if (panelTransfer)
             appPresentation_->CopyFinished(true);
         return true;
     }
@@ -192,7 +189,7 @@ bool MainWindow::extractWithSource(const QString &destination, bool onlySelected
             UStringVector messages;
             QtArchiveExtractReport report;
             result.Result = ExtractPanelItems(panel, *folder, output, password, options, indices,
-                                              explicitIndices != nullptr, messages, report);
+                                              panelTransfer, messages, report);
             result.ExtractStatus = std::move(report.Status);
             result.CallbackOK = !report.HadErrors;
             result.MessageWasDisplayed = report.ResultPresented;

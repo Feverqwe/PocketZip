@@ -8,6 +8,7 @@
 #include "Common/IntToString.h"
 #include "Common/MyBuffer.h"
 #include "common/collections/MyVector.h"
+#include "formats/common/openarchivewithcleanup.h"
 
 #include "Windows/PropVariant.h"
 
@@ -135,6 +136,11 @@ enum EBase64Res {
     k_Base64_RES_UnexpectedChar
 };
 
+static bool Base64TailHasZeroPadding(UInt32 value) {
+    const UInt32 paddingMask = (value & (1u << 18)) ? 3 : 15;
+    return (value & paddingMask) == 0;
+}
+
 static EBase64Res Base64ToBin(Byte *p, size_t size, const Byte **srcEnd, Byte **destEnd,
                               bool finishInput) {
     Byte *dest = p;
@@ -147,8 +153,8 @@ static EBase64Res Base64ToBin(Byte *p, size_t size, const Byte **srcEnd, Byte **
             if (val == 1)
                 res = k_Base64_RES_MaybeFinished;
             else if (finishInput && val >= (1 << 12))
-                res = (val & ((val & (1 << 18)) ? 3 : 15)) ? k_Base64_RES_UnexpectedChar
-                                                           : k_Base64_RES_Finished;
+                res = Base64TailHasZeroPadding(val) ? k_Base64_RES_Finished
+                                                     : k_Base64_RES_UnexpectedChar;
             break;
         }
         UInt32 c = Base64Code(*p++, variants);
@@ -169,7 +175,7 @@ static EBase64Res Base64ToBin(Byte *p, size_t size, const Byte **srcEnd, Byte **
             continue;
 
         if (c == k_Code_Equals) {
-            if (val >= (1 << 12) && !(val & ((val & (1 << 18)) ? 3 : 15))) {
+            if (val >= (1 << 12) && Base64TailHasZeroPadding(val)) {
                 if (val & (1 << 18)) {
                     res = k_Base64_RES_Finished;
                     break;
@@ -424,17 +430,7 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *openCallback) {
 Z7_COM7F_IMF(CHandler::Open(IInStream *stream, const UInt64 *,
                             IArchiveOpenCallback *openCallback)) {
     COM_TRY_BEGIN
-    Close();
-    HRESULT result;
-    try {
-        result = Open2(stream, openCallback);
-    } catch (...) {
-        Close();
-        throw;
-    }
-    if (result != S_OK)
-        Close();
-    return result;
+    return OpenArchiveWithCleanup(*this, [&] { return Open2(stream, openCallback); });
     COM_TRY_END
 }
 

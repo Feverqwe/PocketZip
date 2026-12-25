@@ -184,7 +184,6 @@ static int Main2(const QtGUIServiceFactory &factory, const QtGUICommandSource &c
         eo.StdInMode = options.StdInMode;
         eo.StdOutMode = options.StdOutMode;
         eo.YesToAll = options.YesToAll;
-        ecs->YesToAll = options.YesToAll;
         eo.TestMode = options.Command.IsTestCommand();
 
 #ifndef Z7_SFX

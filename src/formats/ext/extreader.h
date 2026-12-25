@@ -54,12 +54,17 @@ uint32_t ext_linux_read_limitations(const struct ext_volume *);
 /* Copies descriptors and their availability; caller buffers are not retained. */
 int ext_linux_prepare_groups(struct ext_volume *, const void *descriptors, const uint8_t *available,
                              uint32_t groups);
-uint8_t ext_linux_group_availability(const struct ext_volume *, uint32_t group);
+struct ext_group_info {
+    uint64_t block_bitmap, inode_bitmap, inode_table;
+    uint32_t free_inodes;
+    uint16_t flags;
+    uint8_t availability;
+};
+struct ext_group_info ext_linux_group(struct ext_volume *, uint32_t group);
 void ext_linux_close(struct ext_volume *);
 uint64_t ext_linux_descriptor_block(struct ext_volume *, unsigned int number);
-int ext_linux_group_check(struct ext_volume *, uint32_t group, const void *descriptor);
-int ext_linux_bitmap_check(struct ext_volume *, uint32_t group, const void *descriptor,
-                           const void *bitmap, int inode_bitmap);
+int ext_linux_bitmap_check(struct ext_volume *, uint32_t group, const void *bitmap,
+                           int inode_bitmap);
 /* Zone setup borrows callbacks only during the call. */
 struct ext_block_services {
     void *context;
@@ -67,8 +72,6 @@ struct ext_block_services {
     int (*map)(void *, uint32_t ino, uint32_t logical, uint32_t *count, uint64_t *physical);
 };
 int ext_linux_system_zone(struct ext_volume *, const struct ext_block_services *);
-int ext_linux_block_valid(struct ext_volume *, uint32_t ino, uint64_t start, uint32_t count);
-int ext_linux_blockrefs(struct ext_volume *, uint32_t ino, const void *refs, uint32_t count);
 struct ext_indirect_services {
     void *context;
     int (*read)(void *, uint64_t block, void *, size_t);
@@ -88,7 +91,6 @@ void ext_linux_inode_close(struct ext_node *);
 int ext_linux_inline_read(struct ext_node *, void *output, unsigned int size);
 typedef int (*ext_dir_emit)(void *, uint32_t ino, unsigned int type, const char *, unsigned int);
 int ext_linux_inline_directory(struct ext_node *, ext_dir_emit, void *context);
-int ext_linux_xattr_check(struct ext_node *, uint64_t block, const void *data);
 /* Private eager-Open services. ino==0 reads physical filesystem bytes; other
  * values read an EA inode without accepting holes. Callbacks return -errno. */
 typedef int (*ext_xattr_read_fn)(void *, uint32_t ino, uint64_t offset, void *, size_t);
@@ -111,9 +113,6 @@ int ext_linux_directory_hash(struct ext_volume *, uint32_t flags, uint64_t direc
                              const struct pocketzip_fscrypt_inode *, int root_hash_version,
                              int linear, const void *record, size_t record_size, uint32_t *hash,
                              uint32_t *minor_hash);
-int ext_linux_extent_check(struct ext_volume *, uint32_t ino, uint32_t seed, uint32_t root_depth,
-                           const void *block, size_t size, uint32_t depth, uint64_t physical,
-                           uint32_t logical);
 struct ext_extent_services {
     void *context;
     int (*read)(void *, uint64_t physical, void *, size_t);

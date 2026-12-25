@@ -15,6 +15,7 @@
 #include <cerrno>
 #include <memory>
 #include <set>
+#include <utility>
 #include <vector>
 
 namespace NArchive::NExfat {
@@ -80,12 +81,12 @@ class CHandler final : public IInArchive, public IInArchiveGetStream, public CMy
 enum { kpidReadLimitations = kpidUserDefined };
 
 HRESULT CHandler::ReadTree() {
-    Pending root;
+    std::vector<Pending> pending(1);
+    auto &root = pending.front();
     exfat_root_cursor(volume_.get(), &root.cursor);
     root.ancestors.push_back(root.cursor.cluster);
-    std::vector<Pending> pending{root};
     while (!pending.empty()) {
-        Pending directory = pending.back();
+        Pending directory = std::move(pending.back());
         pending.pop_back();
         for (;;) {
             Item item;
@@ -162,10 +163,8 @@ Z7_COM7F_IMF(CHandler::Open(IInStream *stream, const UInt64 *, IArchiveOpenCallb
     } cleanup{*this, input_};
     UInt64 size;
     const HRESULT sized = InStream_GetSize_SeekToEnd(stream, size);
-    if (sized != S_OK) {
-        Close();
+    if (sized != S_OK)
         return sized;
-    }
     exfat_source source{input_.get(), size, ReadContext::Read, ReadContext::Poll,
                         ReadContext::VisitCluster};
     exfat_volume *volume = nullptr;
@@ -181,13 +180,10 @@ Z7_COM7F_IMF(CHandler::Open(IInStream *stream, const UInt64 *, IArchiveOpenCallb
     else
         hr = result ? (input_->TransportResult == S_OK ? S_FALSE : input_->TransportResult)
                     : ReadTree();
-    input_->OpenCallback = nullptr;
     if (hr == S_OK && rootIncomplete_ && items_.empty()) {
         hr = S_FALSE;
         cleanup.rootUnavailable = true;
     }
-    if (hr != S_OK)
-        Close();
     cleanup.accepted = hr == S_OK;
     return hr;
     COM_TRY_END
@@ -237,9 +233,6 @@ Z7_COM7F_IMF(CHandler::GetProperty(UInt32 index, PROPID id, PROPVARIANT *value))
         prop = directory;
         break;
     case kpidSize:
-        if (!directory)
-            prop = UInt64(item.entry.size);
-        break;
     case kpidPackSize:
         if (!directory)
             prop = UInt64(item.entry.size);
@@ -296,18 +289,12 @@ Z7_COM7F_IMF(CHandler::GetArchiveProperty(PROPID id, PROPVARIANT *value)) {
             warning += text;
         };
         if (status & 2)
-            warning = "Volume was not properly unmounted. Some data may be corrupt.";
-        if (status & 4) {
-            if (!warning.IsEmpty())
-                warning += '\n';
-            warning += "Medium has reported failures. Some data may be lost.";
-        }
-        if (directoryLimitations_) {
-            if (!warning.IsEmpty())
-                warning += '\n';
-            warning += "Some exFAT directories could not be read completely. Files or names may be "
-                       "missing. Readable files remain accessible.";
-        }
+            append("Volume was not properly unmounted. Some data may be corrupt.");
+        if (status & 4)
+            append("Medium has reported failures. Some data may be lost.");
+        if (directoryLimitations_)
+            append("Some exFAT directories could not be read completely. Files or names may be "
+                   "missing. Readable files remain accessible.");
         const uint32_t limits = exfat_volume_limitations(volume_.get());
         if (limits & EXFAT_READ_SHORT_SOURCE)
             append("The exFAT source is shorter than the declared volume. Some files may be "
@@ -402,15 +389,16 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 count, Int32 testMo
     input_->Completed = 0;
     input_->TransportResult = S_OK;
     input_->CallbackResult = S_OK;
-    input_->ExtractCallback = callback;
-    struct ResetCallback {
-        IArchiveExtractCallback *&callback;
-        ~ResetCallback() { callback = nullptr; }
-    } reset{input_->ExtractCallback};
     HRESULT result = S_OK;
-    for (UInt32 i = 0; i < count && result == S_OK; ++i)
-        result = ExtractItem(all ? i : indices[i], testMode, callback);
-    input_->ExtractCallback = nullptr;
+    {
+        input_->ExtractCallback = callback;
+        struct ResetCallback {
+            IArchiveExtractCallback *&callback;
+            ~ResetCallback() { callback = nullptr; }
+        } reset{input_->ExtractCallback};
+        for (UInt32 i = 0; i < count && result == S_OK; ++i)
+            result = ExtractItem(all ? i : indices[i], testMode, callback);
+    }
     if (result == S_OK && rootIncomplete_ &&
         (all || (count && count == items_.size() &&
                  std::set<UInt32>(indices, indices + count).size() == count))) {

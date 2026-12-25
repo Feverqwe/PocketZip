@@ -16,7 +16,7 @@ struct CPhysTempBuffer {
     ~CPhysTempBuffer() { MidFree(buffer); }
 };
 
-static HRESULT CopyFileSpec(CFSTR fromPath, CFSTR toPath, bool writeToDisk, UInt64 fileSize,
+static HRESULT CopyFileSpec(CFSTR fromPath, CFSTR toPath, UInt64 fileSize,
                             UInt32 bufferSize, UInt64 progressStart, IProgress *progress) {
     NIO::CInFile inFile;
     if (!inFile.Open(fromPath))
@@ -27,10 +27,7 @@ static HRESULT CopyFileSpec(CFSTR fromPath, CFSTR toPath, bool writeToDisk, UInt
     }
 
     NIO::COutFile outFile;
-    if (writeToDisk) {
-        if (!outFile.Open(toPath, FILE_SHARE_WRITE, OPEN_EXISTING, 0))
-            return GetLastError_noZero_HRESULT();
-    } else if (!outFile.Create_NEW(toPath))
+    if (!outFile.Create_NEW(toPath))
         return GetLastError_noZero_HRESULT();
 
     CPhysTempBuffer tempBuffer;
@@ -51,12 +48,6 @@ static HRESULT CopyFileSpec(CFSTR fromPath, CFSTR toPath, bool writeToDisk, UInt
         if (processedSize == 0)
             break;
         curSize = processedSize;
-        if (writeToDisk) {
-            const UInt32 kMask = 0x1FF;
-            curSize = (curSize + kMask) & ~kMask;
-            if (curSize > bufferSize)
-                return E_FAIL;
-        }
         if (!outFile.Write(tempBuffer.buffer, curSize, processedSize))
             return GetLastError_noZero_HRESULT();
         if (curSize != processedSize)
@@ -158,7 +149,7 @@ Z7_COM7F_IMF(CFSDrives::CopyTo(Int32 moveMode, const UInt32 *indices, UInt32 num
 
         const UInt32 kBufferSize = (4 << 20);
         const UInt32 bufferSize = (di.DriveType == DRIVE_REMOVABLE) ? (18 << 10) * 4 : kBufferSize;
-        RINOK(CopyFileSpec(srcPath, us2fs(destPathResult), false, fileSize, bufferSize,
+        RINOK(CopyFileSpec(srcPath, us2fs(destPathResult), fileSize, bufferSize,
                            completedSize, callback))
         completedSize += fileSize;
     }

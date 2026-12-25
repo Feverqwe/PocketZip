@@ -9,7 +9,7 @@ int btrfs_read_xattrs(struct btrfs_file *file, void *context, btrfs_xattr_emit e
     struct btrfs_root *root = &file->root;
     struct btrfs_key key = {file->inode.info.ino, BTRFS_XATTR_ITEM_KEY, 0}, found_key;
     struct btrfs_path path = {0};
-    int ret = btrfs_search_slot_for_read(root, &key, &path, 1, 0);
+    int ret = btrfs_search_slot_for_read(root, &key, &path);
     while (!ret) {
         struct extent_buffer *leaf = path.nodes[0];
         const int slot = path.slots[0];
@@ -44,7 +44,7 @@ int btrfs_read_xattrs(struct btrfs_file *file, void *context, btrfs_xattr_emit e
                 goto out;
             cur += sizeof(*di) + name_len + data_len;
         }
-        ret = btrfs_next_item(root, &path);
+        ret = btrfs_next_item(&path);
     }
     if (ret > 0)
         ret = 0;

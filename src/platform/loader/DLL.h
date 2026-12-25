@@ -14,7 +14,6 @@ void *GetProcAddress(HMODULE module, LPCSTR procName);
 namespace NWindows {
 namespace NDLL {
 
-#ifdef _WIN32
 /* Win32: Don't call CLibrary::Free() and FreeLibrary() from another
     FreeLibrary() code: detaching code in DLL entry-point or in
     destructors of global objects in DLL module. */
@@ -47,47 +46,11 @@ class CLibrary {
     }
 
     bool Free() throw();
+#ifdef _WIN32
     bool LoadEx(CFSTR path, DWORD flags = LOAD_LIBRARY_AS_DATAFILE) throw();
-    bool Load(CFSTR path) throw();
-};
-
-#else
-
-class CLibrary {
-    HMODULE _module;
-
-  public:
-    CLibrary() : _module(NULL) {}
-    ~CLibrary() { Free(); }
-
-    // The source File Manager's parent links transfer libraries after copying
-    // an empty link. Extend POSIX with the original Windows guard/transfer bodies.
-    CLibrary(const CLibrary &c) : _module(NULL) {
-        if (c._module) {
-            // we need non const to reference from original item
-            // c._module = NULL;
-            throw 20230102;
-        }
-    }
-
-    HMODULE Get_HMODULE() const { return _module; }
-    bool IsLoaded() const { return (_module != NULL); }
-
-    void Attach(HMODULE m) {
-        Free();
-        _module = m;
-    }
-    HMODULE Detach() {
-        const HMODULE m = _module;
-        _module = NULL;
-        return m;
-    }
-
-    bool Free() throw();
-    bool Load(CFSTR path) throw();
-};
-
 #endif
+    bool Load(CFSTR path) throw();
+};
 
 bool MyGetModuleFileName(FString &path);
 FString GetModuleDirPrefix();

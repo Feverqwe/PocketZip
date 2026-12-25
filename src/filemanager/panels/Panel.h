@@ -24,7 +24,6 @@
 #include "filemanager/panels/qtpanellist.h"
 #include "fileops/native/FileDir.h"
 #include "fileops/patterns/Wildcard.h"
-#include "platform/loader/DLL.h"
 #include "platform/process/qtexternalprocess.h"
 #include "platform/temp/qtownedtempregistry.h"
 #include "settings/ViewSettings.h"
@@ -193,7 +192,6 @@ struct CFolderLink : public CTempFileInfo {
                     //    VirtFileSystem was used
                     //    archive was fully extracted to memory.
     bool UsePassword;
-    NWindows::NDLL::CLibrary Library;
     CMyComPtr<IFolderFolder>
         ParentFolder;         // can be NULL, if parent is FS folder (in _parentFolders[0])
     UString ParentFolderPath; // including tail slash (doesn't include paths parts of parent in next
@@ -270,7 +268,7 @@ class CPanel : public QObject {
     explicit CPanel(IFolderFolder *folder);
     void ReleasePanel();
     UString GetResumeFolderPath() const;
-    void ExitExternalWorkers(bool hardExit);
+    void ExitExternalWorkers();
     bool HasExternalWorkers() const;
     void RebindWindowHost(QWidget *window, CPanelCallback *callback);
     void AttachAddressFocus(std::function<void()> focus) {
@@ -603,7 +601,6 @@ class CPanel : public QObject {
     bool IsThereReadOnlyFolder() const;
     bool DoesItSupportOperations() const { return _folderOperations != NULL; }
     bool CheckBeforeUpdate(UINT resourceID);
-    bool CorrectFsPath(const UString &path, UString &result);
     HRESULT CreateFolder(UString name, QString &error, const CFmSettings &listSettings,
                          QString *destinationDirectory = nullptr,
                          QString *publishedArchive = nullptr);
@@ -639,8 +636,6 @@ class CPanel : public QObject {
     HRESULT InitColumns();
     // Original native column-order validation, consumed during Qt publication.
     bool GetColumnOrder(CIntArr &columns) const;
-    void AddColumn(const CPropColumn &prop);
-    void DeleteColumn(unsigned index);
     // Qt's popup supplies the selected source catalog index.
     void ShowColumnsContextMenu(unsigned index);
     // Source load stage; workers carry their original result before properties.
@@ -737,7 +732,6 @@ class CPanel : public QObject {
     CMyComPtr<IFolderAltStreams> _folderAltStreams;
     CMyComPtr<IFolderOperations> _folderOperations;
     CObjectVector<CFolderLink> _parentFolders;
-    NWindows::NDLL::CLibrary _library;
     bool _flatMode = false;
     bool _flatModeForDisk = false;
     bool _flatModeForArc = false;

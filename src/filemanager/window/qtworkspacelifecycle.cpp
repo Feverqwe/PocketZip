@@ -49,7 +49,7 @@ bool QtWindowWorkspace::PreparePanelForShow(unsigned panel) {
                                        opened) == S_OK;
 }
 
-void QtWindowWorkspace::ExitExternalWorkers(bool hardExit) {
+void QtWindowWorkspace::ExitExternalWorkers() {
     for (auto &source : window_.app_.Panels)
-        source.ExitExternalWorkers(hardExit);
+        source.ExitExternalWorkers();
 }

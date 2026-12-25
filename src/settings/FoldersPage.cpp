@@ -55,17 +55,16 @@ CFoldersPage::CFoldersPage(const QString &settingsPath, QWidget *parent)
     layout->addWidget(_workBrowse, 3, 1);
     layout->setColumnStretch(0, 1);
     layout->setRowStretch(4, 1);
-    connect(_workModes, &QButtonGroup::idClicked, this,
-            [this](int id) { OnButtonClicked(unsigned(id)); });
-    connect(_workBrowse, &QPushButton::clicked, this,
-            [this] { OnButtonClicked(IDB_FOLDERS_WORK_PATH); });
+    LoadSettings();
+    connect(_workModes, &QButtonGroup::idClicked, this, [this] {
+        MyEnableControls();
+        ModifiedEvent();
+    });
+    connect(_workBrowse, &QPushButton::clicked, this, &CFoldersPage::OnFoldersWorkButtonPath);
     connect(m_WorkPath, &QLineEdit::textChanged, this, &CFoldersPage::ModifiedEvent);
-    OnInit();
 }
 
-bool CFoldersPage::OnInit() {
-    _initMode = true;
-    _needSave = false;
+void CFoldersPage::LoadSettings() {
     NWorkDir::CInfo workDirInfo;
     workDirInfo.Load(_settingsPath);
     _workModes
@@ -74,8 +73,6 @@ bool CFoldersPage::OnInit() {
         ->setChecked(true);
     m_WorkPath->setText(ToQString(fs2us(workDirInfo.Path)));
     MyEnableControls();
-    _initMode = false;
-    return true;
 }
 
 bool CFoldersPage::UsesSpecifiedPath() const {
@@ -89,26 +86,8 @@ void CFoldersPage::MyEnableControls() {
 }
 
 void CFoldersPage::ModifiedEvent() {
-    if (!_initMode) {
-        _needSave = true;
-        Changed();
-    }
-}
-
-bool CFoldersPage::OnButtonClicked(unsigned buttonID) {
-    for (unsigned i = 0; i < kNumWorkModeButtons; i++)
-        if (buttonID == kWorkModeButtons[i]) {
-            MyEnableControls();
-            ModifiedEvent();
-            return true;
-        }
-    switch (buttonID) {
-    case IDB_FOLDERS_WORK_PATH:
-        OnFoldersWorkButtonPath();
-        return true;
-    default:
-        return false;
-    }
+    _needSave = true;
+    emit Changed();
 }
 
 void CFoldersPage::OnFoldersWorkButtonPath() {

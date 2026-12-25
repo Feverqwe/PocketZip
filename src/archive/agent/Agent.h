@@ -24,6 +24,7 @@ struct CProxyItem {
 class CAgent;
 class CAgentFolder;
 class IQtAgentOpenServices;
+class QtArchiveFileResource;
 struct CExtractNtOptions;
 enum AGENT_OP {
     AGENT_OP_Uni,
@@ -111,7 +112,6 @@ class CAgentFolder final : public IFolderFolder,
               CAgent *agent);
     HRESULT BindToFolder_Internal(unsigned proxyDirIndex, IFolderFolder **resultFolder);
     HRESULT BindToDirectoryView(IFolderFolder **resultFolder);
-    HRESULT BindToAltStreams_Internal(unsigned proxyDirIndex, IFolderFolder **resultFolder);
     int GetRealIndex(unsigned index) const;
     UString GetName(UInt32 index) const;
     UString GetFullPrefix(UInt32 index) const;
@@ -142,6 +142,7 @@ class CAgentFolder final : public IFolderFolder,
     friend class CAgent;
     void RestorePath(const UStringVector &pathParts, bool isAltStreamFolder);
     void LoadFolder(unsigned dirIndex);
+    HRESULT ResolveItemName(UInt32 index, const wchar_t **name, unsigned *len) const;
     void GetPrefix(UInt32 index, UString &prefix) const;
     int CompareItems3(UInt32 index1, UInt32 index2, PROPID propID);
     int CompareItems2(UInt32 index1, UInt32 index2, PROPID propID, Int32 propIsRaw);
@@ -220,10 +221,11 @@ class CAgent final : public IInFolderArchive,
     void KeepModeForNextOpen() { _archiveLink.KeepModeForNextOpen(); }
     HRESULT SetFolder(IFolderFolder *folder);
     HRESULT SetFiles(const wchar_t *folderPrefix, const wchar_t *const *names, UInt32 numNames);
-    HRESULT DoOperation(FStringVector *requestedPaths, FStringVector *processedPaths,
-                        CCodecs *codecs, int formatIndex, ISequentialOutStream *outArchiveStream,
-                        const Byte *stateActions, const wchar_t *sfxModule,
-                        IFolderArchiveUpdateCallback *updateCallback100) throw();
+    HRESULT UpdateFromDisk(FStringVector *requestedPaths, FStringVector *processedPaths,
+                           ISequentialOutStream *outArchiveStream,
+                           const NUpdateArchive::CActionSet &actionSet,
+                           IFolderArchiveUpdateCallback *updateCallback100,
+                           QtArchiveFileResource *resource);
     HRESULT CommonUpdate(ISequentialOutStream *outArchiveStream, unsigned numUpdateItems,
                          IArchiveUpdateCallback *updateCallback);
     HRESULT DeleteItems(ISequentialOutStream *outArchiveStream, const UInt32 *indices,

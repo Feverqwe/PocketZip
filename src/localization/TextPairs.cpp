@@ -50,7 +50,7 @@ static UString GetValueString(const wchar_t *srcString, unsigned &finishPos) {
     return result;
 }
 
-static bool GetTextPairs(const UString &srcString, CObjectVector<CTextPair> &pairs) {
+static void GetTextPairs(const UString &srcString, CObjectVector<CTextPair> &pairs) {
     pairs.Clear();
     unsigned pos = 0;
 
@@ -66,14 +66,11 @@ static bool GetTextPairs(const UString &srcString, CObjectVector<CTextPair> &pai
             continue;
         UString value = GetValueString((const wchar_t *)srcString + pos, finishPos);
         pos += finishPos;
-        if (!id.IsEmpty()) {
-            CTextPair pair;
-            pair.ID = id;
-            pair.Value = value;
-            pairs.Add(pair);
-        }
+        CTextPair pair;
+        pair.ID = id;
+        pair.Value = value;
+        pairs.Add(pair);
     }
-    return true;
 }
 
 static int ComparePairIDs(const UString &s1, const UString &s2) {
@@ -88,29 +85,19 @@ static int ComparePairItems(void *const *a1, void *const *a2, void * /* param */
     return ComparePairItems(**(const CTextPair *const *)a1, **(const CTextPair *const *)a2);
 }
 
-void CPairsStorage::Sort() { Pairs.Sort(ComparePairItems, NULL); }
-
-int CPairsStorage::FindID(const UString &id, unsigned &insertPos) const {
+int CPairsStorage::FindID(const UString &id) const {
     unsigned left = 0, right = Pairs.Size();
     while (left != right) {
         const unsigned mid = (left + right) / 2;
         const int compResult = ComparePairIDs(id, Pairs[mid].ID);
-        if (compResult == 0) {
-            insertPos = mid; // to disable GCC warning
+        if (compResult == 0)
             return (int)mid;
-        }
         if (compResult < 0)
             right = mid;
         else
             left = mid + 1;
     }
-    insertPos = left;
     return -1;
-}
-
-int CPairsStorage::FindID(const UString &id) const {
-    unsigned pos;
-    return FindID(id, pos);
 }
 
 bool CPairsStorage::GetValue(const UString &id, UString &value) const {
@@ -122,18 +109,7 @@ bool CPairsStorage::GetValue(const UString &id, UString &value) const {
     return true;
 }
 
-UString CPairsStorage::GetValue(const UString &id) const {
-    const int pos = FindID(id);
-    if (pos < 0)
-        return UString();
-    return Pairs[pos].Value;
-}
-
-bool CPairsStorage::ReadFromString(const UString &text) {
-    bool result = ::GetTextPairs(text, Pairs);
-    if (result)
-        Sort();
-    else
-        Pairs.Clear();
-    return result;
+void CPairsStorage::ReadFromString(const UString &text) {
+    GetTextPairs(text, Pairs);
+    Pairs.Sort(ComparePairItems, NULL);
 }

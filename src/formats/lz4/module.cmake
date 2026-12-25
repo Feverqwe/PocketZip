@@ -1,5 +1,6 @@
 add_library(pocketzip_lz4_frame MODULE
-    src/formats/lz4/Lz4FrameHandler.cpp src/formats/lz4/lz4framestream.cpp src/codecs/brotli/brotlimodule.cpp
+    src/formats/lz4/Lz4FrameHandler.cpp src/formats/lz4/lz4framestream.cpp src/formats/common/moduleexports.cpp
+    src/formats/common/framedarchive.cpp
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Archive/ArchiveExports.cpp
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Archive/Common/DummyOutStream.cpp
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Common/ProgressUtils.cpp
@@ -20,7 +21,7 @@ if(UNIX AND NOT APPLE)
     target_link_options(pocketzip_lz4_frame PRIVATE "-Wl,-Bsymbolic")
 endif()
 if(WIN32)
-    target_sources(pocketzip_lz4_frame PRIVATE src/codecs/brotli/brotlimodule.def)
+    target_sources(pocketzip_lz4_frame PRIVATE src/formats/common/moduleexports.def)
     target_link_libraries(pocketzip_lz4_frame PRIVATE oleaut32)
 endif()
 

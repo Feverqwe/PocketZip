@@ -41,8 +41,8 @@ class QtNavigationBar final : public QWidget {
     Q_DECLARE_TR_FUNCTIONS(QtNavigationBar)
   public:
     QtNavigationBar(QLineEdit &address, std::function<void(const QString &)> navigate,
-                    QWidget *parent = nullptr, std::function<void()> beginEdit = {});
-    void SetFolderBrowser(std::function<QtNavigationFolders(const QString &, bool)> browse);
+                    std::function<QtNavigationFolders(const QString &, bool)> browse,
+                    QWidget *parent, std::function<void()> beginEdit);
     void Edit();
     void ResumeEditing();
     void FinishEditing();
@@ -58,6 +58,7 @@ class QtNavigationBar final : public QWidget {
     void FitCrumbs();
     void ShowFolders(QToolButton &arrow, const QString &target, const QString &next);
     void CompletePath();
+    void CancelCompletion();
     class CrumbButton;
     struct Crumb {
         CrumbButton *button;
@@ -78,7 +79,7 @@ class QtNavigationBar final : public QWidget {
     std::function<void(const QString &)> navigate_;
     std::function<void()> beginEdit_;
     std::function<QtNavigationFolders(const QString &, bool)> browse_;
-    QCompleter *completion_ = nullptr;
-    QStringListModel *suggestions_ = nullptr;
-    QTimer *completionDelay_ = nullptr;
+    QStringListModel *suggestions_;
+    QCompleter *completion_;
+    QTimer *completionDelay_;
 };

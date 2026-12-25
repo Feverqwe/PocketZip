@@ -173,7 +173,7 @@ void QtPanelContextMenu::CreatePopup() {
             continue;
         const bool separator = action->isSeparator();
         const unsigned id = action->menu() ? 0u : action->property("nativeCommandID").toUInt();
-        state.projection.sourceItems.append({id, ToUString(action->text()), separator});
+        state.projection.sourceItems.append({id, separator});
         if (!separator && !action->menu())
             state.actions.insert(id, action);
     }

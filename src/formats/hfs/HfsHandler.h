@@ -13,6 +13,7 @@ namespace NArchive {
 namespace NHfs {
 
 static const UInt32 kCompressionBlockSize = 1 << 16;
+static const UInt32 kDecmpfsResourceMapSize = 50;
 
 static const UInt32 k_decmpfs_HeaderSize = 16;
 
@@ -45,6 +46,7 @@ struct CCompressHeader {
 };
 
 void MethodsMaskToProp(UInt32 methodsMask, NWindows::NCOM::CPropVariant &prop);
+bool IsDecmpfsResourceMap(const Byte *map);
 
 class CDecoder {
     CMyComPtr2_Create<ICompressCoder, NCompress::NZlib::CDecoder> _zlibDecoder;
@@ -62,11 +64,6 @@ class CDecoder {
                                       ISequentialOutStream *realOutStream, UInt64 forkSize,
                                       UInt64 unpackSize, UInt64 progressStart,
                                       IArchiveExtractCallback *extractCallback);
-
-    HRESULT ExtractResourceFork_ZBM(ISequentialInStream *inStream,
-                                    ISequentialOutStream *realOutStream, UInt64 forkSize,
-                                    UInt64 unpackSize, UInt64 progressStart,
-                                    IArchiveExtractCallback *extractCallback);
 
   public:
     HRESULT DecodeResourceBlock(const Byte *packed, UInt32 packedSize, UInt32 unpackSize, bool lzvn,

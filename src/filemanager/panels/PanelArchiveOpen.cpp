@@ -136,6 +136,11 @@ HRESULT CPanel::OpenItemInArchiveImpl(unsigned index, bool tryInternal, bool try
         MessageBox_LastError();
         return result;
     }
+    const auto publishOpenedArchive = [&] {
+        tempDirectory->DisableDeleting();
+        disableTimerProcessing.reset();
+        return RefreshListCtrl();
+    };
 
     FString tempDir = tempDirectory->GetPath();
     FString tempDirNorm = tempDir;
@@ -166,17 +171,12 @@ HRESULT CPanel::OpenItemInArchiveImpl(unsigned index, bool tryInternal, bool try
                 CMyComPtr<IInStream> subStream;
                 subSeqStream.QueryInterface(IID_IInStream, &subStream);
                 if (subStream) {
-                    HRESULT res =
+                    const HRESULT res =
                         OpenAsArc_Msg(subStream, tempFileInfo, fullVirtPath, type ? type : L"",
                                       materializeStream, failure, reportUnrecognized);
-                    if (res == S_OK) {
-                        tempDirectory->DisableDeleting();
-                        disableTimerProcessing.reset();
-                        return RefreshListCtrl();
-                    }
-                    if (res == E_ABORT || res != S_FALSE)
-                        return res;
-                    if (!tryExternal)
+                    if (res == S_OK)
+                        return publishOpenedArchive();
+                    if (res != S_FALSE || !tryExternal)
                         return res;
                     tryAsArchive = false;
                 }
@@ -352,13 +352,9 @@ HRESULT CPanel::OpenItemInArchiveImpl(unsigned index, bool tryInternal, bool try
                     _parentFolders.Back().ZoneBuf.CopyFrom(fileZone.Data, fileZone.WrittenSize);
                 }
 
-                tempDirectory->DisableDeleting();
-                disableTimerProcessing.reset();
-                return RefreshListCtrl();
+                return publishOpenedArchive();
             }
-            if (res == E_ABORT || res != S_FALSE)
-                return res;
-            if (!tryExternal)
+            if (res != S_FALSE || !tryExternal)
                 return res;
             tryAsArchive = false;
             const HRESULT flushed = virtFileSystem->FlushToDisk(true);
@@ -382,12 +378,9 @@ HRESULT CPanel::OpenItemInArchiveImpl(unsigned index, bool tryInternal, bool try
     if (tryAsArchive) {
         const HRESULT res = OpenAsArc_Msg(NULL, tempFileInfo, fullVirtPath, type ? type : L"",
                                           false, failure, reportUnrecognized);
-        if (res == S_OK) {
-            tempDirectory->DisableDeleting();
-            disableTimerProcessing.reset();
-            return RefreshListCtrl();
-        }
-        if (res == E_ABORT || res != S_FALSE)
+        if (res == S_OK)
+            return publishOpenedArchive();
+        if (res != S_FALSE)
             return res;
     }
 

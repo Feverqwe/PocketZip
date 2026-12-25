@@ -4,7 +4,8 @@ set_target_properties(pocketzip_lzlib_core PROPERTIES AUTOMOC OFF AUTOUIC OFF
     POSITION_INDEPENDENT_CODE ON C_STANDARD 99 C_STANDARD_REQUIRED ON)
 
 add_library(pocketzip_lzip MODULE
-    src/formats/lzip/lziphandler.cpp src/formats/lzip/lzipstream.cpp src/codecs/brotli/brotlimodule.cpp
+    src/formats/lzip/lziphandler.cpp src/formats/lzip/lzipstream.cpp src/formats/common/moduleexports.cpp
+    src/formats/common/framedarchive.cpp
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Archive/ArchiveExports.cpp
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Archive/Common/DummyOutStream.cpp
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Common/ProgressUtils.cpp
@@ -25,7 +26,7 @@ if(UNIX AND NOT APPLE)
     target_link_options(pocketzip_lzip PRIVATE "-Wl,-Bsymbolic")
 endif()
 if(WIN32)
-    target_sources(pocketzip_lzip PRIVATE src/codecs/brotli/brotlimodule.def)
+    target_sources(pocketzip_lzip PRIVATE src/formats/common/moduleexports.def)
     target_link_libraries(pocketzip_lzip PRIVATE oleaut32)
 endif()
 

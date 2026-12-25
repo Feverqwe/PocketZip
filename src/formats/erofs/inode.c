@@ -148,10 +148,6 @@ int erofs_read_inode(struct inode *inode)
 		goto err_out;
 	}
 
-	if (IS_ENABLED(CONFIG_EROFS_FS_POSIX_ACL) &&
-	    erofs_inode_has_noacl(inode, ptr, ofs))
-		cache_no_acl(inode);
-
 	switch (inode->i_mode & S_IFMT) {
 	case S_IFDIR:
 		vi->dot_omitted = (ifmt >> EROFS_I_DOT_OMITTED_BIT) & 1;
@@ -210,14 +206,6 @@ int erofs_read_inode(struct inode *inode)
 		vi->chunkbits = sb->s_blocksize_bits +
 			(vi->chunkformat & EROFS_CHUNK_FORMAT_BLKBITS_MASK);
 	}
-	inode_set_atime_to_ts(inode,
-			      inode_set_ctime_to_ts(inode, inode_get_mtime(inode)));
-
-	inode->i_flags &= ~S_DAX;
-	if (test_opt(&sbi->opt, DAX_ALWAYS) && S_ISREG(inode->i_mode) &&
-	    (vi->datalayout == EROFS_INODE_FLAT_PLAIN ||
-	     vi->datalayout == EROFS_INODE_CHUNK_BASED))
-		inode->i_flags |= S_DAX;
 err_out:
 	erofs_put_metabuf(&buf);
 	return err;

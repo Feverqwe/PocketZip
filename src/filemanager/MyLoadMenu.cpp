@@ -162,7 +162,6 @@ void CFileMenu::Load(IQtFileMenuServices &destMenu, unsigned startPos) {
         if (state == CommandState::Hidden ||
             (!isBigScreen && (state == CommandState::Disabled || item.IsSeparator())))
             continue;
-        destMenu.CopyPopMenu_IfRequired(item);
         if (destMenu.InsertItem(startPos, item)) {
             if (state == CommandState::Disabled)
                 destMenu.EnableItem(startPos, false);

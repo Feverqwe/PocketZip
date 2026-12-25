@@ -25,6 +25,7 @@
 #include "7zip/Archive/IArchive.h"
 
 #include "formats/common/HandlerOut.h"
+#include "formats/common/openarchivewithcleanup.h"
 
 using namespace NWindows;
 
@@ -603,17 +604,7 @@ HRESULT CHandler::Open2(IInStream *inStream, /* UInt32 flags, */ IArchiveOpenCal
 
 Z7_COM7F_IMF(CHandler::Open(IInStream *inStream, const UInt64 *, IArchiveOpenCallback *callback)) {
     COM_TRY_BEGIN
-    Close();
-    HRESULT result;
-    try {
-        result = Open2(inStream, callback);
-    } catch (...) {
-        Close();
-        throw;
-    }
-    if (result != S_OK)
-        Close();
-    return result;
+    return OpenArchiveWithCleanup(*this, [&] { return Open2(inStream, callback); });
     COM_TRY_END
 }
 

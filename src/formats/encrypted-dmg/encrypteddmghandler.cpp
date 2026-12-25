@@ -10,9 +10,13 @@
 
 namespace NArchive::NEncryptedDmg {
 class CHandler : public CHandlerCont {
+  protected:
+    enum class Kind { EncryptedDmg, SparseImage, SparseBundle };
+
+  private:
     Z7_IFACE_COM7_IMP(IInArchive_Cont)
     UInt64 size_ = 0, physical_ = 0;
-    unsigned kind_;
+    const Kind kind_;
     bool encrypted_ = false;
     int GetItem_ExtractInfo(UInt32 index, UInt64 &position, UInt64 &size) const override {
         position = 0;
@@ -22,7 +26,7 @@ class CHandler : public CHandlerCont {
     }
 
   public:
-    explicit CHandler(unsigned kind = 0) : kind_(kind) {}
+    explicit CHandler(Kind kind = Kind::EncryptedDmg) : kind_(kind) {}
 };
 static const Byte kProps[] = {kpidPath, kpidSize, kpidPackSize, kpidEncrypted};
 static const CStatProp kArcProps[] = {{nullptr, kpidEncrypted, VT_BOOL},
@@ -34,20 +38,18 @@ IMP_IInArchive_Props IMP_IInArchive_ArcProps_WITH_NAME
 Z7_COM7F_IMF(CHandler::Open(IInStream *stream, const UInt64 *, IArchiveOpenCallback *callback)) {
     COM_TRY_BEGIN
     Close();
-    if (kind_ == 2) {
+    if (kind_ == Kind::SparseBundle) {
         CMyComPtr2_Create<IInStream, NSparseImage::SparseBundleStream> bundle;
         RINOK(bundle->Open(stream, callback))
         size_ = bundle->Size();
-        physical_ = 0;
         encrypted_ = bundle->Encrypted();
         _stream = bundle;
-    } else if (kind_ == 1) {
+    } else if (kind_ == Kind::SparseImage) {
         CMyComPtr2_Create<IInStream, NSparseImage::SparseImageStream> sparse;
         RINOK(sparse->Open(stream, callback))
         size_ = sparse->Size();
         physical_ = sparse->PhysicalSize();
         _stream = sparse;
-        encrypted_ = false;
     } else {
         CMyComPtr2_Create<IInStream, DecryptStream> decrypted;
         RINOK(decrypted->Open(stream, callback))
@@ -81,7 +83,7 @@ Z7_COM7F_IMF(CHandler::GetProperty(UInt32 index, PROPID id, PROPVARIANT *value))
         prop = size_;
         break;
     case kpidPackSize:
-        if (kind_ != 2)
+        if (kind_ != Kind::SparseBundle)
             prop = physical_;
         break;
     case kpidEncrypted:
@@ -98,7 +100,7 @@ Z7_COM7F_IMF(CHandler::GetArchiveProperty(PROPID id, PROPVARIANT *value)) {
         prop = true;
         break;
     case kpidUserDefined:
-        if (kind_ == 2 && _stream &&
+        if (kind_ == Kind::SparseBundle && _stream &&
             static_cast<NSparseImage::SparseBundleStream *>(_stream.Interface())->DamageSeen())
             prop = L"Some parts of the sparsebundle are damaged or unreadable. Readable files can "
                    L"still be copied; files using damaged ranges may be incomplete.\n"
@@ -111,7 +113,7 @@ Z7_COM7F_IMF(CHandler::GetArchiveProperty(PROPID id, PROPVARIANT *value)) {
             prop = UInt32(0);
         break;
     case kpidPhySize:
-        if (_stream && kind_ != 2)
+        if (_stream && kind_ != Kind::SparseBundle)
             prop = physical_;
         break;
     case kpidEncrypted:
@@ -130,7 +132,7 @@ REGISTER_ARC_I_NO_SIG("EncryptedDmg", "dmg sparseimage", nullptr, 0xF7, 0,
 namespace NArchive::NSparseImage {
 class CHandler final : public NEncryptedDmg::CHandler {
   public:
-    CHandler() : NEncryptedDmg::CHandler(true) {}
+    CHandler() : NEncryptedDmg::CHandler(Kind::SparseImage) {}
 };
 REGISTER_ARC_I_NO_SIG("SparseImage", "sparseimage", nullptr, 0xF8, 0, NArcInfoFlags::kPureStartOpen,
                       nullptr)
@@ -139,7 +141,7 @@ REGISTER_ARC_I_NO_SIG("SparseImage", "sparseimage", nullptr, 0xF8, 0, NArcInfoFl
 namespace NArchive::NSparseBundle {
 class CHandler final : public NEncryptedDmg::CHandler {
   public:
-    CHandler() : NEncryptedDmg::CHandler(2) {}
+    CHandler() : NEncryptedDmg::CHandler(Kind::SparseBundle) {}
 };
 REGISTER_ARC_I_NO_SIG("SparseBundle", "sparsebundle plist", nullptr, 0xFA, 0,
                       NArcInfoFlags::kPureStartOpen, nullptr)

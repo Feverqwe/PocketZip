@@ -52,6 +52,7 @@ struct ArchiveReadOnlyView::State {
           std::function<bool(const QString &, quint64, Int32)> recoveryConsent,
           const QString &folder);
     void skip(const QString &path, const QString &reason);
+    QString entryPath(quint64 id) const;
     void reportPreparation(PreparationProgress::Stage stage, quint64 processed, quint64 total,
                            const QString &path = {});
     CMyComPtr<IProgress> readRequest() const;

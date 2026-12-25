@@ -39,6 +39,7 @@
 #include "archive/opening/archivedirectoryaccess.h"
 #include "formats/hfs/HfsHandler.h"
 #include <map>
+#include <optional>
 #include <set>
 
 // if APFS_SHOW_ALT_STREAMS is defined, the handler will show attribute files.
@@ -1957,8 +1958,7 @@ bool CObjectMap::Parse(const CObjectVector<CKeyValPair> &pairs, xid_t xid)
 
 struct CMap
 {
-  bool HasRange = false;
-  UInt64 FirstId = 0, LastId = UINT64_MAX;
+  std::optional<UInt64> SelectedObject;
   CObjectVector<CKeyValPair> Pairs;
 
   CObjectMap Omap;
@@ -1968,6 +1968,13 @@ struct CMap
   // we use thnese options to check:
   UInt32 Subtype;
   bool IsPhysical;
+
+  void SelectObject(UInt64 id)
+  {
+    Pairs.Clear();
+    NumNodes = 0;
+    SelectedObject = id;
+  }
 
   bool CheckAtFinish() const
   {
@@ -1986,11 +1993,9 @@ struct CMap
 struct CDatabase
 {
   bool DirectoryMode = false;
-  UInt64 DirectoryId = ROOT_DIR_INO_NUM;
   unsigned DirectoryVolumeCount = 0;
   std::set<UInt32> LoadedDirectories;
   std::set<UInt32> CompleteDirectories;
-  std::map<UInt32, CUIntVector> DirectoryChildren;
   std::map<UInt32, CUIntVector> DirectoryItems;
   CRecordVector<CRef2> Refs2;
   CObjectVector<CVol> Vols;
@@ -2031,10 +2036,8 @@ struct CDatabase
     Buffers.Clear();
     LoadedDirectories.clear();
     CompleteDirectories.clear();
-    DirectoryChildren.clear();
     DirectoryItems.clear();
     DirectoryMapStream = NULL;
-    DirectoryId = ROOT_DIR_INO_NUM;
     DirectoryVolumeCount = 0;
   }
 
@@ -2043,12 +2046,12 @@ struct CDatabase
   HRESULT ReadMap(UInt64 oid, bool noHeader, CVol *vol, const Byte *hash,
       CMap &map, unsigned recurseLevel);
   HRESULT ReadObjectMap(UInt64 oid, CVol *vol, CObjectMap &map);
-  HRESULT OpenVolume(CObjectMap &omap, const oid_t fs_oid);
+  HRESULT OpenVolume(CObjectMap &omap, oid_t fs_oid, UInt64 directoryId = ROOT_DIR_INO_NUM);
   HRESULT ResolveObjectMap(CObjectMap &omap, oid_t oid, CVol *vol, omap_val &value);
   HRESULT ReadDirectoryPairs(CMap &map, CVol &vol, UInt64 directory, UInt64 root, bool noHeader,
                              const Byte *hash);
   bool IsDirectoryIndex(UInt32 index) const;
-  void IndexDirectoryChildren(unsigned first);
+  void IndexDirectoryItems(unsigned first);
   HRESULT Open2();
 
   HRESULT GetAttrStream(IInStream *apfsInStream, const CVol &vol,
@@ -2257,13 +2260,13 @@ HRESULT CDatabase::ReadMap(UInt64 oid, bool noHeader,
 
   for (unsigned i = 0; i < bt.nkeys; i++)
   {
-    if (map.HasRange)
+    if (map.SelectedObject)
     {
       UInt64 id;
       RINOK(keyIdAt(i, id))
       if (isLeaf)
       {
-        if (id < map.FirstId || id > map.LastId)
+        if (id != *map.SelectedObject)
           continue;
       }
       else
@@ -2275,7 +2278,7 @@ HRESULT CDatabase::ReadMap(UInt64 oid, bool noHeader,
           if (next < id)
             return S_FALSE;
         }
-        if (id > map.LastId || next < map.FirstId)
+        if (id > *map.SelectedObject || next < *map.SelectedObject)
           continue;
       }
     }
@@ -2288,21 +2291,14 @@ HRESULT CDatabase::ReadMap(UInt64 oid, bool noHeader,
           || a.v > keyValRange)
         return S_FALSE;
       {
-        CKeyValPair pair;
-
-        const Byte *p2 = buf + k_Toc_offset + bt.table_space.len;
-        p2 += a.k;
-        pair.Key.CopyFrom(p2, map.bti.fixed.key_size);
-
-        p2 = buf + endLimit;
-        p2 -= a.v;
+        const Byte *p2 = buf + endLimit - a.v;
         if (isLeaf)
         {
           if (a.v < map.bti.fixed.val_size)
             return S_FALSE;
+          CKeyValPair &pair = map.Pairs.AddNew();
+          pair.Key.CopyFrom(buf + k_Toc_offset + bt.table_space.len + a.k, map.bti.fixed.key_size);
           pair.Val.CopyFrom(p2, map.bti.fixed.val_size);
-          // pair.ValPos = endLimit - a.v;
-          map.Pairs.Add(pair);
           continue;
         }
         {
@@ -2334,18 +2330,12 @@ HRESULT CDatabase::ReadMap(UInt64 oid, bool noHeader,
           || a.v.len > a.v.off)
         return S_FALSE;
       {
-        CKeyValPair pair;
-        const Byte *p2 = buf + k_Toc_offset + bt.table_space.len;
-        p2 += a.k.off;
-        pair.Key.CopyFrom(p2, a.k.len);
-
-        p2 = buf + endLimit;
-        p2 -= a.v.off;
+        const Byte *p2 = buf + endLimit - a.v.off;
         if (isLeaf)
         {
+          CKeyValPair &pair = map.Pairs.AddNew();
+          pair.Key.CopyFrom(buf + k_Toc_offset + bt.table_space.len + a.k.off, a.k.len);
           pair.Val.CopyFrom(p2, a.v.len);
-          // pair.ValPos = endLimit - a.v.off;
-          map.Pairs.Add(pair);
           continue;
         }
         {
@@ -2414,7 +2404,7 @@ HRESULT CDatabase::ReadMap(UInt64 oid, bool noHeader,
   }
 
   if (recurseLevel == 0)
-    if (!map.HasRange && !map.CheckAtFinish())
+    if (!map.SelectedObject && !map.CheckAtFinish())
       return S_FALSE;
   return S_OK;
 }
@@ -2463,12 +2453,12 @@ HRESULT CDatabase::Open2()
     sb2.Parse(buf);
   }
 
+  unsigned numRefs = 0;
   {
     CObjectMap omap;
     RINOK(ReadObjectMap(sb.omap_oid,
         NULL, /* CVol */
         omap))
-    unsigned numRefs = 0;
     for (unsigned i = 0; i < sb.max_file_systems; i++)
     {
       const oid_t oid = sb2.fs_oid[i];
@@ -2485,20 +2475,10 @@ HRESULT CDatabase::Open2()
 
   const bool needVolumePrefix = (Vols.Size() > 1);
   // const bool needVolumePrefix = true; // for debug
-  {
-    unsigned numRefs = 0;
-    FOR_VECTOR (i, Vols)
-    {
-      const unsigned a = Vols[i].Refs.Size();
-      numRefs += a;
-      if (numRefs < a)
-        return S_FALSE; // overflow
-    }
-    numRefs += Vols.Size();
-    if (numRefs < Vols.Size())
-      return S_FALSE; // overflow
-    Refs2.Reserve(numRefs);
-  }
+  numRefs += Vols.Size();
+  if (numRefs < Vols.Size())
+    return S_FALSE; // overflow
+  Refs2.Reserve(numRefs);
   {
     FOR_VECTOR (i, Vols)
     {
@@ -2528,7 +2508,7 @@ HRESULT CDatabase::Open2()
   return S_OK;
 }
 
-HRESULT CDatabase::OpenVolume(CObjectMap &omap, const oid_t fs_oid)
+HRESULT CDatabase::OpenVolume(CObjectMap &omap, const oid_t fs_oid, UInt64 directoryId)
 {
   const size_t blockSize = sb.block_size;
   CByteBuffer buf;
@@ -2585,10 +2565,7 @@ HRESULT CDatabase::OpenVolume(CObjectMap &omap, const oid_t fs_oid)
         CObjectVector<CKeyValPair> records;
         for (const auto id : ids)
         {
-          map2.Pairs.Clear();
-          map2.NumNodes = 0;
-          map2.HasRange = true;
-          map2.FirstId = map2.LastId = id;
+          map2.SelectObject(id);
           RINOK(ReadMap(apfs.fext_tree_oid, false, &vol, NULL, map2, 0))
           records += map2.Pairs;
         }
@@ -2688,7 +2665,7 @@ HRESULT CDatabase::OpenVolume(CObjectMap &omap, const oid_t fs_oid)
     if (DirectoryMode)
     {
       RINOK(
-          ReadDirectoryPairs(map, vol, DirectoryId, ov.paddr, ov.IsFlag_NoHeader(), hash_for_root))
+          ReadDirectoryPairs(map, vol, directoryId, ov.paddr, ov.IsFlag_NoHeader(), hash_for_root))
     }
     else
     {
@@ -3596,7 +3573,7 @@ Z7_COM7F_IMF(CHandler::Open(IInStream *inStream,
     for (unsigned i = 0; i < Vols.Size(); ++i)
       if (IsViDef(Vols[i].RootRef2Index))
         LoadedDirectories.insert(Vols[i].RootRef2Index);
-    IndexDirectoryChildren(0);
+    IndexDirectoryItems(0);
   }
   return S_OK;
   COM_TRY_END
@@ -4537,23 +4514,7 @@ Z7_COM7F_IMF(CHandler::GetStream(UInt32 index, ISequentialInStream **stream)) {
 
     if (IsViDef(attrIndex)) {
         const CAttr &attr = inode.Attrs[(unsigned)attrIndex];
-        if (!attr.dstream_defined) {
-            CMyComPtr2<ISequentialInStream, CBufInStream> streamTemp;
-            streamTemp.Create_if_Empty();
-            streamTemp->Init(attr.Data, attr.Data.Size(), (IInArchive *)this);
-            *stream = streamTemp.Detach();
-            return S_OK;
-        }
-        const int idIndex = vol.SmallNodeIDs.FindInSorted(attr.Id);
-        if (idIndex != -1)
-            extents = &vol.SmallNodes[(unsigned)idIndex].Extents;
-        else {
-            const int fext_Index = vol.FEXT_NodeIDs.FindInSorted(attr.Id);
-            if (fext_Index == -1)
-                return S_FALSE;
-            extents = &vol.FEXT_Nodes[(unsigned)fext_Index].Extents;
-        }
-        rem = attr.dstream.size;
+        return GetAttrStream(_stream, vol, attr, stream);
     } else {
         if (IsViDef(ref.ItemIndex))
             if (vol.Items[ref.ItemIndex].Val.IsFlags_Dir())
@@ -4582,10 +4543,7 @@ HRESULT CDatabase::GetAttrStream(IInStream *apfsInStream, const CVol &vol,
   *stream = NULL;
   if (!attr.dstream_defined)
   {
-    CMyComPtr2<ISequentialInStream, CBufInStream> streamTemp;
-    streamTemp.Create_if_Empty();
-    streamTemp->Init(attr.Data, attr.Data.Size(), (IInArchive *)this);
-    *stream = streamTemp.Detach();
+    Create_BufInStream_WithNewBuffer(attr.Data, attr.Data.Size(), stream);
     return S_OK;
   }
   return GetAttrStream_dstream(apfsInStream, vol, attr, stream);

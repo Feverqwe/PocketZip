@@ -28,7 +28,7 @@ QStringList ProcessArguments(const UString &parameters, const UStringVector &pat
     return arguments;
 }
 
-QtProcessStatus ReadProcessRecord(UInt32 id, CSnapshotProcess &record, QByteArray &identity) {
+QtProcessStatus ReadProcessRecord(UInt32 id, CSnapshotProcess *record, QByteArray *identity) {
 #ifdef Q_OS_MACOS
     proc_bsdinfo info{};
     errno = 0;
@@ -36,15 +36,18 @@ QtProcessStatus ReadProcessRecord(UInt32 id, CSnapshotProcess &record, QByteArra
         return errno == ESRCH || errno == ENOENT ? QtProcessStatus::Exited : QtProcessStatus::Error;
     if (info.pbi_status == SZOMB)
         return QtProcessStatus::Exited;
-    record.Id = id;
-    record.ParentId = info.pbi_ppid;
-    char path[PROC_PIDPATHINFO_MAXSIZE];
-    const QString name = proc_pidpath(int(id), path, sizeof(path)) > 0
-                             ? QFileInfo(QFile::decodeName(path)).fileName()
-                             : QString::fromLocal8Bit(info.pbi_name);
-    record.Name = ToUString(name);
-    identity =
-        QByteArray::number(info.pbi_start_tvsec) + ':' + QByteArray::number(info.pbi_start_tvusec);
+    if (record) {
+        record->Id = id;
+        record->ParentId = info.pbi_ppid;
+        char path[PROC_PIDPATHINFO_MAXSIZE];
+        const QString name = proc_pidpath(int(id), path, sizeof(path)) > 0
+                                 ? QFileInfo(QFile::decodeName(path)).fileName()
+                                 : QString::fromLocal8Bit(info.pbi_name);
+        record->Name = ToUString(name);
+    }
+    if (identity)
+        *identity = QByteArray::number(info.pbi_start_tvsec) + ':' +
+                    QByteArray::number(info.pbi_start_tvusec);
 #else
     QFile file(QString("/proc/%1/stat").arg(id));
     errno = 0;
@@ -60,13 +63,17 @@ QtProcessStatus ReadProcessRecord(UInt32 id, CSnapshotProcess &record, QByteArra
         return QtProcessStatus::Error;
     if (fields[0] == "Z" || fields[0] == "X")
         return QtProcessStatus::Exited;
-    record.Id = id;
-    record.ParentId = fields[1].toUInt();
-    const QString executable = QFileInfo(QString("/proc/%1/exe").arg(id)).symLinkTarget();
-    record.Name = ToUString(
-        executable.isEmpty() ? QFile::decodeName(bytes.mid(startName + 1, endName - startName - 1))
-                             : QFileInfo(executable).fileName());
-    identity = fields[19];
+    if (record) {
+        record->Id = id;
+        record->ParentId = fields[1].toUInt();
+        const QString executable = QFileInfo(QString("/proc/%1/exe").arg(id)).symLinkTarget();
+        record->Name = ToUString(
+            executable.isEmpty()
+                ? QFile::decodeName(bytes.mid(startName + 1, endName - startName - 1))
+                : QFileInfo(executable).fileName());
+    }
+    if (identity)
+        *identity = fields[19];
 #endif
     return QtProcessStatus::Running;
 }
@@ -107,11 +114,10 @@ class CPidProcessHandle final : public IQtProcessHandle {
                 return QtProcessStatus::Error;
             _reaper.Reaped();
         }
-        CSnapshotProcess record;
         QByteArray identity;
         if (_identity.isEmpty())
             return QtProcessStatus::Error;
-        const QtProcessStatus status = ReadProcessRecord(_id, record, identity);
+        const QtProcessStatus status = ReadProcessRecord(_id, nullptr, &identity);
         if (status != QtProcessStatus::Running)
             return status;
         return identity == _identity ? QtProcessStatus::Running : QtProcessStatus::Exited;
@@ -120,11 +126,6 @@ class CPidProcessHandle final : public IQtProcessHandle {
 } // namespace
 
 UInt32 QtNativeProcessServices::CurrentProcessId() const { return UInt32(getpid()); }
-
-void QtNativeProcessServices::GetSnapshot(CObjectVector<CSnapshotProcess> &items) {
-    const CRecordVector<UInt32> roots;
-    GetSnapshot(items, roots);
-}
 
 void QtNativeProcessServices::GetSnapshot(CObjectVector<CSnapshotProcess> &items,
                                           const CRecordVector<UInt32> &roots) {
@@ -150,11 +151,10 @@ void QtNativeProcessServices::GetSnapshot(CObjectVector<CSnapshotProcess> &items
 #endif
     for (UInt32 id : ids) {
         CSnapshotProcess item;
-        QByteArray identity;
-        if (ReadProcessRecord(id, item, identity) == QtProcessStatus::Running) {
+        if (ReadProcessRecord(id, &item, nullptr) == QtProcessStatus::Running) {
             // Win32 keeps an exited parent's PID in the snapshot. POSIX
             // reparents orphans; a fresh launch group retains their lineage.
-            const pid_t group = getpgid(pid_t(id));
+            const pid_t group = roots.IsEmpty() ? 0 : getpgid(pid_t(id));
             if (group > 0 && UInt32(group) != id && roots.FindInSorted(UInt32(group)) >= 0)
                 item.ParentId = UInt32(group);
             items.Add(item);
@@ -165,7 +165,7 @@ void QtNativeProcessServices::GetSnapshot(CObjectVector<CSnapshotProcess> &items
 IQtProcessHandle *QtNativeProcessServices::OpenProcess(UInt32 id) {
     CSnapshotProcess item;
     QByteArray identity;
-    if (ReadProcessRecord(id, item, identity) != QtProcessStatus::Running)
+    if (ReadProcessRecord(id, &item, &identity) != QtProcessStatus::Running)
         return nullptr;
     auto handle = std::make_unique<CPidProcessHandle>();
     handle->Attach(id, item.Name, identity);
@@ -213,9 +213,8 @@ HRESULT QtNativeProcessServices::Create(const UString &program, const UString &p
     // failure still returns its owner so the caller preserves the edited file.
     handle->Own(UInt32(pid));
     try {
-        CSnapshotProcess item;
         QByteArray identity;
-        ReadProcessRecord(UInt32(pid), item, identity);
+        ReadProcessRecord(UInt32(pid), nullptr, &identity);
         handle->Attach(UInt32(pid), program, identity);
     } catch (...) {
         process = handle.release();

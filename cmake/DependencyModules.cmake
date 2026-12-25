@@ -37,7 +37,7 @@ if(POCKETZIP_ENABLE_DEPENDENCY_MODULES)
     set_source_files_properties(src/formats/squashfs/squashfszlib.cpp
         src/codecs/brotli/BrotliDecoder.cpp src/formats/brotli/BrotliHandler.cpp
         src/formats/lz4/lz4framestream.cpp src/formats/lzip/lzipstream.cpp src/mount/smb/smbreadonlyserver.cpp src/formats/xfs/xfsarchivereader.cpp
-        src/formats/erofs/erofsarchivereader.cpp src/formats/erofs/erofsarchiveattributes.cpp src/formats/erofs/erofshandler.cpp
+        src/formats/erofs/erofsarchivereader.cpp src/formats/erofs/erofshandler.cpp
         tests/formats/lz4/lz4_frame_tests.cpp tests/formats/lzip/lzip_tests.cpp tests/mount/smb_readonly_server_tests.cpp
         PROPERTIES CXX_SCAN_FOR_MODULES ON)
     pocketzip_configure_module_cache(pocketzip_squashfs)

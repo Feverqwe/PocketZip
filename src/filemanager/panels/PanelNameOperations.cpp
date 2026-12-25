@@ -78,15 +78,13 @@ static UString RenamedItemInView(const CPanel &panel, const UString &relative) {
     return relative;
 }
 
-bool CPanel::CorrectFsPath(const UString &path2, UString &result) {
-    return ::CorrectFsPath(GetFsPath(), path2, result);
-}
-
-static bool CorrectItemPath(CPanel &panel, const UString &path, UString &result) {
-    if (!panel.CorrectFsPath(path, result) || result.IsEmpty())
+static bool CorrectItemPath(const CPanel &panel, const UString &path, UString &result) {
+    const UString base = panel.GetFsPath();
+    result = CorrectFsPath(base, path);
+    if (result.IsEmpty())
         return false;
     return !HasEmptyWindowsPathComponent(
-        path, NWindows::NFile::NName::IsAbsolutePath(result) ? result : panel.GetFsPath() + result);
+        path, NWindows::NFile::NName::IsAbsolutePath(result) ? result : base + result);
 }
 
 static bool PrepareFilesystemName(CPanel &panel, UString &name) {

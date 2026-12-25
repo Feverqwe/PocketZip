@@ -7,7 +7,6 @@
 #include "7zip/UI/FileManager/IFolder.h"
 #include "Common/MyCom.h"
 #include "archive/password/archivepassword.h"
-#include "platform/loader/DLL.h"
 #include <QWidget>
 
 struct CFfpOpen {
@@ -21,7 +20,6 @@ struct CFfpOpen {
     bool MaterializedStreamFile = false;
     bool DisableUserQuestions = false;
 
-    NWindows::NDLL::CLibrary Library;
     CMyComPtr<IFolderFolder> Folder;
     UString ErrorMessage;
 

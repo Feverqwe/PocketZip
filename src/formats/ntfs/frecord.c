@@ -72,8 +72,6 @@ struct pocketzip_ntfs_wof {
     struct ntfs_inode ni;
     struct ntfs_sb_info sbi;
     struct ATTRIB attr;
-    struct runs_tree run;
-    u64 size, ads_size;
     unsigned bits;
     u8 input[32768];
 };
@@ -86,7 +84,7 @@ struct pocketzip_ntfs_wof *pocketzip_ntfs_wof_create(uint64_t size, uint64_t ads
     if (!size || bits < 12 || bits > 16 || !read) return NULL;
     w = calloc(1, sizeof(*w));
     if (!w) return NULL;
-    w->size = size; w->ads_size = ads_size; w->bits = bits;
+    w->bits = bits;
     w->sbi.read = read; w->sbi.opaque = opaque;
     w->ni.mi.sbi = &w->sbi; w->ni.vfs_inode.i_size = size;
     w->attr.non_res = 1;
@@ -105,7 +103,9 @@ void pocketzip_ntfs_wof_destroy(struct pocketzip_ntfs_wof *w)
 
 int pocketzip_ntfs_wof_read_frame(struct pocketzip_ntfs_wof *w, uint64_t frame, void *output)
 {
-    u64 frames = (w->size - 1) >> w->bits;
+    const u64 last_byte = w->ni.vfs_inode.i_size - 1;
+    const u64 frames = last_byte >> w->bits;
+    const u64 ads_size = le64_to_cpu(w->attr.nres.data_size);
     u32 frame_size = 1u << w->bits, disk_size, unc_size;
     u64 offset;
     int err;
@@ -121,18 +121,18 @@ int pocketzip_ntfs_wof_read_frame(struct pocketzip_ntfs_wof *w, uint64_t frame, 
         return -EOPNOTSUPP;
     }
     /* ni_read_frame uses the offset preceding the frame and the final ADS size. */
-    err = attr_wof_frame_info(&w->ni, &w->attr, &w->run, frame, frames,
+    err = attr_wof_frame_info(&w->ni, &w->attr, &w->ni.file.run, frame, frames,
                               (u8)w->bits, &disk_size, &offset);
     if (err) return err;
-    if (offset > w->ads_size) return -EINVAL;
-    unc_size = frame == frames ? 1 + ((w->size - 1) & (frame_size - 1)) : frame_size;
+    if (offset > ads_size) return -EINVAL;
+    unc_size = frame == frames ? 1 + (last_byte & (frame_size - 1)) : frame_size;
     if (frame == frames) {
-        if (w->ads_size - offset > frame_size) return -EINVAL;
-        disk_size = (u32)(w->ads_size - offset);
+        if (ads_size - offset > frame_size) return -EINVAL;
+        disk_size = (u32)(ads_size - offset);
     }
-    if (!disk_size || disk_size > frame_size || disk_size > w->ads_size - offset)
+    if (!disk_size || disk_size > frame_size || disk_size > ads_size - offset)
         return -EINVAL;
-    err = ntfs_read_run(&w->sbi, &w->run, w->input, offset, disk_size);
+    err = ntfs_read_run(&w->sbi, &w->ni.file.run, w->input, offset, disk_size);
     if (err) return err;
     err = decompress_lzx_xpress(&w->sbi, (const char *)w->input, disk_size,
                                 output, unc_size, frame_size);

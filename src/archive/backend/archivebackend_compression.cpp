@@ -82,27 +82,17 @@ std::expected<int, QString> ValidateCompressionEncoding(const QString &suffix,
             "archivebackend_compression",
             "The thread count is invalid for the selected compression method."));
     }
-    bool validSolid = !options.SolidIsSpecified;
-    if (options.SolidIsSpecified) {
-        const auto solid = NCompressDialog::SetSolidBlockSize2(suffix, UInt32(options.Level),
-                                                               selectedMethodID, UInt64(-1));
-        for (UInt32 log : solid.Values) {
-            NCompressDialog::CInfo info;
-            NCompressDialog::OnOK(log, info);
-            if (info.SolidBlockSize == options.SolidBlockSize) {
-                validSolid = true;
-                break;
-            }
-        }
-    }
-    if ((options.Dict64 != UInt64(-1) &&
-         (!NCompressDialog::SetDictionary2(selectedMethodID, UInt32(options.Level))
-               .Values.contains(options.Dict64))) ||
-        (options.Order != UInt32(-1) &&
-         !NCompressDialog::SetOrder2(selectedMethodID, UInt32(options.Level))
-              .Values.contains(options.Order)) ||
-        !validSolid ||
-        (options.Level == 0 && (options.Dict64 != UInt64(-1) || options.Order != UInt32(-1)))) {
+    const bool validSolid =
+        !options.SolidIsSpecified ||
+        NCompressDialog::SetSolidBlockSize2(suffix, options.Level, selectedMethodID, UInt64(-1))
+            .Values.contains(blockSizeLog);
+    const bool validDictionary = options.Dict64 == UInt64(-1) ||
+                                 (options.Level != 0 && dictionary.Values.contains(options.Dict64));
+    const bool validOrder = options.Order == UInt32(-1) ||
+                            (options.Level != 0 &&
+                             NCompressDialog::SetOrder2(methodID, options.Level)
+                                 .Values.contains(options.Order));
+    if (!validDictionary || !validOrder || !validSolid) {
         return std::unexpected(QCoreApplication::translate(
             "archivebackend_compression", "The dictionary, word or solid block size is invalid "
                                           "for the selected compression method."));

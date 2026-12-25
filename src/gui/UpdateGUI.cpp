@@ -91,17 +91,10 @@ NCompressDialog::PrepareFormatSelection(CCompressDialog &dialog, const CCodecs &
                                         const CObjectVector<NWildcard::CCensorPath> &censor) {
     bool oneFile = false;
     NWindows::NFile::NFind::CFileInfo fileInfo;
-    UString name;
     if (censor.Size() > 0) {
         const NWildcard::CCensorPath &cp = censor[0];
-        if (cp.Include) {
-            {
-                if (fileInfo.Find(us2fs(cp.Path))) {
-                    if (censor.Size() == 1)
-                        oneFile = !fileInfo.IsDir();
-                }
-            }
-        }
+        if (cp.Include && fileInfo.Find(us2fs(cp.Path)))
+            oneFile = censor.Size() == 1 && !fileInfo.IsDir();
     }
     NCompressDialog::CInfo &di = dialog.Info;
     dialog.ArcFormats = &codecs.Formats;
@@ -113,14 +106,9 @@ NCompressDialog::PrepareFormatSelection(CCompressDialog &dialog, const CCodecs &
             continue;
         if (!oneFile && ai.Flags_KeepName())
             continue;
-        if ((int)i != di.FormatIndex) {
-            if (ai.Flags_HashHandler())
-                continue;
-            if (ai.Name.IsEqualTo_Ascii_NoCase("swfc"))
-                if (!oneFile || name.Len() < 4 ||
-                    !StringsAreEqualNoCase_Ascii(name.RightPtr(4), ".swf"))
-                    continue;
-        }
+        if ((int)i != di.FormatIndex &&
+            (ai.Flags_HashHandler() || ai.Name.IsEqualTo_Ascii_NoCase("swfc")))
+            continue;
         dialog.ArcIndices.Add(i);
     }
     if (dialog.ArcIndices.IsEmpty())
@@ -132,14 +120,10 @@ NCompressDialog::PrepareFormatSelection(CCompressDialog &dialog, const CCodecs &
 
 // Source ShowDialog working-directory block; return the field instead of the
 // unavailable in-process CUpdateOptions owner. The engine consumes it via -w.
-FString NCompressDialog::GetCompressionWorkingDir(const UString &arcPath,
-                                                  const QString &settingsPath) {
+static FString GetCompressionWorkingDir(const QString &settingsPath) {
     NWorkDir::CInfo workDirInfo;
     workDirInfo.Load(settingsPath);
-    FString fullPath;
-    NWindows::NFile::NDir::MyGetFullPathName(us2fs(arcPath), fullPath);
-    FString namePart;
-    FString workingDir = GetWorkDir(workDirInfo, fullPath, namePart);
+    FString workingDir = GetWorkDir(workDirInfo);
     NWindows::NFile::NDir::CreateComplexDir(workingDir);
     return workingDir;
 }
@@ -317,18 +301,19 @@ static const C_UpdateMode_ToAction_Pair g_UpdateMode_Pairs[] = {
     {NCompressDialog::NUpdateMode::kFresh, &NUpdateArchive::k_ActionSet_Fresh},
     {NCompressDialog::NUpdateMode::kSync, &NUpdateArchive::k_ActionSet_Sync}};
 
-static int FindUpdateMode(NCompressDialog::NUpdateMode::EEnum mode) {
-    for (unsigned i = 0; i < sizeof(g_UpdateMode_Pairs) / sizeof(g_UpdateMode_Pairs[0]); i++)
-        if (mode == g_UpdateMode_Pairs[i].UpdateMode)
-            return int(i);
-    return -1;
+const NUpdateArchive::CActionSet *NCompressDialog::FindUpdateActionSet(NUpdateMode::EEnum mode) {
+    for (const auto &pair : g_UpdateMode_Pairs)
+        if (mode == pair.UpdateMode)
+            return pair.ActionSet;
+    return nullptr;
 }
 
-static int FindActionSet(const NUpdateArchive::CActionSet &actionSet) {
-    for (unsigned i = 0; i < Z7_ARRAY_SIZE(g_UpdateMode_Pairs); i++)
-        if (actionSet.IsEqualTo(*g_UpdateMode_Pairs[i].ActionSet))
-            return (int)i;
-    return -1;
+static const C_UpdateMode_ToAction_Pair *FindActionSet(
+    const NUpdateArchive::CActionSet &actionSet) {
+    for (const auto &pair : g_UpdateMode_Pairs)
+        if (actionSet.IsEqualTo(*pair.ActionSet))
+            return &pair;
+    return nullptr;
 }
 
 static bool ParseProp_Time_BoolPair(const CProperty &prop, const char *name, CBoolPair &bp) {
@@ -370,7 +355,6 @@ HRESULT ShowDialog(CCodecs *codecs, const CObjectVector<NWildcard::CCensorPath> 
         throw QT_TRANSLATE_NOOP("PocketZipDiagnostics", "It must be one command");
     CCompressDialog dialog;
     NCompressDialog::CInfo &di = dialog.Info;
-    dialog.ArcFormats = &codecs->Formats;
     {
         CObjectVector<CCodecInfoUser> userCodecs;
         services.GetUserCodecs(*codecs, userCodecs);
@@ -399,10 +383,10 @@ HRESULT ShowDialog(CCodecs *codecs, const CObjectVector<NWildcard::CCensorPath> 
         di.Password = QString::fromWCharArray(callback->Password.Ptr());
     NUpdateArchive::CActionSet &actionSet = options.Commands.Front().ActionSet;
     {
-        int index = FindActionSet(actionSet);
-        if (index < 0)
+        const auto *selected = FindActionSet(actionSet);
+        if (!selected)
             return E_NOTIMPL;
-        di.UpdateMode = g_UpdateMode_Pairs[(unsigned)index].UpdateMode;
+        di.UpdateMode = selected->UpdateMode;
     }
     ParseProperties(options.MethodMode.Properties, di);
     RINOK(services.PresentCompressDialog(dialog, censor, hwndParent))
@@ -416,10 +400,10 @@ HRESULT ShowDialog(CCodecs *codecs, const CObjectVector<NWildcard::CCensorPath> 
         options.PreserveATime = di.PreserveATime.Val;
     options.VolumesSizes = di.VolumeSizes;
     {
-        int index = FindUpdateMode(di.UpdateMode);
-        if (index < 0)
+        const auto *selected = NCompressDialog::FindUpdateActionSet(di.UpdateMode);
+        if (!selected)
             return E_FAIL;
-        actionSet = *g_UpdateMode_Pairs[index].ActionSet;
+        actionSet = *selected;
     }
     options.PathMode = di.PathMode;
     const CArcInfoEx &archiverInfo = codecs->Formats[di.FormatIndex];
@@ -434,12 +418,6 @@ HRESULT ShowDialog(CCodecs *codecs, const CObjectVector<NWildcard::CCensorPath> 
     options.MethodMode.Type.FormatIndex = di.FormatIndex;
     options.ArchivePath.SetExtensions(archiverInfo.GetMainExt());
     options.ArchivePath.ParseFromPath(di.ArcPath, k_ArcNameMode_Smart);
-    options.WorkingDir =
-        NCompressDialog::GetCompressionWorkingDir(di.ArcPath, services.CompressionSettingsPath());
+    options.WorkingDir = GetCompressionWorkingDir(services.CompressionSettingsPath());
     return S_OK;
-}
-
-const NUpdateArchive::CActionSet *NCompressDialog::FindUpdateActionSet(NUpdateMode::EEnum mode) {
-    const int index = FindUpdateMode(mode);
-    return index < 0 ? nullptr : g_UpdateMode_Pairs[index].ActionSet;
 }

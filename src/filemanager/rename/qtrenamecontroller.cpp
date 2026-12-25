@@ -256,12 +256,8 @@ void QtRenameController::Finish(const Request &request, CPanel &panel) {
     else if (window_.renderBoundFolder(!selection->PreserveAddress) == S_OK)
         window_.restoreListSelection(*selection);
     restoreViewport();
-    if (!publishedArchive.isEmpty()) {
-        if (auto *application = QtWorkspaceApplication::Find())
-            application->ArchivePublished(publishedArchive, &panel);
-        else
-            window_.ArchivePublished(publishedArchive, &panel);
-    }
+    if (!publishedArchive.isEmpty())
+        QtWorkspaceApplication::PublishArchiveChange(&window_, publishedArchive, &panel);
     if (!destinationDirectory.isEmpty()) {
         const QStringList changed{QFileInfo(request.path).absolutePath(), destinationDirectory};
         if (auto *application = QtWorkspaceApplication::Find())

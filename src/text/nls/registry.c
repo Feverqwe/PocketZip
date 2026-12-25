@@ -37,6 +37,10 @@ struct nls_table *pocketzip_nls_table(int charset) {
 
 struct nls_table *fat_cp437_table(void) { return pocketzip_nls_table(1); }
 
+unsigned char fat_cp437_lower(unsigned char byte) {
+    return nls_system_lower_byte(&system_cp437, byte);
+}
+
 int pocketzip_iso_charset(const char *charset) {
     if (!strcmp(charset, "utf8"))
         return 0;

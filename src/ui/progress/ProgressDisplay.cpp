@@ -2,7 +2,6 @@
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 #include "7zip/UI/FileManager/ProgressDialog2Res.h"
 #include "7zip/UI/GUI/ExtractRes.h"
-#include "Common/IntToString.h"
 #include "filemanager/views/qtlistview.h"
 #include "localization/LangUtils.h"
 #include "localization/qtlangcontrols.h"
@@ -21,60 +20,11 @@ static const UInt32 kLangIDs[] = {IDB_PAUSE};
 #define IS_UNDEFINED_VAL(v) ((v) == UNDEFINED_VAL)
 #define IS_DEFINED_VAL(v) ((v) != UNDEFINED_VAL)
 
-#define UINT_TO_STR_2(val)                                                                         \
-    {                                                                                              \
-        s[0] = (wchar_t)('0' + (val) / 10);                                                        \
-        s[1] = (wchar_t)('0' + (val) % 10);                                                        \
-        s += 2;                                                                                    \
-    }
-
-void GetTimeString(UInt64 timeValue, wchar_t *s) {
-    UInt64 hours = timeValue / 3600;
-    UInt32 seconds = (UInt32)(timeValue - hours * 3600);
-    UInt32 minutes = seconds / 60;
-    seconds %= 60;
-    if (hours > 99) {
-        ConvertUInt64ToString(hours, s);
-        for (; *s != 0; s++)
-            ;
-    } else {
-        UInt32 hours32 = (UInt32)hours;
-        UINT_TO_STR_2(hours32)
-    }
-    *s++ = ':';
-    UINT_TO_STR_2(minutes)
-    *s++ = ':';
-    UINT_TO_STR_2(seconds)
-    *s = 0;
-}
-
 static void ReduceString(UString &s, unsigned size) {
     if (s.Len() <= size)
         return;
     s.Delete(size / 2, s.Len() - size);
     s.Insert(size / 2, L" ... ");
-}
-
-static void ConvertSizeToString(UInt64 v, wchar_t *s) {
-    Byte c = 0;
-    if (v >= ((UInt64)100000 << 20)) {
-        v >>= 30;
-        c = 'G';
-    } else if (v >= ((UInt64)100000 << 10)) {
-        v >>= 20;
-        c = 'M';
-    } else if (v >= ((UInt64)100000 << 0)) {
-        v >>= 10;
-        c = 'K';
-    }
-    ConvertUInt64ToString(v, s);
-    if (c != 0) {
-        s += MyStringLen(s);
-        *s++ = ' ';
-        *s++ = c;
-        *s++ = 'B';
-        *s++ = 0;
-    }
 }
 
 static void GetChangedString(const UString &newStr, UString &prevStr, bool &hasChanged) {
@@ -140,17 +90,8 @@ bool CProgressDialog::OnInit() {
     INIT_AS_UNDEFINED(_progressBar_Pos)
     INIT_AS_UNDEFINED(_prevPercentValue)
     INIT_AS_UNDEFINED(_prevElapsedSec)
-    INIT_AS_UNDEFINED(_prevRemainingSec)
-    INIT_AS_UNDEFINED(_prevSpeed)
-    _prevSpeed_MoveBits = 0;
     _prevTime = GetTickCount();
     _elapsedTime = 0;
-    INIT_AS_UNDEFINED(_totalBytes_Prev)
-    INIT_AS_UNDEFINED(_processed_Prev)
-    INIT_AS_UNDEFINED(_packed_Prev)
-    INIT_AS_UNDEFINED(_ratio_Prev)
-    _filesStr_Prev.Empty();
-    _filesTotStr_Prev.Empty();
     m_ProgressBar.Attach(GetItem(IDC_PROGRESS1));
     _messageList = static_cast<CListView *>(GetItem(IDL_PROGRESS_MESSAGES));
     _wasCreated = true;
@@ -162,15 +103,8 @@ bool CProgressDialog::OnInit() {
     SetPauseText();
     GetItem(IDB_PAUSE)->setVisible(!_transport || _transport->CanPause());
     EnableErrorsControls(false);
-    GetItemSizes(2, _buttonSizeX, _buttonSizeY);
     _numReduceSymbols = kCurrentFileNameSizeLimit;
     NormalizeSize(true);
-    if (!ShowCompressionInfo) {
-        HideItem(IDT_PROGRESS_PACKED);
-        HideItem(IDT_PROGRESS_PACKED_VAL);
-        HideItem(IDT_PROGRESS_RATIO);
-        HideItem(IDT_PROGRESS_RATIO_VAL);
-    }
     if (IconID >= 0) {
         QIcon icon = LoadIcon(IconID);
         SetIcon(icon);
@@ -219,19 +153,8 @@ void CProgressDialog::SetProgressPos(UInt64 pos) {
     }
 }
 
-void CProgressDialog::ShowSize(unsigned id, UInt64 val, UInt64 &prev) {
-    if (val == prev)
-        return;
-    prev = val;
-    wchar_t s[40];
-    s[0] = 0;
-    if (IS_DEFINED_VAL(val))
-        ConvertSizeToString(val, s);
-    SetItemText(id, s);
-}
-
 void CProgressDialog::UpdateStatInfo(bool showAll) {
-    UInt64 total, completed, totalFiles, completedFiles, inSize, outSize;
+    UInt64 total, completed, totalFiles, completedFiles;
     bool filesProgressMode;
     bool titleFileName_Changed;
     bool curFilePath_Changed;
@@ -243,8 +166,6 @@ void CProgressDialog::UpdateStatInfo(bool showAll) {
         completed = Sync._completedBytes;
         totalFiles = Sync._totalFiles;
         completedFiles = Sync._curFiles;
-        inSize = Sync._inSize;
-        outSize = Sync._outSize;
         filesProgressMode = Sync._filesProgressMode;
         GetChangedString(Sync._titleFileName, _titleFileName, titleFileName_Changed);
         GetChangedString(Sync._filePath, _filePath, curFilePath_Changed);
@@ -282,134 +203,33 @@ void CProgressDialog::UpdateStatInfo(bool showAll) {
             }
         }
     }
-    ShowSize(IDT_PROGRESS_TOTAL_VAL, total, _totalBytes_Prev);
     _elapsedTime += (curTime - _prevTime);
     _prevTime = curTime;
-    UInt64 elapsedSec = _elapsedTime / 1000;
-    bool elapsedChanged = false;
-    if (elapsedSec != _prevElapsedSec) {
-        _prevElapsedSec = elapsedSec;
-        elapsedChanged = true;
-        wchar_t s[40];
-        GetTimeString(elapsedSec, s);
-        SetItemText(IDT_PROGRESS_ELAPSED_VAL, s);
-    }
+    const UInt64 elapsedSec = _elapsedTime / 1000;
     bool needSetTitle = false;
-    if (elapsedChanged || showAll) {
+    if (elapsedSec != _prevElapsedSec || showAll) {
+        _prevElapsedSec = elapsedSec;
         if (numErrors > _numPostedMessages) {
             UpdateMessagesDialog();
-            wchar_t s[32];
-            ConvertUInt64ToString(numErrors, s);
-            SetItemText(IDT_PROGRESS_ERRORS_VAL, s);
             if (!_errorsWereDisplayed) {
                 _errorsWereDisplayed = true;
                 EnableErrorsControls(true);
                 SetTaskbarProgressState();
             }
         }
-        if (progressCompleted != 0) {
-            if (IS_UNDEFINED_VAL(progressTotal)) {
-                if (IS_DEFINED_VAL(_prevRemainingSec)) {
-                    INIT_AS_UNDEFINED(_prevRemainingSec)
-                    SetItemText(IDT_PROGRESS_REMAINING_VAL, L"");
-                }
-            } else {
-                UInt64 remainingTime = 0;
-                if (progressCompleted < progressTotal)
-                    remainingTime = MyMultAndDiv(_elapsedTime, progressTotal - progressCompleted,
-                                                 progressCompleted);
-                UInt64 remainingSec = remainingTime / 1000;
-                if (remainingSec != _prevRemainingSec) {
-                    _prevRemainingSec = remainingSec;
-                    wchar_t s[40];
-                    GetTimeString(remainingSec, s);
-                    SetItemText(IDT_PROGRESS_REMAINING_VAL, s);
-                }
-            }
-            {
-                const UInt64 elapsedTime = (_elapsedTime == 0) ? 1 : _elapsedTime;
-                // 22.02: progressCompleted can be for number of files
-                UInt64 v = (completed * 1000) / elapsedTime;
-                Byte c = 0;
-                unsigned moveBits = 0;
-                if (v >= ((UInt64)10000 << 10)) {
-                    moveBits = 20;
-                    c = 'M';
-                } else if (v >= ((UInt64)10000 << 0)) {
-                    moveBits = 10;
-                    c = 'K';
-                }
-                v >>= moveBits;
-                if (moveBits != _prevSpeed_MoveBits || v != _prevSpeed) {
-                    _prevSpeed_MoveBits = moveBits;
-                    _prevSpeed = v;
-                    wchar_t s[40];
-                    ConvertUInt64ToString(v, s);
-                    unsigned pos = MyStringLen(s);
-                    s[pos++] = ' ';
-                    if (moveBits != 0)
-                        s[pos++] = c;
-                    s[pos++] = 'B';
-                    s[pos++] = '/';
-                    s[pos++] = 's';
-                    s[pos++] = 0;
-                    SetItemText(IDT_PROGRESS_SPEED_VAL, s);
-                }
-            }
-        }
-        {
-            UInt64 percent = UNDEFINED_VAL;
+        UInt64 percent = UNDEFINED_VAL;
+        if (progressUnknown) {
             const int transportPercent = TransportPercent.load();
-            if (progressUnknown && transportPercent >= 0)
+            if (transportPercent >= 0)
                 percent = UInt64(transportPercent);
-            {
-                if (!progressUnknown) {
-                    percent = progressCompleted >= progressTotal
-                                  ? 100
-                                  : MyMultAndDiv(progressCompleted, 100, progressTotal);
-                }
-            }
-            if (percent != _prevPercentValue) {
-                _prevPercentValue = percent;
-                needSetTitle = true;
-            }
-        }
-        {
-            wchar_t s[64];
-            ConvertUInt64ToString(completedFiles, s);
-            if (_filesStr_Prev != s) {
-                _filesStr_Prev = s;
-                SetItemText(IDT_PROGRESS_FILES_VAL, s);
-            }
-            s[0] = 0;
-            if (IS_DEFINED_VAL(totalFiles)) {
-                MyStringCopy(s, L" / ");
-                ConvertUInt64ToString(totalFiles, s + MyStringLen(s));
-            }
-            if (_filesTotStr_Prev != s) {
-                _filesTotStr_Prev = s;
-                SetItemText(IDT_PROGRESS_FILES_TOTAL, s);
-            }
-        }
-        const UInt64 packSize = CompressingMode ? outSize : inSize;
-        const UInt64 unpackSize = CompressingMode ? inSize : outSize;
-        if (IS_UNDEFINED_VAL(unpackSize) && IS_UNDEFINED_VAL(packSize)) {
-            ShowSize(IDT_PROGRESS_PROCESSED_VAL, completed, _processed_Prev);
-            ShowSize(IDT_PROGRESS_PACKED_VAL, UNDEFINED_VAL, _packed_Prev);
         } else {
-            ShowSize(IDT_PROGRESS_PROCESSED_VAL, unpackSize, _processed_Prev);
-            ShowSize(IDT_PROGRESS_PACKED_VAL, packSize, _packed_Prev);
-            if (IS_DEFINED_VAL(packSize) && IS_DEFINED_VAL(unpackSize) && unpackSize != 0) {
-                wchar_t s[32];
-                const UInt64 ratio = packSize * 100 / unpackSize;
-                if (_ratio_Prev != ratio) {
-                    _ratio_Prev = ratio;
-                    wchar_t *dest = ConvertUInt64ToString(ratio, s);
-                    dest[0] = '%';
-                    dest[1] = 0;
-                    SetItemText(IDT_PROGRESS_RATIO_VAL, s);
-                }
-            }
+            percent = progressCompleted >= progressTotal
+                          ? 100
+                          : MyMultAndDiv(progressCompleted, 100, progressTotal);
+        }
+        if (percent != _prevPercentValue) {
+            _prevPercentValue = percent;
+            needSetTitle = true;
         }
     }
     if (needSetTitle || titleFileName_Changed)

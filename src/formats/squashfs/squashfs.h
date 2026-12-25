@@ -17,7 +17,6 @@ void *squashfs_decompressor_setup(struct super_block *, unsigned short);
 struct squashfs_cache;
 struct squashfs_cache_entry;
 struct inode;
-int squashfs_read_blocklist(struct inode *, int, u64 *);
 int squashfs_read_blocklist_ptrs(struct inode *, int, u64 *, int *, u64 *);
 int squashfs_read_blocklist_next(struct inode *, u64 *, int *);
 struct squashfs_cache_entry *squashfs_cache_get(struct super_block *, struct squashfs_cache *, u64,

@@ -16,9 +16,10 @@ class CUpdateCallbackAgent Z7_final : public IUpdateCallbackUI {
     CMyComPtr<IFolderArchiveUpdateCallback> Callback;
     CMyComPtr<IFolderArchiveUpdateCallback2> Callback2;
     CMyComPtr<ICompressProgressInfo> _compressProgress;
+    HRESULT ReportFileError(const char *prefix, const FString &path, DWORD systemError);
 
   public:
-    void SetCallback(IFolderArchiveUpdateCallback *callback);
+    explicit CUpdateCallbackAgent(IFolderArchiveUpdateCallback *callback);
 };
 
 #endif

@@ -21,13 +21,9 @@ static inline bool is_attr_compressed(const struct ATTRIB *attr) {
 #define kmalloc(bytes, flags) malloc(bytes)
 #define IS_ERR(pointer) ((pointer) == NULL)
 #define ntfs_err(...) ((void)0)
-#define ntfs_warn(...) ((void)0)
 #define NI_FLAG_COMPRESSED_MASK 0x0000000f
 #define NI_FLAG_DEDUPLICATED 0x00000010
 enum REPARSE_SIGN { REPARSE_NONE, REPARSE_COMPRESSED, REPARSE_DEDUPLICATED, REPARSE_LINK };
-struct ntfs_mount_options {
-    struct nls_table *nls;
-};
 struct super_block {
     struct ntfs_sb_info *s_fs_info;
 };
@@ -79,12 +75,6 @@ static inline void ni_set_ext_compress_bits(struct ntfs_inode *ni, u8 bits) {
 static inline int ni_ext_compress_bits(const struct ntfs_inode *ni) {
     return 0xb + (ni->ni_flags & NI_FLAG_COMPRESSED_MASK);
 }
-static inline char *hex_byte_pack(char *out, unsigned value) {
-    static const char digits[] = "0123456789abcdef";
-    *out++ = digits[(value >> 4) & 15];
-    *out++ = digits[value & 15];
-    return out;
-}
 /* Kernel paths can use unaligned byte offsets; keep the NLS input aligned. */
 static inline int ntfs_link_utf16s_to_utf8s(const void *input, int length, enum utf16_endian endian,
                                             u8 *output, int capacity) {
@@ -97,6 +87,6 @@ static inline int ntfs_link_utf16s_to_utf8s(const void *input, int length, enum 
 #define utf16s_to_utf8s ntfs_link_utf16s_to_utf8s
 enum REPARSE_SIGN ni_parse_reparse(struct ntfs_inode *, struct ATTRIB *,
                                    struct REPARSE_DATA_BUFFER *);
-int ntfs_utf16_to_nls(struct ntfs_sb_info *, const __le16 *, u32, u8 *, int);
+int ntfs_link_name_to_utf8(const __le16 *, u32, u8 *, int);
 int ntfs_archive_readlink(struct dentry *, struct inode *, char *, int);
 #endif

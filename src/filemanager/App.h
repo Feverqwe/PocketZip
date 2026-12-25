@@ -54,7 +54,6 @@ class IQtAppPresentation {
     virtual ~IQtAppPresentation() = default;
     virtual void Initialize(CApp &app) = 0;
     virtual bool CreatePanel(CPanel &panel, unsigned index) = 0;
-    virtual CPanelCallback *PanelCallback(unsigned index) = 0;
     virtual bool AllowPanelFocusChange(unsigned) const { return true; }
     virtual bool AllowPanelTitleChange(unsigned) const { return true; }
     virtual bool IsCopyDestinationAvailable(unsigned) const { return true; }

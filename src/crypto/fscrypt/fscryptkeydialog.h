@@ -1,5 +1,6 @@
 #pragma once
 #include <QDialog>
+#include <QStringList>
 #include <QVector>
 class QComboBox;
 class QLineEdit;
@@ -29,7 +30,7 @@ class FscryptKeyDialog final : public QDialog {
     QString description_;
     void addKey();
     void updateState();
-    QString serialize(QString *error) const;
+    QString validateKeys(QStringList *keys = nullptr) const;
 
   public:
     explicit FscryptKeyDialog(QWidget *parent = nullptr);

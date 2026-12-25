@@ -860,11 +860,9 @@ bool HasEmptyWindowsPathComponent(const UString &path, const UString &resolved) 
     return false;
 }
 
-bool CorrectFsPath(const UString &relBase, const UString &path2, UString &result) {
+UString CorrectFsPath(const UString &relBase, const UString &path2) {
     using namespace NWindows::NFile;
     using namespace NWindows::NFile::NName;
-    result.Empty();
-
     UString path = path2;
     path.Replace(L'/', WCHAR_PATH_SEPARATOR);
     unsigned start = 0;
@@ -872,23 +870,19 @@ bool CorrectFsPath(const UString &relBase, const UString &path2, UString &result
 
     if (IsAbsolutePath(path)) {
 #ifndef UNDER_CE
-        if (IsSuperOrDevicePath(path)) {
-            result = path;
-            return true;
-        }
+        if (IsSuperOrDevicePath(path))
+            return path;
 #endif
         start = GetRootPrefixSize(path);
     } else {
 #ifndef UNDER_CE
-        if (IsSuperOrDevicePath(relBase)) {
-            result = path;
-            return true;
-        }
+        if (IsSuperOrDevicePath(relBase))
+            return path;
 #endif
         base = relBase;
     }
 
-    result += path.Left(start);
+    UString result = path.Left(start);
     bool checkExist = true;
     UString cur;
 
@@ -916,14 +910,11 @@ bool CorrectFsPath(const UString &relBase, const UString &path2, UString &result
         result.Add_PathSepar();
     }
 
-    return true;
+    return result;
 }
 #else
 bool HasEmptyWindowsPathComponent(const UString &, const UString &) { return false; }
 int FindInvalidWindowsPathCharacter(const UString &) { return -1; }
 
-bool CorrectFsPath(const UString & /* relBase */, const UString &path, UString &result) {
-    result = path;
-    return true;
-}
+UString CorrectFsPath(const UString &, const UString &path) { return path; }
 #endif

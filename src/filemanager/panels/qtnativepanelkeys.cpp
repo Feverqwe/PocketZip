@@ -1,4 +1,5 @@
 #include "filemanager/panels/qtnativepanelkeys.h"
+#include "ui/controls/qtapplicationkeys.h"
 
 #include <QKeyEvent>
 #include <QtGui/private/qkeymapper_p.h>
@@ -42,6 +43,11 @@ QKeyCombination zeroVirtualCommandKey(const QKeyEvent &key) {
 }
 #endif
 } // namespace
+
+bool QtPanelSwitchKey(const QKeyEvent &key) {
+    return (key.key() == QtApplicationKeys::SwitchPanel.key() || key.key() == Qt::Key_Backtab) &&
+           !(key.modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier));
+}
 
 bool QtPanelShortcutMatches(const QKeyEvent &key, const QList<QKeySequence> &shortcuts) {
     if (key.modifiers().testFlag(Qt::KeypadModifier) && key.key() >= Qt::Key_0 &&

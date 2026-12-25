@@ -359,11 +359,3 @@ int squashfs_read_blocklist_ptrs(struct inode *inode, int index, u64 *start,
 	return squashfs_read_blocklist_next(inode, start, offset);
 }
 
-int squashfs_read_blocklist(struct inode *inode, int index, u64 *block)
-{
-	u64 start;
-	int offset;
-
-	return squashfs_read_blocklist_ptrs(inode, index, &start, &offset, block);
-}
-

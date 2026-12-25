@@ -1,6 +1,8 @@
 // UefiHandler.cpp
 
 #include "7zip/Archive/StdAfx.h"
+#include "formats/common/contiguousextentstream.h"
+#include "formats/common/openarchivewithcleanup.h"
 
 // #define SHOW_DEBUG_INFO
 
@@ -1615,19 +1617,12 @@ HRESULT CHandler::Open2(IInStream *stream, const UInt64 *maxCheckStartPosition,
 Z7_COM7F_IMF(CHandler::Open(IInStream *inStream, const UInt64 *maxCheckStartPosition,
                             IArchiveOpenCallback *callback)) {
     COM_TRY_BEGIN
-    Close();
-    _openCallback = callback;
-    HRESULT res;
-    try {
-        res = Open2(inStream, maxCheckStartPosition, callback);
-    } catch (...) {
-        Close();
-        throw;
-    }
-    if (res != S_OK) {
-        Close();
-        return res == E_NOTIMPL ? S_FALSE : res;
-    }
+    const HRESULT result = OpenArchiveWithCleanup(*this, [&] {
+        _openCallback = callback;
+        return Open2(inStream, maxCheckStartPosition, callback);
+    });
+    if (result != S_OK)
+        return result == E_NOTIMPL ? S_FALSE : result;
     _openCallback.Release();
     if (_rawCapsule)
         _stream = inStream;
@@ -1729,19 +1724,7 @@ Z7_COM7F_IMF(CHandler::GetStream(UInt32 index, ISequentialInStream **stream)) {
     if (item.IsDir)
         return S_FALSE;
     if (_rawCapsule) {
-        CExtentsStream *spec = new CExtentsStream;
-        CMyComPtr<ISequentialInStream> owner = spec;
-        spec->Stream = _stream;
-        CSeekExtent extent;
-        extent.Virt = 0;
-        extent.Phy = item.Size ? _capsuleOffset + item.Offset : 0;
-        spec->Extents.Add(extent);
-        extent.Virt = item.Size;
-        extent.Phy = 0;
-        spec->Extents.Add(extent);
-        spec->Init();
-        *stream = owner.Detach();
-        return S_OK;
+        return CreateContiguousExtentStream(_stream, item.Size ? _capsuleOffset + item.Offset : 0, item.Size, stream);
     }
     const CByteBuffer &buf = _bufs[item.BufIndex];
     if (item.Offset > buf.Size() || item.Size > buf.Size() - item.Offset)

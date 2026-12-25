@@ -11,6 +11,7 @@
 #include "7zip/Common/RegisterArc.h"
 #include "7zip/Common/StreamUtils.h"
 #include "archive/compression/MethodProps.h"
+#include "formats/common/openarchivewithcleanup.h"
 
 #include "7zip/Compress/CopyCoder.h"
 #include "7zip/Compress/ZstdDecoder.h"
@@ -673,17 +674,7 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *callback) {
 
 Z7_COM7F_IMF(CHandler::Open(IInStream *stream, const UInt64 *, IArchiveOpenCallback *callback)) {
     COM_TRY_BEGIN
-    Close();
-    HRESULT result;
-    try {
-        result = Open2(stream, callback);
-    } catch (...) {
-        Close();
-        throw;
-    }
-    if (result != S_OK)
-        Close();
-    return result;
+    return OpenArchiveWithCleanup(*this, [&] { return Open2(stream, callback); });
     COM_TRY_END
 }
 

@@ -44,9 +44,13 @@ HRESULT CUpdateCallbackGUI::StartScanning() {
 }
 
 HRESULT CUpdateCallbackGUI::ScanError(const FString &path, DWORD systemError) {
+    RecordFileError(path, systemError);
+    return S_OK;
+}
+
+void CUpdateCallbackGUI::RecordFileError(const FString &path, DWORD systemError) {
     FailedFiles.Add(path);
     ProgressDialog->Sync.AddError_Code_Name(HRESULT_FROM_WIN32(systemError), fs2us(path));
-    return S_OK;
 }
 
 HRESULT CUpdateCallbackGUI::FinishScanning(const CDirItemsStat &st) {
@@ -98,8 +102,7 @@ HRESULT CUpdateCallbackGUI::SetCompleted(const UInt64 *completed) {
     return ProgressDialog->Sync.Set_NumBytesCur(completed);
 }
 
-HRESULT CUpdateCallbackGUI::SetRatioInfo(const UInt64 *inSize, const UInt64 *outSize) {
-    ProgressDialog->Sync.Set_Ratio(inSize, outSize);
+HRESULT CUpdateCallbackGUI::SetRatioInfo(const UInt64 *, const UInt64 *) {
     return CheckBreak();
 }
 
@@ -109,13 +112,8 @@ HRESULT CUpdateCallbackGUI::GetStream(const wchar_t *name, bool isDir, bool /* i
 }
 
 HRESULT CUpdateCallbackGUI::OpenFileError(const FString &path, DWORD systemError) {
-    FailedFiles.Add(path);
-    // if (systemError == ERROR_SHARING_VIOLATION)
-    {
-        ProgressDialog->Sync.AddError_Code_Name(HRESULT_FROM_WIN32(systemError), fs2us(path));
-        return S_FALSE;
-    }
-    // return systemError;
+    RecordFileError(path, systemError);
+    return S_FALSE;
 }
 
 HRESULT CUpdateCallbackGUI::SetOperationResult(Int32 /* operationResult */) {
@@ -218,8 +216,8 @@ HRESULT CUpdateCallbackGUI::DeletingAfterArchiving(const FString &path, bool isD
 }
 
 HRESULT CUpdateCallbackGUI::MoveArc_Start(const wchar_t *srcTempPath, const wchar_t *destFinalPath,
-                                          UInt64 totalSize, Int32 updateMode) {
-    return MoveArc_Start_Base(srcTempPath, destFinalPath, totalSize, updateMode);
+                                          UInt64 totalSize, Int32 /* updateMode */) {
+    return MoveArc_Start_Base(srcTempPath, destFinalPath, totalSize);
 }
 HRESULT CUpdateCallbackGUI::MoveArc_Progress(UInt64 totalSize, UInt64 currentSize) {
     return MoveArc_Progress_Base(totalSize, currentSize);
@@ -232,8 +230,7 @@ HRESULT CUpdateCallbackGUI::StartOpenArchive(const wchar_t *name) {
 }
 
 HRESULT CUpdateCallbackGUI::ReadingFileError(const FString &path, DWORD systemError) {
-    FailedFiles.Add(path);
-    ProgressDialog->Sync.AddError_Code_Name(HRESULT_FROM_WIN32(systemError), fs2us(path));
+    RecordFileError(path, systemError);
     return S_OK;
 }
 

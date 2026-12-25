@@ -9,7 +9,7 @@ class IQtFileManagerWindowServices {
     virtual ~IQtFileManagerWindowServices() = default;
     virtual bool CanCloseNow() const = 0;
     virtual void Deactivate() = 0;
-    virtual void ExitExternalWorkers(bool hardExit) = 0;
+    virtual void ExitExternalWorkers() = 0;
     virtual void RevokeDropTarget() = 0;
     virtual void QuiesceOperations() = 0;
     virtual void SaveWindowInfo() = 0;

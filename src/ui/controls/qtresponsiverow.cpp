@@ -1,6 +1,7 @@
 #include "ui/controls/qtresponsiverow.h"
 #include <QLayout>
 #include <QLayoutItem>
+#include <optional>
 
 namespace {
 class ResponsiveLayout final : public QLayout {
@@ -21,6 +22,12 @@ class ResponsiveLayout final : public QLayout {
             columnWidth = qMax(columnWidth, item->sizeHint().expandedTo(item->minimumSize()).width());
         const int count = int(items.size());
         return count * columnWidth + qMax(0, count - 1) * spacing();
+    }
+    std::optional<int> columnWidth(int width, const QList<QLayoutItem *> &items) const {
+        if (width < preferredWidth(items))
+            return std::nullopt;
+        const int count = int(items.size());
+        return (width - (count - 1) * spacing()) / count;
     }
     static int itemHeight(QLayoutItem &item, int width) {
         const int preferred =
@@ -72,8 +79,8 @@ class ResponsiveLayout final : public QLayout {
         const int count = int(items.size());
         if (!count)
             return 0;
-        const bool columns = width >= preferredWidth(items);
-        const int childWidth = columns ? (width - (count - 1) * spacing()) / count : width;
+        const auto columns = columnWidth(width, items);
+        const int childWidth = columns.value_or(width);
         int height = 0;
         for (auto *item : items) {
             const int needed = itemHeight(*item, childWidth);
@@ -94,11 +101,10 @@ class ResponsiveLayout final : public QLayout {
         if (!count)
             return;
         const QRect area = contentsRect();
-        const bool columns = area.width() >= preferredWidth(items);
-        const int childWidth =
-            columns ? (area.width() - (count - 1) * spacing()) / count : area.width();
+        const auto columns = columnWidth(area.width(), items);
+        const int childWidth = columns.value_or(area.width());
         int x = area.left(), y = area.top();
-        const int rowHeight = heightForWidth(area.width());
+        const int rowHeight = columns ? heightForWidth(area.width()) : 0;
         for (int i = 0; i < count; ++i) {
             const int height = columns ? rowHeight : itemHeight(*items[i], childWidth);
             const int width = columns && i == count - 1 ? area.right() - x + 1 : childWidth;

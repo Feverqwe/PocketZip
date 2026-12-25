@@ -342,36 +342,32 @@ Z7_COM7F_IMF(CFSFolder::Delete(const UInt32 *indices, UInt32 numItems, IProgress
         return E_INVALIDARG;
     RINOK(progress->SetTotal(numItems))
     for (UInt32 i = 0; i < numItems; i++) {
-        UInt32 index = indices[i];
+        const UInt32 index = indices[i];
         if (index >= Files.Size())
             return E_INVALIDARG;
-        bool result = true;
-        {
-            const CDirItem &fi = Files[index];
-            const FString fullPath = _path + GetRelPath(fi);
-            const QString path = QtPath(fullPath);
-            if (CheckBreak && !CheckBreak(path))
+        const CDirItem &fi = Files[index];
+        const QString path = QtPath(_path + GetRelPath(fi));
+        if (CheckBreak && !CheckBreak(path))
+            return E_ABORT;
+        bool result;
+        if (fi.IsOsSymLink()) {
+            result = QtRemoveFileSystemEntry(path);
+        } else if (fi.IsDir()) {
+            bool canceled = false;
+            result = NWindows::NFile::NDir::RemoveDirWithSubItems(path, [&](const QString &item) {
+                if (CheckBreak && !CheckBreak(item)) {
+                    canceled = true;
+                    return false;
+                }
+                return true;
+            });
+            if (canceled)
                 return E_ABORT;
-            if (fi.IsOsSymLink())
-                result = QtRemoveFileSystemEntry(path);
-            else if (fi.IsDir()) {
-                bool canceled = false;
-                result =
-                    NWindows::NFile::NDir::RemoveDirWithSubItems(path, [&](const QString &item) {
-                        if (CheckBreak && !CheckBreak(item)) {
-                            canceled = true;
-                            return false;
-                        }
-                        return true;
-                    });
-                if (canceled)
-                    return E_ABORT;
-            } else
-                result = NWindows::NFile::NDir::DeleteFileAlways(path);
+        } else {
+            result = NWindows::NFile::NDir::DeleteFileAlways(path);
         }
         if (!result) {
-            ErrorMessage = QCoreApplication::translate("FSFolder", "Could not delete: ") +
-                           QtPath(_path + GetRelPath(Files[index]));
+            ErrorMessage = QCoreApplication::translate("FSFolder", "Could not delete: ") + path;
             return GetLastError_noZero_HRESULT();
         }
         const UInt64 completed = i;

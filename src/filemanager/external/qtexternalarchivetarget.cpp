@@ -133,6 +133,12 @@ QtExternalArchiveTarget::UpdateResult QtExternalArchiveTarget::Update(const QStr
         }
         return UpdateResult{result, published, retained};
     };
+    const auto prepareEntry = [&](const Entry &entry, UInt32 &index) -> HRESULT {
+        RINOK(Prepare(panel, parent, settings_))
+        if (panel.IsThereReadOnlyFolder())
+            return E_FAIL;
+        return FindEntry(panel, entry.index, entry.path, index);
+    };
     COpenResult opened;
     panel.SetArchiveOpenPassword(
         layers_.front().usePassword ? std::optional(layers_.front().password) : std::nullopt);
@@ -147,13 +153,8 @@ QtExternalArchiveTarget::UpdateResult QtExternalArchiveTarget::Update(const QStr
     } else
         return finish(E_FAIL);
     for (size_t level = 0; level < layers_.size(); ++level) {
-        result = Prepare(panel, parent, settings_);
-        if (result != S_OK)
-            return finish(result);
-        if (panel.IsThereReadOnlyFolder())
-            return finish(E_FAIL);
         UInt32 index = 0;
-        result = FindEntry(panel, layers_[level].entry.index, layers_[level].entry.path, index);
+        result = prepareEntry(layers_[level].entry, index);
         if (result != S_OK)
             return finish(result);
         folders.emplace_back(panel.GetFolder());
@@ -174,16 +175,11 @@ QtExternalArchiveTarget::UpdateResult QtExternalArchiveTarget::Update(const QStr
     for (size_t remaining = layers_.size(); remaining != 0; --remaining) {
         const size_t level = remaining - 1;
         panel.SetNewFolder(folders[level]);
-        result = Prepare(panel, parent, settings_);
-        if (result != S_OK)
-            return finish(result);
-        if (panel.IsThereReadOnlyFolder())
-            return finish(E_FAIL);
-        UInt32 index = 0;
-        result = FindEntry(panel, layers_[level].entry.index, layers_[level].entry.path, index);
-        if (result != S_OK)
-            return finish(result);
         const auto &layer = layers_[level];
+        UInt32 index = 0;
+        result = prepareEntry(layer.entry, index);
+        if (result != S_OK)
+            return finish(result);
         const auto &openedLayer = panel.GetParentFolders()[unsigned(level)];
         const bool usePassword = layer.usePassword || openedLayer.UsePassword;
         const auto password = layer.usePassword ? layer.password : openedLayer.Password;

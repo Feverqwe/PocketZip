@@ -6,6 +6,7 @@
 #include "7zip/Common/StreamObjects.h"
 #include "7zip/Common/StreamUtils.h"
 #include "Common/ComTry.h"
+#include "archive/streams/seekposition.h"
 #include "formats/hfs/HfsHandler.h"
 #include "platform/cpu/CpuArch.h"
 #include <algorithm>
@@ -94,7 +95,7 @@ HRESULT CDecmpfsStream::ReadMap() {
     const UInt32 dataSize = GetBe32(header + 8), mapSize = GetBe32(header + 12);
     const UInt32 dataSize2 = GetBe32(header + 0x100);
     const UInt32 count = GetUi32(header + 0x104);
-    if (mapSize != 50 || dataPos > mapPos || dataSize != mapPos - dataPos || mapSize > forkSize_ ||
+    if (mapSize != kDecmpfsResourceMapSize || dataPos > mapPos || dataSize != mapPos - dataPos || mapSize > forkSize_ ||
         mapPos != forkSize_ - mapSize || UInt64(dataSize2) + 4 != dataSize || dataSize2 < 8 ||
         dataSize2 > dataSize || ((dataSize2 - 4) >> 3) < count || blocks != count ||
         UInt64(0x104) + dataSize2 != mapPos)
@@ -113,14 +114,9 @@ HRESULT CDecmpfsStream::ReadMap() {
     }
     if (previous != dataSize2)
         return S_FALSE;
-    Byte map[50];
+    Byte map[kDecmpfsResourceMapSize];
     RINOK(ReadAt(mapPos, map, sizeof(map)))
-    if (GetBe16(map + 24) != 28 || GetBe16(map + 26) != 50 || GetBe16(map + 28) != 0 ||
-        GetBe32(map + 30) != 0x636d7066 || GetBe16(map + 34) != 0 || GetBe16(map + 36) != 10 ||
-        GetBe16(map + 38) != 1 || GetBe16(map + 40) != 0xffff ||
-        (GetBe32(map + 42) & 0xffffff) != 0)
-        return S_FALSE;
-    return S_OK;
+    return IsDecmpfsResourceMap(map) ? S_OK : S_FALSE;
 }
 
 HRESULT CDecmpfsStream::Decode(UInt32 block) {
@@ -170,18 +166,7 @@ Z7_COM7F_IMF(CDecmpfsStream::Read(void *data, UInt32 size, UInt32 *processed)) {
     COM_TRY_END
 }
 Z7_COM7F_IMF(CDecmpfsStream::Seek(Int64 offset, UInt32 origin, UInt64 *position)) {
-    const UInt64 base = origin == STREAM_SEEK_SET   ? 0
-                        : origin == STREAM_SEEK_CUR ? position_
-                                                    : header_.UnpackSize;
-    if (origin > STREAM_SEEK_END)
-        return STG_E_INVALIDFUNCTION;
-    if ((offset < 0 && UInt64(-(offset + 1)) + 1 > base) ||
-        (offset >= 0 && UInt64(offset) > UInt64(INT64_MAX) - base))
-        return HRESULT_WIN32_ERROR_NEGATIVE_SEEK;
-    position_ = base + UInt64(offset);
-    if (position)
-        *position = position_;
-    return S_OK;
+    return SeekStreamPosition(offset, origin, header_.UnpackSize, position_, position);
 }
 } // namespace
 

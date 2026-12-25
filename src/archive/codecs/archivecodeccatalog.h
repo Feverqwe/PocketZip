@@ -18,8 +18,7 @@ class CCensor;
 class ArchiveCodecCatalog final {
     // Images outlive COM owners and unloaded DLLs (reverse member destruction).
     std::unique_ptr<ArchiveCodecImage> image_;
-    CMyComPtr<ICompressCodecsInfo> owner_;
-    CCodecs *codecs_ = nullptr;
+    CMyComPtr2<ICompressCodecsInfo, CCodecs> codecs_;
     HRESULT result_ = E_FAIL;
     QString error_;
     UInt32 version_ = 0;
@@ -35,7 +34,7 @@ class ArchiveCodecCatalog final {
     HRESULT result() const { return result_; }
     QString error() const { return error_; }
     UInt32 version() const { return version_; }
-    const CCodecs &nativeCodecs() const { return *codecs_; }
+    const CCodecs &nativeCodecs() const { return *codecs_.ClsPtr(); }
     void getUserCodecs(CObjectVector<CCodecInfoUser> &codecs) const;
     int formatIndex(const QString &type) const;
     bool canUpdate(const QString &type) const;

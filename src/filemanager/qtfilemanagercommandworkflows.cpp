@@ -209,12 +209,8 @@ void QtFileManagerCommands::CreateFolder() {
                 return;
             editor->setEnabled(true);
         }
-        if (!publishedArchive.isEmpty()) {
-            if (auto *application = QtWorkspaceApplication::Find())
-                application->ArchivePublished(publishedArchive, &panel);
-            else
-                window_.ArchivePublished(publishedArchive, &panel);
-        }
+        if (!publishedArchive.isEmpty())
+            QtWorkspaceApplication::PublishArchiveChange(&window_, publishedArchive, &panel);
         if (!destinationDirectory.isEmpty()) {
             if (auto *application = QtWorkspaceApplication::Find())
                 application->FilesystemPublished({destinationDirectory}, &window_);
@@ -349,9 +345,7 @@ void QtFileManagerCommands::SetListViewMode(unsigned index) { window_.app_.SetLi
 void QtFileManagerCommands::SortItemsWithPropID(unsigned propID) {
     window_.app_.GetFocusedPanel().SortItemsWithPropID(propID);
 }
-void QtFileManagerCommands::OpenRootFolder() {
-    window_.goRoot(true, MainWindow::RootLocation::Drives);
-}
+void QtFileManagerCommands::OpenRootFolder() { window_.goComputer(); }
 void QtFileManagerCommands::OpenParentFolder() { window_.goParent(); }
 void QtFileManagerCommands::RefreshView() {
     auto &panel = window_.app_.GetFocusedPanel();
@@ -384,5 +378,5 @@ void QtFileManagerCommands::ReleasePluginMenus() { window_.programFileMenu_->Rel
 void QtFileManagerCommands::SwitchOnOffOnePanel() { window_.togglePanels(); }
 void QtFileManagerCommands::AboutDialog() {
     CAboutDialog dialog(&window_);
-    dialog.Create();
+    dialog.exec();
 }

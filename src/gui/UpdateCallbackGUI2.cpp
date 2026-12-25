@@ -83,12 +83,10 @@ HRESULT CUpdateCallbackGUI2::MoveArc_UpdateStatus() {
 }
 
 HRESULT CUpdateCallbackGUI2::MoveArc_Start_Base(const wchar_t *srcTempPath,
-                                                const wchar_t *destFinalPath, UInt64 totalSize,
-                                                Int32 updateMode) {
+                                                const wchar_t *destFinalPath, UInt64 totalSize) {
     _arcMoving_percents = 0;
     _arcMoving_total = totalSize;
     _arcMoving_current = 0;
-    _arcMoving_updateMode = updateMode;
     _arcMoving_name1 = srcTempPath;
     _arcMoving_name2 = destFinalPath;
     return MoveArc_UpdateStatus();

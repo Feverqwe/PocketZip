@@ -192,8 +192,6 @@ Z7_COM7F_IMF(CExtractCallbackImp::GetStream7(const wchar_t *const name, const In
     _hashStream_WasUsed = false;
     _needUpdateStat = false;
     _isFolder = IntToBool(isDir);
-    _curSize_Defined = false;
-    _curSize = 0;
 
     if (_hashStream)
         _hashStream->ReleaseStream();
@@ -206,10 +204,6 @@ Z7_COM7F_IMF(CExtractCallbackImp::GetStream7(const wchar_t *const name, const In
         NCOM::CPropVariant prop;
         RINOK(getProp->GetProp(kpidSize, &prop))
         size_Defined = ConvertPropVariantToUInt64(prop, size);
-    }
-    if (size_Defined) {
-        _curSize = size;
-        _curSize_Defined = true;
     }
 
     GetItemBoolProp(getProp, kpidIsAltStream, _isAltStream);
@@ -239,9 +233,7 @@ Z7_COM7F_IMF(CExtractCallbackImp::GetStream7(const wchar_t *const name, const In
             // file.IsDir = _isFolder;
             file.IsAltStream = _isAltStream;
             file.WrittenSize = 0;
-            file.ExpectedSize = 0;
-            if (size_Defined)
-                file.ExpectedSize = size;
+            file.ExpectedSize = size_Defined ? size : 0;
 
             if (VirtFileSystem->Index_of_MainExtractedFile_in_Files < 0)
                 if (!file.IsAltStream || VirtFileSystem->IsAltStreamFile)
@@ -324,23 +316,17 @@ Z7_COM7F_IMF(CExtractCallbackImp::PrepareOperation7(Int32 askExtractMode)) {
 
 Z7_COM7F_IMF(CExtractCallbackImp::SetOperationResult8(Int32 opRes, Int32 encrypted, UInt64 size)) {
     COM_TRY_BEGIN
-    if (VirtFileSystem && _newVirtFileWasAdded) {
-        // FIXME: probably we must request file size from VirtFileSystem
-        // _curSize = VirtFileSystem->GetLastFileSize()
-        // _curSize_Defined = true;
+    if (VirtFileSystem && _newVirtFileWasAdded)
         RINOK(VirtFileSystem->CloseMemFile())
-    }
     if (_hashStream && _hashStream_WasUsed) {
         _hashStream->_hash->Final(_isFolder, _isAltStream, _filePath);
         if (OnCompletedFileHash && opRes == NArchive::NExtract::NOperationResult::kOK &&
             !_isFolder && !_isAltStream)
             OnCompletedFileHash(_filePath);
-        _curSize = _hashStream->GetSize();
-        _curSize_Defined = true;
         _hashStream->ReleaseStream();
         _hashStream_WasUsed = false;
     } else if (_hashCalc && _needUpdateStat) {
-        _hashCalc->SetSize(size); // (_curSize) before 21.04
+        _hashCalc->SetSize(size);
         _hashCalc->Final(_isFolder, _isAltStream, _filePath);
     }
     return SetOperationResult(opRes, encrypted);

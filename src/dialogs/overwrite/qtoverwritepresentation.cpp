@@ -48,7 +48,7 @@ void COverwriteDialog::BuildPresentation() {
     header->setMinimumWidth(0);
     header->setFont(QtUiTheme::emphasizedText(header->font()));
     layout->addWidget(header);
-    const auto card = [&](unsigned textID, unsigned iconID, unsigned secondID, unsigned headingID,
+    const auto card = [&](unsigned textID, unsigned iconID, unsigned headingID,
                           const char *name, const char *headingName, const char *headingText) {
         auto *frame = new QFrame(this);
         frame->setMinimumWidth(fontMetrics().averageCharWidth() * 24 + 56);
@@ -63,7 +63,6 @@ void COverwriteDialog::BuildPresentation() {
         auto *icon = label(iconID, (QByteArray(name) + "Icon").constData());
         icon->setFixedSize(32, 32);
         row->addWidget(icon, 0, Qt::AlignTop);
-        label(secondID, (QByteArray(name) + "SecondIcon").constData())->hide();
         auto *details = label(textID, name);
         details->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         details->setMinimumWidth(0);
@@ -73,11 +72,11 @@ void COverwriteDialog::BuildPresentation() {
         return frame;
     };
     auto *existing =
-        card(IDT_OVERWRITE_OLD_FILE_SIZE_TIME, IDI_OVERWRITE_OLD_FILE, IDI_OVERWRITE_OLD_FILE_2,
+        card(IDT_OVERWRITE_OLD_FILE_SIZE_TIME, IDI_OVERWRITE_OLD_FILE,
              IDT_OVERWRITE_QUESTION_BEGIN, "overwriteOldFile", "overwriteQuestionBegin",
              QT_TRANSLATE_NOOP("ConflictRedesign", "At destination"));
     auto *incoming =
-        card(IDT_OVERWRITE_NEW_FILE_SIZE_TIME, IDI_OVERWRITE_NEW_FILE, IDI_OVERWRITE_NEW_FILE_2,
+        card(IDT_OVERWRITE_NEW_FILE_SIZE_TIME, IDI_OVERWRITE_NEW_FILE,
              IDT_OVERWRITE_QUESTION_END, "overwriteNewFile", "overwriteQuestionEnd",
              QT_TRANSLATE_NOOP("ConflictRedesign", "Incoming file"));
     auto *comparison = new QtResponsiveRow({existing, incoming}, this);
@@ -111,7 +110,7 @@ void COverwriteDialog::BuildPresentation() {
         _controls.insert(spec.Id, button);
         actions->addWidget(button);
         connect(button, &QPushButton::clicked, this,
-                [this, id = spec.Id, button] { OnButtonClicked(id, button); });
+                [this, id = spec.Id] { FinishChoice(id); });
     }
     QWidget::setTabOrder({_applyToRemaining, cancel, _controls.value(IDYES), _controls.value(IDNO),
                           _controls.value(IDB_AUTO_RENAME)});

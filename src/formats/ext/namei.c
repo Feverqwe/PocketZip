@@ -419,7 +419,7 @@ static struct buffer_head *ext4_read_dirblock(struct inode *inode, ext4_lblk_t b
         if (le16_to_cpu(count->limit) != limit ||
             !le16_to_cpu(count->count) || le16_to_cpu(count->count) > limit)
             goto bad_index;
-    } else if (!ext4_dirblock_csum_verify(inode, bh)) {
+    } else if (!buffer_verified(bh) && !ext4_dirblock_csum_verify(inode, bh)) {
         goto corrupt;
     }
     return bh;

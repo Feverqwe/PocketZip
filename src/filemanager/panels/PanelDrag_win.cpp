@@ -226,9 +226,6 @@ class CDataObject Z7_final : public IDataObject, public CMyUnknownImp {
         return OLE_E_ADVISENOTSUPPORTED;
     }
 
-    bool m_PerformedDropEffect_WasSet;
-    bool m_LogicalPerformedDropEffect_WasSet;
-
   private:
     // GetData formats (source to target):
     FORMATETC m_Etc;
@@ -248,9 +245,6 @@ class CDataObject Z7_final : public IDataObject, public CMyUnknownImp {
     UINT m_Format_IsShowingText;
     UINT m_Format_DropDescription;
     UINT m_Format_TargetCLSID;
-
-    DWORD m_PerformedDropEffect;
-    DWORD m_LogicalPerformedDropEffect;
 
     NMemory::CGlobal m_hGlobal_HDROP_Pre, m_hGlobal_HDROP_Final;
     std::shared_ptr<::CDataObject> model_;
@@ -299,11 +293,6 @@ CDataObject::CDataObject(std::shared_ptr<::CDataObject> model) : model_(std::mov
     m_Format_DropDescription = RegisterClipboardFormat(TEXT("DropDescription"));
     m_Format_TargetCLSID = RegisterClipboardFormat(CFSTR_TARGETCLSID);
 
-    m_PerformedDropEffect = 0;
-    m_LogicalPerformedDropEffect = 0;
-
-    m_PerformedDropEffect_WasSet = false;
-    m_LogicalPerformedDropEffect_WasSet = false;
 }
 Z7_COMWF_B CDataObject::SetData(LPFORMATETC etc, STGMEDIUM *medium, BOOL release) {
     try {
@@ -337,8 +326,6 @@ Z7_COMWF_B CDataObject::SetData(LPFORMATETC etc, STGMEDIUM *medium, BOOL release
 
 HRESULT CDataObject::SetData2(const FORMATETC *etc, const STGMEDIUM *medium) {
     // PRF3("== CDataObject::SetData()");
-
-    HRESULT hres = S_OK;
 
     if (etc->cfFormat == 0)
         return DV_E_FORMATETC;
@@ -396,41 +383,16 @@ HRESULT CDataObject::SetData2(const FORMATETC *etc, const STGMEDIUM *medium) {
         if (!t->Check())
             return E_FAIL;
         model_->SetTransfer(ToTyped(t->Target));
-    } else {
-        // SetData() from Explorer Target:
-        if (etc->cfFormat == m_Format_PerformedDropEffect) {
-            m_PerformedDropEffect_WasSet = false;
-            if (size == sizeof(DWORD)) {
-                m_PerformedDropEffect = *(const DWORD *)src;
-                m_PerformedDropEffect_WasSet = true;
-            }
-        } else if (etc->cfFormat == m_Format_LogicalPerformedDropEffect) {
-            m_LogicalPerformedDropEffect_WasSet = false;
-            if (size == sizeof(DWORD)) {
-                m_LogicalPerformedDropEffect = *(const DWORD *)src;
-                m_LogicalPerformedDropEffect_WasSet = true;
-            }
-        } else if (etc->cfFormat == m_Format_DropDescription) {
-            // drop description contains only name of dest folder without full path
-
-        } else if (etc->cfFormat == m_Format_TargetCLSID) {
-            // it's called after call QueryContinueDrag() (keyState & MK_LBUTTON) == 0
-            // Shell File System Folder (explorer) guid: F3364BA0-65B9-11CE-A9BA-00AA004AE837
-
-        } else if (etc->cfFormat == m_Format_DisableDragText) {
-            // (size == 4) (UInt32 value)
-            //    value==0 : if drag to folder item or folder
-            //    value==1 : if drag to file or non list_view */
-        } else if (etc->cfFormat == m_Format_IsShowingLayered ||
-                   etc->cfFormat == m_Format_IsShowingText) {
-            // (size == 4) (UInt32 value) value==0 :
-        } else
-            hres = DV_E_FORMATETC;
-        // hres = E_NOTIMPL; // for debug
-        // hres = DV_E_FORMATETC; // for debug
+    } else if (etc->cfFormat != m_Format_PerformedDropEffect &&
+               etc->cfFormat != m_Format_LogicalPerformedDropEffect &&
+               etc->cfFormat != m_Format_DropDescription && etc->cfFormat != m_Format_TargetCLSID &&
+               etc->cfFormat != m_Format_DisableDragText &&
+               etc->cfFormat != m_Format_IsShowingLayered &&
+               etc->cfFormat != m_Format_IsShowingText) {
+        return DV_E_FORMATETC;
     }
 
-    return hres;
+    return S_OK;
 }
 
 static HGLOBAL DuplicateGlobalMem(HGLOBAL srcGlobal) {

@@ -70,18 +70,18 @@ static int decode_unit(const struct nls_system_charset *charset, const unsigned 
     WCHAR output[2];
     int count = MultiByteToWideChar(charset->windows_codepage, MB_ERR_INVALID_CHARS,
                                     (const char *)input, size, output, 2);
-    if (count != 1 || !valid_unit(output[0]))
+    if (count != 1)
         return -EINVAL;
-    *unit = output[0];
+    fat_wchar_t value = output[0];
 #else
     unsigned char output[2];
     if (convert(charset, 0, input, (size_t)size, output, sizeof(output)) != 2)
         return -EINVAL;
     fat_wchar_t value = (fat_wchar_t)(output[0] | (unsigned)output[1] << 8);
+#endif
     if (!valid_unit(value))
         return -EINVAL;
     *unit = value;
-#endif
     return size;
 }
 
@@ -129,11 +129,10 @@ int nls_system_encode(const struct nls_system_charset *charset, fat_wchar_t unit
     return count;
 }
 
-unsigned char fat_cp437_lower(unsigned char byte) {
-    static const struct nls_system_charset cp437 = {"CP437", NULL, 437};
+unsigned char nls_system_lower_byte(const struct nls_system_charset *charset, unsigned char byte) {
     fat_wchar_t unit;
     unsigned char result;
-    if (nls_system_decode(&cp437, &byte, 1, &unit) != 1)
+    if (nls_system_decode(charset, &byte, 1, &unit) != 1)
         return byte;
 #ifdef _WIN32
     WCHAR input = unit, output[2];
@@ -156,5 +155,5 @@ unsigned char fat_cp437_lower(unsigned char byte) {
         return byte;
     unit = (fat_wchar_t)lower;
 #endif
-    return nls_system_encode(&cp437, unit, &result, 1) == 1 ? result : byte;
+    return nls_system_encode(charset, unit, &result, 1) == 1 ? result : byte;
 }

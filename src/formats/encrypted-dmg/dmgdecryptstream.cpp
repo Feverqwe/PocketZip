@@ -4,6 +4,7 @@
 // callback passwords/cancellation, strict padding, modern wrapping, no diagnostics.
 // Baseline and omitted scope: docs/upstream-port-audit/dmg-encryption.md.
 #include "formats/encrypted-dmg/dmgdecryptstream.h"
+#include "archive/streams/seekposition.h"
 #include "7zip/Common/StreamObjects.h"
 #include "7zip/Common/StreamUtils.h"
 #include "7zip/Crypto/HmacSha1.h"
@@ -76,6 +77,9 @@ class CachedInput final : public CCachedInStream {
 };
 constexpr HRESULT UnexpectedEnd = static_cast<HRESULT>(0x80070026L);
 constexpr UInt32 MaxIterations = 10000000;
+bool BlockSizeValid(UInt32 size) {
+    return size >= 16 && size <= (1u << 20) && !(size & (size - 1));
+}
 bool KdfValid(UInt32 algorithm, UInt32 prng, UInt32 iterations, UInt32 saltSize) {
     return algorithm == 103 && prng == 0 && iterations && iterations <= MaxIterations && saltSize &&
            saltSize <= 32;
@@ -140,8 +144,7 @@ HRESULT DecryptStream::ReadAt(UInt64 offset, void *data, size_t size) {
 HRESULT DecryptStream::ValidateRange(UInt64 available) const {
     // The IV is keyed by a 32-bit block number. Never wrap it or allocate an
     // untrusted multi-gigabyte block. Physical padding is AES, not chunk sized.
-    if (blockSize_ < 16 || blockSize_ > (1u << 20) || (blockSize_ & (blockSize_ - 1)) || !size_ ||
-        size_ > UInt64(blockSize_) * (UInt64(1) << 32))
+    if (!BlockSizeValid(blockSize_) || !size_ || size_ > UInt64(blockSize_) * (UInt64(1) << 32))
         return E_NOTIMPL;
     const UInt64 padded = (size_ + 15) & ~UInt64(15);
     if (offset_ > available || padded > available - offset_ || available > INT64_MAX)
@@ -230,7 +233,7 @@ HRESULT DecryptStream::SetupV2(IArchiveOpenCallback *callback) {
     if (token_) {
         // A bundle's data lives in separate band streams. Header data ranges
         // are not ranges in the token; only key records are bounded by it.
-        if (blockSize_ < 16 || blockSize_ > (1u << 20) || (blockSize_ & (blockSize_ - 1)))
+        if (!BlockSizeValid(blockSize_))
             return E_INVALIDARG;
         size_ = 0;
         offset_ = physicalSize_;
@@ -338,18 +341,7 @@ HRESULT DecryptStream::SetupV1(IArchiveOpenCallback *callback) {
     return S_OK;
 }
 Z7_COM7F_IMF(DecryptStream::Seek(Int64 offset, UInt32 origin, UInt64 *position)) {
-    const UInt64 base = origin == STREAM_SEEK_SET   ? 0
-                        : origin == STREAM_SEEK_CUR ? position_
-                                                    : size_;
-    if (origin > STREAM_SEEK_END)
-        return STG_E_INVALIDFUNCTION;
-    if ((offset < 0 && UInt64(-(offset + 1)) + 1 > base) ||
-        (offset >= 0 && UInt64(offset) > UInt64(INT64_MAX) - base))
-        return HRESULT_WIN32_ERROR_NEGATIVE_SEEK;
-    position_ = base + UInt64(offset);
-    if (position)
-        *position = position_;
-    return S_OK;
+    return SeekStreamPosition(offset, origin, size_, position_, position);
 }
 Z7_COM7F_IMF(DecryptStream::Read(void *data, UInt32 size, UInt32 *processed)) {
     COM_TRY_BEGIN

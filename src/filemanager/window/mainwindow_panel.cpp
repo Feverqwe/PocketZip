@@ -146,6 +146,9 @@ void MainWindow::createFilePanel(QMenu *editMenu, unsigned index) {
     projectedUi().navigation = new QtNavigationBar(
         *projectedUi().path,
         [this, index](const QString &path) { workspace_->NavigateBreadcrumb(index, path); },
+        [this, index](const QString &path, bool menu) {
+            return workspace_->BrowseNavigationFolders(index, path, menu);
+        },
         navigationRow,
         [this, index] {
             panelUi_[index].path->CancelPendingListFocus();
@@ -153,9 +156,6 @@ void MainWindow::createFilePanel(QMenu *editMenu, unsigned index) {
             activatePanelUi(index);
         });
     projectedUi().navigation->setObjectName(QStringLiteral("panelNavigation%1").arg(index));
-    projectedUi().navigation->SetFolderBrowser([this, index](const QString &path, bool menu) {
-        return workspace_->BrowseNavigationFolders(index, path, menu);
-    });
     navigation->addWidget(projectedUi().navigation);
     workspace_->AttachFavoriteButton(index, *navigation);
     projectedUi().readOnlyIndicator = new QLabel(navigationRow);

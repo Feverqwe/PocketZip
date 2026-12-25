@@ -12,7 +12,6 @@ namespace {
 class CExtVerityStream final : public CCachedInStream {
     CMyComPtr<IInStream> raw_;
     ext_verity_reader *verity_ = nullptr;
-    UInt64 fileSize_ = 0;
     unsigned blockBits_ = 0;
     HRESULT inputError_ = S_OK;
     CExtVerityPolicy policy_;
@@ -47,7 +46,6 @@ class CExtVerityStream final : public CCachedInStream {
     HRESULT Open(IInStream *raw, UInt64 fileSize, unsigned blockBits, UInt32 allocatedEnd,
                  const CExtVerityPolicy &policy) {
         raw_ = raw;
-        fileSize_ = fileSize;
         policy_ = policy;
         const auto options = policy_.SignatureOptions();
         const int status = ext_verity_open(ReadRaw, this, fileSize, blockBits, allocatedEnd,
@@ -58,7 +56,7 @@ class CExtVerityStream final : public CCachedInStream {
             return status == -ENOMEM ? E_OUTOFMEMORY : S_FALSE;
         if (!Alloc(blockBits_, 2))
             return E_OUTOFMEMORY;
-        Init(fileSize_);
+        Init(fileSize);
         return S_OK;
     }
 };

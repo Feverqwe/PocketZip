@@ -124,6 +124,10 @@ static unsigned GetStaticFormatIndex(QStringView name) {
 
 const CFormatInfo &GetFormatInfo(QStringView name) { return g_Formats[GetStaticFormatIndex(name)]; }
 
+static bool IsSelectable7zMethod(int methodID) {
+    return methodID != kCopy && methodID != kDeflate && methodID != kDeflate64;
+}
+
 QStringList GetMethodNames(QStringView name) {
     const CFormatInfo &fi = GetFormatInfo(name);
     const bool is7z = name.compare(QLatin1StringView("7z"), Qt::CaseInsensitive) == 0;
@@ -131,9 +135,8 @@ QStringList GetMethodNames(QStringView name) {
     for (unsigned m = 0; m < fi.NumMethods; m++) {
         const int methodID = fi.MethodIDs[m];
         const char *method = kMethodsNames[methodID];
-        if (is7z)
-            if (methodID == kCopy || methodID == kDeflate || methodID == kDeflate64)
-                continue;
+        if (is7z && !IsSelectable7zMethod(methodID))
+            continue;
         methods.append(QString::fromLatin1(method));
     }
     return methods;
@@ -173,10 +176,9 @@ using namespace NCompressDialog;
 // CB_ADDSTRING/CBS_SORT is a Win32 presentation service, with no portable
 // upstream implementation. Preserve its selected item and returned insertion
 // index; the original OnInit below owns fallback/registry/explicit selection.
-static int AddSortedFormat(QComboBox &control, const UString &name, unsigned arcIndex) {
+static int AddSortedFormat(QComboBox &control, const UString &name, unsigned arcIndex,
+                           const QCollator &collator) {
     const QString text = QString::fromWCharArray(name.Ptr()).toLower();
-    QCollator collator;
-    collator.setCaseSensitivity(Qt::CaseInsensitive);
     int index = 0;
     while (index < control.count() && collator.compare(control.itemText(index), text) <= 0)
         ++index;
@@ -191,19 +193,22 @@ static int AddSortedFormat(QComboBox &control, const UString &name, unsigned arc
 // phases bind Qt controls in CreateArchiveDialog. ArcIndices is then projected
 // from combo item data for source Browse/history consumers that no longer own
 // an HWND; fallback still uses the first original native index before sorting.
-bool CCompressDialog::OnInit(QComboBox &formatControl, const NCompression::CInfo &registry) {
+bool CCompressDialog::OnInit(QComboBox &formatControl, const QString &defaultFormat) {
     formatControl.clear();
     const bool needSetMain = (Info.FormatIndex < 0);
+    const UString defaultFormatName(defaultFormat.toStdWString().c_str());
+    QCollator collator;
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
     FOR_VECTOR(i, ArcIndices) {
         const unsigned arcIndex = ArcIndices[i];
         const CArcInfoEx &ai = (*ArcFormats)[arcIndex];
-        const int index = AddSortedFormat(formatControl, ai.Name, arcIndex);
+        const int index = AddSortedFormat(formatControl, ai.Name, arcIndex, collator);
         if (!needSetMain) {
             if (Info.FormatIndex == (int)arcIndex)
                 formatControl.setCurrentIndex(index);
             continue;
         }
-        if (i == 0 || ai.Name.IsEqualTo_NoCase(UString(registry.ArcType.toStdWString().c_str()))) {
+        if (i == 0 || ai.Name.IsEqualTo_NoCase(defaultFormatName)) {
             formatControl.setCurrentIndex(index);
             Info.FormatIndex = (int)arcIndex;
         }
@@ -228,7 +233,7 @@ UInt32 CCompressDialog::GetComboValue(const QComboBox &control, int defMax) {
 // auto sentinel, external-method ordering and selection branches remain source.
 void CCompressDialog::SetMethod2(QComboBox &control, UInt32 level,
                                  const NCompression::CInfo &registry,
-                                 const std::function<void()> &methodChanged, int keepMethodId) {
+                                 const std::function<void()> &methodChanged) {
     m_Method = &control;
     m_Method->clear();
     _auto_MethodId = -1;
@@ -248,7 +253,6 @@ void CCompressDialog::SetMethod2(QComboBox &control, UInt32 level,
             defaultMethod = fo.Method.toStdWString().c_str();
         }
     }
-    bool weUseSameMethod = false;
     const bool is7z = ai.Is_7z();
     for (unsigned m = 0;; m++) {
         int methodID;
@@ -256,9 +260,8 @@ void CCompressDialog::SetMethod2(QComboBox &control, UInt32 level,
         if (m < fi.NumMethods) {
             methodID = fi.MethodIDs[m];
             method = kMethodsNames[methodID];
-            if (is7z)
-                if (methodID == kCopy || methodID == kDeflate || methodID == kDeflate64)
-                    continue;
+            if (is7z && !IsSelectable7zMethod(methodID))
+                continue;
         } else {
             if (!is7z)
                 break;
@@ -282,23 +285,15 @@ void CCompressDialog::SetMethod2(QComboBox &control, UInt32 level,
         if (!hadSelection)
             m_Method->setCurrentIndex(-1);
         const int itemIndex = m_Method->count() - 1;
-        if (keepMethodId == methodID) {
-            m_Method->setCurrentIndex(itemIndex);
-            weUseSameMethod = true;
-            continue;
-        }
-        if ((defaultMethod.IsEqualTo_Ascii_NoCase(method) || m == 0) && !weUseSameMethod)
+        if (defaultMethod.IsEqualTo_Ascii_NoCase(method) || m == 0)
             m_Method->setCurrentIndex(itemIndex);
     }
-    if (!weUseSameMethod)
-        methodChanged();
+    methodChanged();
 }
 
 int CCompressDialog::GetMethodID_RAW() const {
     if (!m_Method)
         return MethodID;
-    if (m_Method->count() <= 0)
-        return -1;
     if (m_Method->currentIndex() < 0)
         return -1; // Original GetItemData_of_CurSel returns CB_ERR.
     return (int)(Int32)(UInt32)m_Method->currentData().toUInt();

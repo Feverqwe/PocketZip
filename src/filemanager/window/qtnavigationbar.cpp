@@ -93,10 +93,13 @@ void QtNavigationRow::paintEvent(QPaintEvent *) {
 }
 
 QtNavigationBar::QtNavigationBar(QLineEdit &address, std::function<void(const QString &)> navigate,
+                                 std::function<QtNavigationFolders(const QString &, bool)> browse,
                                  QWidget *parent, std::function<void()> beginEdit)
     : QWidget(parent), address_(address), stack_(new QStackedWidget(this)),
       crumbs_(new QWidget(stack_)), layout_(new QHBoxLayout(crumbs_)),
-      navigate_(std::move(navigate)), beginEdit_(std::move(beginEdit)) {
+      navigate_(std::move(navigate)), beginEdit_(std::move(beginEdit)), browse_(std::move(browse)),
+      suggestions_(new QStringListModel(this)), completion_(new QCompleter(suggestions_, this)),
+      completionDelay_(new QTimer(this)) {
     setMinimumWidth(80);
     setMinimumHeight(QtWorkspaceTheme::metric(*this, 32));
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
@@ -110,17 +113,9 @@ QtNavigationBar::QtNavigationBar(QLineEdit &address, std::function<void(const QS
     stack_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     outer->addWidget(stack_);
     address_.installEventFilter(this);
-    SetLocation({});
-}
 
-void QtNavigationBar::SetFolderBrowser(
-    std::function<QtNavigationFolders(const QString &, bool)> browse) {
-    browse_ = std::move(browse);
-    suggestions_ = new QStringListModel(this);
-    completion_ = new QCompleter(suggestions_, this);
     completion_->setWidget(&address_);
     completion_->setCompletionMode(QCompleter::UnfilteredPopupCompletion);
-    completionDelay_ = new QTimer(this);
     completionDelay_->setSingleShot(true);
     completionDelay_->setInterval(120);
     connect(completionDelay_, &QTimer::timeout, this, &QtNavigationBar::CompletePath);
@@ -134,7 +129,12 @@ void QtNavigationBar::SetFolderBrowser(
                 address_.insert(path);
                 completionDelay_->stop();
             });
-    Rebuild();
+    SetLocation({});
+}
+
+void QtNavigationBar::CancelCompletion() {
+    completionDelay_->stop();
+    completion_->popup()->hide();
 }
 
 void QtNavigationBar::CompletePath() {
@@ -178,10 +178,8 @@ void QtNavigationBar::SetLocation(const QString &path,
     const QString rootLabel = QCoreApplication::translate("QtWindowWorkspace", "Locations");
     if (path_ == path && segments_ == segments && rootLabel_ == rootLabel && layout_->count())
         return;
-    if (completion_ && path_ != path) {
-        completionDelay_->stop();
-        completion_->popup()->hide();
-    }
+    if (path_ != path)
+        CancelCompletion();
     path_ = path;
     segments_ = segments;
     setToolTip(QtLiteralToolTip(path));
@@ -224,11 +222,9 @@ void QtNavigationBar::Rebuild() {
         const QString description = tr("Show subfolders of %1").arg(QtSingleLineCaption(label));
         arrow->setAccessibleName(description);
         arrow->setToolTip(QtLiteralToolTip(description));
-        if (browse_) {
-            arrow->openFolders = [this, arrow, target, next] { ShowFolders(*arrow, target, next); };
-            button->openFolders = arrow->openFolders;
-            connect(arrow, &QToolButton::clicked, this, arrow->openFolders);
-        }
+        arrow->openFolders = [this, arrow, target, next] { ShowFolders(*arrow, target, next); };
+        button->openFolders = arrow->openFolders;
+        connect(arrow, &QToolButton::clicked, this, arrow->openFolders);
         layout_->addWidget(arrow);
         auto *ancestor = menu->addAction(QtLiteralMenuText(label));
         ancestor->setToolTip(QtLiteralToolTip(target));
@@ -270,14 +266,12 @@ void QtNavigationBar::Rebuild() {
     layout_->addWidget(edit);
     edit_ = edit;
     edit_->show();
-    if (browse_) {
-        const auto margins = layout_->contentsMargins();
-        const auto frame = this->layout()->contentsMargins();
-        const int controls = edit_->sizeHint().width() + ancestors_->sizeHint().width() +
-                             crumbButtons_.back().arrow->width();
-        setMinimumWidth(frame.left() + frame.right() + margins.left() + margins.right() +
-                        controls + 20 + 4 * layout_->spacing());
-    }
+    const auto margins = layout_->contentsMargins();
+    const auto frame = this->layout()->contentsMargins();
+    const int controls = edit_->sizeHint().width() + ancestors_->sizeHint().width() +
+                         crumbButtons_.back().arrow->width();
+    setMinimumWidth(frame.left() + frame.right() + margins.left() + margins.right() + controls +
+                    20 + 4 * layout_->spacing());
     FitCrumbs();
 }
 
@@ -312,8 +306,7 @@ void QtNavigationBar::FitCrumbs() {
     if (crumbButtons_.empty())
         return;
     const int spacing = layout_->spacing();
-    const int arrowWidth = browse_ ? crumbButtons_.front().arrow->width() + spacing : 0;
-    const int segmentSpacing = arrowWidth + spacing;
+    const int segmentSpacing = crumbButtons_.front().arrow->width() + 2 * spacing;
     const auto outerMargins = layout()->contentsMargins();
     const auto innerMargins = layout_->contentsMargins();
     const int available = width() - outerMargins.left() - outerMargins.right() -
@@ -349,7 +342,7 @@ void QtNavigationBar::FitCrumbs() {
             crumb.button->FitWidth(crumb.button->FullWidth() - excess);
         }
         crumb.button->setVisible(i >= first);
-        crumb.arrow->setVisible(i >= first && bool(browse_));
+        crumb.arrow->setVisible(i >= first);
         crumb.ancestor->setVisible(i < first);
     }
     layout_->activate();
@@ -361,12 +354,8 @@ void QtNavigationBar::resizeEvent(QResizeEvent *event) {
 }
 
 void QtNavigationBar::Edit() {
-    if (beginEdit_)
-        beginEdit_();
-    if (completion_) {
-        completionDelay_->stop();
-        completion_->popup()->hide();
-    }
+    beginEdit_();
+    CancelCompletion();
     ResumeEditing();
     address_.setFocus();
     address_.selectAll();
@@ -379,10 +368,7 @@ void QtNavigationBar::ResumeEditing() {
 }
 
 void QtNavigationBar::FinishEditing() {
-    if (completion_) {
-        completionDelay_->stop();
-        completion_->popup()->hide();
-    }
+    CancelCompletion();
     stack_->setCurrentWidget(crumbs_);
 }
 
@@ -400,7 +386,7 @@ bool QtNavigationBar::eventFilter(QObject *object, QEvent *event) {
         update();
         QTimer::singleShot(0, this, [this] {
             if (window()->isActiveWindow() && !QApplication::activeModalWidget() &&
-                !address_.hasFocus() && (!completion_ || !completion_->popup()->isVisible()))
+                !address_.hasFocus() && !completion_->popup()->isVisible())
                 FinishEditing();
         });
     }

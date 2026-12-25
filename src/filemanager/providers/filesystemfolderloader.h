@@ -9,8 +9,8 @@
 class FilesystemFolderLoader final : public QThread {
     Q_OBJECT
   public:
-    explicit FilesystemFolderLoader(QString directory, QObject *parent = nullptr, bool flat = true,
-                                    IFolderFolder *boundFolder = nullptr);
+    explicit FilesystemFolderLoader(const QString &directory, QObject *parent = nullptr,
+                                    bool flat = true, IFolderFolder *boundFolder = nullptr);
     bool loadsFolder(IFolderFolder *folder) const { return loadingFolder_ == folder; }
     void cancel();
     quint64 completedCount() const { return completed_.load(); }
@@ -22,7 +22,6 @@ class FilesystemFolderLoader final : public QThread {
     void run() override;
 
   private:
-    QString directory_;
     bool flat_;
     std::atomic_bool canceled_{false};
     std::atomic<quint64> completed_{0};

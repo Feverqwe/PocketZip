@@ -36,8 +36,6 @@ class CProgressSync {
     UInt64 _completedBytes;
     UInt64 _totalFiles;
     UInt64 _curFiles;
-    UInt64 _inSize;
-    UInt64 _outSize;
 
     UString _titleFileName;
     UString _status;
@@ -82,7 +80,6 @@ class CProgressSync {
     void Set_NumFilesCur(UInt64 val);
     HRESULT Set_NumBytesCur(const UInt64 *val);
     HRESULT Set_NumBytesCur(UInt64 val);
-    void Set_Ratio(const UInt64 *inSize, const UInt64 *outSize);
     void Set_TitleFileName(const UString &fileName);
     void Set_Status(const UString &s);
     HRESULT Set_Status2(const UString &s, const wchar_t *path, bool isDir = false);

@@ -81,7 +81,8 @@ void CreateArchiveDialog::SetEncryptionMethod() {
     dialog.Format = format_->currentText();
     dialog.SetEncryptionMethod(m_RegistryInfo);
     encryption_->clear();
-    encryption_->addItems(dialog._encryptionMethod);
+    for (int i = 0; i < dialog._encryptionMethod.size(); ++i)
+        encryption_->addItem(dialog._encryptionMethod[i], dialog.GetEncryptionMethodSpec(i));
     encryption_->setCurrentIndex(dialog._encryptionMethod_Index);
     const auto &fi = NCompressDialog::GetFormatInfo(format_->currentText());
     encryptionForm_->setRowVisible(encryption_, encryption_->count() > 1);
@@ -107,11 +108,7 @@ bool CreateArchiveDialog::updateProtectionControls() {
 }
 
 QString CreateArchiveDialog::GetEncryptionMethodSpec() const {
-    CCompressDialog dialog;
-    dialog.Format = registryFormat_;
-    dialog.SetEncryptionMethod(m_RegistryInfo);
-    dialog._encryptionMethod_Index = encryption_->currentIndex();
-    return dialog.GetEncryptionMethodSpec();
+    return encryption_->currentData().toString();
 }
 
 void CreateArchiveDialog::UpdatePasswordControl() {

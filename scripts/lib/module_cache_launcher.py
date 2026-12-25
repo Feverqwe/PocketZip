@@ -7,24 +7,12 @@ import subprocess
 import sys
 
 
-def produces_interface(arguments):
+def module_cache_inputs(arguments):
+    producers = {"interface", "ifcoutput", "exportheader"}
+    imports = []
     for argument in arguments:
-        if argument.startswith(("-", "/")) and argument.lstrip("-/").lower() in (
-                "interface", "ifcoutput", "exportheader"):
-            return True
-        if argument.startswith("@"):
-            response = Path(argument[1:].strip('"'))
-            if response.suffix == ".modmap":
-                for line in response.read_text(encoding="utf-8-sig").splitlines():
-                    parts = line.strip().split(maxsplit=1)
-                    if parts and parts[0].lstrip("-/").lower() in (
-                            "interface", "ifcoutput", "exportheader"):
-                        return True
-    return False
-
-
-def imported_modules(arguments):
-    for argument in arguments:
+        if argument.startswith(("-", "/")) and argument.lstrip("-/").lower() in producers:
+            return None
         if not argument.startswith("@"):
             continue
         response = Path(argument[1:].strip('"'))
@@ -34,14 +22,13 @@ def imported_modules(arguments):
         # backslashes and spaces rather than applying POSIX shell unescaping.
         for line in response.read_text(encoding="utf-8-sig").splitlines():
             parts = line.strip().split(maxsplit=1)
-            if len(parts) != 2 or parts[0] not in ("-reference", "/reference"):
-                continue
-            _, separator, name = parts[1].strip('"').partition("=")
-            if separator:
-                module = Path(name.strip('"'))
-                if not module.is_file():
-                    raise FileNotFoundError(f"Imported module is missing: {module}")
-                yield str(module.resolve())
+            if parts and parts[0].lstrip("-/").lower() in producers:
+                return None
+            if len(parts) == 2 and parts[0] in ("-reference", "/reference"):
+                _, separator, name = parts[1].strip('"').partition("=")
+                if separator:
+                    imports.append(Path(name.strip('"')))
+    return imports
 
 
 def main():
@@ -49,14 +36,19 @@ def main():
     # ccache restores the object alone, not MSVC's additional IFC output.
     # Ninja still reuses completed interface builds; only a dirty producer
     # needs the compiler. Keep ordinary sources and importers in ccache.
-    if produces_interface(arguments):
+    imports = module_cache_inputs(arguments)
+    if imports is None:
         return subprocess.call(arguments[1:])
+    modules = {}
+    for module in imports:
+        if not module.is_file():
+            raise FileNotFoundError(f"Imported module is missing: {module}")
+        modules[str(module.resolve())] = None
     environment = os.environ.copy()
-    modules = list(dict.fromkeys(imported_modules(arguments)))
     if modules:
         existing = environment.get("CCACHE_EXTRAFILES")
         environment["CCACHE_EXTRAFILES"] = os.pathsep.join(
-            ([existing] if existing else []) + modules)
+            ([existing] if existing else []) + list(modules))
     return subprocess.call(arguments, env=environment)
 
 

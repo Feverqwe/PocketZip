@@ -27,13 +27,13 @@ void QtWorkspaceApplication::InitializeTaskResults() {
                 break;
             }
     });
-    for (const auto &review : registry.Reviews())
-        ShowTaskReview(review.Id, false);
+    PresentTaskReviews();
 }
 
 void QtWorkspaceApplication::ShowTaskReview(const QUuid &id, bool activate) {
     // Never undo the user's minimize/hide choice on a later notification.
-    if (!activate && taskResults_.value(id))
+    auto dialog = taskResults_.value(id);
+    if (!activate && dialog)
         return;
     if (!activate && !QtTaskPresentation::CanPresent()) {
         if (auto *blocker = QtTaskPresentation::BlockingWindow()) {
@@ -51,20 +51,16 @@ void QtWorkspaceApplication::ShowTaskReview(const QUuid &id, bool activate) {
     }
     const QPointer<QWidget> previousWindow = QApplication::activeWindow();
     const QPointer<QWidget> previousFocus = QApplication::focusWidget();
-    auto dialog = taskResults_.value(id);
     if (!dialog) {
-        for (const auto &review : QtOperationRegistry::Application().Reviews())
-            if (review.Id == id) {
-                dialog = new QtTaskResultDialog(review);
-                taskResults_.insert(id, dialog);
-                connect(dialog, &QDialog::finished, this,
-                        [id] { QtOperationRegistry::Application().Acknowledge(id); });
-                connect(dialog, &QObject::destroyed, this, [this, id] { taskResults_.remove(id); });
-                break;
-            }
+        const auto review = QtOperationRegistry::Application().Review(id);
+        if (!review)
+            return;
+        dialog = new QtTaskResultDialog(*review);
+        taskResults_.insert(id, dialog);
+        connect(dialog, &QDialog::finished, this,
+                [id] { QtOperationRegistry::Application().Acknowledge(id); });
+        connect(dialog, &QObject::destroyed, this, [this, id] { taskResults_.remove(id); });
     }
-    if (!dialog)
-        return;
     if (activate)
         dialog->setAttribute(Qt::WA_ShowWithoutActivating, false);
     if (dialog->isMinimized())

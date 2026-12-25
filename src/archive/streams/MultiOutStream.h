@@ -114,7 +114,7 @@ Z7_CLASS_IMP_COM_2(
         Streams.Back().Start +
         GetVolSize_for_Stream(Streams.Size() - 1);
   }
-  unsigned GetStreamIndex_for_Offset(UInt64 offset, UInt64 &relOffset) const;
+  unsigned GetStreamIndex_for_Offset(UInt64 offset) const;
   bool IsRestricted(const CVolStream &s) const;
   bool IsRestricted_Empty(const CVolStream &s) const
   {

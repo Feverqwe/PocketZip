@@ -6,7 +6,6 @@ struct link_context {
     struct ntfs_inode ni;
     struct ntfs_sb_info sbi;
     struct super_block sb;
-    struct ntfs_mount_options options;
     struct ATTRIB attr;
 };
 static int link_context_read(void *opaque, uint64_t offset, void *data, size_t size)
@@ -34,7 +33,6 @@ static void link_context_init(struct link_context *ctx, const void *data, size_t
     ctx->ni.vfs_inode.i_sb = &ctx->sb;
     ctx->ni.vfs_inode.ntfs = &ctx->ni;
     ctx->ni.reparse = &ctx->attr;
-    ctx->sbi.options = &ctx->options;
     ctx->sbi.sb = &ctx->sb;
     ctx->sbi.reparse.max_size = limit;
     ctx->sb.s_fs_info = &ctx->sbi;

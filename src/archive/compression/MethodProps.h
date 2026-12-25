@@ -13,7 +13,7 @@
 
 #include "7zip/ICoder.h"
 
-// UInt64 GetMemoryUsage_LZMA(UInt32 dict, bool isBt, UInt32 numThreads);
+UInt64 GetMemoryUsage_LZMA(UInt32 dict, bool isBt, UInt32 numThreads, bool addSlidingWindowSize);
 
 inline UInt64 Calc_From_Val_Percents_Less100(UInt64 val, UInt64 percents) {
     if (percents == 0)
@@ -24,6 +24,27 @@ inline UInt64 Calc_From_Val_Percents_Less100(UInt64 val, UInt64 percents) {
 }
 
 UInt64 Calc_From_Val_Percents(UInt64 val, UInt64 percents);
+
+inline UInt32 LzmaDefaultDictionary(unsigned level) {
+    return level <= 4 ? (UInt32)1 << (level * 2 + 16)
+                      : level <= sizeof(size_t) / 2 + 4
+                          ? (UInt32)1 << (level + 20)
+                          : (UInt32)1 << (sizeof(size_t) / 2 + 24);
+}
+
+inline UInt64 Lzma2DefaultChunkSize(UInt64 dictionary) {
+    const UInt32 minSize = (UInt32)1 << 20;
+    const UInt32 maxSize = (UInt32)1 << 28;
+    UInt64 size = dictionary << 2;
+    if (size < minSize)
+        size = minSize;
+    if (size > maxSize)
+        size = maxSize;
+    if (size < dictionary)
+        size = dictionary;
+    size += minSize - 1;
+    return size & ~(UInt64)(minSize - 1);
+}
 
 bool StringToBool(const wchar_t *s, bool &res);
 HRESULT PROPVARIANT_to_bool(const PROPVARIANT &prop, bool &dest);
@@ -130,12 +151,7 @@ class CMethodProps : public CProps {
         UInt64 v;
         if (Get_DicSize(v))
             return v;
-        const unsigned level = GetLevel();
-        const UInt32 dictSize = level <= 4 ? (UInt32)1 << (level * 2 + 16)
-                                : level <= sizeof(size_t) / 2 + 4
-                                    ? (UInt32)1 << (level + 20)
-                                    : (UInt32)1 << (sizeof(size_t) / 2 + 24);
-        return dictSize;
+        return LzmaDefaultDictionary(GetLevel());
     }
 
     bool Get_Lzma_MatchFinder_IsBt() const {
@@ -215,20 +231,8 @@ class CMethodProps : public CProps {
             if (maxSize != 0)
                 return maxSize;
         }
-        const UInt32 kMinSize = (UInt32)1 << 20;
-        const UInt32 kMaxSize = (UInt32)1 << 28;
-        const UInt64 dictSize = Get_Lzma_DicSize();
         /* lzma2 code uses fake 4 GiB to calculate ChunkSize. So we do same */
-        UInt64 blockSize = (UInt64)dictSize << 2;
-        if (blockSize < kMinSize)
-            blockSize = kMinSize;
-        if (blockSize > kMaxSize)
-            blockSize = kMaxSize;
-        if (blockSize < dictSize)
-            blockSize = dictSize;
-        blockSize += (kMinSize - 1);
-        blockSize &= ~(UInt64)(kMinSize - 1);
-        return blockSize;
+        return Lzma2DefaultChunkSize(Get_Lzma_DicSize());
     }
 
     UInt32 Get_BZip2_NumThreads(bool &fixedNumber) const {

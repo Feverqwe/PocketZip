@@ -111,7 +111,7 @@ bool QtFmOptionsDialog::apply() {
     }
     // Source SystemPage reports an association error and returns
     // PSNRET_NOERROR, so the property sheet still applies the other pages.
-    _menuPage->OnApply();
+    _menuPage->Apply();
     if (_foldersPage->OnApply() != 0) {
         auto *path = findChild<QWidget *>("workPath");
         revealControl(path->isEnabled() ? path : findChild<QWidget *>("workSpecified"));
@@ -128,9 +128,7 @@ bool QtFmOptionsDialog::apply() {
         QGuiApplication::styleHints()->setColorScheme(colorScheme);
         _appliedColorScheme = colorScheme;
     }
-    const bool languageChanged = _langPage->IsModified();
-    _langPage->OnApply();
-    if (languageChanged)
+    if (_langPage->Apply())
         QtNotifyLanguageChanged();
     emit Applied();
     if (!alive)

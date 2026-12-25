@@ -13,51 +13,32 @@
 #include <stdio.h>
 #endif
 
+#include "platform/cpu/CpuArch.h"
+
+#include "Common/ComTry.h"
+#include "Common/IntToString.h"
+#include "Common/StringConvert.h"
+#include "Common/StringToInt.h"
+#include "Common/UTFConvert.h"
+#include "fileops/patterns/Wildcard.h"
+
+#include "fileops/native/FileDir.h"
+
+#include "7zip/Common/FileStreams.h"
+#include "7zip/Common/LimitedStreams.h"
+#include "7zip/Common/ProgressUtils.h"
+#include "7zip/Common/StreamUtils.h"
+
+#include "7zip/Compress/CopyCoder.h"
+
+#include "7zip/UI/Common/DefaultName.h"
+#include "archive/opening/OpenArchive.h"
 #ifdef QT_CORE_LIB
-#include "platform/cpu/CpuArch.h"
-
-#include "Common/ComTry.h"
-#include "Common/IntToString.h"
-#include "Common/StringConvert.h"
-#include "Common/StringToInt.h"
-#include "Common/UTFConvert.h"
-#include "fileops/patterns/Wildcard.h"
-
-#include "fileops/native/FileDir.h"
-
-#include "7zip/Common/FileStreams.h"
-#include "7zip/Common/LimitedStreams.h"
-#include "7zip/Common/ProgressUtils.h"
-#include "7zip/Common/StreamUtils.h"
-
-#include "7zip/Compress/CopyCoder.h"
-
-#include "7zip/UI/Common/DefaultName.h"
-#include "archive/opening/OpenArchive.h"
 #include "ui/diagnostics/qtdiagnostictext.h"
+#endif
 
 #ifndef Z7_SFX
 #include "7zip/UI/Common/SetProperties.h"
-#endif
-#else
-#include "7zip/Common/FileStreams.h"
-#include "7zip/Common/LimitedStreams.h"
-#include "7zip/Common/ProgressUtils.h"
-#include "7zip/Common/StreamUtils.h"
-#include "7zip/Compress/CopyCoder.h"
-#include "7zip/UI/Common/DefaultName.h"
-#include "Common/ComTry.h"
-#include "Common/IntToString.h"
-#include "Common/StringConvert.h"
-#include "Common/StringToInt.h"
-#include "Common/UTFConvert.h"
-#include "archive/opening/OpenArchive.h"
-#include "fileops/native/FileDir.h"
-#include "fileops/patterns/Wildcard.h"
-#include "platform/cpu/CpuArch.h"
-#ifndef Z7_SFX
-#include "7zip/UI/Common/SetProperties.h"
-#endif
 #endif
 
 #ifndef Z7_SFX
@@ -2831,26 +2812,21 @@ HRESULT CArc::OpenStream2(const COpenOptions &op) {
 }
 
 void CArc::SetDefaultName(const CCodecs &codecs, int formatIndex) {
+    if (formatIndex < 0) {
+        DefaultName.Empty();
+        return;
+    }
     const UString fileName = ExtractFileNameFromPath(Path);
-    UString extension;
-    {
-        int dotPos = fileName.ReverseFind_Dot();
-        if (dotPos >= 0)
-            extension = fileName.Ptr((unsigned)(dotPos + 1));
+    const CArcInfoEx &ai = codecs.Formats[(unsigned)formatIndex];
+    if (ai.Exts.IsEmpty()) {
+        DefaultName = GetDefaultName2(fileName, UString(), UString());
+        return;
     }
-    DefaultName.Empty();
-    if (formatIndex >= 0) {
-        const CArcInfoEx &ai = codecs.Formats[(unsigned)formatIndex];
-        if (ai.Exts.Size() == 0)
-            DefaultName = GetDefaultName2(fileName, UString(), UString());
-        else {
-            int subExtIndex = ai.FindExtension(extension);
-            if (subExtIndex < 0)
-                subExtIndex = 0;
-            const CArcExtInfo &extInfo = ai.Exts[(unsigned)subExtIndex];
-            DefaultName = GetDefaultName2(fileName, extInfo.Ext, extInfo.AddExt);
-        }
-    }
+    const int dotPos = fileName.ReverseFind_Dot();
+    const UString extension = dotPos < 0 ? UString() : UString(fileName.Ptr(dotPos + 1));
+    const int subExtIndex = ai.FindExtension(extension);
+    const CArcExtInfo &extInfo = ai.Exts[subExtIndex < 0 ? 0 : subExtIndex];
+    DefaultName = GetDefaultName2(fileName, extInfo.Ext, extInfo.AddExt);
 }
 
 HRESULT CArc::OpenStream(const COpenOptions &op) {

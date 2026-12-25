@@ -99,8 +99,6 @@ HRESULT CInArchive::ReadRock(CDirRecord &item, bool namesOnly) {
 }
 
 HRESULT CInArchive::ReadDirectory(CDir &directory) {
-    if (directory.DirectoryRead)
-        return S_OK;
     const CVolumeDescriptor &volume = VolDescs[MainVolDescIndex];
     const UInt64 block = directory.GetDataBlock();
     if (block >= volume.VolumeSpaceSize ||
@@ -131,13 +129,12 @@ HRESULT CInArchive::ReadDirectory(CDir &directory) {
         part.ExtentLocation = (UInt32)sections[i].block;
         part.Size = sections[i].size;
         part.InterleaveGapSize = sections[i].gap;
-        if (!CheckRecord(part) || part.InterleaveGapSize)
+        if (!CheckDataRange(part, part.Size) || part.InterleaveGapSize)
             return S_FALSE;
         directory.DirectorySections.Add(part);
     }
     directory.RockInode = inode;
     directory.RockDefined = true;
-    directory.DirectoryRead = true;
     return S_OK;
 }
 

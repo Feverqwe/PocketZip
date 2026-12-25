@@ -38,24 +38,17 @@ struct extent_buffer *read_tree_block(struct btrfs_fs_info *, u64,
 void free_extent_buffer(struct extent_buffer *);
 void read_extent_buffer(const struct extent_buffer *, void *, size_t, size_t);
 
-struct btrfs_path *btrfs_alloc_path(void);
 void btrfs_release_path(struct btrfs_path *);
-void btrfs_free_path(struct btrfs_path *);
 int btrfs_comp_cpu_keys(const struct btrfs_key *, const struct btrfs_key *);
-int btrfs_bin_search(const struct extent_buffer *, int, const struct btrfs_key *, int *);
-/* Only plain searches are available; nonzero ins_len/cow are rejected. */
-int btrfs_search_slot(void *, struct btrfs_root *, const struct btrfs_key *, struct btrfs_path *,
-                      int ins_len, int cow);
-struct extent_buffer *btrfs_read_node_slot(struct extent_buffer *, int);
-int btrfs_next_leaf(struct btrfs_root *, struct btrfs_path *);
-int btrfs_search_slot_for_read(struct btrfs_root *, const struct btrfs_key *, struct btrfs_path *,
-                               int find_higher, int return_any);
+int btrfs_search_slot(struct btrfs_root *, const struct btrfs_key *, struct btrfs_path *);
+int btrfs_next_leaf(struct btrfs_path *);
+int btrfs_search_slot_for_read(struct btrfs_root *, const struct btrfs_key *, struct btrfs_path *);
 
 #include "formats/btrfs/accessors.h"
 #define btrfs_item_ptr(leaf, slot, type) ((type *)(uintptr_t)btrfs_item_ptr_offset(leaf, slot))
-static inline int btrfs_next_item(struct btrfs_root *root, struct btrfs_path *path) {
+static inline int btrfs_next_item(struct btrfs_path *path) {
     if (++path->slots[0] >= (int)btrfs_header_nritems(path->nodes[0]))
-        return btrfs_next_leaf(root, path);
+        return btrfs_next_leaf(path);
     return 0;
 }
 #endif

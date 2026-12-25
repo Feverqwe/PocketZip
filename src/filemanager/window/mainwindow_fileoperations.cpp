@@ -33,8 +33,7 @@ void MainWindow::transferFiles(const QStringList &sources, const QString &destin
         return;
     }
     auto *operation = new FileTransferOperation(sources, destination, move);
-    auto *task =
-        new QtLocalFileTask(*operation, QtLangText(move ? IDS_MOVING : IDS_COPYING), destination);
+    auto *task = new QtLocalFileTask(*operation, QtLangText(move ? IDS_MOVING : IDS_COPYING));
     const unsigned owner = projectedPanel_;
     statusStrip_->SetMessage(&app_.Panels[owner], {});
     fileTask_ = task;
@@ -180,12 +179,8 @@ bool MainWindow::transferToArchivePanel(const QString &destination,
         app_.QtOperations().End();
     if (result == S_OK || published)
         refreshArchiveTransferDestination(destinationIndex, destinationSelection);
-    if (published) {
-        if (auto *application = QtWorkspaceApplication::Find()) {
-            application->ArchivePublished(archive, &target);
-        } else
-            ArchivePublished(archive, &target);
-    }
+    if (published)
+        QtWorkspaceApplication::PublishArchiveChange(this, archive, &target);
     if (result == S_OK) {
         showStatusMessage(QCoreApplication::translate("mainwindow_fileoperations",
                                                        "Items copied into the archive."));

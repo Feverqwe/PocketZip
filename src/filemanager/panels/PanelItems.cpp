@@ -79,7 +79,6 @@ class FolderSizeOperation final : public CProgressThreadVirt {
 
   public:
     explicit FolderSizeOperation(const FStringVector &paths) : paths_(paths) {
-        ShowCompressionInfo = false;
         WaitMode = true;
         CancellationMayLeaveChanges = false;
         CloseOnCleanCancellation = true;
@@ -177,18 +176,13 @@ void CPanel::EditItem(bool useEditor) {
             return;
         }
     }
-    const int focusedItem = _selectionList.GetFocusedItem();
-    if (focusedItem < 0)
+    const UInt32 index = GetFocusedFileIndex();
+    if (index == kParentIndex)
         return;
-    const unsigned realIndex = GetRealItemIndex(focusedItem);
-    if (realIndex == kParentIndex)
-        return;
-    if (!IsItem_Folder(realIndex)) {
-        if (useEditor)
-            OpenItem(realIndex, false, true);
-        else
-            PreviewItem(realIndex);
-    }
+    if (useEditor)
+        OpenItem(index, false, true);
+    else
+        PreviewItem(index);
 }
 
 unsigned CPanel::GetRealItemIndex(int indexInListView) const {

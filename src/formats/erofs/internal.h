@@ -71,33 +71,23 @@ typedef u64 erofs_nid_t, erofs_off_t, erofs_blk_t;
 #ifndef EOPNOTSUPP
 #define EOPNOTSUPP 991
 #endif
-#define ERESTARTSYS 992
 #define GFP_KERNEL 0
 #define kmalloc_objs(type, count) calloc((count) ? (count) : 1, sizeof(type))
 #define kzalloc_objs(type, count) calloc((count) ? (count) : 1, sizeof(type))
 #define krealloc(ptr, size, flags) realloc(ptr, size)
 #define kmalloc(n, flags) malloc(n)
 #define kfree(p) free(p)
-#define smp_mb() ((void)0)
-#define TASK_KILLABLE 0
-#define wait_on_bit_lock(p, bit, flags) 0
 #define test_bit(bit, p) (!!(*(p) & (1UL << (bit))))
 #define set_bit(bit, p) (*(p) |= (1UL << (bit)))
-#define clear_and_wake_up_bit(bit, p) (*(p) &= ~(1UL << (bit)))
-#define BITS_PER_LONG (sizeof(unsigned long) * CHAR_BIT)
 #define EROFS_I_Z_INITED_BIT 1
 #define EROFS_I_EA_INITED_BIT 0
-#define EROFS_I_BL_XATTR_BIT (BITS_PER_LONG - 1)
-#define EROFS_I_BL_Z_BIT (BITS_PER_LONG - 2)
 #define CONFIG_EROFS_FS_ZIP 1
 #define CONFIG_EROFS_FS_XATTR 1
 #define CONFIG_EROFS_FS_SECURITY 1
 #define CONFIG_EROFS_FS_POSIX_ACL 1
 #define IS_ENABLED(x) (x)
 #define XATTR_USER 1
-#define DAX_ALWAYS 0
 #define test_opt(opt, option) ((void)(opt), (option) == XATTR_USER)
-#define S_DAX 0
 #define S_IFMT 0170000
 #define S_IFREG 0100000
 #define S_IFDIR 0040000
@@ -144,7 +134,7 @@ struct inode {
     struct inode *i_mapping;
     s64 i_size, mtime;
     u64 i_blocks;
-    u32 i_mode, uid, gid, nlink, nsec, i_rdev, i_flags;
+    u32 i_mode, uid, gid, nlink, nsec, i_rdev;
     unsigned int i_blkbits;
     char *i_link;
 };
@@ -180,7 +170,6 @@ struct erofs_device_info {
     u8 tag[64];
 };
 struct erofs_map_dev {
-    struct super_block *m_sb;
     struct erofs_device_info *m_dif;
     erofs_off_t m_pa;
     unsigned int m_deviceid;
@@ -194,7 +183,6 @@ struct erofs_sb_info {
     unsigned int extra_devices;
     bool flatdev;
     struct inode *packed_inode, *metabox_inode;
-    u64 total_blocks;
     u32 meta_blkaddr, xattr_blkaddr;
     u32 xattr_prefix_start;
     unsigned int xattr_prefix_count, xattr_filter_reserved, ishare_xattr_prefix_id;
@@ -230,33 +218,19 @@ struct super_block {
     u8 s_uuid_len;
 };
 #include "compat/linux/include/linux/fs.h"
-// Owned single-page folios replace the kernel page cache. Decoder pages borrow
-// their data; only metadata folios are released through folio_put.
+// Decoder pages borrow their data. Each metadata buffer owns its cached folio.
 struct page {
     u8 *data;
 };
 struct folio {
-    struct page page;
     u64 index;
     u8 data[PAGE_SIZE];
 };
 typedef u64 pgoff_t;
-static inline struct folio *page_folio(struct page *page) {
-    return container_of(page, struct folio, page);
-}
-static inline bool folio_contains(struct folio *folio, pgoff_t index) {
-    return folio->index == index;
-}
-static inline struct page *folio_file_page(struct folio *folio, pgoff_t index) {
-    return folio_contains(folio, index) ? &folio->page : NULL;
-}
-static inline void folio_put(struct folio *folio) { free(folio); }
 static inline void *kmap_local_page(struct page *page) { return page->data; }
 #define kunmap_local(p) ((void)(p))
 struct erofs_buf {
-    u8 *base;
-    struct page *page;
-    u64 off;
+    struct folio *folio;
     struct super_block *sb;
     struct inode *mapping;
 };
@@ -310,11 +284,6 @@ static inline void inode_set_mtime(struct inode *inode, s64 sec, u32 nsec) {
     inode->mtime = sec;
     inode->nsec = nsec;
 }
-#define inode_set_atime_to_ts(...) ((void)0)
-#define inode_set_ctime_to_ts(...) ((void)0)
-#define inode_get_mtime(...) 0
-#define cache_no_acl(...) ((void)0)
-#define erofs_inode_has_noacl(...) 0
 #define inode_set_cached_link(inode, link, size) ((inode)->i_link = (link))
 #define in_range32(v, start, len) ((u32)((v) - (start)) < (u32)(len))
 #define erofs_nid_to_ino64(sbi, nid) (nid)
@@ -368,9 +337,8 @@ char *kmemdup_nul(const char *, size_t, int);
 char *kstrndup(const char *, size_t, int);
 u32 crc32c(u32, const void *, size_t);
 void erofs_put_metabuf(struct erofs_buf *);
-void erofs_unmap_metabuf(struct erofs_buf *);
 int erofs_init_metabuf(struct erofs_buf *, struct super_block *, bool);
-void *erofs_bread(struct erofs_buf *, erofs_off_t, bool);
+void *erofs_bread(struct erofs_buf *, erofs_off_t);
 struct folio *erofs_read_cache_folio(struct erofs_buf *, pgoff_t);
 void *erofs_read_metabuf(struct erofs_buf *, struct super_block *, erofs_off_t, bool);
 void *erofs_read_metadata(struct super_block *, struct erofs_buf *, erofs_off_t *, int *);

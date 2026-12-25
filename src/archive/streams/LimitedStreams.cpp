@@ -6,6 +6,28 @@
 
 #include "7zip/Common/LimitedStreams.h"
 
+static HRESULT SeekLimited(UInt64 &position, UInt64 length, Int64 offset, UInt32 origin,
+                           UInt64 *newPosition) {
+    switch (origin) {
+    case STREAM_SEEK_SET:
+        break;
+    case STREAM_SEEK_CUR:
+        offset += position;
+        break;
+    case STREAM_SEEK_END:
+        offset += length;
+        break;
+    default:
+        return STG_E_INVALIDFUNCTION;
+    }
+    if (offset < 0)
+        return HRESULT_WIN32_ERROR_NEGATIVE_SEEK;
+    position = (UInt64)offset;
+    if (newPosition)
+        *newPosition = position;
+    return S_OK;
+}
+
 Z7_COM7F_IMF(CLimitedSequentialInStream::Read(void *data, UInt32 size, UInt32 *processedSize)) {
     UInt32 realProcessedSize = 0;
     {
@@ -52,24 +74,7 @@ Z7_COM7F_IMF(CLimitedInStream::Read(void *data, UInt32 size, UInt32 *processedSi
 }
 
 Z7_COM7F_IMF(CLimitedInStream::Seek(Int64 offset, UInt32 seekOrigin, UInt64 *newPosition)) {
-    switch (seekOrigin) {
-    case STREAM_SEEK_SET:
-        break;
-    case STREAM_SEEK_CUR:
-        offset += _virtPos;
-        break;
-    case STREAM_SEEK_END:
-        offset += _size;
-        break;
-    default:
-        return STG_E_INVALIDFUNCTION;
-    }
-    if (offset < 0)
-        return HRESULT_WIN32_ERROR_NEGATIVE_SEEK;
-    _virtPos = (UInt64)offset;
-    if (newPosition)
-        *newPosition = _virtPos;
-    return S_OK;
+    return SeekLimited(_virtPos, _size, offset, seekOrigin, newPosition);
 }
 
 HRESULT CreateLimitedInStream(IInStream *inStream, UInt64 pos, UInt64 size,
@@ -189,21 +194,13 @@ Z7_COM7F_IMF(CExtentsStream::Read(void *data, UInt32 size, UInt32 *processedSize
         return S_OK;
     }
 
-    {
-        const UInt64 phy = extent.Phy + (virt - extent.Virt);
-        _phyPos = (UInt64)0 - 1; // shared source position can be changed by another stream
-        RINOK(InStream_SeekSet(Stream, phy))
-        _phyPos = phy;
-    }
+    // Another logical stream can reposition the same physical source.
+    RINOK(InStream_SeekSet(Stream, extent.Phy + (virt - extent.Virt)))
 
     const HRESULT res = Stream->Read(data, size, &size);
     if (res == S_OK && size == 0)
         return S_FALSE;
     _virtPos += size;
-    if (res == S_OK)
-        _phyPos += size;
-    else
-        _phyPos = (UInt64)0 - 1; // we don't trust seek_pos in case of error
     if (processedSize)
         *processedSize = size;
     return res;
@@ -335,24 +332,7 @@ Z7_COM7F_IMF(CLimitedCachedInStream::Read(void *data, UInt32 size, UInt32 *proce
 }
 
 Z7_COM7F_IMF(CLimitedCachedInStream::Seek(Int64 offset, UInt32 seekOrigin, UInt64 *newPosition)) {
-    switch (seekOrigin) {
-    case STREAM_SEEK_SET:
-        break;
-    case STREAM_SEEK_CUR:
-        offset += _virtPos;
-        break;
-    case STREAM_SEEK_END:
-        offset += _size;
-        break;
-    default:
-        return STG_E_INVALIDFUNCTION;
-    }
-    if (offset < 0)
-        return HRESULT_WIN32_ERROR_NEGATIVE_SEEK;
-    _virtPos = (UInt64)offset;
-    if (newPosition)
-        *newPosition = _virtPos;
-    return S_OK;
+    return SeekLimited(_virtPos, _size, offset, seekOrigin, newPosition);
 }
 
 Z7_COM7F_IMF(CTailOutStream::Write(const void *data, UInt32 size, UInt32 *processedSize)) {

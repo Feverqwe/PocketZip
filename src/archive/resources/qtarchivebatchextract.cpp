@@ -61,6 +61,5 @@ QtArchiveBatchResult RunQtArchiveBatchExtract(ArchiveBackend &backend, const QSt
                                callback.ClsPtr(), &open, &open, parent);
     result.CallbackOK = callback->IsOK();
     result.ExtractStatus = callback->ExtractReport.Status;
-    result.Diagnostics = callback->ExtractReport.Diagnostics;
     return result;
 }

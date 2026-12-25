@@ -69,9 +69,15 @@ class MacAssociationPlatform final : public IQtAssociationPlatform {
         QSettings history(QDir(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation))
                               .filePath("association-history.ini"),
                           QSettings::IniFormat);
-        const QString previous = previous_.value(state.type, history.value(state.type).toString());
-        const QString target = associate ? QtMacOwnBundlePath()
-                                         : QtMacReplacementApplication(state.type, previous);
+        QString target;
+        if (associate) {
+            target = QtMacOwnBundlePath();
+        } else {
+            const auto previous = previous_.constFind(state.type);
+            target = QtMacReplacementApplication(
+                state.type, previous != previous_.cend() ? *previous
+                                                         : history.value(state.type).toString());
+        }
         if (target.isEmpty())
             return kAssociationNoReplacement;
         const auto result = QtMacSetAssociation(extension, target);

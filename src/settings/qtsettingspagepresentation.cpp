@@ -105,7 +105,7 @@ void CSettingsPage::BuildControls() {
     connect(_memSet, &QCheckBox::toggled, this, [this](bool checked) {
         if (!_initMode) {
             _memx_wasChanged = true;
-            EnableSpin(checked);
+            _memSpin->setEnabled(checked);
             Changed();
         }
     });

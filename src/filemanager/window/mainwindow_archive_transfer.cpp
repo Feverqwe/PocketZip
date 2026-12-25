@@ -12,16 +12,13 @@
 
 void MainWindow::transferFromArchive(const QString &destination,
                                      const CRecordVector<UInt32> &indices) {
-    const QStringList paths = archivePathsForIndices(indices);
-    if (paths.isEmpty())
+    if (indices.IsEmpty())
         return;
     ExtractionOptions options;
     options.pathMode = ExtractionOptions::PathMode::CurrentPaths;
     options.currentFolder = projectedUi().archiveFolder;
     options.overwriteMode = ExtractionOptions::OverwriteMode::Ask;
-    if (extractWithSource(destination, true, {}, options, paths, &indices))
-        return;
-    extractWithBackend(destination, paths, {}, options);
+    extractOpenArchive(destination, {}, options, indices, true);
 }
 
 void MainWindow::refreshArchiveTransferDestination(unsigned index,
@@ -71,13 +68,9 @@ bool MainWindow::transferBetweenArchivePanels(const QString &destination,
         app_.QtOperations().End();
     if (success)
         refreshArchiveTransferDestination(destinationIndex, destinationSelection);
-    if (transfer.Published) {
-        const auto *updated = success ? &target : nullptr;
-        if (auto *application = QtWorkspaceApplication::Find())
-            application->ArchivePublished(destinationArchive, updated);
-        else
-            ArchivePublished(destinationArchive, updated);
-    }
+    if (transfer.Published)
+        QtWorkspaceApplication::PublishArchiveChange(this, destinationArchive,
+                                                     success ? &target : nullptr);
     if (success) {
         showStatusMessage(QCoreApplication::translate("mainwindow_archive_transfer",
                                                        "Items copied into the archive."));

@@ -168,14 +168,9 @@ void CFSFolder::ReadChangeTime(CDirItem &di) {
     typedef Z7_WIN_NTSTATUS(WINAPI * Func_NtQueryInformationFile)(
         HANDLE handle, Z7_WIN_IO_STATUS_BLOCK * io, void *ptr, LONG len,
         Z7_WIN_FILE_INFORMATION_CLASS cls);
-    static Func_NtQueryInformationFile f_NtQueryInformationFile;
-    static bool wasRequested = false;
-    if (!wasRequested) {
-        wasRequested = true;
-        f_NtQueryInformationFile =
-            Z7_GET_PROC_ADDRESS(Func_NtQueryInformationFile, ::GetModuleHandleW(L"ntdll.dll"),
-                                "NtQueryInformationFile");
-    }
+    static const auto f_NtQueryInformationFile =
+        Z7_GET_PROC_ADDRESS(Func_NtQueryInformationFile, ::GetModuleHandleW(L"ntdll.dll"),
+                            "NtQueryInformationFile");
     if (!f_NtQueryInformationFile)
         return;
     NWindows::NFile::NIO::CInFile file;

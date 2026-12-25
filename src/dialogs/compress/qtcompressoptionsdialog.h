@@ -11,8 +11,7 @@
 
 class COptionsPanel : public CQtCompressOptionsPanel {
     struct CBoolBox {
-        bool IsSupported;
-        bool DefaultVal;
+        bool DefaultVal = false;
         CBoolPair BoolPair;
 
         unsigned Id;
@@ -23,7 +22,6 @@ class COptionsPanel : public CQtCompressOptionsPanel {
             Set_Id = set_Id;
         }
 
-        CBoolBox() : IsSupported(false), DefaultVal(false) {}
     };
 
     CCompressDialog *cd;
@@ -60,8 +58,8 @@ class COptionsPanel : public CQtCompressOptionsPanel {
     }
     UInt32 GetPrec() { return GetComboValue(m_Prec, 0); }
 
-    // void OnButton_TimeDefault();
-    int AddPrec(unsigned prec, bool isDefault, UString *textOnly = nullptr);
+    UString PrecisionText(unsigned prec) const;
+    void LoadTimeUnits();
     void SetPrec();
     void SetTimeMAC();
 

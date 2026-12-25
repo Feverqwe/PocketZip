@@ -177,12 +177,12 @@ HRESULT CDecoder::CodeSpec(ISequentialInStream *inStream, ISequentialOutStream *
                     if (FinishStream)
                         if (_outSizeDefined && _outSize != _outProcessed)
                             return S_FALSE;
-                    return readRes;
+                    return S_OK;
                 }
 
                 if (outFinished && status != LZMA_STATUS_NEEDS_MORE_INPUT)
                     if (!FinishStream || status == LZMA_STATUS_MAYBE_FINISHED_WITHOUT_MARK)
-                        return readRes;
+                        return S_OK;
 
                 return S_FALSE;
             }

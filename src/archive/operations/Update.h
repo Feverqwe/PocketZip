@@ -12,8 +12,6 @@
 enum EArcNameMode { k_ArcNameMode_Smart, k_ArcNameMode_Exact, k_ArcNameMode_Add };
 
 struct CArchivePath {
-    UString OriginalPath;
-
     UString Prefix;        // path(folder) prefix including slash
     UString Name;          // base name
     UString BaseExtension; // archive type extension or "exe" extension

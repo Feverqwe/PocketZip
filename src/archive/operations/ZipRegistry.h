@@ -74,7 +74,6 @@ struct CFormatOptions {
 };
 struct CInfo {
     UInt32 Level = 5;
-    QString ArcType = QStringLiteral("7z");
     bool ShowPassword = false;
     bool EncryptHeaders = false;
     CBoolPair NtSecurity;

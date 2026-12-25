@@ -27,10 +27,14 @@ struct ResourceStringEntry {
 UString MyLoadString(UINT resourceID) {
     if (resourceID == IDS_MEM_USAGE_LIMIT_SET_BY_7ZIP)
         return QtEnglishLanguageString(resourceID);
-    for (const auto &entry : kResourceStrings)
-        if (entry.Id == resourceID)
-            return UString(
-                QString::fromWCharArray(entry.Text).replace("{0}", "%1").toStdWString().c_str());
+    for (const auto &entry : kResourceStrings) {
+        if (entry.Id != resourceID)
+            continue;
+        UString text(entry.Text);
+        if (text.Find(L'{') >= 0)
+            text.Replace(L"{0}", L"%1");
+        return text;
+    }
     return QtEnglishLanguageString(resourceID);
 }
 

@@ -7,6 +7,9 @@
 
 #include "formats/exfat/exfat_fs.h"
 
+static int exfat_get_dentry_set(struct exfat_entry_set_cache *, struct super_block *,
+		struct exfat_chain *, int);
+
 static int exfat_extract_uni_name(struct exfat_dentry *ep,
 		unsigned short *uniname)
 {
@@ -26,26 +29,16 @@ static int exfat_extract_uni_name(struct exfat_dentry *ep,
 }
 
 static int exfat_get_uniname_from_ext_entry(struct super_block *sb,
-		struct exfat_chain *p_dir, int entry, unsigned short *uniname)
+		struct exfat_chain *p_dir, int entry, unsigned short *uniname,
+		struct exfat_dir_entry *dir_entry)
 {
 	int i, err;
 	struct exfat_entry_set_cache es;
 	unsigned int uni_len = 0, len;
 
-	err = exfat_get_dentry_set(&es, sb, p_dir, entry, ES_ALL_ENTRIES);
+	err = exfat_get_dentry_set(&es, sb, p_dir, entry);
 	if (err)
 		return err;
-
-	/*
-	 * First entry  : file entry
-	 * Second entry : stream-extension entry
-	 * Third entry  : first file-name entry
-	 * So, the index of first file-name dentry should start from 2.
-	 */
-	if (es.num_entries < 3) {
-		exfat_put_dentry_set(&es, false);
-		return -EIO;
-	}
 
 	for (i = ES_IDX_FIRST_FILENAME; i < es.num_entries; i++) {
 		struct exfat_dentry *ep = exfat_get_dentry_cached(&es, i);
@@ -61,6 +54,9 @@ static int exfat_get_uniname_from_ext_entry(struct super_block *sb,
 		uniname += EXFAT_FILE_NAME_LEN;
 	}
 
+	dir_entry->file = *exfat_get_dentry_cached(&es, ES_IDX_FILE);
+	dir_entry->stream = *exfat_get_dentry_cached(&es, ES_IDX_STREAM);
+	dir_entry->num_entries = es.num_entries;
 	exfat_put_dentry_set(&es, false);
 	return 0;
 }
@@ -130,7 +126,7 @@ int exfat_readdir(struct inode *inode, loff_t *cpos, struct exfat_dir_entry *dir
 
 			*uni_name.name = 0x0;
 			err = exfat_get_uniname_from_ext_entry(sb, &clu, i,
-				uni_name.name);
+				uni_name.name, dir_entry);
 			if (err) {
 				brelse(bh);
 				if (err == -ENOMEM)
@@ -143,11 +139,11 @@ int exfat_readdir(struct inode *inode, loff_t *cpos, struct exfat_dir_entry *dir
 				dir_entry->namebuf.lfnbuf_len);
 			brelse(bh);
 
+			/* This also checks the stream entry's cluster allocation
+			 * when the entry set crosses a cluster boundary. */
 			ep = exfat_get_dentry(sb, &clu, i + 1, &bh);
 			if (!ep)
 				return -EIO;
-			dir_entry->entry = i;
-			dir_entry->dir = clu;
 			brelse(bh);
 
 			ei->hint_bmap.off = exfat_dentries_to_cluster(sbi, dentry);
@@ -363,8 +359,7 @@ struct exfat_dentry *exfat_get_dentry_cached(
 }
 
 static int __exfat_get_dentry_set(struct exfat_entry_set_cache *es,
-		struct super_block *sb, struct exfat_chain *p_dir, int entry,
-		unsigned int num_entries)
+		struct super_block *sb, struct exfat_chain *p_dir, int entry)
 {
 	int ret, i, num_bh;
 	int off;
@@ -392,21 +387,15 @@ static int __exfat_get_dentry_set(struct exfat_entry_set_cache *es,
 		return -EIO;
 	es->bh[es->num_bh++] = bh;
 
-	if (num_entries == ES_ALL_ENTRIES) {
-		struct exfat_dentry *ep;
-
-		ep = exfat_get_dentry_cached(es, ES_IDX_FILE);
-		if (ep->type != EXFAT_FILE) {
-			brelse(bh);
-			return -EIO;
-		}
-
-		num_entries = ep->dentry.file.num_ext + 1;
+	const struct exfat_dentry *ep = exfat_get_dentry_cached(es, ES_IDX_FILE);
+	if (ep->type != EXFAT_FILE) {
+		brelse(bh);
+		return -EIO;
 	}
 
-	es->num_entries = num_entries;
+	es->num_entries = ep->dentry.file.num_ext + 1;
 
-	num_bh = exfat_bytes_to_block_round_up(sb, off + num_entries * DENTRY_SIZE);
+	num_bh = exfat_bytes_to_block_round_up(sb, off + es->num_entries * DENTRY_SIZE);
 	if (num_bh > ARRAY_SIZE(es->__bh)) {
 		es->bh = kmalloc_objs(*es->bh, num_bh, GFP_NOFS);
 		if (!es->bh) {
@@ -441,15 +430,14 @@ put_es:
 	return -EIO;
 }
 
-int exfat_get_dentry_set(struct exfat_entry_set_cache *es,
-		struct super_block *sb, struct exfat_chain *p_dir,
-		int entry, unsigned int num_entries)
+static int exfat_get_dentry_set(struct exfat_entry_set_cache *es,
+		struct super_block *sb, struct exfat_chain *p_dir, int entry)
 {
 	int ret, i;
 	struct exfat_dentry *ep;
 	enum exfat_validate_dentry_mode mode = ES_MODE_GET_FILE_ENTRY;
 
-	ret = __exfat_get_dentry_set(es, sb, p_dir, entry, num_entries);
+	ret = __exfat_get_dentry_set(es, sb, p_dir, entry);
 	if (ret < 0)
 		return ret;
 

@@ -13,6 +13,8 @@
 
 namespace {
 HRESULT Limit(IInStream *input, UInt64 offset, UInt64 size, IInStream **result) {
+    if (dynamic_cast<DirectDeviceInput *>(input))
+        return CreateDevicePartitionInput(input, offset, size, result);
     CMyComPtr<ISequentialInStream> limited;
     RINOK(CreateLimitedInStream(input, offset, size, &limited))
     return limited->QueryInterface(IID_IInStream, reinterpret_cast<void **>(result));
@@ -71,10 +73,10 @@ HRESULT CheckFeatures(IInArchive *archive, bool ext, bool allowIncompleteRead, Q
     // The reader has already opened the filesystem. Incompatible features still
     // require decoding support; other readonly-compatible declarations can be
     // exposed with a per-opening choice. Disk parsing stays with the handler.
-    const QSet<QString> incompatible{"FILETYPE", "EXTENTS",     "64BIT",    "FLEX_BG",
+    static const QSet<QString> incompatible{"FILETYPE", "EXTENTS",     "64BIT",    "FLEX_BG",
                                      "META_BG",  "MMP",         "EA_INODE", "CSUM_SEED",
                                      "LARGEDIR", "INLINE_DATA", "CASEFOLD", "ENCRYPT"};
-    const QSet<QString> readOnly{
+    static const QSet<QString> readOnly{
         "SPARSE_SUPER",  "LARGE_FILE", "HUGE_FILE", "GDT_CSUM", "DIR_NLINK", "EXTRA_ISIZE", "QUOTA",
         "METADATA_CSUM", "READONLY",   "BTREE_DIR", "BIGALLOC", "PROJECT",   "VERITY"};
     UInt32 count = 0;
@@ -220,11 +222,7 @@ HRESULT ArchiveDevice::inspect(IInStream *input, UInt64 size, const QString &nam
         catalog_->result() != S_OK)
         return E_INVALIDARG;
     CMyComPtr<IInStream> bounded;
-    if (dynamic_cast<DirectDeviceInput *>(input)) {
-        RINOK(CreateDevicePartitionInput(input, 0, size, &bounded))
-    } else {
-        RINOK(Limit(input, 0, size, &bounded))
-    }
+    RINOK(Limit(input, 0, size, &bounded))
     QList<ArchiveDevicePartition> partitions;
     for (const QString &format :
          {QStringLiteral("GPT"), QStringLiteral("MBR"), QStringLiteral("APM")}) {
@@ -299,9 +297,6 @@ HRESULT ArchiveDevice::partitionInput(int index, IInStream **stream) const {
     if (!input_ || index < 0 || index >= partitions_.size())
         return E_INVALIDARG;
     const auto &partition = partitions_[index];
-    if (dynamic_cast<DirectDeviceInput *>(input_.Interface())) {
-        return CreateDevicePartitionInput(input_, partition.offset, partition.size, stream);
-    }
     return Limit(input_, partition.offset, partition.size, stream);
     COM_TRY_END
 }

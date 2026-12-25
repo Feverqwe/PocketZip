@@ -11,10 +11,6 @@
 namespace NCompress {
 namespace NXz {
 
-#define RET_IF_WRAP_ERROR(wrapRes, sRes, sResErrorCode)                                            \
-    if (wrapRes != S_OK /* && (sRes == SZ_OK || sRes == sResErrorCode) */)                         \
-        return wrapRes;
-
 static HRESULT SResToHRESULT_Code(SRes res) throw() {
     if (res < 0)
         return res;
@@ -83,9 +79,9 @@ HRESULT CDecoder::Decode(ISequentialInStream *seqInStream, ISequentialOutStream 
 // _tryMt = isMT;
 #endif
 
-    RET_IF_WRAP_ERROR(outWrap.Res, res, SZ_ERROR_WRITE)
-    RET_IF_WRAP_ERROR(progressWrap.Res, res, SZ_ERROR_PROGRESS)
-    RET_IF_WRAP_ERROR(inWrap.Res, res, SZ_ERROR_READ)
+    RINOK(outWrap.Res)
+    RINOK(progressWrap.Res)
+    RINOK(inWrap.Res)
 
     // return E_OUTOFMEMORY; // for debug check
 

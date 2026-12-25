@@ -151,53 +151,27 @@ Z7_COM7F_IMF(CAgentFolder::GetNumberOfItems(UInt32 *numItems)) {
     return S_OK;
 }
 
-#define SET_realIndex_AND_dir                                                                      \
-    unsigned realIndex;                                                                            \
-    const CProxyDir *dir;                                                                          \
-    if (_flatMode) {                                                                               \
-        const CProxyItem &item = _items[index];                                                    \
-        dir = &_proxy->Dirs[item.DirIndex];                                                        \
-        realIndex = item.Index;                                                                    \
-    } else {                                                                                       \
-        dir = &_proxy->Dirs[_proxyDirIndex];                                                       \
-        realIndex = index;                                                                         \
-    }
-
-#define SET_realIndex_AND_dir_2                                                                    \
-    unsigned realIndex;                                                                            \
-    const CProxyDir2 *dir;                                                                         \
-    if (_flatMode) {                                                                               \
-        const CProxyItem &item = _items[index];                                                    \
-        dir = &_proxy2->Dirs[item.DirIndex];                                                       \
-        realIndex = item.Index;                                                                    \
-    } else {                                                                                       \
-        dir = &_proxy2->Dirs[_proxyDirIndex];                                                      \
-        realIndex = index;                                                                         \
-    }
-
 Z7_COM7F_IMF2(UInt64, CAgentFolder::GetItemSize(const UInt32 index)) {
     if (!IsBound() || index >= GetNumberOfItems())
         return 0;
+    const CProxyItem entry = GetItem(index);
     unsigned arcIndex;
     if (_proxy2) {
-        SET_realIndex_AND_dir_2 arcIndex = dir->Items[realIndex];
+        arcIndex = _proxy2->GetRealIndex(entry.DirIndex, entry.Index);
         const CProxyFile2 &item = _proxy2->Files[arcIndex];
-        if (item.IsDir()) {
-            const CProxyDir2 &itemFolder = _proxy2->Dirs[item.DirIndex];
-            if (!_flatMode)
-                return itemFolder.Size;
-        }
+        if (item.IsDir() && !_flatMode)
+            return _proxy2->Dirs[item.DirIndex].Size;
     } else {
-        SET_realIndex_AND_dir if (realIndex < dir->SubDirs.Size()) {
-            const CProxyDir &item = _proxy->Dirs[dir->SubDirs[realIndex]];
+        const CProxyDir &dir = _proxy->Dirs[entry.DirIndex];
+        if (entry.Index < dir.SubDirs.Size()) {
+            const CProxyDir &item = _proxy->Dirs[dir.SubDirs[entry.Index]];
             if (!_flatMode)
                 return item.Size;
             if (!item.IsLeaf())
                 return 0;
             arcIndex = (unsigned)item.ArcIndex;
-        }
-        else {
-            arcIndex = dir->SubFiles[realIndex - dir->SubDirs.Size()];
+        } else {
+            arcIndex = dir.SubFiles[entry.Index - dir.SubDirs.Size()];
         }
     }
     NWindows::NCOM::CPropVariant prop;
@@ -209,30 +183,33 @@ Z7_COM7F_IMF2(UInt64, CAgentFolder::GetItemSize(const UInt32 index)) {
 }
 
 Z7_COM7F_IMF(CAgentFolder::GetItemName(UInt32 index, const wchar_t **name, unsigned *len)) {
+    return ResolveItemName(index, name, len);
+}
+
+HRESULT CAgentFolder::ResolveItemName(UInt32 index, const wchar_t **name, unsigned *len) const {
     *name = nullptr;
     *len = 0;
     if (!IsBound() || index >= GetNumberOfItems())
         return E_INVALIDARG;
+    const CProxyItem entry = GetItem(index);
     if (_proxy2) {
-        SET_realIndex_AND_dir_2 unsigned arcIndex = dir->Items[realIndex];
-        const CProxyFile2 &item = _proxy2->Files[arcIndex];
+        const CProxyFile2 &item = _proxy2->Files[_proxy2->GetRealIndex(entry.DirIndex, entry.Index)];
         *name = item.Name;
         *len = item.NameLen;
-        return S_OK;
     } else {
-        SET_realIndex_AND_dir if (realIndex < dir->SubDirs.Size()) {
-            const CProxyDir &item = _proxy->Dirs[dir->SubDirs[realIndex]];
+        const CProxyDir &dir = _proxy->Dirs[entry.DirIndex];
+        if (entry.Index < dir.SubDirs.Size()) {
+            const CProxyDir &item = _proxy->Dirs[dir.SubDirs[entry.Index]];
             *name = item.Name;
             *len = item.NameLen;
-            return S_OK;
-        }
-        else {
-            const CProxyFile &item = _proxy->Files[dir->SubFiles[realIndex - dir->SubDirs.Size()]];
+        } else {
+            const CProxyFile &item =
+                _proxy->Files[dir.SubFiles[entry.Index - dir.SubDirs.Size()]];
             *name = item.Name;
             *len = item.NameLen;
-            return S_OK;
         }
     }
+    return S_OK;
 }
 
 /* called for (_flatMode == true) from:
@@ -277,18 +254,9 @@ Z7_COM7F_IMF(CAgentFolder::GetItemPrefix(UInt32 index, const wchar_t **name, uns
 }
 
 UString CAgentFolder::GetName(UInt32 index) const {
-    if (!IsBound() || index >= GetNumberOfItems())
-        return UString();
-    if (_proxy2) {
-        const CProxyItem item = GetItem(index);
-        const CProxyDir2 *dir = &_proxy2->Dirs[item.DirIndex];
-        const unsigned realIndex = item.Index;
-        return _proxy2->Files[dir->Items[realIndex]].Name;
-    }
-    SET_realIndex_AND_dir;
-    if (realIndex < dir->SubDirs.Size())
-        return _proxy->Dirs[dir->SubDirs[realIndex]].Name;
-    return _proxy->Files[dir->SubFiles[realIndex - dir->SubDirs.Size()]].Name;
+    const wchar_t *name;
+    unsigned length;
+    return ResolveItemName(index, &name, &length) == S_OK ? UString(name) : UString();
 }
 
 void CAgentFolder::GetPrefix(UInt32 index, UString &prefix) const {
@@ -384,7 +352,7 @@ Z7_COM7F_IMF(CAgentFolder::GetProperty(UInt32 index, PROPID propID, PROPVARIANT 
                 }
         }
     } else {
-        const CProxyItem proxyItem = GetItem(index); // SET_realIndex_AND_dir control adapter.
+        const CProxyItem proxyItem = GetItem(index);
         const unsigned realIndex = proxyItem.Index;
         const CProxyDir *dir = &_proxy->Dirs[proxyItem.DirIndex];
         if (realIndex < dir->SubDirs.Size()) {
@@ -516,27 +484,10 @@ int CAgentFolder::ComparePrefixes(const UInt32 index1, const UInt32 index2) {
 }
 
 int CAgentFolder::CompareItems2(UInt32 index1, UInt32 index2, PROPID propID, Int32 propIsRaw) {
-    unsigned realIndex1, realIndex2;
-    const CProxyDir2 *dir1, *dir2;
-
-    if (_flatMode) {
-        const CProxyItem &item1 = _items[index1];
-        const CProxyItem &item2 = _items[index2];
-        dir1 = &_proxy2->Dirs[item1.DirIndex];
-        dir2 = &_proxy2->Dirs[item2.DirIndex];
-        realIndex1 = item1.Index;
-        realIndex2 = item2.Index;
-    } else {
-        dir2 = dir1 = &_proxy2->Dirs[_proxyDirIndex];
-        realIndex1 = index1;
-        realIndex2 = index2;
-    }
-
-    UInt32 arcIndex1;
-    UInt32 arcIndex2;
-    bool isDir1, isDir2;
-    arcIndex1 = dir1->Items[realIndex1];
-    arcIndex2 = dir2->Items[realIndex2];
+    const CProxyItem entry1 = GetItem(index1);
+    const CProxyItem entry2 = GetItem(index2);
+    const UInt32 arcIndex1 = _proxy2->GetRealIndex(entry1.DirIndex, entry1.Index);
+    const UInt32 arcIndex2 = _proxy2->GetRealIndex(entry2.DirIndex, entry2.Index);
     const CProxyFile2 &prox1 = _proxy2->Files[arcIndex1];
     const CProxyFile2 &prox2 = _proxy2->Files[arcIndex2];
 
@@ -559,8 +510,8 @@ int CAgentFolder::CompareItems2(UInt32 index1, UInt32 index2, PROPID propID, Int
         return CompareFileNames_ForFolderList(GetExtension(prox1.Name), GetExtension(prox2.Name));
     }
 
-    isDir1 = prox1.IsDir();
-    isDir2 = prox2.IsDir();
+    const bool isDir1 = prox1.IsDir();
+    const bool isDir2 = prox2.IsDir();
 
     if (propID == kpidIsDir) {
         if (isDir1 == isDir2)
@@ -649,21 +600,12 @@ Z7_COM7F_IMF2(Int32, CAgentFolder::CompareItems(UInt32 index1, UInt32 index2, PR
         if (_proxy2)
             return CompareItems2(index1, index2, propID, propIsRaw);
 
-        unsigned realIndex1, realIndex2;
-        const CProxyDir *dir1, *dir2;
-
-        if (_flatMode) {
-            const CProxyItem &item1 = _items[index1];
-            const CProxyItem &item2 = _items[index2];
-            dir1 = &_proxy->Dirs[item1.DirIndex];
-            dir2 = &_proxy->Dirs[item2.DirIndex];
-            realIndex1 = item1.Index;
-            realIndex2 = item2.Index;
-        } else {
-            dir2 = dir1 = &_proxy->Dirs[_proxyDirIndex];
-            realIndex1 = index1;
-            realIndex2 = index2;
-        }
+        const CProxyItem entry1 = GetItem(index1);
+        const CProxyItem entry2 = GetItem(index2);
+        const CProxyDir *dir1 = &_proxy->Dirs[entry1.DirIndex];
+        const CProxyDir *dir2 = &_proxy->Dirs[entry2.DirIndex];
+        const unsigned realIndex1 = entry1.Index;
+        const unsigned realIndex2 = entry2.Index;
 
         if (propID == kpidPrefix) {
             if (!_flatMode)
@@ -844,18 +786,6 @@ Z7_COM7F_IMF(CAgentFolder::BindToFolder(const wchar_t *name, IFolderFolder **res
     COM_TRY_END
 }
 
-HRESULT CAgentFolder::BindToAltStreams_Internal(unsigned proxyDirIndex,
-                                                IFolderFolder **resultFolder) {
-    *resultFolder = nullptr;
-    if (!_proxy2)
-        return S_OK;
-    CAgentFolder *folderSpec = new CAgentFolder;
-    CMyComPtr<IFolderFolder> agentFolder = folderSpec;
-    folderSpec->Init(_proxy, _proxy2, proxyDirIndex, _agentSpec);
-    *resultFolder = agentFolder.Detach();
-    return S_OK;
-}
-
 Z7_COM7F_IMF(CAgentFolder::BindToAltStreams(UInt32 index, IFolderFolder **resultFolder)) {
     COM_TRY_BEGIN
     *resultFolder = nullptr;
@@ -877,11 +807,7 @@ Z7_COM7F_IMF(CAgentFolder::BindToAltStreams(UInt32 index, IFolderFolder **result
                     return S_OK;
                 altDirIndex = (unsigned)item.AltDirIndex;
             }
-            CAgentFolder *folderSpec = new CAgentFolder;
-            CMyComPtr<IFolderFolder> agentFolder = folderSpec;
-            folderSpec->Init(_proxy, _proxy2, altDirIndex, _agentSpec);
-            *resultFolder = agentFolder.Detach();
-            return S_OK;
+            return BindToFolder_Internal(altDirIndex, resultFolder);
         }
         if (index >= GetNumberOfItems())
             return E_INVALIDARG;
@@ -892,7 +818,7 @@ Z7_COM7F_IMF(CAgentFolder::BindToAltStreams(UInt32 index, IFolderFolder **result
         const CProxyFile2 &item = _proxy2->Files[arcIndex];
         if (item.AltDirIndex == -1)
             return S_OK;
-        return BindToAltStreams_Internal((unsigned)item.AltDirIndex, resultFolder);
+        return BindToFolder_Internal((unsigned)item.AltDirIndex, resultFolder);
     }
     COM_TRY_END
 }
@@ -914,7 +840,7 @@ Z7_COM7F_IMF(CAgentFolder::BindToAltStreams(const wchar_t *name, IFolderFolder *
             const CProxyFile2 &file = _proxy2->Files[subFiles[i]];
             if (file.AltDirIndex != -1)
                 if (CompareFileNames(file.Name, name) == 0)
-                    return BindToAltStreams_Internal((unsigned)file.AltDirIndex, resultFolder);
+                    return BindToFolder_Internal((unsigned)file.AltDirIndex, resultFolder);
         }
         return E_INVALIDARG;
     }
@@ -975,11 +901,7 @@ Z7_COM7F_IMF(CAgentFolder::BindToParentFolder(IFolderFolder **resultFolder)) {
             return S_OK;
         proxyDirIndex = (unsigned)parent;
     }
-    CAgentFolder *folderSpec = new CAgentFolder;
-    CMyComPtr<IFolderFolder> agentFolder = folderSpec;
-    folderSpec->Init(_proxy, _proxy2, proxyDirIndex, _agentSpec);
-    *resultFolder = agentFolder.Detach();
-    return S_OK;
+    return BindToFolder_Internal(proxyDirIndex, resultFolder);
     COM_TRY_END
 }
 
@@ -998,19 +920,15 @@ Z7_COM7F_IMF(CAgentFolder::GetStreamWithRequest(UInt32 index, ISequentialInStrea
     if (!getStream)
         return S_OK;
 
+    const CProxyItem entry = GetItem(index);
     UInt32 arcIndex;
     if (_proxy2) {
-        SET_realIndex_AND_dir_2;
-        arcIndex = dir->Items[realIndex];
+        arcIndex = _proxy2->GetRealIndex(entry.DirIndex, entry.Index);
     } else {
-        SET_realIndex_AND_dir;
-        if (realIndex < dir->SubDirs.Size()) {
-            const CProxyDir &item = _proxy->Dirs[dir->SubDirs[realIndex]];
-            if (!item.IsLeaf())
-                return S_OK;
-            arcIndex = (unsigned)item.ArcIndex;
-        } else
-            arcIndex = dir->SubFiles[realIndex - dir->SubDirs.Size()];
+        const int nativeIndex = _proxy->GetRealIndex(entry.DirIndex, entry.Index);
+        if (nativeIndex == -1)
+            return S_OK;
+        arcIndex = (UInt32)nativeIndex;
     }
     CMyComPtr<IArchiveGetStreamWithRequest> requested;
     getStream.QueryInterface(IID_IArchiveGetStreamWithRequest, &requested);
@@ -1373,30 +1291,9 @@ Z7_COM7F_IMF(CAgentFolder::GetRawProp(UInt32 index, PROPID propID, const void **
 int CAgentFolder::GetRealIndex(unsigned index) const {
     if (!IsBound() || index >= GetNumberOfItems())
         return -1;
-    if (!_flatMode) {
-        if (_proxy2)
-            return (int)_proxy2->GetRealIndex(_proxyDirIndex, index);
-        else
-            return _proxy->GetRealIndex(_proxyDirIndex, index);
-    }
-    {
-        const CProxyItem &item = _items[index];
-        if (_proxy2) {
-            const CProxyDir2 *dir = &_proxy2->Dirs[item.DirIndex];
-            return (int)dir->Items[item.Index];
-        }
-        {
-            const CProxyDir *dir = &_proxy->Dirs[item.DirIndex];
-            const unsigned realIndex = item.Index;
-            if (realIndex < dir->SubDirs.Size()) {
-                const CProxyDir &f = _proxy->Dirs[dir->SubDirs[realIndex]];
-                if (!f.IsLeaf())
-                    return -1;
-                return f.ArcIndex;
-            }
-            return (int)dir->SubFiles[realIndex - dir->SubDirs.Size()];
-        }
-    }
+    const CProxyItem entry = GetItem(index);
+    return _proxy2 ? (int)_proxy2->GetRealIndex(entry.DirIndex, entry.Index)
+                   : _proxy->GetRealIndex(entry.DirIndex, entry.Index);
 }
 
 void CAgentFolder::GetRealIndices(const UInt32 *indices, const UInt32 numItems,
@@ -1510,7 +1407,6 @@ Z7_COM7F_IMF(CAgent::Open(IInStream *inStream, const wchar_t *filePath, const wc
             _hashBaseFolderPrefix = dirPrefix;
         }
     }
-    CArcInfoEx archiverInfo0, archiverInfo1;
 
     const CCodecs *codecs = NULL;
     if (!_openServices)

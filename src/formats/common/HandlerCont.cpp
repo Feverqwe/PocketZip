@@ -1,6 +1,7 @@
 // HandlerCont.cpp
 
 #include "7zip/Archive/StdAfx.h"
+#include "formats/common/contiguousextentstream.h"
 
 #include "platform/cpu/CpuArch.h"
 
@@ -95,21 +96,7 @@ Z7_COM7F_IMF(CHandlerCont::GetStream(UInt32 index, ISequentialInStream **stream)
     UInt64 pos, size;
     if (GetItem_ExtractInfo(index, pos, size) != NExtract::NOperationResult::kOK)
         return S_FALSE;
-    // Contiguous partitions can share the source with other open streams.
-    // Reuse the original extent stream, whose reads restore their own position.
-    CExtentsStream *spec = new CExtentsStream;
-    CMyComPtr<ISequentialInStream> owner = spec;
-    spec->Stream = _stream;
-    CSeekExtent extent;
-    extent.Virt = 0;
-    extent.Phy = pos;
-    spec->Extents.Add(extent);
-    extent.Virt = size;
-    extent.Phy = 0;
-    spec->Extents.Add(extent);
-    spec->Init();
-    *stream = owner.Detach();
-    return S_OK;
+    return CreateContiguousExtentStream(_stream, pos, size, stream);
     COM_TRY_END
 }
 

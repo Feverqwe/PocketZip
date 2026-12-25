@@ -141,14 +141,10 @@ Z7_COM7F_IMF(CRootFolder::BindToFolder(UInt32 index, IFolderFolder **resultFolde
         }
     }
 #else
-    if (index == ROOT_INDEX_COMPUTER) {
+    if (index == ROOT_INDEX_COMPUTER || index == ROOT_INDEX_MOUNTS) {
         CFSDrives *drives = new CFSDrives;
         subFolder = drives;
         drives->Init();
-    } else if (index == ROOT_INDEX_MOUNTS) {
-        CFSDrives *mounts = new CFSDrives;
-        subFolder = mounts;
-        mounts->Init();
     } else if (index == ROOT_INDEX_NETWORK) {
         CNetFolder *network = new CNetFolder;
         subFolder = network;

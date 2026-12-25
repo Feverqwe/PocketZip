@@ -75,7 +75,7 @@ void COverwriteDialog::FormatPathPart(UString &s) {
 }
 
 void COverwriteDialog::SetFileInfoControl(const NOverwriteDialog::CFileInfo &fileInfo,
-                                          unsigned textID, unsigned iconID, unsigned iconID_2) {
+                                          unsigned textID, unsigned iconID) {
     {
         const UString path = DisplayPath(fileInfo);
         const int slashPos = path.ReverseFind_PathSepar();
@@ -115,7 +115,6 @@ void COverwriteDialog::SetFileInfoControl(const NOverwriteDialog::CFileInfo &fil
     const auto icon =
         QtCommandSymbol(fileInfo.Is_Directory ? QtCommandIcon::Folder : QtCommandIcon::File, this);
     static_cast<QLabel *>(_controls.value(iconID))->setPixmap(icon.pixmap(32, 32));
-    _controls.value(iconID_2)->hide();
 }
 
 void COverwriteDialog::SetItemText(unsigned id, const UString &text) {
@@ -127,10 +126,8 @@ bool COverwriteDialog::OnInit() {
     if (_controls.isEmpty())
         BuildPresentation();
     _applyToRemaining->setChecked(false);
-    SetFileInfoControl(OldFileInfo, IDT_OVERWRITE_OLD_FILE_SIZE_TIME, IDI_OVERWRITE_OLD_FILE,
-                       IDI_OVERWRITE_OLD_FILE_2);
-    SetFileInfoControl(NewFileInfo, IDT_OVERWRITE_NEW_FILE_SIZE_TIME, IDI_OVERWRITE_NEW_FILE,
-                       IDI_OVERWRITE_NEW_FILE_2);
+    SetFileInfoControl(OldFileInfo, IDT_OVERWRITE_OLD_FILE_SIZE_TIME, IDI_OVERWRITE_OLD_FILE);
+    SetFileInfoControl(NewFileInfo, IDT_OVERWRITE_NEW_FILE_SIZE_TIME, IDI_OVERWRITE_NEW_FILE);
     UpdateButtonSizes();
     const UString path = DisplayPath(NewFileInfo);
     UString name = path.Ptr((unsigned)(path.ReverseFind_PathSepar() + 1));
@@ -148,26 +145,13 @@ bool COverwriteDialog::OnInit() {
     return true;
 }
 
-bool COverwriteDialog::OnButtonClicked(unsigned buttonID, QWidget *) {
-    switch (buttonID) {
-    case IDYES:
-    case IDNO:
-    case IDB_AUTO_RENAME: {
-        const bool batch =
-            _applyToRemaining && _applyToRemaining->isEnabled() && _applyToRemaining->isChecked();
-        const int result = buttonID == IDYES  ? (batch ? IDB_YES_TO_ALL : IDYES)
-                           : buttonID == IDNO ? (batch ? IDB_NO_TO_ALL : IDNO)
-                           : batch            ? IDB_AUTO_RENAME
-                                              : NOverwriteDialog::kAutoRenameOnceResult;
-        done(result);
-        return true;
-    }
-    case IDCANCEL:
-        reject();
-        return true;
-    default:
-        return false;
-    }
+void COverwriteDialog::FinishChoice(unsigned buttonID) {
+    const bool batch = _applyToRemaining->isEnabled() && _applyToRemaining->isChecked();
+    const int result = buttonID == IDYES  ? (batch ? IDB_YES_TO_ALL : IDYES)
+                       : buttonID == IDNO ? (batch ? IDB_NO_TO_ALL : IDNO)
+                       : batch            ? IDB_AUTO_RENAME
+                                          : NOverwriteDialog::kAutoRenameOnceResult;
+    done(result);
 }
 
 INT_PTR COverwriteDialog::Create(QWidget *parent) {
@@ -181,10 +165,8 @@ INT_PTR COverwriteDialog::Create(QWidget *parent) {
 void COverwriteDialog::changeEvent(QEvent *event) {
     if ((event->type() == QEvent::LanguageChange || event->type() == QEvent::PaletteChange) &&
         _applyToRemaining) {
-        SetFileInfoControl(OldFileInfo, IDT_OVERWRITE_OLD_FILE_SIZE_TIME, IDI_OVERWRITE_OLD_FILE,
-                           IDI_OVERWRITE_OLD_FILE_2);
-        SetFileInfoControl(NewFileInfo, IDT_OVERWRITE_NEW_FILE_SIZE_TIME, IDI_OVERWRITE_NEW_FILE,
-                           IDI_OVERWRITE_NEW_FILE_2);
+        SetFileInfoControl(OldFileInfo, IDT_OVERWRITE_OLD_FILE_SIZE_TIME, IDI_OVERWRITE_OLD_FILE);
+        SetFileInfoControl(NewFileInfo, IDT_OVERWRITE_NEW_FILE_SIZE_TIME, IDI_OVERWRITE_NEW_FILE);
     }
     if (event->type() == QEvent::LanguageChange || event->type() == QEvent::FontChange ||
         event->type() == QEvent::StyleChange)

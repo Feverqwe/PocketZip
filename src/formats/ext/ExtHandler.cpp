@@ -43,6 +43,7 @@
 #include "formats/ext/extveritystream.h"
 #include <cerrno>
 #include <climits>
+#include <memory>
 #include <new>
 #include <set>
 
@@ -55,14 +56,11 @@ namespace NExt {
 
 #define Get16(p) GetUi16(p)
 #define Get32(p) GetUi32(p)
-#define Get64(p) GetUi64(p)
 
 #define LE_16(offs, dest) dest = Get16(p + (offs));
 #define LE_32(offs, dest) dest = Get32(p + (offs));
-#define LE_64(offs, dest) dest = Get64(p + (offs));
 
 #define HI_16(offs, dest) dest |= (((UInt32)Get16(p + (offs))) << 16);
-#define HI_32(offs, dest) dest |= (((UInt64)Get32(p + (offs))) << 32);
 
 /*
 static UInt32 g_Crc32CTable[256];
@@ -99,9 +97,6 @@ static UInt32 Crc32C_Calc(Byte const *data, size_t size)
 }
 */
 
-#define EXT4_GOOD_OLD_INODE_SIZE 128
-#define EXT_NODE_SIZE_MIN 128
-
 // inodes numbers
 
 // #define k_INODE_BAD          1  // Bad blocks
@@ -112,9 +107,6 @@ static UInt32 Crc32C_Calc(Byte const *data, size_t size)
 // #define k_INODE_UNDEL_DIR    6  // Undelete dir
 #define k_INODE_RESIZE 7 // Reserved group descriptors
 // #define k_INODE_JOURNAL      8  // Journal
-
-// First non-reserved inode for old ext4 filesystems
-#define k_INODE_GOOD_OLD_FIRST 11
 
 static const char *const k_SysInode_Names[] = {"0",          "Bad",        "Root",     "UserQuota",
                                                "GroupQuota", "BootLoader", "Undelete", "Resize",
@@ -138,9 +130,6 @@ static const char *const g_FeatureCompat_Flags[] = {"DIR_PREALLOC",
                                                     "FAST_COMMIT",
                                                     "STABLE_INODES",
                                                     "ORPHAN_FILE"};
-
-#define EXT4_FEATURE_INCOMPAT_FILETYPE (1 << 1)
-#define EXT4_FEATURE_INCOMPAT_64BIT (1 << 7)
 
 static const char *const g_FeatureIncompat_Flags[] = {"COMPRESSION",
                                                       "FILETYPE",
@@ -206,9 +195,6 @@ static const UInt16 k_TypeToMode[] = {0,
                                       MY_LIN_S_IFSOCK,
                                       MY_LIN_S_IFLNK};
 
-#define EXT4_GOOD_OLD_REV 0 // old (original) format
-// #define EXT4_DYNAMIC_REV 1  // V2 format with dynamic inode sizes
-
 static bool inline IsEmptyData(const Byte *data, unsigned size) {
     for (unsigned i = 0; i < size; i++)
         if (data[i] != 0)
@@ -216,83 +202,7 @@ static bool inline IsEmptyData(const Byte *data, unsigned size) {
     return true;
 }
 
-struct CGroupDescriptor {
-    UInt64 BlockBitmap;
-    UInt64 InodeBitmap;
-    UInt64 InodeTable;
-    UInt32 NumFreeBlocks;
-    UInt32 NumFreeInodes;
-    UInt32 DirCount;
-
-    UInt16 Flags;
-
-    UInt64 ExcludeBitmap;
-    UInt32 BlockBitmap_Checksum;
-    UInt32 InodeBitmap_Checksum;
-    UInt32 UnusedCount;
-    UInt16 Checksum;
-
-    void Parse(const Byte *p, unsigned size);
-};
-
-void CGroupDescriptor::Parse(const Byte *p, unsigned size) {
-    LE_32(0x00, BlockBitmap)
-    LE_32(0x04, InodeBitmap)
-    LE_32(0x08, InodeTable)
-    LE_16(0x0C, NumFreeBlocks)
-    LE_16(0x0E, NumFreeInodes)
-    LE_16(0x10, DirCount)
-    LE_16(0x12, Flags)
-    LE_32(0x14, ExcludeBitmap)
-    LE_16(0x18, BlockBitmap_Checksum)
-    LE_16(0x1A, InodeBitmap_Checksum)
-    LE_16(0x1C, UnusedCount)
-    LE_16(0x1E, Checksum)
-
-    if (size >= 64) {
-        p += 0x20;
-        HI_32(0x00, BlockBitmap)
-        HI_32(0x04, InodeBitmap)
-        HI_32(0x08, InodeTable)
-        HI_16(0x0C, NumFreeBlocks)
-        HI_16(0x0E, NumFreeInodes)
-        HI_16(0x10, DirCount)
-        HI_16(0x12, UnusedCount) // instead of Flags
-        HI_32(0x14, ExcludeBitmap)
-        HI_16(0x18, BlockBitmap_Checksum)
-        HI_16(0x1A, InodeBitmap_Checksum)
-        // HI_16 (0x1C, Reserved);
-    }
-}
-
 static const unsigned kNodeBlockFieldSize = 60;
-
-struct CExtentTreeHeader {
-    UInt16 NumEntries;
-    UInt16 MaxEntries;
-    UInt16 Depth;
-    // UInt32 Generation;
-
-    bool Parse(const Byte *p) {
-        LE_16(0x02, NumEntries)
-        LE_16(0x04, MaxEntries)
-        LE_16(0x06, Depth)
-        // LE_32 (0x08, Generation);
-        return Get16(p) == 0xF30A; // magic
-    }
-};
-
-struct CExtentIndexNode {
-    UInt32 VirtBlock;
-    UInt64 PhyLeaf;
-
-    void Parse(const Byte *p) {
-        LE_32(0x00, VirtBlock)
-        LE_32(0x04, PhyLeaf)
-        PhyLeaf |= (((UInt64)Get16(p + 8)) << 32);
-        // unused 16-bit field (at offset 0x0A) can be not zero in some cases. Why?
-    }
-};
 
 struct CExtent {
     UInt32 VirtBlock;
@@ -301,21 +211,7 @@ struct CExtent {
     UInt64 PhyStart;
 
     UInt32 GetVirtEnd() const { return VirtBlock + Len; }
-    bool IsLenOK() const { return VirtBlock + Len > VirtBlock; }
 
-    void Parse(const Byte *p) {
-        LE_32(0x00, VirtBlock)
-        LE_16(0x04, Len)
-        IsInited = true;
-        if (Len > (UInt32)0x8000) {
-            IsInited = false;
-            Len = (UInt16)(Len - (UInt32)0x8000);
-        }
-        LE_32(0x08, PhyStart)
-        UInt16 hi;
-        LE_16(0x06, hi)
-        PhyStart |= ((UInt64)hi << 32);
-    }
 };
 
 struct CExtTime {
@@ -353,7 +249,6 @@ struct CNode {
     // CExtTime DTime;
 
     UInt64 NumBlocks;
-    UInt64 FileAcl;
     UInt32 NumLinks;
     UInt32 Flags;
     bool HugeBlocks;
@@ -394,33 +289,12 @@ struct CNode {
     bool IsDir() const { return MY_LIN_S_ISDIR(Mode); }
     bool IsRegular() const { return MY_LIN_S_ISREG(Mode); }
     bool IsLink() const { return MY_LIN_S_ISLNK(Mode); }
-    bool IsFastSymlink(const CHeader &header) const;
-
     bool Parse(const Byte *p, const CHeader &_h);
 };
 
-bool CNode::IsFastSymlink(const CHeader &header) const {
-    (void)header;
-    return FastSymlink;
-}
-
 bool CNode::Parse(const Byte *p, const CHeader &_h) {
-    MTime.Defined = ATime.Defined = ChangeTime.Defined = true;
-    CTime.Defined = false;
-    MTime.Extra = 0;
-    ATime.Extra = 0;
-    CTime.Extra = 0;
-    CTime.Val = 0;
-    ChangeTime.Extra = 0;
-    // DTime.Extra = 0;
-
     LE_16(0x00, Mode)
     LE_16(0x02, Uid)
-    LE_32(0x04, FileSize)
-    LE_32(0x08, ATime.Val)
-    LE_32(0x0C, ChangeTime.Val)
-    LE_32(0x10, MTime.Val)
-    // LE_32 (0x14, DTime.Val);
     LE_16(0x18, Gid)
     LE_16(0x1A, NumLinks)
 
@@ -433,19 +307,6 @@ bool CNode::Parse(const Byte *p, const CHeader &_h) {
     // LE_32 (0x24, Union osd1);
 
     memcpy(Block, p + 0x28, kNodeBlockFieldSize);
-
-    // LE_32 (0x64, Generation);  // File version (for NFS)
-    LE_32(0x68, FileAcl)
-    if (_h.Is64Bit())
-        FileAcl |= (UInt64)Get16(p + 0x76) << 32;
-
-    {
-        UInt32 highSize;
-        LE_32(0x6C, highSize) // In ext2/3 this field was named i_dir_acl
-
-        if (IsRegular() || (_h.FeatureIncompat & 0x4000))
-            FileSize |= ((UInt64)highSize << 32);
-    }
 
     // UInt32 fragmentAddress;
     // LE_32 (0x70, fragmentAddress);
@@ -481,27 +342,7 @@ bool CNode::Parse(const Byte *p, const CHeader &_h) {
         LE_16(0x80, extra_isize)
         if ((extra_isize & 3) || 128 + extra_isize > _h.InodeSize)
             return false;
-        if (extra_isize == 0)
-            extra_isize = 0x20; // Linux's standard ext4 inode extension.
-        if (extra_isize >= 8) {
-            LE_32(0x84, ChangeTime.Extra)
-        }
-        if (extra_isize >= 12) {
-            LE_32(0x88, MTime.Extra)
-        }
-        if (extra_isize >= 16) {
-            LE_32(0x8C, ATime.Extra)
-        }
-        if (extra_isize >= 20) {
-            LE_32(0x90, CTime.Val)
-            CTime.Defined = true;
-        }
-        if (extra_isize >= 24) {
-            LE_32(0x94, CTime.Extra)
-        }
     }
-
-    PRF(printf("size = %5d", (unsigned)FileSize));
 
     if (IsLink() && (Flags & (0x10U | 0x20U)))
         return false;
@@ -534,15 +375,13 @@ struct CItem {
     // bool IsNotDir() const { return Type != k_Type_DIR && Type != k_Type_UNKNOWN; }
 };
 
-static const unsigned kNumTreeLevelsMax = 6; // must be >= 3
-
 struct CExtXattr {
     AString RawName, Name;
     CByteBuffer Data;
 };
 
 struct CInlineDirectory {
-    CByteBuffer Data;
+    CByteBuffer &Data;
     size_t Used = 0;
     size_t Last = 0;
     static int Emit(void *opaque, uint32_t ino, unsigned type, const char *name, unsigned len) {
@@ -573,6 +412,11 @@ static void ImportTime(const ext_time &source, CExtTime &time) {
 
 static IInStream *CreateReadOnlyInput(IInStream *source);
 
+struct CExtNodeCloser {
+    void operator()(ext_node *node) const { ext_linux_inode_close(node); }
+};
+using CExtNode = std::unique_ptr<ext_node, CExtNodeCloser>;
+
 // clang-format off
 Z7_CLASS_IMP_CHandler_IInArchive_3(
   IArchiveGetRawProps,
@@ -591,19 +435,14 @@ Z7_CLASS_IMP_CHandler_IInArchive_3(
   CMyComPtr<IInStream> _stream;
   UInt64 _phySize;
   bool _isArc;
-  bool _headersError;
   bool _headersWarning;
   bool _linksError;
-
-  bool _isUTF;
 
   CHeader _h;
   std::shared_ptr<ext_volume> _volume;
   CExtVerityPolicy _verityPolicy;
   CObjectVector<CByteBuffer> _inlineData;
   std::vector<CExtCryptInode> _cryptInodes;
-  UInt32 _extentChecksumSeed;
-  UInt32 _blockInode = 0;
   CObjectVector<CExtXattr> _xattrs;
   int _rootXattrAux;
   bool _directoryLimitations = false;
@@ -639,6 +478,7 @@ Z7_CLASS_IMP_CHandler_IInArchive_3(
   static int ReadXattrInode(void *, uint32_t, void *, size_t) noexcept;
   static int HandleXattrError(void *, int) noexcept;
   static int ReadLinkBlock(void *, void *, size_t) noexcept;
+  int ReadNode(CXattrContext &, CExtNode &);
   HRESULT ReadLink(unsigned, CByteBuffer &, IInStream *source = NULL);
   struct CSystemZoneContext {
     CXattrContext Io;
@@ -689,9 +529,6 @@ Z7_CLASS_IMP_CHandler_IInArchive_3(
   UInt64 _totalRead;
   UInt64 _totalReadPrev;
 
-  CByteBuffer _tempBufs[kNumTreeLevelsMax];
-
-
   HRESULT CheckProgress2()
   {
     const UInt64 numFiles = _items.Size();
@@ -728,8 +565,7 @@ Z7_CLASS_IMP_CHandler_IInArchive_3(
   HRESULT ReadDir(unsigned iNodeDir, HRESULT &callbackResult);
   int FindTargetItem_for_SymLink(unsigned dirNode, const AString &path) const;
 
-  HRESULT FillExtents(const Byte *p, size_t size, CRecordVector<CExtent> &extents, int parentDepth,
-      UInt32 firstBlock = 0, UInt64 blockLimit = (UInt64)1 << 32, IInStream *source = NULL);
+  HRESULT FillExtents(const CNode &node, CRecordVector<CExtent> &extents, IInStream *source);
 
   HRESULT GetStream_Node(unsigned nodeIndex, ISequentialInStream **stream, bool requireAllocated = false,
       bool rawLink = false, CRecordVector<CExtent> *allocated = NULL, IInStream *source = NULL,
@@ -742,7 +578,7 @@ Z7_CLASS_IMP_CHandler_IInArchive_3(
   HRESULT Open2(IInStream *inStream);
 
   void GetPath(unsigned index, AString &s) const;
-  bool GetPackSize(unsigned index, UInt64 &res) const;
+  UInt64 GetPackSize(const CItem &item, const CNode &node) const;
 };
 
 // clang-format on
@@ -823,11 +659,6 @@ HRESULT CHandler::ParseDir(const Byte *p, size_t size, unsigned iNodeDir, CDirPa
             verify_dirent_name(item.Name.Ptr(), (int)item.Name.Len())) {
             MarkDirectoryIncomplete(nodeDir);
             continue;
-        }
-
-        if (_isUTF) {
-            // 21.07 : we force UTF8
-            // _isUTF = CheckUTF8_AString(item.Name);
         }
 
         const int nodeIndex = iNode < _refs.Size() ? _refs[iNode] : -1;
@@ -1270,10 +1101,7 @@ int CHandler::MapSystemInode(void *opaque, uint32_t ino, uint32_t logical, uint3
                                           &services, physical, count);
         }
         if (!context.Mapped) {
-            owner._blockInode = ino;
-            owner._extentChecksumSeed = node.ChecksumSeed;
-            context.Io.Result =
-                owner.FillExtents(node.Block, kNodeBlockFieldSize, context.Extents, -1);
+            context.Io.Result = owner.FillExtents(node, context.Extents, owner._stream);
             if (context.Io.Result != S_OK)
                 return -EIO;
             context.Mapped = true;
@@ -1327,6 +1155,19 @@ int CHandler::ReadLinkBlock(void *opaque, void *data, size_t size) noexcept {
     }
 }
 
+int CHandler::ReadNode(CXattrContext &context, CExtNode &inode) {
+    const CNode &node = _nodes[context.NodeIndex];
+    CByteBuffer raw(_h.InodeSize);
+    const int read = ReadXattr(&context, 0, node.RawOffset, raw, raw.Size());
+    if (read)
+        return read;
+    ext_node *opened = NULL;
+    ext_node_info info;
+    const int result = ext_linux_inode_open(_volume.get(), node.InodeNumber, raw, &opened, &info);
+    inode.reset(opened);
+    return result;
+}
+
 HRESULT CHandler::ReadLink(unsigned index, CByteBuffer &data, IInStream *source) {
     const CNode &node = _nodes[index];
     if (node.SpecialReadError)
@@ -1335,26 +1176,18 @@ HRESULT CHandler::ReadLink(unsigned index, CByteBuffer &data, IInStream *source)
     context.Source = source;
     const size_t blockSize = (size_t)1 << _h.BlockBits;
     if (_cryptInodes[index]) {
-        data.Alloc(node.IsFastSymlink(_h) ? kNodeBlockFieldSize : blockSize);
+        data.Alloc(node.FastSymlink ? kNodeBlockFieldSize : blockSize);
         ReadLinkBlock(&context, data, data.Size());
         RINOK(context.Result)
         return ExtCryptPresentSymlink(_cryptInodes[index], data);
     }
-    CByteBuffer raw(_h.InodeSize);
-    int status = ReadXattr(&context, 0, node.RawOffset, raw, raw.Size());
-    ext_node *inode = NULL;
-    ext_node_info info;
-    if (!status)
-        status = ext_linux_inode_open(_volume.get(), node.InodeNumber, raw, &inode, &info);
-    struct CLinkOwner {
-        ext_node *Ptr;
-        ~CLinkOwner() { ext_linux_inode_close(Ptr); }
-    } holder{inode};
+    CExtNode inode;
+    int status = ReadNode(context, inode);
     data.Alloc(blockSize + 1);
     size_t size = 0;
     ext_link_services services{&context, ReadLinkBlock};
     if (!status)
-        status = ext_linux_readlink(inode, &services, data, data.Size(), &size);
+        status = ext_linux_readlink(inode.get(), &services, data, data.Size(), &size);
     RINOK(context.Result)
     if (status)
         return status == -ENOMEM ? E_OUTOFMEMORY : S_FALSE;
@@ -1476,23 +1309,15 @@ HRESULT CHandler::LoadEncryption() {
         if (node.IsLink() && node.FileSize > ((UInt64)1 << _h.BlockBits))
             return S_FALSE;
         CXattrContext context{this, i, S_OK, 0, {}};
-        CByteBuffer raw(_h.InodeSize);
-        int result = ReadXattr(&context, 0, node.RawOffset, raw, raw.Size());
-        ext_node *inode = NULL;
-        ext_node_info info;
-        if (!result)
-            result = ext_linux_inode_open(_volume.get(), node.InodeNumber, raw, &inode, &info);
-        struct CNodeOwner {
-            ext_node *Ptr;
-            ~CNodeOwner() { ext_linux_inode_close(Ptr); }
-        } holder{inode};
+        CExtNode inode;
+        int result = ReadNode(context, inode);
         ext_xattr_services services{&context, ReadXattr, ReadXattrInode, NULL};
         Byte value[40] = {};
         if (!result)
-            result = ext_linux_fscrypt_context(inode, &services, NULL, 0);
+            result = ext_linux_fscrypt_context(inode.get(), &services, NULL, 0);
         const int contextSize = result;
         if (result >= 0 && (unsigned)result <= sizeof(value))
-            result = ext_linux_fscrypt_context(inode, &services, value, sizeof(value));
+            result = ext_linux_fscrypt_context(inode.get(), &services, value, sizeof(value));
         if (context.Result != S_OK)
             return context.Result;
         if (result < 0)
@@ -1534,22 +1359,13 @@ HRESULT CHandler::LoadXattrs() {
         node.XattrFirst = _xattrs.Size();
         CXattrContext context{this, i, S_OK, 0, {}};
         context.Source = source;
-        CByteBuffer raw;
-        raw.Alloc(_h.InodeSize);
-        int result = ReadXattr(&context, 0, node.RawOffset, raw, raw.Size());
-        ext_node *inode = NULL;
-        ext_node_info info;
-        if (!result)
-            result = ext_linux_inode_open(_volume.get(), node.InodeNumber, raw, &inode, &info);
-        struct CNodeOwner {
-            ext_node *Ptr;
-            ~CNodeOwner() { ext_linux_inode_close(Ptr); }
-        } holder{inode};
+        CExtNode inode;
+        int result = ReadNode(context, inode);
         ext_xattr_services services{&context, ReadXattr, ReadXattrInode, HandleXattrError};
         if (result)
             result = HandleXattrError(&context, result);
         else
-            result = ext_linux_xattr_visit(inode, &services, EmitXattr, &context);
+            result = ext_linux_xattr_visit(inode.get(), &services, EmitXattr, &context);
         if (context.Result != S_OK)
             return context.Result;
         if (result)
@@ -1634,17 +1450,14 @@ HRESULT CHandler::Open2(IInStream *inStream) {
         if (ext_linux_geometry_check(_volume.get(), fileSize) != 0)
             return S_FALSE;
 
-        CRecordVector<CGroupDescriptor> groups;
-
-        CByteBuffer gdBuf;
-        CByteBuffer gdAvailable(numGroups);
         {
             // ---------- Read groups ----------
 
             const size_t gdBufSize = (size_t)numGroups << gdBits;
             if ((gdBufSize >> gdBits) != numGroups)
                 return S_FALSE;
-            gdBuf.Alloc(gdBufSize);
+            CByteBuffer gdBuf(gdBufSize);
+            CByteBuffer gdAvailable(numGroups);
             memset(gdBuf, 0, gdBufSize);
             const size_t blockSize = (size_t)1 << _h.BlockBits;
             CByteBuffer gdPages((gdBufSize + blockSize - 1) >> _h.BlockBits);
@@ -1686,14 +1499,12 @@ HRESULT CHandler::Open2(IInStream *inStream) {
                     _allocationLimitations = true;
                     _catalogIncomplete = true;
                 }
-                CGroupDescriptor gd;
-                gd.Parse(p, gd_Size);
-                groups.Add(gd);
             }
+            const int prepared =
+                ext_linux_prepare_groups(_volume.get(), gdBuf, gdAvailable, numGroups);
+            if (prepared)
+                return prepared == -ENOMEM ? E_OUTOFMEMORY : S_FALSE;
         }
-        const int prepared = ext_linux_prepare_groups(_volume.get(), gdBuf, gdAvailable, numGroups);
-        if (prepared)
-            return prepared == -ENOMEM ? E_OUTOFMEMORY : S_FALSE;
 
         {
             // ---------- Read nodes ----------
@@ -1736,12 +1547,10 @@ HRESULT CHandler::Open2(IInStream *inStream) {
             // unsigned numEmpty = 0;
             unsigned numEmpty_in_Maps = 0;
 
-            FOR_VECTOR(gi, groups) {
-                if (globalNodeIndex >= _h.NumInodes)
-                    break;
-
-                const CGroupDescriptor &gd = groups[gi];
-                const unsigned available = ext_linux_group_availability(_volume.get(), gi);
+            const bool initializedFlags = _h.UseGdtChecksum() || _h.UseMetadataChecksum();
+            for (unsigned gi = 0; gi < numGroups && globalNodeIndex < _h.NumInodes; ++gi) {
+                const ext_group_info gd = ext_linux_group(_volume.get(), gi);
+                const unsigned available = gd.availability;
                 if (available != EXT_GROUP_COMPLETE)
                     _allocationLimitations = true;
                 if (!(available & EXT_GROUP_INODE_TABLE)) {
@@ -1749,30 +1558,27 @@ HRESULT CHandler::Open2(IInStream *inStream) {
                     _catalogIncomplete = true;
                     continue;
                 }
-                const bool initializedFlags = _h.UseGdtChecksum() || _h.UseMetadataChecksum();
                 if (gi != 0 && initializedFlags && (available & EXT_GROUP_CHECKSUM) &&
-                    (gd.Flags & 1)) {
+                    (gd.flags & 1)) {
                     const UInt32 count = MyMin(numNodes, _h.NumInodes - globalNodeIndex);
                     globalNodeIndex += count;
                     numEmpty_in_Maps += count;
                     continue;
                 }
 
-                PRF(printf("\n\ng%6d block = %6x\n", gi, (unsigned)gd.InodeTable));
+                PRF(printf("\n\ng%6d block = %6x\n", gi, (unsigned)gd.inode_table));
 
                 bool knownInodes = (available & EXT_GROUP_INODE_BITMAP) &&
                                    (available & EXT_GROUP_CHECKSUM) &&
-                                   !(initializedFlags && (gd.Flags & 1));
+                                   !(initializedFlags && (gd.flags & 1));
                 if (knownInodes) {
                     const HRESULT result =
-                        SeekAndRead(inodeSource, gd.InodeBitmap, nodesMap, blockSize);
+                        SeekAndRead(inodeSource, gd.inode_bitmap, nodesMap, blockSize);
                     if (result != S_OK && result != S_FALSE)
                         return result;
                     knownInodes =
                         result == S_OK &&
-                        ext_linux_bitmap_check(_volume.get(), gi,
-                                               (const Byte *)gdBuf + ((size_t)gi << gdBits),
-                                               nodesMap, 1) == 0;
+                        ext_linux_bitmap_check(_volume.get(), gi, nodesMap, 1) == 0;
                     if (_openCallback) {
                         RINOK(CheckProgress2())
                     }
@@ -1782,27 +1588,25 @@ HRESULT CHandler::Open2(IInStream *inStream) {
                     _allocationLimitations = true;
                 }
                 // Uninitialized block bitmaps are synthesized by the kernel.
-                if (available & EXT_GROUP_BLOCK_BITMAP && !(initializedFlags && (gd.Flags & 2))) {
+                if (available & EXT_GROUP_BLOCK_BITMAP && !(initializedFlags && (gd.flags & 2))) {
                     CByteBuffer blockMap;
                     blockMap.Alloc(blockSize);
                     const HRESULT result =
-                        SeekAndRead(inodeSource, gd.BlockBitmap, blockMap, blockSize);
+                        SeekAndRead(inodeSource, gd.block_bitmap, blockMap, blockSize);
                     if (result != S_OK && result != S_FALSE)
                         return result;
                     if (result != S_OK ||
-                        ext_linux_bitmap_check(_volume.get(), gi,
-                                               (const Byte *)gdBuf + ((size_t)gi << gdBits),
-                                               blockMap, 0) != 0)
+                        ext_linux_bitmap_check(_volume.get(), gi, blockMap, 0) != 0)
                         _allocationLimitations = true;
                     if (_openCallback) {
                         RINOK(CheckProgress2())
                     }
                 }
-                if (gi == 0 && initializedFlags && (gd.Flags & 2))
+                if (gi == 0 && initializedFlags && (gd.flags & 2))
                     _allocationLimitations = true;
                 for (size_t offset = 0; offset < nodesDataSize; offset += blockSize) {
                     const HRESULT result = SeekAndRead(
-                        inodeSource, gd.InodeTable + (offset >> _h.BlockBits),
+                        inodeSource, gd.inode_table + (offset >> _h.BlockBits),
                         (Byte *)nodesData + offset, MyMin(blockSize, nodesDataSize - offset));
                     if (result != S_OK && result != S_FALSE)
                         return result;
@@ -1827,7 +1631,7 @@ HRESULT CHandler::Open2(IInStream *inStream) {
                         CXattrContext context{this, 0, S_OK, 0, {}};
                         context.Source = inodeSource;
                         const int result = ReadXattr(
-                            &context, 0, (gd.InodeTable << _h.BlockBits) + (UInt64)n * _h.InodeSize,
+                            &context, 0, (gd.inode_table << _h.BlockBits) + (UInt64)n * _h.InodeSize,
                             (Byte *)nodesData + (size_t)n * _h.InodeSize, _h.InodeSize);
                         RINOK(_openCallbackResult)
                         if (context.Result != S_OK && context.Result != S_FALSE)
@@ -1868,12 +1672,9 @@ HRESULT CHandler::Open2(IInStream *inStream) {
                         _inodeLimitations = true;
                         continue;
                     }
-                    struct CNodeOwner {
-                        ext_node *Ptr;
-                        ~CNodeOwner() { ext_linux_inode_close(Ptr); }
-                    } owner{linuxNode};
+                    const CExtNode owner(linuxNode);
                     node.ChecksumSeed = info.checksum_seed;
-                    node.RawOffset = (gd.InodeTable << _h.BlockBits) + (UInt64)n * _h.InodeSize;
+                    node.RawOffset = (gd.inode_table << _h.BlockBits) + (UInt64)n * _h.InodeSize;
                     node.InodeNumber = globalNodeIndex + 1;
                     node.HasXattrs = info.has_xattrs != 0;
                     node.FileSize = info.size;
@@ -1888,9 +1689,9 @@ HRESULT CHandler::Open2(IInStream *inStream) {
                     if (info.inline_size) {
                         CByteBuffer payload;
                         if (node.IsDir()) {
-                            CInlineDirectory dir;
-                            dir.Data.Alloc(blockSize);
-                            memset(dir.Data, 0, blockSize);
+                            payload.Alloc(blockSize);
+                            memset(payload, 0, blockSize);
+                            CInlineDirectory dir{payload};
                             const int result =
                                 ext_linux_inline_directory(linuxNode, CInlineDirectory::Emit, &dir);
                             if (result == -ENOMEM)
@@ -1903,9 +1704,8 @@ HRESULT CHandler::Open2(IInStream *inStream) {
                                 MarkDirectoryIncomplete(node);
                             }
                             SetUi16(
-                                (Byte *)dir.Data + dir.Last + 4,
+                                (Byte *)payload + dir.Last + 4,
                                 (UInt16)(blockSize - dir.Last == 65536 ? 0 : blockSize - dir.Last))
-                                payload = dir.Data;
                         } else {
                             payload.Alloc(node.IsLink() ? info.inline_size : (size_t)node.FileSize);
                             const int result =
@@ -1946,7 +1746,7 @@ HRESULT CHandler::Open2(IInStream *inStream) {
 
                 numEmpty_in_Maps += numEmpty_in_Map;
 
-                if (numEmpty_in_Map != gd.NumFreeInodes) {
+                if (numEmpty_in_Map != gd.free_inodes) {
                     _headersWarning = true;
                     // return S_FALSE;
                 }
@@ -2274,7 +2074,6 @@ Z7_COM7F_IMF(CHandler::Close()) {
     _totalReadPrev = 0;
     _phySize = 0;
     _isArc = false;
-    _headersError = false;
     _headersWarning = false;
     _linksError = false;
     _directoryLimitations = false;
@@ -2286,7 +2085,6 @@ Z7_COM7F_IMF(CHandler::Close()) {
     _catalogIncomplete = false;
     _rootIncomplete = false;
     _rootUnavailable = false;
-    _isUTF = true;
     _openCallback = NULL;
     _openCallbackResult = S_OK;
 
@@ -2359,49 +2157,10 @@ void CHandler::GetPath(unsigned index, AString &s) const {
     }
 }
 
-bool CHandler::GetPackSize(unsigned index, UInt64 &totalPack) const {
-    if (index >= _items.Size()) {
-        totalPack = 0;
-        return false;
-    }
-
-    const CItem &item = _items[index];
-    if (item.XattrIndex >= 0) {
-        totalPack = _xattrs[(unsigned)item.XattrIndex].Data.Size();
-        return true;
-    }
-    const CNode &node = _nodes[_refs[item.Node]];
-
-    // if (!node.IsFlags_EXTENTS())
-    {
-        totalPack = (UInt64)node.NumBlocks << (node.IsFlags_HUGE() ? _h.BlockBits : 9);
-        return true;
-    }
-
-    /*
-    CExtentTreeHeader eth;
-    if (!eth.Parse(node.Block))
-      return false;
-    if (eth.NumEntries > 3)
-      return false;
-    if (!eth.Depth == 0)
-      return false;
-
-    UInt64 numBlocks = 0;
-    {
-      for (unsigned i = 0; i < eth.NumEntries; i++)
-      {
-        CExtent e;
-        e.Parse(node.Block + 12 + i * 12);
-        // const CExtent &e = node.leafs[i];
-        if (e.IsInited)
-          numBlocks += e.Len;
-      }
-    }
-
-    totalPack = numBlocks << _h.BlockBits;
-    return true;
-    */
+UInt64 CHandler::GetPackSize(const CItem &item, const CNode &node) const {
+    if (item.XattrIndex >= 0)
+        return _xattrs[(unsigned)item.XattrIndex].Data.Size();
+    return node.NumBlocks << (node.IsFlags_HUGE() ? _h.BlockBits : 9);
 }
 
 Z7_COM7F_IMF(CHandler::GetNumberOfItems(UInt32 *numItems)) {
@@ -2462,14 +2221,17 @@ static const CStatProp kArcProps[] = {
 
 IMP_IInArchive_Props IMP_IInArchive_ArcProps_WITH_NAME
 
-    static void
-    StringToProp(bool isUTF, const char *s, unsigned size, NCOM::CPropVariant &prop) {
+static void SetExtText(const AString &bytes, NCOM::CPropVariant &prop) {
     UString u;
-    AString a;
-    a.SetFrom_CalcLen(s, size);
-    if (!isUTF || !ConvertUTF8ToUnicode(a, u))
-        MultiByteToUnicodeString2(u, a);
+    if (!ConvertUTF8ToUnicode(bytes, u))
+        MultiByteToUnicodeString2(u, bytes);
     prop = u;
+}
+
+static void SetExtText(const char *text, unsigned size, NCOM::CPropVariant &prop) {
+    AString bytes;
+    bytes.SetFrom_CalcLen(text, size);
+    SetExtText(bytes, prop);
 }
 
 static void UnixTimeToProp(UInt32 val, NCOM::CPropVariant &prop) {
@@ -2634,17 +2396,16 @@ Z7_COM7F_IMF(CHandler::GetArchiveProperty(PROPID propID, PROPVARIANT *value)) {
     }
 
     case kpidCodePage:
-        if (_isUTF)
-            prop = "UTF-8";
+        prop = "UTF-8";
         break;
 
     case kpidShortComment:
     case kpidVolumeName:
-        StringToProp(_isUTF, _h.VolName, sizeof(_h.VolName), prop);
+        SetExtText(_h.VolName, sizeof(_h.VolName), prop);
         break;
 
     case kpidLastMount:
-        StringToProp(_isUTF, _h.LastMount, sizeof(_h.LastMount), prop);
+        SetExtText(_h.LastMount, sizeof(_h.LastMount), prop);
         break;
 
     case kpidCharacts:
@@ -2670,8 +2431,6 @@ Z7_COM7F_IMF(CHandler::GetArchiveProperty(PROPID propID, PROPVARIANT *value)) {
         if (!_isArc)
             v |= kpv_ErrorFlags_IsNotArc;
         if (_linksError && !_directoryLimitations)
-            v |= kpv_ErrorFlags_HeadersError;
-        if (_headersError)
             v |= kpv_ErrorFlags_HeadersError;
         if (!_stream && v == 0 && _isArc)
             v = kpv_ErrorFlags_HeadersError;
@@ -2755,7 +2514,7 @@ Z7_COM7F_IMF(CHandler::GetRawProp(UInt32 index, PROPID propID, const void **data
     *dataSize = 0;
     *propType = 0;
 
-    if (propID == kpidName && _isUTF) {
+    if (propID == kpidName) {
         if (index < _items.Size()) {
             const AString &s = _items[index].Name;
             if (!s.IsEmpty()) {
@@ -2882,28 +2641,15 @@ Z7_COM7F_IMF(CHandler::GetProperty(UInt32 index, PROPID propID, PROPVARIANT *val
             prop = xattr;
             break;
         case kpidPath: {
-            UString u;
-            {
-                AString s;
-                GetPath(index, s);
-                if (!_isUTF || !ConvertUTF8ToUnicode(s, u))
-                    MultiByteToUnicodeString2(u, s);
-            }
-            prop = u;
+            AString path;
+            GetPath(index, path);
+            SetExtText(path, prop);
             break;
         }
 
-        case kpidName: {
-            {
-                UString u;
-                {
-                    if (!_isUTF || !ConvertUTF8ToUnicode(item.Name, u))
-                        MultiByteToUnicodeString2(u, item.Name);
-                }
-                prop = u;
-            }
+        case kpidName:
+            SetExtText(item.Name, prop);
             break;
-        }
 
         case kpidIsDir: {
             bool isDir2 = isDir;
@@ -2924,11 +2670,8 @@ Z7_COM7F_IMF(CHandler::GetProperty(UInt32 index, PROPID propID, PROPVARIANT *val
             break;
 
         case kpidPackSize:
-            if (!isDir) {
-                UInt64 size;
-                if (GetPackSize(index, size))
-                    prop = size;
-            }
+            if (!isDir)
+                prop = GetPackSize(item, node);
             break;
 
         case kpidPosixAttrib: {
@@ -2973,20 +2716,10 @@ Z7_COM7F_IMF(CHandler::GetProperty(UInt32 index, PROPID propID, PROPVARIANT *val
             FLAGS_TO_PROP(g_NodeFlags, (UInt32)node.Flags, prop);
             break;
 
-        case kpidSymLink: {
-            if (!item.ContextAllowed)
-                break;
-            if (node.SymLinkIndex >= 0) {
-                UString u;
-                {
-                    const AString &s = _symLinks[node.SymLinkIndex];
-                    if (!_isUTF || !ConvertUTF8ToUnicode(s, u))
-                        MultiByteToUnicodeString2(u, s);
-                }
-                prop = u;
-            }
+        case kpidSymLink:
+            if (item.ContextAllowed && node.SymLinkIndex >= 0)
+                SetExtText(_symLinks[node.SymLinkIndex], prop);
             break;
-        }
         }
     }
 
@@ -3192,18 +2925,13 @@ int CHandler::EmitExtent(void *opaque, uint32_t logical, uint64_t physical, uint
     }
 }
 
-HRESULT CHandler::FillExtents(const Byte *p, size_t size, CRecordVector<CExtent> &extents,
-                              int parentDepth, UInt32 firstBlock, UInt64 blockLimit,
+HRESULT CHandler::FillExtents(const CNode &node, CRecordVector<CExtent> &extents,
                               IInStream *source) {
-    if (!source)
-        source = _stream;
-    (void)parentDepth;
-    (void)firstBlock;
-    (void)blockLimit;
     CExtentReadContext context{this, source, &extents};
     const ext_extent_services services{&context, ReadExtentBlock, EmitExtent};
     const int result =
-        ext_linux_extent_walk(_volume.get(), _blockInode, _extentChecksumSeed, p, size, &services);
+        ext_linux_extent_walk(_volume.get(), node.InodeNumber, node.ChecksumSeed,
+                              node.Block, kNodeBlockFieldSize, &services);
     RINOK(context.Result)
     return result == 0 ? S_OK : result == -ENOMEM ? E_OUTOFMEMORY : S_FALSE;
 }
@@ -3248,9 +2976,6 @@ HRESULT CHandler::GetStream_Node(unsigned nodeIndex, ISequentialInStream **strea
         Create_BufInStream_WithNewBuffer(payload, payload.Size(), stream);
         return S_OK;
     }
-    _extentChecksumSeed = node.ChecksumSeed;
-    _blockInode = node.InodeNumber;
-
     if (!node.IsRegular() && !node.IsDir() && !node.IsLink()) {
         if (node.FileSize)
             return E_NOTIMPL;
@@ -3260,7 +2985,7 @@ HRESULT CHandler::GetStream_Node(unsigned nodeIndex, ISequentialInStream **strea
 
     {
         const bool inlineData = (node.Flags & ((UInt32)1 << 28)) != 0;
-        const bool fastLink = node.IsFastSymlink(_h);
+        const bool fastLink = node.FastSymlink;
         if ((fastLink || (inlineData && node.NumBlocks == 0)) &&
             node.FileSize < kNodeBlockFieldSize) {
             Create_BufInStream_WithNewBuffer(
@@ -3317,8 +3042,7 @@ HRESULT CHandler::GetStream_Node(unsigned nodeIndex, ISequentialInStream **strea
         if (crypt && node.IsRegular())
             streamSpec->Crypt.Init(crypt);
 
-        const HRESULT mappingResult = FillExtents(
-            node.Block, kNodeBlockFieldSize, streamSpec->Extents, -1, 0, (UInt64)1 << 32, source);
+        const HRESULT mappingResult = FillExtents(node, streamSpec->Extents, source);
         if (mappingResult == S_FALSE && mappingIncomplete)
             *mappingIncomplete = true;
         if (mappingResult == S_FALSE && allowPrefix && !streamSpec->Extents.IsEmpty()) {
@@ -3514,14 +3238,11 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
                 continue;
             }
 
-            UInt64 unpackSize = node.FileSize;
-            unpackSize = GetUnpackSize(node);
-            if (item.XattrIndex >= 0)
-                unpackSize = _xattrs[(unsigned)item.XattrIndex].Data.Size();
+            UInt64 unpackSize = item.XattrIndex >= 0
+                                    ? _xattrs[(unsigned)item.XattrIndex].Data.Size()
+                                    : GetUnpackSize(node);
             totalSize += unpackSize;
-            UInt64 packSize;
-            if (GetPackSize(index, packSize))
-                totalPackSize += packSize;
+            totalPackSize += GetPackSize(item, node);
 
             if (!testMode && !outStream)
                 continue;

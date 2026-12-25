@@ -8,6 +8,7 @@
 #include "Common/UTFConvert.h"
 #include "Windows/PropVariant.h"
 #include "Windows/TimeUtils.h"
+#include "archive/streams/seekposition.h"
 #include "formats/xfs/xfsarchivereader.h"
 #include <array>
 #include <set>
@@ -51,19 +52,9 @@ class FileStream final : public IInStream, public CMyUnknownImp {
         return result == S_FALSE ? E_FAIL : result;
     }
     Z7_COM7F_IMF(Seek(Int64 offset, UInt32 origin, UInt64 *position)) override {
-        if (origin > STREAM_SEEK_END)
-            return E_INVALIDARG;
-        const UInt64 base = origin == STREAM_SEEK_SET   ? 0
-                            : origin == STREAM_SEEK_CUR ? position_
-                                                        : entry_.size;
-        const UInt64 magnitude = offset < 0 ? UInt64(-(offset + 1)) + 1 : UInt64(offset);
-        if ((offset < 0 && magnitude > base) ||
-            (offset >= 0 && magnitude > UInt64(INT64_MAX) - base))
-            return E_INVALIDARG;
-        position_ = offset < 0 ? base - magnitude : base + magnitude;
-        if (position)
-            *position = position_;
-        return S_OK;
+        return SeekStreamPosition(offset, origin, entry_.size, position_, position) == S_OK
+                   ? S_OK
+                   : E_INVALIDARG;
     }
 };
 } // namespace
@@ -127,8 +118,9 @@ HRESULT CHandler::ReadTree(IArchiveOpenCallback *callback) {
         XfsArchiveReader &reader;
         ~Reset() { reader.opening = nullptr; }
     } reset{*reader_};
-    std::vector<Pending> pending{{{}, xfs_root(reader_->volume.get()), 0}};
-    std::set<UInt64> directories{xfs_root(reader_->volume.get())};
+    const UInt64 root = xfs_root(reader_->volume.get());
+    std::vector<Pending> pending{{{}, root, 0}};
+    std::set<UInt64> directories{root};
     while (!pending.empty()) {
         Pending directory = std::move(pending.back());
         pending.pop_back();

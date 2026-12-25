@@ -12,7 +12,22 @@
 bool QtWindowWorkspace::Visit::SameLocation(const Visit &other) const {
     if (!nativePlaceIdentity.isEmpty() || !other.nativePlaceIdentity.isEmpty())
         return nativePlaceIdentity == other.nativePlaceIdentity;
-    return path == other.path && archiveLocation.Save() == other.archiveLocation.Save();
+    return path == other.path && archiveLocation == other.archiveLocation;
+}
+
+void QtWindowWorkspace::Navigation::RetainFolder() {
+    previousFolder = source->GetFolder();
+    previousDepth = source->GetParentFolders().Size();
+}
+
+void QtWindowWorkspace::Navigation::Rollback() {
+    if (transaction) {
+        transaction->Rollback();
+    } else if (previousFolder) {
+        while (source->GetParentFolders().Size() > previousDepth)
+            source->CloseOneLevel();
+        source->SetNewFolder(previousFolder);
+    }
 }
 
 QtWindowWorkspace::Visit QtWindowWorkspace::CaptureVisit(unsigned panel) {
@@ -105,15 +120,8 @@ void QtWindowWorkspace::QuiesceNavigation() {
     const QScopedValueRollback<bool> progress(window_.sourceArchiveProgress_, true);
     for (auto &pending : navigation_) {
         auto request = std::move(pending);
-        if (!request)
-            continue;
-        if (request->transaction)
-            request->transaction->Rollback();
-        else if (request->previousFolder) {
-            while (request->source->GetParentFolders().Size() > request->previousDepth)
-                request->source->CloseOneLevel();
-            request->source->SetNewFolder(request->previousFolder);
-        }
+        if (request)
+            request->Rollback();
     }
 }
 
@@ -150,8 +158,7 @@ void QtWindowWorkspace::ProtectNavigation(const QString &path) {
         const UString &prefix = parents.Back().VirtualPath;
         if (target.IsPrefixedBy(prefix) &&
             (target.Len() == prefix.Len() || IS_PATH_SEPAR(target[prefix.Len()]))) {
-            request->previousFolder = source.GetFolder();
-            request->previousDepth = parents.Size();
+            request->RetainFolder();
             return;
         }
     }
@@ -160,10 +167,8 @@ void QtWindowWorkspace::ProtectNavigation(const QString &path) {
 
 void QtWindowWorkspace::RetainNavigationFolder() {
     auto &request = navigation_[window_.projectedPanel_];
-    if (request && !request->transaction && !request->previousFolder) {
-        request->previousFolder = request->source->GetFolder();
-        request->previousDepth = request->source->GetParentFolders().Size();
-    }
+    if (request && !request->transaction && !request->previousFolder)
+        request->RetainFolder();
 }
 
 std::optional<HRESULT> QtWindowWorkspace::NavigationPublication() const {
@@ -216,13 +221,7 @@ void QtWindowWorkspace::FinishNavigation(unsigned panel, HRESULT result) {
             // Release retained scan guards before destroying the checkpoint's
             // notification guard, which holds the original idle state.
             window_.setState(window_.panelUi_[panel].state);
-            if (request->transaction)
-                request->transaction->Rollback();
-            else if (request->previousFolder) {
-                while (request->source->GetParentFolders().Size() > request->previousDepth)
-                    request->source->CloseOneLevel();
-                request->source->SetNewFolder(request->previousFolder);
-            }
+            request->Rollback();
         }
         request->transaction.reset();
         if (result != S_OK && !request->unavailableOrigin &&
@@ -375,25 +374,14 @@ void QtWindowWorkspace::TravelTo(int destination) {
         auto &source = *request.source;
         // An existing reader can bind another directory in its own chain.
         // Different chains are probed while the previous native source is parked.
-        auto currentChain = request.origin.archiveLocation;
-        auto targetChain = target.archiveLocation;
-        currentChain.folder.clear();
-        currentChain.directories.clear();
-        targetChain.folder.clear();
-        targetChain.directories.clear();
-        const bool sameChain =
-            !targetChain.physicalPath.isEmpty() && currentChain.Save() == targetChain.Save();
-        if (sameChain) {
-            request.previousFolder = source.GetFolder();
-            request.previousDepth = source.GetParentFolders().Size();
-        } else
-            request.transaction = std::make_unique<QtPanelLocationTransaction>(source);
-        if (sameChain) {
+        if (request.origin.archiveLocation.SameArchiveChain(target.archiveLocation)) {
+            request.RetainFolder();
             const HRESULT result = OpenArchiveDirectory(panel, target.archiveLocation);
             if (result == S_OK)
                 window_.projectedUi().locationUnavailable = false;
             return result;
         }
+        request.transaction = std::make_unique<QtPanelLocationTransaction>(source);
         if (!target.archiveLocation.physicalPath.isEmpty())
             return OpenRecordedLocation(panel, target.path, target.nativePlaceIdentity,
                                         target.archiveLocation, &request.failureMessage);

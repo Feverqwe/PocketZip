@@ -3,6 +3,6 @@
 #pragma once
 #include "Common/MyString.h"
 
-bool CorrectFsPath(const UString &relBase, const UString &path, UString &result);
+UString CorrectFsPath(const UString &relBase, const UString &path);
 bool HasEmptyWindowsPathComponent(const UString &path, const UString &resolved);
 int FindInvalidWindowsPathCharacter(const UString &path);

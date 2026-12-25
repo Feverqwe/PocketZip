@@ -2,17 +2,13 @@
 #include "fileops/native/Dialog.h"
 
 bool QtFileMenuProjection::IsDialogSizeOK(unsigned width, unsigned height) const {
-    return screenServices ? NWindows::NControl::IsDialogSizeOK(width, height, *screenServices)
-                          : normalScreen;
+    return !screenServices || NWindows::NControl::IsDialogSizeOK(width, height, *screenServices);
 }
 bool QtFileMenuProjection::GetItem(unsigned index, QtFileMenuItem &item) const {
     if (index >= static_cast<unsigned>(sourceItems.size()))
         return false;
     item = sourceItems[index];
     return true;
-}
-void QtFileMenuProjection::CopyPopMenu_IfRequired(QtFileMenuItem &) {
-    // Source IDs already identify the CRC leaves; Qt owns no HMENU handles.
 }
 bool QtFileMenuProjection::InsertItem(unsigned position, const QtFileMenuItem &item) {
     if (position > static_cast<unsigned>(items.size()))

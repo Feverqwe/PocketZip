@@ -6,20 +6,12 @@
 #ifndef ZIP7_INC_OPEN_ARCHIVE_H
 #define ZIP7_INC_OPEN_ARCHIVE_H
 
-#ifdef QT_CORE_LIB
 #include "Windows/PropVariant.h"
 
 #include "7zip/UI/Common/DirItem.h"
 #include "7zip/UI/Common/Property.h"
 #include "archive/callbacks/ArchiveOpenCallback.h"
 #include "archive/codecs/LoadCodecs.h"
-#else
-#include "7zip/UI/Common/DirItem.h"
-#include "7zip/UI/Common/Property.h"
-#include "Windows/PropVariant.h"
-#include "archive/callbacks/ArchiveOpenCallback.h"
-#include "archive/codecs/LoadCodecs.h"
-#endif
 
 #ifndef Z7_SFX
 

@@ -177,10 +177,7 @@ HRESULT QtFileManagerDrag::ExecuteDrop(CDataObject *data, DWORD keys, const QPoi
     if (published && owner && owner->GetParentFolders().Size() == 1) {
         const QString archive = ToQString(owner->GetParentFolders().Front().VirtualPath);
         const auto *updated = refreshSelection ? owner : nullptr;
-        if (auto *application = QtWorkspaceApplication::Find())
-            application->ArchivePublished(archive, updated);
-        else
-            window_.ArchivePublished(archive, updated);
+        QtWorkspaceApplication::PublishArchiveChange(&window_, archive, updated);
     }
     return result;
 }

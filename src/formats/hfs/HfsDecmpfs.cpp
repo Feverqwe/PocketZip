@@ -134,6 +134,13 @@ HRESULT CDecoder::DecodeResourceBlock(const Byte *packed, UInt32 packedSize, UIn
     return S_OK;
 }
 
+bool IsDecmpfsResourceMap(const Byte *map) {
+    return Get16(map + 24) == 28 && Get16(map + 26) == kDecmpfsResourceMapSize &&
+           Get16(map + 28) == 0 && Get32(map + 30) == 0x636d7066 &&
+           Get16(map + 34) == 0 && Get16(map + 36) == 10 && Get16(map + 38) == 1 &&
+           Get16(map + 40) == 0xffff && (Get32(map + 42) & 0xFFFFFF) == 0;
+}
+
 HRESULT CDecoder::ExtractResourceFork_ZLIB(ISequentialInStream *inStream,
                                            ISequentialOutStream *outStream, UInt64 forkSize,
                                            UInt64 unpackSize, UInt64 progressStart,
@@ -150,9 +157,7 @@ HRESULT CDecoder::ExtractResourceFork_ZLIB(ISequentialInStream *inStream,
     const UInt32 dataSize = Get32(buf + 8);
     const UInt32 mapSize = Get32(buf + 12);
 
-    const UInt32 kResMapSize = 50;
-
-    if (mapSize != kResMapSize || dataPos > mapPos || dataSize != mapPos - dataPos ||
+    if (mapSize != kDecmpfsResourceMapSize || dataPos > mapPos || dataSize != mapPos - dataPos ||
         mapSize > forkSize || mapPos != forkSize - mapSize)
         return S_FALSE;
 
@@ -226,27 +231,7 @@ HRESULT CDecoder::ExtractResourceFork_ZLIB(ISequentialInStream *inStream,
        Are there HFS files with another values in Resource Map ??? */
 
     RINOK(ReadStream_FALSE(inStream, buf, mapSize))
-    const UInt32 types = Get16(buf + 24);
-    const UInt32 names = Get16(buf + 26);
-    const UInt32 numTypes = Get16(buf + 28);
-    if (numTypes != 0 || types != 28 || names != kResMapSize)
-        return S_FALSE;
-    const UInt32 resType = Get32(buf + 30);
-    const UInt32 numResources = Get16(buf + 34);
-    const UInt32 resListOffset = Get16(buf + 36);
-    if (resType != 0x636D7066) // cmpf
-        return S_FALSE;
-    if (numResources != 0 || resListOffset != 10)
-        return S_FALSE;
-
-    const UInt32 entryId = Get16(buf + 38);
-    const UInt32 nameOffset = Get16(buf + 40);
-    // Byte attrib = buf[42];
-    const UInt32 resourceOffset = Get32(buf + 42) & 0xFFFFFF;
-    if (entryId != 1 || nameOffset != 0xFFFF || resourceOffset != 0)
-        return S_FALSE;
-
-    return S_OK;
+    return IsDecmpfsResourceMap(buf) ? S_OK : S_FALSE;
 }
 
 HRESULT CDecoder::ExtractResourceFork_LZFSE(ISequentialInStream *inStream,
@@ -313,183 +298,6 @@ HRESULT CDecoder::ExtractResourceFork_LZFSE(ISequentialInStream *inStream,
     return S_OK;
 }
 
-/*
-static UInt32 GetUi24(const Byte *p)
-{
-  return p[0] + ((UInt32)p[1] << 8) + ((UInt32)p[2] << 24);
-}
-
-HRESULT CDecoder::ExtractResourceFork_ZBM(
-    ISequentialInStream *inStream, ISequentialOutStream *outStream,
-    UInt64 forkSize, UInt64 unpackSize,
-    UInt64 progressStart, IArchiveExtractCallback *extractCallback)
-{
-  const UInt32 kNumBlocksMax = (UInt32)1 << 29;
-  if (unpackSize >= (UInt64)kNumBlocksMax * kCompressionBlockSize)
-    return S_FALSE;
-  const UInt32 numBlocks = (UInt32)((unpackSize + kCompressionBlockSize - 1) /
-kCompressionBlockSize); const UInt32 numBlocks2 = numBlocks + 1; const UInt32 tableSize =
-(numBlocks2 << 2); if (tableSize > forkSize) return S_FALSE; _tableBuf.AllocAtLeast(tableSize);
-  RINOK(ReadStream_FALSE(inStream, _tableBuf, tableSize));
-  const Byte *tableBuf = _tableBuf;
-
-  {
-    UInt32 prev = GetUi32(tableBuf);
-    if (prev != tableSize)
-      return S_FALSE;
-    for (UInt32 i = 1; i < numBlocks2; i++)
-    {
-      const UInt32 offs = GetUi32(tableBuf + i * 4);
-      if (offs <= prev)
-        return S_FALSE;
-      prev = offs;
-    }
-    if (prev != forkSize)
-      return S_FALSE;
-  }
-
-  const size_t kBufSize = kCompressionBlockSize;
-  _buf.Alloc(kBufSize + 0x10); // we need 1 additional bytes for uncompressed chunk header
-
-  CBufInStream *bufInStream = new CBufInStream;
-  CMyComPtr<ISequentialInStream> bufInStream = bufInStream;
-
-  UInt64 outPos = 0;
-
-  for (UInt32 i = 0; i < numBlocks; i++)
-  {
-    const UInt64 rem = unpackSize - outPos;
-    if (rem == 0)
-      return S_FALSE;
-    UInt32 blockSize = kCompressionBlockSize;
-    if (rem < kCompressionBlockSize)
-      blockSize = (UInt32)rem;
-
-    const UInt32 size =
-        GetUi32(tableBuf + i * 4 + 4) -
-        GetUi32(tableBuf + i * 4);
-
-    // if (size > kCompressionBlockSize + 1)
-    if (size > blockSize + 1)
-      return S_FALSE; // we don't expect it, because encode will use uncompressed chunk
-
-    RINOK(ReadStream_FALSE(inStream, _buf, size));
-    const Byte *buf = _buf;
-
-    // (size != 0)
-    // if (size == 0) return S_FALSE;
-
-    if (buf[0] == 0xFF) // uncompressed marker
-    {
-      if (size != blockSize + 1)
-        return S_FALSE;
-      if (outStream)
-      {
-        RINOK(WriteStream(outStream, buf + 1, blockSize));
-      }
-    }
-    else
-    {
-      if (size < 4)
-        return S_FALSE;
-      if (buf[0] != 'Z' ||
-          buf[1] != 'B' ||
-          buf[2] != 'M' ||
-          buf[3] != 9)
-        return S_FALSE;
-      // for debug:
-      unsigned packPos = 4;
-      unsigned unpackPos = 0;
-      unsigned packRem = size - packPos;
-      for (;;)
-      {
-        if (packRem < 6)
-          return S_FALSE;
-        const UInt32 packSize = GetUi24(buf + packPos);
-        const UInt32 chunkUnpackSize = GetUi24(buf + packPos + 3);
-        if (packSize < 6)
-          return S_FALSE;
-        if (packSize > packRem)
-          return S_FALSE;
-        if (chunkUnpackSize > blockSize - unpackPos)
-          return S_FALSE;
-        packPos += packSize;
-        packRem -= packSize;
-        unpackPos += chunkUnpackSize;
-        if (packSize == 6)
-        {
-          if (chunkUnpackSize != 0)
-            return S_FALSE;
-          break;
-        }
-        if (packSize >= chunkUnpackSize + 6)
-        {
-          if (packSize > chunkUnpackSize + 6)
-            return S_FALSE;
-          // uncompressed chunk;
-        }
-        else
-        {
-          // compressed chunk
-          const Byte *t = buf + packPos - packSize + 6;
-          UInt32 r = packSize - 6;
-          if (r < 9)
-            return S_FALSE;
-          const UInt32 v0 = GetUi24(t);
-          const UInt32 v1 = GetUi24(t + 3);
-          const UInt32 v2 = GetUi24(t + 6);
-          if (v0 > v1 || v1 > v2 || v2 > packSize)
-            return S_FALSE;
-          // here we need the code that will decompress ZBM chunk
-        }
-      }
-
-      if (unpackPos != blockSize)
-        return S_FALSE;
-
-      UInt32 size1 = size;
-      if (size1 > kCompressionBlockSize)
-      {
-        size1 = kCompressionBlockSize;
-        // return S_FALSE;
-      }
-      if (outStream)
-      {
-        RINOK(WriteStream(outStream, buf, size1))
-
-        const UInt32 kTempSize = 1 << 16;
-        Byte temp[kTempSize];
-        memset(temp, 0, kTempSize);
-
-        for (UInt32 k = size1; k < kCompressionBlockSize; k++)
-        {
-          UInt32 cur = kCompressionBlockSize - k;
-          if (cur > kTempSize)
-            cur = kTempSize;
-          RINOK(WriteStream(outStream, temp, cur))
-          k += cur;
-        }
-      }
-
-      // const UInt64 blockSize64 = blockSize;
-      // const UInt64 packSize64 = size;
-      // bufInStream->Init(buf, size);
-      // RINOK(_zbmDecoderSpec->Code(bufInStream, outStream, &packSize64, &blockSize64, NULL));
-      // in/out sizes were checked in Code()
-    }
-
-    outPos += blockSize;
-    if ((i & 0xFF) == 0)
-    {
-      const UInt64 progressPos = progressStart + outPos;
-      RINOK(extractCallback->SetCompleted(&progressPos));
-    }
-  }
-
-  return S_OK;
-}
-*/
-
 HRESULT CDecoder::Extract(ISequentialInStream *inStreamFork, ISequentialOutStream *realOutStream,
                           UInt64 forkSize, const CCompressHeader &compressHeader,
                           const CByteBuffer *data, UInt64 progressStart,
@@ -541,15 +349,6 @@ HRESULT CDecoder::Extract(ISequentialInStream *inStreamFork, ISequentialOutStrea
         hres = ExtractResourceFork_LZFSE(inStreamFork, realOutStream, forkSize,
                                          compressHeader.UnpackSize, progressStart, extractCallback);
     }
-    /*
-    else if (compressHeader.Method == NHfs::kMethod_ZBM_RSRC)
-    {
-      hres = ExtractResourceFork_ZBM(
-          inStreamFork, realOutStream,
-          forkSize, compressHeader.UnpackSize,
-          progressStart, extractCallback);
-    }
-    */
     else {
         opRes = NExtract::NOperationResult::kUnsupportedMethod;
         hres = S_FALSE;

@@ -64,10 +64,8 @@ struct CDirRecord {
     UInt32 Size;
     CRecordingDateTime DateTime;
     Byte FileFlags;
-    Byte FileUnitSize;
     Byte InterleaveGapSize;
     Byte ExtendedAttributeRecordLen;
-    UInt16 VolSequenceNumber;
     CByteBuffer FileId;
     CByteBuffer SystemUse;
     pocketzip_iso_inode RockInode{};

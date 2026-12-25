@@ -19,10 +19,6 @@
 int ext4_encoding_init(struct super_block *, struct ext4_super_block *);
 #define EXT4_GOOD_OLD_REV 0
 #define EXT4_GOOD_OLD_FIRST_INO 11
-#define EXT4_EXTRA_TIMESTAMP_MAX (((int64_t)1 << 34) - 1 + INT32_MIN)
-#define EXT4_NON_EXTRA_TIMESTAMP_MAX INT32_MAX
-#define EXT4_TIMESTAMP_MIN INT32_MIN
-#define NSEC_PER_SEC 1000000000L
 #define is_power_of_2(n) ((n) && !((n) & ((n) - 1)))
 #define i_size_read(inode) ((inode)->i_size)
 #define IS_CASEFOLDED(inode) (((inode)->flags & 0x40000000U) != 0)
@@ -52,9 +48,9 @@ struct ext4_sb_info {
     struct ext4_super_block *s_es;
     u32 s_csum_seed, s_desc_size, s_desc_per_block, s_inode_size;
     u32 s_groups_count, s_gdb_count, s_itb_per_group;
-    u32 s_cluster_ratio, s_cluster_bits, s_inodes_per_group, s_blockfile_groups;
+    u32 s_cluster_ratio, s_cluster_bits, s_inodes_per_group;
     u64 s_blocks_per_group, s_clusters_per_group;
-    u32 s_first_ino, s_want_extra_isize;
+    u32 s_first_ino;
     u32 s_hash_seed[4];
     unsigned int s_def_hash_version, s_hash_unsigned;
     loff_t s_bitmap_maxbytes;
@@ -74,8 +70,6 @@ struct super_block {
     struct ext4_sb_info info;
     const struct fsverity_operations *s_vop;
     loff_t s_maxbytes;
-    int64_t s_time_min, s_time_max;
-    unsigned int s_time_gran;
     u64 s_archive_bytes;
     bool s_archive_partial, s_archive_merge_metadata;
     u32 s_archive_limitations;
@@ -126,12 +120,8 @@ struct ext4_iloc {
     struct buffer_head *bh;
     unsigned int offset;
 };
-struct dir_private_info {
-    u64 cookie;
-};
 struct file {
     struct inode *inode;
-    void *private_data;
 };
 struct dir_context {
     loff_t pos;
@@ -200,7 +190,6 @@ int __ext4_ext_check(const char *, unsigned int, struct inode *, struct ext4_ext
 int ext4_check_descriptors(struct super_block *, ext4_fsblk_t, ext4_group_t *);
 #define EXT4_DESC_SIZE(sb) (EXT4_SB(sb)->s_desc_size)
 #define EXT4_DESC_PER_BLOCK(sb) (EXT4_SB(sb)->s_desc_per_block)
-#define EXT4_MAX_BLOCK_FILE_PHYS 0xFFFFFFFF
 static inline u32 ext_do_div(u64 *value, u32 divisor) {
     u32 remainder = (u32)(*value % divisor);
     *value /= divisor;
@@ -259,8 +248,6 @@ static inline void ext4_set_inode_state(struct inode *inode, int bit) {
     EXT4_I(inode)->i_state_flags |= 1UL << bit;
 }
 #define file_inode(file) ((file)->inode)
-#define inode_eq_iversion(inode, cookie) ((cookie) == 1)
-#define inode_query_iversion(inode) 1
 #define EXT4_ERROR_INODE(inode, ...) ((inode)->error = -EFSCORRUPTED)
 #define __ext4_error_inode(inode, ...) ((inode)->error = -EFSCORRUPTED)
 #define ext4_error_inode(inode, ...) ((inode)->error = -EFSCORRUPTED)
@@ -284,7 +271,7 @@ int ext4_inode_csum_verify(struct inode *, struct ext4_inode *, struct ext4_inod
 int ext4_iget_extra_inode(struct inode *, struct ext4_inode *, struct ext4_inode_info *);
 int ext4_find_inline_data_nolock(struct inode *);
 int ext4_read_inline_data(struct inode *, void *, unsigned int, struct ext4_iloc *);
-int ext4_read_inline_dir(struct file *, struct dir_context *, int *);
+int ext4_read_inline_dir(struct file *, struct dir_context *);
 int __ext4_check_dir_entry(const char *, unsigned int, struct inode *, struct file *,
                            struct ext4_dir_entry_2 *, struct buffer_head *, char *, int,
                            unsigned int);

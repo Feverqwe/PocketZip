@@ -130,6 +130,13 @@ QList<QtOperationReview> QtOperationRegistry::Reviews() const {
     return result;
 }
 
+std::optional<QtOperationReview> QtOperationRegistry::Review(const QUuid &id) const {
+    for (const auto &entry : pending_)
+        if (entry->review.Id == id)
+            return entry->review;
+    return std::nullopt;
+}
+
 void QtOperationRegistry::Acknowledge(const QUuid &id) {
     const auto found = std::find_if(pending_.begin(), pending_.end(),
                                     [&](const auto &entry) { return entry->review.Id == id; });

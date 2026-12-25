@@ -7,6 +7,8 @@
 #include "Common/MyXml.h"
 #include "Common/StringToInt.h"
 #include "Windows/PropVariant.h"
+#include "archive/opening/archivecontainerpath.h"
+#include "archive/streams/seekposition.h"
 #include "formats/sparse-image/bandmap.h"
 #include <algorithm>
 #include <charconv>
@@ -21,7 +23,6 @@ HRESULT SparseBundleStream::Open(IInStream *input, IArchiveOpenCallback *callbac
     bands_.clear();
     prefix_.Empty();
     size_ = bandSize_ = position_ = 0;
-    encrypted_ = false;
     damageSeen_ = false;
     if (!input || !callback)
         return S_FALSE;
@@ -35,7 +36,7 @@ HRESULT SparseBundleStream::Open(IInStream *input, IArchiveOpenCallback *callbac
     UString path(name.bstrVal);
     if (path.IsEmpty())
         return S_FALSE;
-    if (path.Len() >= 13 && UString(path.RightPtr(13)).IsEqualTo_NoCase(L".sparsebundle")) {
+    if (IsSparseBundleName(path)) {
         prefix_ = path;
         prefix_ += L'/';
     } else if (!path.IsEqualTo_NoCase(L"Info.plist"))
@@ -99,11 +100,12 @@ HRESULT SparseBundleStream::Open(IInStream *input, IArchiveOpenCallback *callbac
     if (length) {
         if (length > (16u << 20))
             return E_INVALIDARG;
-        token_.SetFromCls(new NEncryptedDmg::DecryptStream);
-        RINOK(token_->Open(tokenInput, callback, true))
-        if (bandSize_ % token_->BlockSize() || bandSize_ / token_->BlockSize() > (UInt64(1) << 32))
+        CMyComPtr2_Create<IInStream, NEncryptedDmg::DecryptStream> token;
+        RINOK(token->Open(tokenInput, callback, true))
+        const UInt32 blockSize = token->BlockSize();
+        if (bandSize_ % blockSize || bandSize_ / blockSize > (UInt64(1) << 32))
             return E_INVALIDARG;
-        encrypted_ = true;
+        token_.SetFromCls(token.ClsPtr());
     }
     return S_OK;
     COM_TRY_END
@@ -124,11 +126,11 @@ HRESULT SparseBundleStream::ReadBand(UInt64 number, UInt64 offset, void *data, U
             return result;
         if ((result == S_OK) != bool(input))
             return E_FAIL;
-        if (result == S_OK && input) {
+        if (input) {
             RINOK(InStream_AtBegin_GetSize(input, band.Length))
             if (band.Length > bandSize_)
                 return E_INVALIDARG;
-            if (encrypted_) {
+            if (Encrypted()) {
                 RINOK(token_->OpenBand(input, &band.Stream))
                 band.DamagedTail = band.Length % token_->BlockSize() != 0;
                 damageSeen_ = damageSeen_ || band.DamagedTail;
@@ -184,17 +186,6 @@ Z7_COM7F_IMF(SparseBundleStream::Read(void *data, UInt32 size, UInt32 *processed
     COM_TRY_END
 }
 Z7_COM7F_IMF(SparseBundleStream::Seek(Int64 offset, UInt32 origin, UInt64 *position)) {
-    if (origin > STREAM_SEEK_END)
-        return STG_E_INVALIDFUNCTION;
-    const UInt64 base = origin == STREAM_SEEK_SET   ? 0
-                        : origin == STREAM_SEEK_CUR ? position_
-                                                    : size_;
-    if ((offset < 0 && UInt64(-(offset + 1)) + 1 > base) ||
-        (offset >= 0 && UInt64(offset) > UInt64(INT64_MAX) - base))
-        return HRESULT_WIN32_ERROR_NEGATIVE_SEEK;
-    position_ = base + UInt64(offset);
-    if (position)
-        *position = position_;
-    return S_OK;
+    return SeekStreamPosition(offset, origin, size_, position_, position);
 }
 } // namespace NArchive::NSparseImage

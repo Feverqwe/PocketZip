@@ -26,7 +26,6 @@ typedef size_t grub_size_t;
 typedef intptr_t grub_ssize_t;
 typedef uintptr_t grub_addr_t;
 typedef int grub_err_t;
-typedef void (*grub_disk_read_hook_t)(void);
 #define GRUB_PACKED
 #define GRUB_DISK_SECTOR_BITS 9
 #define GRUB_INT32_MIN INT32_MIN
@@ -45,8 +44,6 @@ enum {
 struct grub_disk {
     xfs_source source;
     int error;
-    grub_disk_read_hook_t read_hook;
-    void *read_hook_data;
 };
 typedef struct grub_disk *grub_disk_t;
 static inline uint64_t grub_divmod64(uint64_t value, uint64_t divisor, uint64_t *remainder) {
@@ -57,9 +54,6 @@ static inline uint64_t grub_divmod64(uint64_t value, uint64_t divisor, uint64_t 
 #define grub_errno (disk->error)
 #define grub_error(code, ...) (disk->error = (code))
 #define grub_dprintf(...) ((void)0)
-// Preserve the first failure; unlike a bootloader, archive listing must not
-// clear an unreadable child inode and report a complete successful listing.
-#define grub_print_error() ((void)0)
 static inline void *xfs_alloc(grub_disk_t disk, size_t size) {
     void *p = malloc(size);
     if (!p)
@@ -72,15 +66,8 @@ static inline void *xfs_zalloc(grub_disk_t disk, size_t size) {
         disk->error = GRUB_ERR_OUT_OF_MEMORY;
     return p;
 }
-static inline void *xfs_realloc(grub_disk_t disk, void *old, size_t size) {
-    void *p = realloc(old, size);
-    if (!p)
-        disk->error = GRUB_ERR_OUT_OF_MEMORY;
-    return p;
-}
 #define grub_malloc(n) xfs_alloc(disk, (n))
 #define grub_zalloc(n) xfs_zalloc(disk, (n))
-#define grub_realloc(p, n) xfs_realloc(disk, (p), (n))
 #define grub_free free
 #define grub_strncmp strncmp
 #define grub_memcpy memcpy
@@ -141,10 +128,7 @@ enum grub_fshelp_filetype {
     GRUB_FSHELP_DIR,
     GRUB_FSHELP_SYMLINK
 };
-typedef int (*grub_fshelp_iterate_dir_hook_t)(const char *, enum grub_fshelp_filetype,
-                                              grub_fshelp_node_t, void *);
-grub_ssize_t grub_fshelp_read_file(grub_disk_t, grub_fshelp_node_t, grub_disk_read_hook_t, void *,
-                                   grub_off_t, grub_size_t, char *,
+grub_ssize_t grub_fshelp_read_file(grub_disk_t, grub_fshelp_node_t, grub_off_t, grub_size_t, char *,
                                    grub_disk_addr_t (*)(grub_fshelp_node_t, grub_disk_addr_t),
                                    grub_off_t, int, grub_disk_addr_t);
 #endif

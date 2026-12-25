@@ -83,8 +83,6 @@ class CExtractCallbackImp Z7_final
 
     bool _needWriteArchivePath = false;
     bool _isFolder;
-    bool _totalFiles_Defined;
-    bool _totalBytes_Defined;
 
   public:
     QString SettingsPath;
@@ -97,7 +95,6 @@ class CExtractCallbackImp Z7_final
 
 #ifndef Z7_NO_CRYPTO
     bool PasswordIsDefined;
-    bool PasswordWasAsked;
 #endif
 
   private:
@@ -108,14 +105,11 @@ class CExtractCallbackImp Z7_final
     // bool _extractMode;
     // bool _testMode;
     bool _hashStream_WasUsed;
-    bool _curSize_Defined;
     bool NeedAddFile;
 
 #endif
 
   public:
-    bool YesToAll;
-
     UInt32 NumArchiveErrors;
     bool SomeItemsSkipped = false;
     void ReportSkippedExisting(const wchar_t *path) override;
@@ -127,7 +121,6 @@ class CExtractCallbackImp Z7_final
     UString _filePath; // virtual path than will be sent via IFolderExtractToStreamCallback
 
 #ifndef Z7_SFX
-    UInt64 _curSize;
     CMyComPtr2<ISequentialOutStream, COutStreamWithHash> _hashStream;
     IHashCalc *_hashCalc; // it's for stat in Test operation
 #endif

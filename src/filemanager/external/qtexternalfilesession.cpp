@@ -38,10 +38,9 @@ bool IQtExternalFileServices::RunArchiveUpdate(CPanel &panel, const QtArchiveUpd
     return result;
 }
 
-void CExitEventLauncher::Exit(bool hardExit) {
+void CExitEventLauncher::Exit() {
     // Native event/owned-thread lifecycle. Always join on POSIX/Qt: detaching
     // after the source Windows 100 ms hard-exit timeout could outlive this owner.
-    (void)hardExit;
     RequestExit();
     Join();
 }

@@ -31,13 +31,11 @@ struct ATTRIB {
     const void *data;
 };
 struct super_block;
-struct ntfs_mount_options;
 struct ntfs_sb_info {
     const u16 *upcase;
     pocketzip_ntfs_read_fn read;
     void *opaque;
     struct super_block *sb;
-    struct ntfs_mount_options *options;
     struct {
         u64 max_size;
     } reparse;

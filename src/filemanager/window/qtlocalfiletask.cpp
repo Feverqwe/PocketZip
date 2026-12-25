@@ -45,9 +45,8 @@ class TaskProgress final : public CProgressDialog {
 };
 } // namespace
 
-QtLocalFileTask::QtLocalFileTask(QThread &worker, const QString &title, const QString &,
-                                 std::function<void()> cancel)
-    : QObject(qApp), worker_(worker), cancel_(std::move(cancel)) {
+QtLocalFileTask::QtLocalFileTask(FileTransferOperation &worker, const QString &title)
+    : QObject(qApp), worker_(worker) {
     worker.setParent(this);
     const QPointer<QtLocalFileTask> owner(this);
     progress_ = new TaskProgress(
@@ -67,9 +66,7 @@ QtLocalFileTask::QtLocalFileTask(QThread &worker, const QString &title, const QS
                 owner->deleteLater();
         });
     progress_->setWindowModality(Qt::NonModal);
-    progress_->CompressingMode = false;
-    progress_->ShowCompressionInfo = false;
-    transport_ = std::make_unique<QtCallbackProgressTransport>(cancel_);
+    transport_ = std::make_unique<QtCallbackProgressTransport>([this] { worker_.cancel(); });
     progress_->AttachTransport(transport_.get());
     connect(progress_, &QDialog::finished, this, [this] {
         progressClosed_ = true;
@@ -83,14 +80,9 @@ QtLocalFileTask::QtLocalFileTask(QThread &worker, const QString &title, const QS
         if (pending_)
             QTimer::singleShot(0, this, &QtLocalFileTask::TryPresent);
     });
-}
-
-QtLocalFileTask::QtLocalFileTask(FileTransferOperation &worker, const QString &title,
-                                 const QString &detail)
-    : QtLocalFileTask(worker, title, detail, [&worker] { worker.cancel(); }) {
     connect(&worker, &FileTransferOperation::overwriteRequested, this,
-            [this, &worker](const OverwriteQuestion &question) {
-                RequestPresentation([this, &worker, question] { AskOverwrite(worker, question); });
+            [this](const OverwriteQuestion &question) {
+                RequestPresentation([this, question] { AskOverwrite(question); });
             });
     auto *sync = &progress_->Sync;
     connect(
@@ -105,20 +97,20 @@ QtLocalFileTask::QtLocalFileTask(FileTransferOperation &worker, const QString &t
         },
         Qt::DirectConnection);
     connect(&worker, &FileTransferOperation::result, this,
-            [this, &worker](bool success, const QString &message, const QStringList &movedSources) {
-                const bool cancelled =
-                    worker.resultKind() == FileTransferOperation::ResultKind::Canceled;
-                const bool retainedOutput = worker.hasRetainedOutput();
+            [this](bool success, const QString &message, const QStringList &movedSources) {
+                const auto kind = worker_.resultKind();
+                const bool cancelled = kind == FileTransferOperation::ResultKind::Canceled;
+                const bool retainedOutput = worker_.hasRetainedOutput();
                 progress_->CancellationMayLeaveChanges = retainedOutput;
                 Finish(success, cancelled, message,
-                       worker.resultKind() == FileTransferOperation::ResultKind::PartialSuccess,
-                       movedSources, retainedOutput);
+                       kind == FileTransferOperation::ResultKind::PartialSuccess, movedSources,
+                       retainedOutput);
             });
 }
 
 QtLocalFileTask::~QtLocalFileTask() {
     if (worker_.isRunning()) {
-        cancel_();
+        worker_.cancel();
         worker_.wait();
     }
     if (progress_)
@@ -164,7 +156,7 @@ void QtLocalFileTask::StopAndWait() {
     // This also removes completion continuations whose receiver is the task,
     // rather than the file window. None may publish into a released source.
     disconnect(this, nullptr, nullptr, nullptr);
-    cancel_();
+    worker_.cancel();
     worker_.wait();
     if (progress_) {
         progress_->AttachTransport(nullptr);
@@ -190,13 +182,12 @@ bool QtLocalFileTask::OwnsWindow(const QWidget &window) const {
     return false;
 }
 
-void QtLocalFileTask::AskOverwrite(FileTransferOperation &worker,
-                                   const OverwriteQuestion &question) {
-    if (stopped_ || worker.isCanceled()) {
-        worker.submitOverwriteAnswer(NOverwriteAnswer::kCancel);
+void QtLocalFileTask::AskOverwrite(const OverwriteQuestion &question) {
+    if (stopped_ || worker_.isCanceled()) {
+        worker_.submitOverwriteAnswer(NOverwriteAnswer::kCancel);
         return;
     }
-    const QPointer<FileTransferOperation> operation(&worker);
+    const QPointer<FileTransferOperation> operation(&worker_);
     const QPointer<QtLocalFileTask> self(this);
     ++presentationDepth_;
     const auto finishPresentation = qScopeGuard([self] {
@@ -207,7 +198,7 @@ void QtLocalFileTask::AskOverwrite(FileTransferOperation &worker,
     dialog->setWindowModality(Qt::WindowModal);
     overwrite_ = dialog;
     dialog->SetQuestion(question);
-    connect(&worker, &FileTransferOperation::dismissOverwriteRequested, dialog, &QDialog::reject,
+    connect(&worker_, &FileTransferOperation::dismissOverwriteRequested, dialog, &QDialog::reject,
             Qt::QueuedConnection);
     const int answer = NOverwriteDialog::MapButtonResult(dialog->Create(progress_));
     if (self)

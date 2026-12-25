@@ -283,81 +283,29 @@ static void set_real_chunk_type(struct btrfs_chunk_map *map) {
 struct btrfs_io_geometry {
     u32 stripe_index;
     u32 stripe_nr;
-    int mirror_num;
-    int num_stripes;
-    u64 stripe_offset;
-    u64 raid56_full_stripe_start;
-    int max_errors;
-    int op;
-    bool use_rst;
 };
-#define BTRFS_MAP_READ 0
 
-static void map_blocks_raid0(const struct btrfs_chunk_map *map, struct btrfs_io_geometry *io_geom) {
-    io_geom->stripe_index = io_geom->stripe_nr % map->num_stripes;
-    io_geom->stripe_nr /= map->num_stripes;
-    if (io_geom->op == BTRFS_MAP_READ)
-        io_geom->mirror_num = 1;
+static void map_blocks_striped(const struct btrfs_chunk_map *map,
+                               struct btrfs_io_geometry *geom) {
+    geom->stripe_index = geom->stripe_nr % map->num_stripes;
+    geom->stripe_nr /= map->num_stripes;
 }
 
-static void map_blocks_dup(const struct btrfs_chunk_map *map, struct btrfs_io_geometry *io_geom) {
-    (void)map;
+static void map_blocks_raid56_read(const struct btrfs_chunk_map *map,
+                                   struct btrfs_io_geometry *geom) {
+    const int data_stripes = nr_data_stripes(map);
+    geom->stripe_index = geom->stripe_nr % data_stripes;
+    geom->stripe_nr /= data_stripes;
 
-    if (io_geom->mirror_num) {
-        io_geom->stripe_index = io_geom->mirror_num - 1;
-        return;
-    }
-
-    io_geom->mirror_num = 1;
+    /* Parity rotates across stripes. */
+    geom->stripe_index = (geom->stripe_nr + geom->stripe_index) % map->num_stripes;
 }
 
-static void map_blocks_single(const struct btrfs_chunk_map *map,
-                              struct btrfs_io_geometry *io_geom) {
-    io_geom->stripe_index = io_geom->stripe_nr % map->num_stripes;
-    io_geom->stripe_nr /= map->num_stripes;
-    io_geom->mirror_num = io_geom->stripe_index + 1;
-}
-
-static void map_blocks_raid56_read(struct btrfs_chunk_map *map, struct btrfs_io_geometry *io_geom) {
-    int data_stripes = nr_data_stripes(map);
-
-    (void)0;
-    /* Just grab the data stripe directly. */
-    io_geom->stripe_index = io_geom->stripe_nr % data_stripes;
-    io_geom->stripe_nr /= data_stripes;
-
-    /* We distribute the parity blocks across stripes. */
-    io_geom->stripe_index = (io_geom->stripe_nr + io_geom->stripe_index) % map->num_stripes;
-
-    if (io_geom->op == BTRFS_MAP_READ && io_geom->mirror_num < 1)
-        io_geom->mirror_num = 1;
-}
-
-static void map_blocks_raid1(struct btrfs_fs_info *fs_info, struct btrfs_chunk_map *map,
-                             struct btrfs_io_geometry *io_geom, bool dev_replace_is_ongoing) {
-    (void)fs_info;
-    (void)dev_replace_is_ongoing;
-    (void)map;
-
-    if (io_geom->mirror_num) {
-        io_geom->stripe_index = io_geom->mirror_num - 1;
-        return;
-    }
-}
-
-static void map_blocks_raid10(struct btrfs_fs_info *fs_info, struct btrfs_chunk_map *map,
-                              struct btrfs_io_geometry *io_geom, bool dev_replace_is_ongoing) {
-    (void)fs_info;
-    (void)dev_replace_is_ongoing;
-    u32 factor = map->num_stripes / map->sub_stripes;
-
-    io_geom->stripe_index = (io_geom->stripe_nr % factor) * map->sub_stripes;
-    io_geom->stripe_nr /= factor;
-
-    if (io_geom->mirror_num) {
-        io_geom->stripe_index += io_geom->mirror_num - 1;
-        return;
-    }
+static void map_blocks_raid10(const struct btrfs_chunk_map *map, struct btrfs_io_geometry *geom,
+                              unsigned int mirror) {
+    const u32 factor = map->num_stripes / map->sub_stripes;
+    geom->stripe_index = (geom->stripe_nr % factor) * map->sub_stripes + mirror - 1;
+    geom->stripe_nr /= factor;
 }
 
 /* Read-only portion of btrfs_map_block. All callers request an explicit
@@ -372,43 +320,35 @@ static int btrfs_map_block(struct btrfs_fs_info *fs_info, u64 logical, u64 *leng
     if (!mirror ||
         mirror > (unsigned int)btrfs_raid_array[btrfs_bg_flags_to_raid_index(map->type)].ncopies)
         return -EINVAL;
-    geom.mirror_num = (int)mirror;
-    geom.num_stripes = 1;
-    geom.op = BTRFS_MAP_READ;
     map_offset = logical - map->start;
-    geom.stripe_offset = map_offset & BTRFS_STRIPE_LEN_MASK;
+    const u64 stripe_offset = map_offset & BTRFS_STRIPE_LEN_MASK;
     geom.stripe_nr = (u32)(map_offset >> BTRFS_STRIPE_LEN_SHIFT);
-    max_len = map->type & BTRFS_BLOCK_GROUP_STRIPE_MASK ? BTRFS_STRIPE_LEN - geom.stripe_offset
+    max_len = map->type & BTRFS_BLOCK_GROUP_STRIPE_MASK ? BTRFS_STRIPE_LEN - stripe_offset
                                                         : UINT64_MAX;
     *length = min_t(u64, *length, min_t(u64, map->chunk_len - map_offset, max_len));
     switch (map->type & BTRFS_BLOCK_GROUP_PROFILE_MASK) {
-    case BTRFS_BLOCK_GROUP_RAID0:
-        map_blocks_raid0(map, &geom);
-        break;
     case BTRFS_BLOCK_GROUP_RAID1:
     case BTRFS_BLOCK_GROUP_RAID1C3:
     case BTRFS_BLOCK_GROUP_RAID1C4:
-        map_blocks_raid1(fs_info, map, &geom, false);
-        break;
     case BTRFS_BLOCK_GROUP_DUP:
-        map_blocks_dup(map, &geom);
+        geom.stripe_index = mirror - 1;
         break;
     case BTRFS_BLOCK_GROUP_RAID10:
-        map_blocks_raid10(fs_info, map, &geom, false);
+        map_blocks_raid10(map, &geom, mirror);
         break;
     case BTRFS_BLOCK_GROUP_RAID5:
     case BTRFS_BLOCK_GROUP_RAID6:
         map_blocks_raid56_read(map, &geom);
         break;
     default:
-        map_blocks_single(map, &geom);
+        map_blocks_striped(map, &geom);
         break;
     }
     if (geom.stripe_index >= (u32)map->num_stripes || !*length)
         return -EUCLEAN;
     *dst = map->stripes[geom.stripe_index];
     u64 offset;
-    if (check_add_overflow(geom.stripe_offset, btrfs_stripe_nr_to_offset(geom.stripe_nr),
+    if (check_add_overflow(stripe_offset, btrfs_stripe_nr_to_offset(geom.stripe_nr),
                            &offset) ||
         check_add_overflow(dst->physical, offset, &dst->physical))
         return -EUCLEAN;
@@ -471,7 +411,7 @@ int btrfs_read_sys_array(struct btrfs_fs_info *fs_info) {
 int btrfs_read_chunk_tree(struct btrfs_fs_info *fs_info) {
     struct btrfs_path path = {0};
     struct btrfs_key key = {BTRFS_DEV_ITEMS_OBJECTID, 0, 0};
-    int ret = btrfs_search_slot_for_read(&fs_info->chunk_root, &key, &path, 1, 0);
+    int ret = btrfs_search_slot_for_read(&fs_info->chunk_root, &key, &path);
     while (!ret) {
         struct extent_buffer *leaf = path.nodes[0];
         const int slot = path.slots[0];
@@ -507,8 +447,7 @@ int btrfs_read_chunk_tree(struct btrfs_fs_info *fs_info) {
         ret = btrfs_poll(fs_info);
         if (ret)
             break;
-        if (++path.slots[0] >= (int)btrfs_header_nritems(leaf))
-            ret = btrfs_next_leaf(&fs_info->chunk_root, &path);
+        ret = btrfs_next_item(&path);
     }
     btrfs_release_path(&path);
     return ret < 0 ? ret : 0;

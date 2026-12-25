@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
-// Original 7-Zip DLL entrypoints reduced to the archive-only module boundary.
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Archive-only exports from official 7-Zip DllExports2.cpp and CodecExports.cpp.
 // clang-format off
 #include "Common/MyInitGuid.h"
 // clang-format on
@@ -15,7 +15,6 @@ STDAPI CreateArchiver(const GUID *, const GUID *, void **);
 STDAPI CreateObject(const GUID *clsid, const GUID *iid, void **object) {
     return CreateArchiver(clsid, iid, object);
 }
-// Copied from upstream Compress/CodecExports.cpp::GetModuleProp.
 STDAPI GetModuleProp(PROPID propID, PROPVARIANT *value) {
     ::VariantClear((VARIANTARG *)value);
     switch (propID) {

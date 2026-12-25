@@ -15,13 +15,6 @@ class QtItemNames;
 
 QCursor QtWaitCursor();
 
-struct CQtProgressRect {
-    int left;
-    int top;
-    int right;
-    int bottom;
-};
-
 class CQtProgressBar {
     QProgressBar *_view = nullptr;
 
@@ -54,15 +47,11 @@ class CQtProgressDialog : public QDialog {
     void SetText(const UString &text);
     void ShowItem_Bool(unsigned id, bool visible);
     void HideItem(unsigned id);
-    void GetItemSizes(unsigned id, int &width, int &height) const;
-    void GetClientRectOfItem(unsigned id, CQtProgressRect &rect) const;
-    void MoveItem(unsigned id, int x, int y, int width, int height);
     int Units_To_Pixels_X(int units) const;
     UInt32 GetTickCount() const;
     void NormalizeSize(bool fullNormalize);
     static QIcon LoadIcon(int id);
     void SetIcon(const QIcon &icon);
-    static void ChangeSubWindowSizeX(QWidget *widget, int width);
     static void ClipboardSetText(const UString &text);
     qintptr CreateModal(QWidget *parent);
     void End(qintptr result);

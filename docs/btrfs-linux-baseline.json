@@ -162,7 +162,6 @@
     "fs/btrfs/disk-io.c": "src/formats/btrfs/disk-io.c",
     "fs/btrfs/tree-checker.h": "src/formats/btrfs/volumes.h",
     "fs/btrfs/root-tree.c": "src/formats/btrfs/root-tree.c",
-    "fs/btrfs/inode-item.c": "src/formats/btrfs/inode-item.c",
     "fs/btrfs/file-item.c": "src/formats/btrfs/file-item.c",
     "include/uapi/linux/stat.h": "src/formats/btrfs/compat.h",
     "lib/crypto/blake2b.c": "src/crypto/primitives/blake2b.c",
@@ -341,13 +340,6 @@
         "btrfs_is_fstree"
       ],
       "local": "src/formats/btrfs/tree-checker.c"
-    },
-    {
-      "source": "fs/btrfs/disk-io.h",
-      "symbols": [
-        "btrfs_sb_offset"
-      ],
-      "local": "src/formats/btrfs/disk-io.c"
     },
     {
       "source": "fs/btrfs/fs.c",
@@ -546,7 +538,6 @@
     "fs/btrfs/file-item.c": "src/formats/btrfs/file-item.c",
     "fs/btrfs/fs.c": "src/formats/btrfs/fs.c",
     "fs/btrfs/fs.h": "src/formats/btrfs/fs.h",
-    "fs/btrfs/inode-item.c": "src/formats/btrfs/inode-item.c",
     "fs/btrfs/inode.c": "src/formats/btrfs/inode.c",
     "fs/btrfs/lzo.c": "src/formats/btrfs/lzo.c",
     "fs/btrfs/root-tree.c": "src/formats/btrfs/root-tree.c",

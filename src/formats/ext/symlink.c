@@ -22,12 +22,7 @@
 #include "compat/linux/include/linux/delayed_call.h"
 #include "compat/linux/include/linux/namei.h"
 #include "formats/ext/blockread.h"
-struct dentry;
-#define IS_ERR_OR_NULL(pointer) (!(pointer) || IS_ERR(pointer))
 #define ERR_CAST(pointer) ((void *)(pointer))
-#define EXT4_GET_BLOCKS_CACHED_NOWAIT 0
-#define ext4_getblk(handle, inode, block, flags) NULL
-#define ext4_buffer_uptodate(bh) false
 static struct buffer_head *ext4_bread(void *handle, struct inode *inode, unsigned block, int flags)
 {
     struct ext_node *node = (struct ext_node *)inode;
@@ -51,7 +46,7 @@ static void ext4_free_link(void *bh)
 	brelse(bh);
 }
 
-static const char *ext4_get_link(struct dentry *dentry, struct inode *inode,
+static const char *ext4_get_link(struct inode *inode,
 				 struct delayed_call *callback)
 {
 	struct buffer_head *bh;
@@ -62,31 +57,18 @@ static const char *ext4_get_link(struct dentry *dentry, struct inode *inode,
 	 * method to read the leftovers.
 	 */
 	if (ext4_has_inline_data(inode)) {
-		if (!dentry)
-			return ERR_PTR(-ECHILD);
-
 		inline_link = ext4_read_inline_link(inode);
 		if (!IS_ERR(inline_link))
 			set_delayed_call(callback, kfree_link, inline_link);
 		return inline_link;
 	}
 
-	if (!dentry) {
-		bh = ext4_getblk(NULL, inode, 0, EXT4_GET_BLOCKS_CACHED_NOWAIT);
-		if (IS_ERR_OR_NULL(bh))
-			return ERR_PTR(-ECHILD);
-		if (!ext4_buffer_uptodate(bh)) {
-			brelse(bh);
-			return ERR_PTR(-ECHILD);
-		}
-	} else {
-		bh = ext4_bread(NULL, inode, 0, 0);
-		if (IS_ERR(bh))
-			return ERR_CAST(bh);
-		if (!bh) {
-			EXT4_ERROR_INODE(inode, "bad symlink.");
-			return ERR_PTR(-EFSCORRUPTED);
-		}
+	bh = ext4_bread(NULL, inode, 0, 0);
+	if (IS_ERR(bh))
+		return ERR_CAST(bh);
+	if (!bh) {
+		EXT4_ERROR_INODE(inode, "bad symlink.");
+		return ERR_PTR(-EFSCORRUPTED);
 	}
 
 	set_delayed_call(callback, ext4_free_link, bh);
@@ -111,7 +93,7 @@ int ext_linux_readlink(struct ext_node *node, const struct ext_link_services *se
     if (ext4_inode_is_fast_symlink(inode))
         target = (const char *)EXT4_I(inode)->i_data;
     else
-        target = ext4_get_link((struct dentry *)node, inode, &done);
+        target = ext4_get_link(inode, &done);
     node->link_services = NULL;
     if (IS_ERR(target)) return PTR_ERR(target);
     length = strlen(target);

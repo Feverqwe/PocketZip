@@ -45,29 +45,37 @@ QStringList GnomeFilePaths(const QByteArray &data) {
     return LocalFilePaths(urls);
 }
 
-QStringList ClipboardFilePaths(const QMimeData *mime) {
+struct ClipboardFiles {
+    QStringList paths;
+    bool move = false;
+};
+
+ClipboardFiles ReadClipboardFiles(const QMimeData *mime) {
     if (!mime)
         return {};
     const auto urls = mime->urls();
-    return urls.isEmpty() && !mime->hasUrls() ? GnomeFilePaths(mime->data(gnomeFilesFormat))
-                                              : LocalFilePaths(urls);
-}
-
-bool ClipboardMovesFiles(const QMimeData &mime, const QStringList &paths) {
-    bool move = mime.data("application/x-kde-cutselection") == "1";
-    const auto gnome = mime.data(gnomeFilesFormat);
-    if (!move && !paths.isEmpty() && gnome.startsWith("cut\n")) {
-        const auto gnomePaths = GnomeFilePaths(gnome);
-        move = QSet<QString>(paths.cbegin(), paths.cend()) ==
-               QSet<QString>(gnomePaths.cbegin(), gnomePaths.cend());
+    const bool gnomeFallback = urls.isEmpty() && !mime->hasUrls();
+    const auto gnome = mime->data(gnomeFilesFormat);
+    ClipboardFiles files{gnomeFallback ? GnomeFilePaths(gnome) : LocalFilePaths(urls)};
+    if (files.paths.isEmpty())
+        return files;
+    files.move = mime->data("application/x-kde-cutselection") == "1";
+    if (!files.move && gnome.startsWith("cut\n")) {
+        if (gnomeFallback)
+            files.move = true;
+        else {
+            const auto gnomePaths = GnomeFilePaths(gnome);
+            files.move = QSet<QString>(files.paths.cbegin(), files.paths.cend()) ==
+                         QSet<QString>(gnomePaths.cbegin(), gnomePaths.cend());
+        }
     }
 #ifdef Q_OS_WIN
     const QByteArray preferred =
-        mime.data("application/x-qt-windows-mime;value=\"Preferred DropEffect\"");
+        mime->data("application/x-qt-windows-mime;value=\"Preferred DropEffect\"");
     if (preferred.size() == 4)
-        move |= qFromLittleEndian<quint32>(preferred.constData()) == 2;
+        files.move |= qFromLittleEndian<quint32>(preferred.constData()) == 2;
 #endif
-    return move;
+    return files;
 }
 
 void PublishFileClipboard(const QList<QUrl> &urls, bool move) {
@@ -147,9 +155,9 @@ void QtFileClipboard::UpdateClipboardSnapshot() {
     clipboardDirty_ = false;
     clipboardMime_ = mime;
     cutPaths_.clear();
-    const auto paths = ClipboardFilePaths(mime);
+    const auto [paths, move] = ReadClipboardFiles(mime);
     hasClipboardFiles_ = !paths.isEmpty();
-    if (hasClipboardFiles_ && ClipboardMovesFiles(*mime, paths))
+    if (move)
         for (const auto &path : paths)
             cutPaths_.insert(QDir::cleanPath(QDir::fromNativeSeparators(path)));
 }
@@ -248,11 +256,10 @@ void QtFileClipboard::Paste(const QString &folder) {
     if (!AvailabilityForPanel(window_.projectedPanel_, folder).paste)
         return;
     const QMimeData *mime = QApplication::clipboard()->mimeData();
-    const QStringList paths = ClipboardFilePaths(mime);
+    const auto [paths, move] = ReadClipboardFiles(mime);
     if (paths.isEmpty())
         return;
     const QString destination = folder.isEmpty() ? window_.projectedUi().directory : folder;
-    const bool move = ClipboardMovesFiles(*mime, paths);
     if (const QString error = FileTransferOperation::checkDirectoryPaths(paths, destination, move);
         !error.isEmpty()) {
         window_.showStatusMessage(error);
@@ -268,9 +275,10 @@ void QtFileClipboard::Paste(const QString &folder) {
                               if (!owner)
                                   return;
                               if (movedSources.isEmpty() || owner->revision_ != revision ||
-                                  !original || QApplication::clipboard()->mimeData() != original ||
-                                  ClipboardFilePaths(original) != paths ||
-                                  !ClipboardMovesFiles(*original, paths))
+                                  !original || QApplication::clipboard()->mimeData() != original)
+                                  return;
+                              const auto current = ReadClipboardFiles(original);
+                              if (current.paths != paths || !current.move)
                                   return;
                               const QSet<QString> moved(movedSources.cbegin(), movedSources.cend());
                               QList<QUrl> remaining;
