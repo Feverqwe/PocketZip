@@ -72,14 +72,22 @@ void CApp::RefreshTitle(bool always) {
     if (_qtOperations.closed() ||
         (_presentation && !_presentation->AllowPanelTitleChange(GetFocusedPanelIndex())))
         return;
-    UString path = GetFocusedPanel().GetCurrentFolderPrefix();
-    if (path.IsEmpty())
-        path = "PocketZip";
-    if (!always && path == PrevTitle)
+    const auto &panel = GetFocusedPanel();
+    UString title = panel.GetCurrentFolderPrefix();
+    const auto &archives = panel.GetParentFolders();
+    if (panel.IsArcFolder() && !archives.IsEmpty()) {
+        const auto &archive = archives.Back().VirtualPath;
+        title = archive.Ptr(unsigned(archive.ReverseFind_PathSepar() + 1));
+        title.Add_PathSepar();
+        title += GetFolderPath(panel.GetFolder());
+    }
+    if (title.IsEmpty())
+        title = "PocketZip";
+    if (!always && title == PrevTitle)
         return;
-    PrevTitle = path;
+    PrevTitle = title;
     if (_window)
-        _window->setWindowTitle(ToQString(path));
+        _window->setWindowTitle(ToQString(title));
 }
 
 void CApp::RefreshTitlePanel(unsigned index, bool always) {

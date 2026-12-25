@@ -93,8 +93,10 @@ void QtWorkspaceApplication::Register(MainWindow &window) {
             return;
     windows_.push_back(&window);
 #ifdef Q_OS_MACOS
-    if (nativeTabsEnabled_)
+    if (nativeTabsEnabled_) {
         QtConfigureMacWindowTabs(window, *window.findChild<QAction *>("newTabAction"));
+        window.workspace_->Refresh();
+    }
 #endif
     // A newly requested file context resumes ordinary session persistence.
     quitting_ = false;

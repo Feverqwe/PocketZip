@@ -7,6 +7,7 @@
 #include "filemanager/window/qtnativeplaces.h"
 #include "filemanager/window/qtnavigationbar.h"
 #ifdef Q_OS_MACOS
+#include "filemanager/window/qtmacwindowtabs.h"
 #include "filemanager/window/qtworkspaceapplication.h"
 #endif
 #include <QScrollBar>
@@ -95,6 +96,7 @@ void QtWindowWorkspace::Refresh() {
             ui.navigation->SetLocation(locationState.path, address->LocationSegments());
         }
     }
+    window_.app_.RefreshTitle();
 #ifdef Q_OS_MACOS
     if (auto *application = QtWorkspaceApplication::Find();
         application && application->NativeTabsEnabled()) {
@@ -102,8 +104,11 @@ void QtWindowWorkspace::Refresh() {
         auto *address = window_.panelUi_[panel].path;
         if (address && window_.app_.Panels[panel].ShouldProcessNotifications()) {
             const auto &segments = address->LocationSegments();
-            window_.setWindowTitle(segments.empty() ? QStringLiteral("PocketZip")
-                                                    : ToQString(segments.back().label));
+            const QString title = segments.empty() ? QStringLiteral("PocketZip")
+                                  : segments.back().label.IsEmpty()
+                                      ? ToQString(segments.back().target)
+                                      : ToQString(segments.back().label);
+            QtSetMacWindowTabTitle(window_, title);
         }
     }
 #endif

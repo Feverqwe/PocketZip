@@ -14,6 +14,7 @@
 #include <QPointer>
 #include <QStringList>
 #include <atomic>
+#include <optional>
 #ifdef _WIN32
 #include "7zip/UI/FileManager/MyWindowsNew.h"
 #else
@@ -34,6 +35,8 @@ class CProgressDialog : public CQtProgressDialog {
     bool _cancelWasPressed;
     bool _inCancelMessageBox;
     bool _externalCloseMessageWasReceived;
+    std::optional<QString> _previousWindowTitle;
+    QString _progressWindowTitle;
 
   public:
     bool WaitMode;

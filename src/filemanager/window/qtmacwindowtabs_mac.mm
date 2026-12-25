@@ -43,6 +43,12 @@ void QtConfigureMacWindowTabs(QWidget &widget, QAction &newTab) {
 #endif
 }
 
+void QtSetMacWindowTabTitle(QWidget &widget, const QString &title) {
+    if (!widget.windowHandle())
+        return;
+    NativeWindow(widget).tab.title = title.toNSString();
+}
+
 void QtAddMacWindowTab(QWidget &source, QWidget &tab) {
     NSWindow *parent = NativeWindow(source);
     NSWindow *child = NativeWindow(tab);

@@ -61,12 +61,18 @@ CProgressDialog::CProgressDialog(QWidget *parent, const UString &title)
 
 CProgressDialog::~CProgressDialog() {
     SetTaskbarProgressState(TBPF_NOPROGRESS);
-    AddToTitle(L"");
+    if (MainWindow && _previousWindowTitle && MainWindow->windowTitle() == _progressWindowTitle)
+        MainWindow->setWindowTitle(*_previousWindowTitle);
 }
 
 void CProgressDialog::AddToTitle(const wchar_t *s) {
-    if (MainWindow)
-        MainWindow->setWindowTitle(ToQString((UString)s + MainTitle));
+    if (!MainWindow)
+        return;
+    const QString currentTitle = MainWindow->windowTitle();
+    if (!_previousWindowTitle || currentTitle != _progressWindowTitle)
+        _previousWindowTitle = currentTitle;
+    _progressWindowTitle = ToQString((UString)s + MainTitle);
+    MainWindow->setWindowTitle(_progressWindowTitle);
 }
 
 void CProgressDialog::SetTaskbarProgressState() {
