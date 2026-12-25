@@ -53,6 +53,7 @@
 
 #if EFSW_OS == EFSW_OS_LINUX
 #include <cstdio>
+#include <memory>
 #include <mntent.h>
 #endif
 
@@ -60,53 +61,37 @@ namespace efsw { namespace Platform {
 
 #if EFSW_OS == EFSW_OS_LINUX
 
-std::string findMountPoint( std::string file ) {
-	std::string cwd = FileSystem::getCurrentWorkingDirectory();
-	struct stat last_stat;
-	struct stat file_stat;
+std::string findMountPoint( const std::string& file ) {
+	struct stat current;
+	if ( stat( file.c_str(), &current ) != 0 )
+		return "";
 
-	stat( file.c_str(), &file_stat );
-
-	std::string mp;
-
-	if ( efsw::FileSystem::isDirectory( file ) ) {
-		last_stat = file_stat;
-
-		if ( !FileSystem::changeWorkingDirectory( file ) )
-			return "";
-	} else {
-		std::string dir = efsw::FileSystem::pathRemoveFileName( file );
-
-		if ( !FileSystem::changeWorkingDirectory( dir ) )
-			return "";
-
-		if ( stat( ".", &last_stat ) < 0 )
-			return "";
+	std::string directory = file;
+	if ( !S_ISDIR( current.st_mode ) ) {
+		const auto slash = file.rfind( '/' );
+		directory = slash == std::string::npos ? "." : file.substr( 0, slash + 1 );
 	}
+
+	// Resolve links before walking parents, without changing the process cwd.
+	std::unique_ptr<char, decltype( &std::free )> canonical(
+		realpath( directory.c_str(), nullptr ), &std::free );
+	if ( !canonical )
+		return "";
+	directory = canonical.get();
+	if ( stat( directory.c_str(), &current ) != 0 || !S_ISDIR( current.st_mode ) )
+		return "";
 
 	while ( true ) {
-		struct stat st;
-
-		if ( stat( "..", &st ) < 0 )
-			goto done;
-
-		if ( st.st_dev != last_stat.st_dev || st.st_ino == last_stat.st_ino )
-			break;
-
-		if ( !FileSystem::changeWorkingDirectory( ".." ) ) {
-			goto done;
-		}
-
-		last_stat = st;
+		const auto slash = directory.rfind( '/' );
+		const std::string parent = slash == 0 ? "/" : directory.substr( 0, slash );
+		struct stat above;
+		if ( stat( parent.c_str(), &above ) != 0 )
+			return "";
+		if ( above.st_dev != current.st_dev || above.st_ino == current.st_ino )
+			return directory;
+		directory = parent;
+		current = above;
 	}
-
-	/* Finally reached a mount point, see what it's called.  */
-	mp = FileSystem::getCurrentWorkingDirectory();
-
-done:
-	FileSystem::changeWorkingDirectory( cwd );
-
-	return mp;
 }
 
 std::string findDevicePath( const std::string& directory ) {
