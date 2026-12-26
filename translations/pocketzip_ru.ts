@@ -2702,7 +2702,7 @@ Are you sure you want to split archive into such volumes?</source>
             <location line="+1" />
             <source>Integrate PocketZip to shell context menu</source>
             <comment>2301</comment>
-            <translation>Встроить PocketZip в контекстное меню оболочки</translation>
+            <translation>Добавить PocketZip в контекстное меню Проводника</translation>
         </message>
         <message>
             <location line="+1" />

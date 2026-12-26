@@ -143,7 +143,7 @@ void CSystemPage::SimplifyPresentation() {
     _formatList->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     _formatList->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
     _formatList->setMinimumHeight(fontMetrics().lineSpacing() * 9);
-    fields->addWidget(_formatList);
+    fields->addWidget(_formatList, 1);
     FOR_VECTOR(i, _extDB.Exts) {
         const QString ext = QString::fromWCharArray(_extDB.Exts[i].Ext.Ptr());
         auto *row = new QTreeWidgetItem(_formatList);
@@ -201,6 +201,7 @@ void CSystemPage::SimplifyPresentation() {
     QtBindLocalText(scope->button(), "SettingsRedesign",
                     QT_TRANSLATE_NOOP("SettingsRedesign", "Advanced associations"));
     fields->addWidget(scope);
+    fields->addStretch();
     scope->setVisible(_services && _services->CanApply(1));
     connect(_formatSearch, &QLineEdit::textChanged, this, &CSystemPage::FilterFormats);
     auto *toggle = new QShortcut(QKeySequence(Qt::Key_Space), _formatList);

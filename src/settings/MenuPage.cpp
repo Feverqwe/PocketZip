@@ -144,21 +144,12 @@ static UString GetMenuItemText(const CContextMenuItem &menuItem) {
 }
 
 void CMenuPage::ReloadLangItems() {
-    QtReloadLangTexts(*this);
-    // MenuPage.cpp derives the other shell's caption from the translated first
-    // control and IDS_PROP_BIT64.
-    UString s = LangString(IDX_SYSTEM_INTEGRATE_TO_MENU);
-    UString bit64 = LangString(IDS_PROP_BIT64);
-    if (bit64.IsEmpty())
-        bit64 = "64-bit";
+    QString bitness = QtLangText(IDS_PROP_BIT64, QStringLiteral("64-bit"));
     if (_services ? _services->Is64Bit() : sizeof(void *) == 8)
-        bit64.Replace(L"64", L"32");
-    s.Add_Space();
-    s.Add_Char('(');
-    s += bit64;
-    s.Add_Char(')');
-    auto *integration32 = findChild<QCheckBox *>("shellIntegration32");
-    integration32->setText(QtWrapControlText(*integration32, QString::fromWCharArray(s)));
+        bitness.replace("64", "32");
+    ShellControl(IDX_SYSTEM_INTEGRATE_TO_MENU_2)
+        ->setProperty("languageSuffix", QStringLiteral(" (%1)").arg(bitness));
+    QtReloadLangTexts(*this);
     for (unsigned i = 0; i < Z7_ARRAY_SIZE(kMenuItems); i++)
         _listView->item(int(i))->setText(QString::fromWCharArray(GetMenuItemText(kMenuItems[i])));
     for (int i = 0; i < _zoneCombo->count(); i++) {
@@ -185,11 +176,11 @@ void CMenuPage::LoadSettings() {
             dll.Path.Empty();
             continue;
         }
-        control->show();
         dll.Path = prefix;
-        if (_services)
-            dll.Path += _services->GetDllName(d);
-        if (!_services || !_services->DoesFileExist(dll.Path)) {
+        dll.Path += _services->GetDllName(d);
+        const bool available = _services->DoesFileExist(dll.Path);
+        control->setVisible(d == 0 || available);
+        if (!available) {
             dll.Path.Empty();
             control->setEnabled(false);
         } else {

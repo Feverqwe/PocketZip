@@ -5,7 +5,6 @@
 #include "platform/shell/qtmenupageservices.h"
 #include "settings/MenuPage.h"
 #include "ui/controls/qtformcontrols.h"
-#include "ui/dialogs/qtdialoglayout.h"
 #include "ui/dialogs/qtdialogunits.h"
 #include <QCheckBox>
 #include <QComboBox>
@@ -25,7 +24,8 @@ void CMenuPage::BuildPresentation(bool zoneSupported) {
         check->setObjectName(name);
         check->setProperty("languageWrapWidth", 380);
         check->setProperty("sourceControlID", id);
-        QtBindResourceText(check, id, text);
+        QtBindResourceText(
+            check, id == IDX_SYSTEM_INTEGRATE_TO_MENU_2 ? IDX_SYSTEM_INTEGRATE_TO_MENU : id, text);
         check->setEnabled(false);
         QtBindLocalToolTip(
             check, "MenuPage",
@@ -48,7 +48,6 @@ void CMenuPage::BuildPresentation(bool zoneSupported) {
         if (commandsAvailable)
             QtBindLocalToolTip(control);
     }
-    auto *zoneRow = QtCreateDialogForm();
     auto *zoneLabel = new QLabel("Propagate Zone.Id stream:", this);
     zoneLabel->setObjectName("menuZoneLabel");
     zoneLabel->setWordWrap(true);
@@ -65,8 +64,8 @@ void CMenuPage::BuildPresentation(bool zoneSupported) {
             _zoneCombo, "MenuPage",
             QT_TRANSLATE_NOOP("MenuPage", "Zone.Identifier propagation is available on Windows."));
     zoneLabel->setBuddy(_zoneCombo);
-    zoneRow->addRow(zoneLabel, _zoneCombo);
-    layout->addLayout(zoneRow);
+    layout->addWidget(zoneLabel);
+    layout->addWidget(_zoneCombo);
     auto *itemsLabel = new QLabel("Context menu items:", this);
     itemsLabel->setObjectName("menuItemsLabel");
     itemsLabel->setProperty("sourceControlID", IDT_SYSTEM_CONTEXT_MENU_ITEMS);

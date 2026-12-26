@@ -42,6 +42,10 @@ void MainWindow::showItemContextMenu(unsigned owner, QAbstractItemView *view, co
 QString MainWindow::toolbarSettingsPath() { return FmSettingsPath(); }
 
 void MainWindow::showSettings() {
+    // The associations page takes its format list from the loaded archive catalog.
+    ensureArchiveCodecs();
+    if (app_.QtOperations().closed())
+        return;
     SettingsDialog dialog(toolbarSettingsPath(), this, folderManager_);
     connect(&dialog, &SettingsDialog::Applied, this, &MainWindow::fileListSettingsChanged);
     dialog.exec();

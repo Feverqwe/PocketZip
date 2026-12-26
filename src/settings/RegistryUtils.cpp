@@ -108,8 +108,7 @@ void CFmSettings::Save(const QString &settingsPath) const {
 }
 
 void CFmSettings::Load(const QString &settingsPath) {
-    ShowHiddenFolders = true;
-    HideSystemFiles = false;
+    *this = {};
 
     QSettings key(settingsPath, QSettings::IniFormat);
     key.beginGroup("FM");

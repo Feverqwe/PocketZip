@@ -24,7 +24,7 @@ struct QtNewWindowSettings {
 
 struct CFmSettings {
     bool ShowHiddenFolders = true;
-    bool HideSystemFiles = false;
+    bool HideSystemFiles = true;
     // Qt presentation preference; Unknown follows the native system theme.
     Qt::ColorScheme ColorScheme = Qt::ColorScheme::Unknown;
 
