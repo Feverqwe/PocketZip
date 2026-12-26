@@ -93,7 +93,7 @@ void CSystemPage::RefreshFormatChoices() {
             scopeChanged |= state.State != state.OldState;
     }
     if (_formatCount) {
-        _formatCount->setText(QCoreApplication::translate("SettingsRedesign", "%n selected formats",
+        _formatCount->setText(QCoreApplication::translate("SettingsRedesign", "%n formats selected",
                                                           nullptr, selected));
         _formatList->setHeaderLabels({QString::fromWCharArray(GetNameOfProperty(kpidType)),
                                       QString(), QStringLiteral("PocketZip")});
@@ -193,8 +193,7 @@ void CSystemPage::SimplifyPresentation() {
     _formatCount->setWordWrap(true);
     _formatCount->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
     _formatCount->setForegroundRole(QPalette::PlaceholderText);
-    actions->addStretch();
-    actions->addWidget(_formatCount);
+    fields->addWidget(_formatCount);
     fields->addLayout(actions);
     auto *scope = new QtDisclosure(details, this);
     scope->setObjectName("associationDetails");

@@ -5,6 +5,7 @@
 #include "platform/shell/qtmenupageservices.h"
 #include "settings/MenuPage.h"
 #include "ui/controls/qtformcontrols.h"
+#include "ui/dialogs/qtdialoglayout.h"
 #include "ui/dialogs/qtdialogunits.h"
 #include <QCheckBox>
 #include <QComboBox>
@@ -22,7 +23,6 @@ void CMenuPage::BuildPresentation(bool zoneSupported) {
     auto addCheck = [&](const char *text, const char *name, unsigned id) {
         auto *check = new QCheckBox(this);
         check->setObjectName(name);
-        check->setProperty("languageWrapWidth", 380);
         check->setProperty("sourceControlID", id);
         QtBindLocalText(check, "MenuPage", text);
         check->setEnabled(false);
@@ -49,12 +49,13 @@ void CMenuPage::BuildPresentation(bool zoneSupported) {
         if (commandsAvailable)
             QtBindLocalToolTip(control);
     }
-    auto *zoneLabel = new QLabel("Propagate Zone.Id stream:", this);
+    auto *zoneLabel = new QtWrappingLabel(this);
     zoneLabel->setObjectName("menuZoneLabel");
+    zoneLabel->setTextFormat(Qt::PlainText);
     zoneLabel->setWordWrap(true);
     zoneLabel->setProperty("sourceControlID", IDT_SYSTEM_ZONE);
     QtBindLocalText(zoneLabel, "MenuPage",
-                    QT_TRANSLATE_NOOP("MenuPage", "Propagate Zone.Id stream:"));
+                    QT_TRANSLATE_NOOP("MenuPage", "Keep Zone.Identifier when extracting files:"));
     _zoneCombo = new QtFormComboBox(this);
     _zoneCombo->setObjectName("menuZone");
     _zoneCombo->setProperty("sourceControlID", IDC_SYSTEM_ZONE);
@@ -68,8 +69,10 @@ void CMenuPage::BuildPresentation(bool zoneSupported) {
     zoneLabel->setBuddy(_zoneCombo);
     layout->addWidget(zoneLabel);
     layout->addWidget(_zoneCombo);
-    auto *itemsLabel = new QLabel("Context menu items:", this);
+    auto *itemsLabel = new QtWrappingLabel(this);
     itemsLabel->setObjectName("menuItemsLabel");
+    itemsLabel->setTextFormat(Qt::PlainText);
+    itemsLabel->setWordWrap(true);
     itemsLabel->setProperty("sourceControlID", IDT_SYSTEM_CONTEXT_MENU_ITEMS);
     QtBindLocalText(itemsLabel, "MenuPage", QT_TRANSLATE_NOOP("MenuPage", "Context menu items:"));
     layout->addWidget(itemsLabel);

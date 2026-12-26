@@ -56,10 +56,6 @@ void CQtCompressOptionsPanel::buildControls() {
     const auto registerControl = [this](unsigned id, const char *name, QWidget *widget) {
         controls_.insert(id, widget);
         widget->setObjectName(name);
-        if (id == IDX_COMPRESS_ZTIME || id == IDX_COMPRESS_PRESERVE_ATIME)
-            widget->setProperty("languageWrapWidth", 300);
-        if (id == IDX_COMPRESS_MTIME || id == IDX_COMPRESS_CTIME || id == IDX_COMPRESS_ATIME)
-            widget->setProperty("languageWrapWidth", 300);
     };
     const auto checkbox = [&](unsigned id, const char *name, const char *text, QWidget *parent) {
         auto *box = new QCheckBox(!text ? QStringLiteral(":") : text, parent);

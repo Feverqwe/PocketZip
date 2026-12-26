@@ -10,5 +10,4 @@ void QtBindLocalText(QObject *object, const char *context, const char *sourceTex
 void QtBindLocalToolTip(QObject *object, const char *context = "", const char *sourceText = "");
 void QtBindMemoryLimitUnitText(QObject *object, bool ramDefined, quint64 ramGB);
 void QtReloadLangTexts(QWidget &root);
-QString QtWrapControlText(const QWidget &widget, const QString &text);
 void QtNotifyLanguageChanged();

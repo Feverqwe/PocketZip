@@ -818,7 +818,7 @@ Do you want to update it in the archive?</source>
             <translation>排除重复的根文件夹</translation>
         </message>
         <message>
-            <source>Propagate Zone.Id stream:</source>
+            <source>Keep Zone.Identifier when extracting files:</source>
             <translation>传播 Zone.Id 数据流：</translation>
         </message>
         <message>
@@ -1144,8 +1144,8 @@ Do you want to update it in the archive?</source>
             <translation>分卷大小错误</translation>
         </message>
         <message numerus="yes">
-            <source>Specified volume size: %Ln bytes.
-Are you sure you want to split archive into such volumes?</source>
+            <source>Volume size: %Ln bytes.
+Split the archive into volumes of this size?</source>
             <translation>
                 <numerusform>指定分卷大小：%Ln 字节。
 确定要分割当前文件吗？</numerusform>

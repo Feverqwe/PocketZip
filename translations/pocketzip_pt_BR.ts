@@ -818,7 +818,7 @@ Você quer atualizá-lo no arquivo compactado?</translation>
             <translation>Eliminar duplicação da pasta raiz</translation>
         </message>
         <message>
-            <source>Propagate Zone.Id stream:</source>
+            <source>Keep Zone.Identifier when extracting files:</source>
             <translation>Propagar o fluxo do Zone.Id:</translation>
         </message>
         <message>
@@ -1144,8 +1144,8 @@ Você quer atualizá-lo no arquivo compactado?</translation>
             <translation>Tamanho do volume incorreto</translation>
         </message>
         <message numerus="yes">
-            <source>Specified volume size: %Ln bytes.
-Are you sure you want to split archive into such volumes?</source>
+            <source>Volume size: %Ln bytes.
+Split the archive into volumes of this size?</source>
             <translation>
                 <numerusform>Tamanho do volume especificado: %Ln byte.
 Você tem certeza que você quer dividir o arquivo compactado em tais volumes?</numerusform>

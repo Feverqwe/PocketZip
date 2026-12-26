@@ -7,7 +7,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
-#include <QTextLayout>
 #include <QVariant>
 #include <QWidget>
 
@@ -17,27 +16,6 @@ void QtBindMemoryLimitUnitText(QObject *object, bool ramDefined, quint64 ramGB) 
                         false, {QLocale().toString(ramGB)});
     else
         QtBindLocalText(object, "MemoryUnits", QT_TRANSLATE_NOOP("MemoryUnits", "GB"));
-}
-
-QString QtWrapControlText(const QWidget &widget, const QString &text) {
-    const int wrapWidth = widget.property("languageWrapWidth").toInt();
-    if (wrapWidth <= 0)
-        return text;
-    QTextLayout layout(text, widget.font());
-    QTextOption option;
-    option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
-    layout.setTextOption(option);
-    QStringList lines;
-    layout.beginLayout();
-    for (;;) {
-        QTextLine line = layout.createLine();
-        if (!line.isValid())
-            break;
-        line.setLineWidth(wrapWidth);
-        lines.append(text.mid(line.textStart(), line.textLength()).trimmed());
-    }
-    layout.endLayout();
-    return lines.join('\n');
 }
 
 namespace {
@@ -64,7 +42,6 @@ void SetText(QObject *object) {
     QString text = TranslateProperty(object, "languageLocalEnglish", "languageContext", true);
     text += object->property("languageSuffix").toString();
     if (widget) {
-        text = QtWrapControlText(*widget, text);
         if (object->property("languageToolTip").toBool())
             widget->setToolTip(QString(text).remove('&'));
         if (object->property("languagePlaceholder").toBool())

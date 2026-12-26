@@ -11,7 +11,7 @@
 static void InitTranslationResources() { Q_INIT_RESOURCE(pocketzip_filesystem_translations); }
 
 QString QtSelectedItemsText(int count) {
-    return QCoreApplication::translate("PanelSelection", "Selected objects: %Ln", nullptr, count);
+    return QCoreApplication::translate("PanelSelection", "%Ln items selected", nullptr, count);
 }
 
 QString QtSelectionStatusText(int selected, int total) {

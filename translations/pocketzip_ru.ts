@@ -999,8 +999,8 @@
         </message>
         <message>
             <location line="+3" />
-            <source>Specified volume size: %1 B.
-Are you sure you want to split archive into such volumes?</source>
+            <source>Volume size: %1 B.
+Split the archive into volumes of this size?</source>
             <translation>Указанный размер тома: %1 Б.
 Вы действительно хотите разбить архив на такие тома?</translation>
         </message>
@@ -1086,7 +1086,7 @@ Are you sure you want to split archive into such volumes?</source>
             <translation>Устранить дублирование корневой папки</translation>
         </message>
         <message>
-            <source>Propagate Zone.Id stream:</source>
+            <source>Keep Zone.Identifier when extracting files:</source>
             <translation>Распространять поток Zone.Id:</translation>
         </message>
         <message>
@@ -1124,7 +1124,7 @@ Are you sure you want to split archive into such volumes?</source>
         <name>PanelSelection</name>
         <message numerus="yes">
             <location filename="../src/localization/qtlanguageservices.cpp" line="-82" />
-            <source>Selected objects: %Ln</source>
+            <source>%Ln items selected</source>
             <translation>
                 <numerusform>Выбран %Ln объект</numerusform>
                 <numerusform>Выбрано %Ln объекта</numerusform>
@@ -1394,7 +1394,7 @@ Are you sure you want to split archive into such volumes?</source>
         </message>
         <message numerus="yes">
             <location filename="../src/settings/SystemPagePresentation.cpp" line="-11" />
-            <source>%n selected formats</source>
+            <source>%n formats selected</source>
             <translation>
                 <numerusform>Выбран %n формат</numerusform>
                 <numerusform>Выбрано %n формата</numerusform>
@@ -4306,7 +4306,7 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
     <message><source>Reported output archives</source><translation>Указанные операцией выходные архивы</translation></message>
     <message><source>The operation was cancelled.</source><translation>Операция отменена.</translation></message>
     <message><source>Operation result</source><translation>Результат операции</translation></message>
-    <message><source>The operation result could not be verified.</source><translation>Не удалось подтвердить результат операции.</translation></message>
+    <message><source>Could not verify the operation result.</source><translation>Не удалось подтвердить результат операции.</translation></message>
     <message><source>Selected items</source><translation>Выбранные объекты</translation></message>
     <message><source>Requested archive</source><translation>Указанный архив</translation></message>
     <message><source>Requested destination</source><translation>Указанное назначение</translation></message>
@@ -5334,8 +5334,8 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
             <translation>Ошибка в поле для задания размера томов</translation>
         </message>
         <message numerus="yes">
-            <source>Specified volume size: %Ln bytes.
-Are you sure you want to split archive into such volumes?</source>
+            <source>Volume size: %Ln bytes.
+Split the archive into volumes of this size?</source>
             <translation>
                 <numerusform>Указанный размер тома: %Ln байт.
 Вы действительно хотите разбить архив на такие тома?</numerusform>

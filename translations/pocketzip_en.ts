@@ -5,10 +5,10 @@
     <name>PanelSelection</name>
     <message numerus="yes">
         <location filename="../src/localization/qtlanguageservices.cpp" line="+13"/>
-        <source>Selected objects: %Ln</source>
+        <source>%Ln items selected</source>
         <translation>
-            <numerusform>Selected objects: %Ln</numerusform>
-            <numerusform>Selected objects: %Ln</numerusform>
+            <numerusform>%Ln item selected</numerusform>
+            <numerusform>%Ln items selected</numerusform>
         </translation>
     </message>
 </context>
@@ -16,10 +16,10 @@
     <name>SettingsRedesign</name>
     <message numerus="yes">
         <location filename="../src/settings/SystemPagePresentation.cpp" line="+86"/>
-        <source>%n selected formats</source>
+        <source>%n formats selected</source>
         <translation>
-            <numerusform>%n selected format</numerusform>
-            <numerusform>%n selected formats</numerusform>
+            <numerusform>%n format selected</numerusform>
+            <numerusform>%n formats selected</numerusform>
         </translation>
     </message>
 </context>
@@ -38,7 +38,7 @@
     <message><source>Reported output archives</source><translation>Reported output archives</translation></message>
     <message><source>The operation was cancelled.</source><translation>The operation was cancelled.</translation></message>
     <message><source>Operation result</source><translation>Operation result</translation></message>
-    <message><source>The operation result could not be verified.</source><translation>The operation result could not be verified.</translation></message>
+    <message><source>Could not verify the operation result.</source><translation>Could not verify the operation result.</translation></message>
     <message><source>Selected items</source><translation>Selected items</translation></message>
     <message><source>Requested archive</source><translation>Requested archive</translation></message>
     <message><source>Requested destination</source><translation>Requested destination</translation></message>
@@ -56,13 +56,13 @@
     <context>
         <name>CompressionDialog</name>
         <message numerus="yes">
-            <source>Specified volume size: %Ln bytes.
-Are you sure you want to split archive into such volumes?</source>
+            <source>Volume size: %Ln bytes.
+Split the archive into volumes of this size?</source>
             <translation>
-                <numerusform>Specified volume size: %Ln byte.
-Are you sure you want to split archive into such volumes?</numerusform>
-                <numerusform>Specified volume size: %Ln bytes.
-Are you sure you want to split archive into such volumes?</numerusform>
+                <numerusform>Volume size: %Ln byte.
+Split the archive into volumes of this size?</numerusform>
+                <numerusform>Volume size: %Ln bytes.
+Split the archive into volumes of this size?</numerusform>
             </translation>
         </message>
     </context>

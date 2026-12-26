@@ -58,11 +58,10 @@ bool CreateArchiveDialog::checkVolumeSizes(CCompressDialog::EVolumeResult result
             QtTranslatedQuantity(
                 "CompressionDialog",
                 QT_TRANSLATE_N_NOOP("CompressionDialog",
-                                    "Specified volume size: %Ln bytes.\n"
-                                    "Are you sure you want to split archive into such volumes?"),
-                QT_TRANSLATE_NOOP("LargeQuantity",
-                                  "Specified volume size: %1 B.\n"
-                                  "Are you sure you want to split archive into such volumes?"),
+                                    "Volume size: %Ln bytes.\n"
+                                    "Split the archive into volumes of this size?"),
+                QT_TRANSLATE_NOOP("LargeQuantity", "Volume size: %1 B.\n"
+                                                   "Split the archive into volumes of this size?"),
                 info.VolumeSizes.Back()),
             QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel) != QMessageBox::Yes) {
         setExpertMode(true);

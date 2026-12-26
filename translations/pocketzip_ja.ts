@@ -818,7 +818,7 @@ Do you want to update it in the archive?</source>
             <translation>ルート フォルダーの重複を回避</translation>
         </message>
         <message>
-            <source>Propagate Zone.Id stream:</source>
+            <source>Keep Zone.Identifier when extracting files:</source>
             <translation>Zone.Id ストリームの伝達:</translation>
         </message>
         <message>
@@ -1144,8 +1144,8 @@ Do you want to update it in the archive?</source>
             <translation>不正なボリューム サイズ</translation>
         </message>
         <message numerus="yes">
-            <source>Specified volume size: %Ln bytes.
-Are you sure you want to split archive into such volumes?</source>
+            <source>Volume size: %Ln bytes.
+Split the archive into volumes of this size?</source>
             <translation>
                 <numerusform>指定されたボリューム サイズ: %Ln バイト
 このサイズにアーカイブを分割してよろしいですか?</numerusform>

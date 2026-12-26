@@ -818,7 +818,7 @@ Soll sie im Archiv aktualisiert werden?</translation>
             <translation>Verdoppelung des Wurzelordners vermeiden</translation>
         </message>
         <message>
-            <source>Propagate Zone.Id stream:</source>
+            <source>Keep Zone.Identifier when extracting files:</source>
             <translation>Vererbe Zone.Id-Strom</translation>
         </message>
         <message>
@@ -1144,8 +1144,8 @@ Soll sie im Archiv aktualisiert werden?</translation>
             <translation>Ungültiger Wert für Dateigrößen</translation>
         </message>
         <message numerus="yes">
-            <source>Specified volume size: %Ln bytes.
-Are you sure you want to split archive into such volumes?</source>
+            <source>Volume size: %Ln bytes.
+Split the archive into volumes of this size?</source>
             <translation>
                 <numerusform>Angegebene Größe für Teildateien: %Ln Byte.
 Sind Sie sicher, dass das Archiv dementsprechend aufgesplittet werden soll?</numerusform>

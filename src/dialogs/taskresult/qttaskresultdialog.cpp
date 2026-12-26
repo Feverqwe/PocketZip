@@ -29,8 +29,7 @@ QtTaskResultDialog::QtTaskResultDialog(const QtOperationReview &review)
     : QtTaskResultDialog(
           review.Result.Status == QtOperationResult::Outcome::Cancelled
               ? QT_TRANSLATE_NOOP("QtTaskResultDialog", "The operation was cancelled.")
-              : QT_TRANSLATE_NOOP("QtTaskResultDialog",
-                                  "The operation result could not be verified."),
+              : QT_TRANSLATE_NOOP("QtTaskResultDialog", "Could not verify the operation result."),
           ReviewEntries(review)) {}
 
 QtTaskResultDialog::QtTaskResultDialog(const char *summaryText, const QList<QtReportRow> &rows,

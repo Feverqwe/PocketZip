@@ -18,9 +18,10 @@
 #include <algorithm>
 
 namespace {
+constexpr int cellHorizontalPadding = 8;
+
 class ReportCell final : public QStyledItemDelegate {
     const QTreeWidget &table_;
-    static constexpr int horizontalPadding = 8;
     static constexpr int verticalPadding = 4;
 
     static void layoutText(QTextDocument &document, const QStyleOptionViewItem &cell, int width) {
@@ -31,7 +32,7 @@ class ReportCell final : public QStyledItemDelegate {
         document.setDocumentMargin(0);
         document.setDefaultFont(cell.font);
         document.setPlainText(cell.text);
-        document.setTextWidth(qMax(1, width - 2 * horizontalPadding));
+        document.setTextWidth(qMax(1, width - 2 * cellHorizontalPadding));
     }
 
   public:
@@ -62,7 +63,7 @@ class ReportCell final : public QStyledItemDelegate {
             context.palette.setColor(QPalette::Text, cell.palette.color(QPalette::HighlightedText));
         painter->save();
         painter->setClipRect(cell.rect, Qt::IntersectClip);
-        painter->translate(cell.rect.topLeft() + QPoint(horizontalPadding, verticalPadding));
+        painter->translate(cell.rect.topLeft() + QPoint(cellHorizontalPadding, verticalPadding));
         document.documentLayout()->draw(painter, context);
         painter->restore();
     }
@@ -145,9 +146,15 @@ void QtReportTable::FitDialog(QDialog &dialog, const QSize &preferred) {
     dialog.ensurePolished();
     dialog.resize(preferred.expandedTo(dialog.minimumSizeHint()));
     QtNormalizeDialogSize(dialog);
+    dialog.layout()->activate();
+    if (!isColumnHidden(0)) {
+        int labelWidth = fontMetrics().horizontalAdvance(headerItem()->text(0));
+        for (const auto &row : rows_)
+            labelWidth = qMax(labelWidth, fontMetrics().horizontalAdvance(row.label));
+        setColumnWidth(0, qMin(labelWidth + 2 * cellHorizontalPadding, viewport()->width() / 3));
+    }
     if (topLevelItemCount() > 12)
         return;
-    dialog.layout()->activate();
     doItemsLayout();
     int tableHeight = 2 * frameWidth() +
                       (isHeaderHidden() ? 0 : header()->sizeHint().height());

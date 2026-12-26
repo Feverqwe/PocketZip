@@ -818,7 +818,7 @@ Do you want to update it in the archive?</source>
             <translation>Eliminar duplicado de carpeta raíz</translation>
         </message>
         <message>
-            <source>Propagate Zone.Id stream:</source>
+            <source>Keep Zone.Identifier when extracting files:</source>
             <translation>Propagar flujo Zone.Id:</translation>
         </message>
         <message>
@@ -1144,8 +1144,8 @@ Do you want to update it in the archive?</source>
             <translation>Tamaño de volumen incorrecto</translation>
         </message>
         <message numerus="yes">
-            <source>Specified volume size: %Ln bytes.
-Are you sure you want to split archive into such volumes?</source>
+            <source>Volume size: %Ln bytes.
+Split the archive into volumes of this size?</source>
             <translation>
                 <numerusform>Tamaño de volumen especificado: %Ln byte.
 ¿Estás seguro de querer dividir el archivo comprimido en dichos volúmenes?</numerusform>
