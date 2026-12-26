@@ -148,7 +148,7 @@ HRESULT UpdateArchive(const CDirItems &dirItems, const CByteBuffer &processedIte
 }
 
 static const char *const kUpdateIsNotSupoorted = QT_TRANSLATE_NOOP(
-    "PocketZipDiagnostics", "update operations are not supported for this archive");
+    "PocketZipDiagnostics", "Update operations are not supported for this archive.");
 
 static const char *const kUpdateIsNotSupported_MultiVol = QT_TRANSLATE_NOOP(
     "PocketZipDiagnostics", "Updating for multivolume archives is not implemented");

@@ -181,7 +181,7 @@ void QtArchiveMountManager::unmountSession(QtArchiveMountSession &session, bool 
                            tr("Disconnect this mount even if another application is using it? "
                               "Open files may stop working."),
                            QMessageBox::Cancel, this);
-        auto *confirm = prompt.addButton(tr("Force Unmount"), QMessageBox::AcceptRole);
+        auto *confirm = prompt.addButton(tr("Force unmount"), QMessageBox::AcceptRole);
         prompt.setDefaultButton(QMessageBox::Cancel);
         prompt.exec();
         if (prompt.clickedButton() != confirm)

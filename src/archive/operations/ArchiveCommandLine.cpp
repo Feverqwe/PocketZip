@@ -361,9 +361,9 @@ static const unsigned kCommandIndex = 0;
 static const char *const kIncorrectListFile = QT_TRANSLATE_NOOP(
     "PocketZipDiagnostics", "Incorrect item in listfile.\nCheck charset encoding and -scs switch.");
 static const char *const kTerminalOutError =
-    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "I won't write compressed data to a terminal");
+    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Cannot write compressed data to a terminal");
 static const char *const kSameTerminalError = QT_TRANSLATE_NOOP(
-    "PocketZipDiagnostics", "I won't write data and program's messages to same stream");
+    "PocketZipDiagnostics", "Cannot write data and program messages to the same stream");
 static const char *const kEmptyFilePath =
     QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Empty file path");
 
@@ -740,7 +740,7 @@ static void AddSwitchWildcardsToCensor(NWildcard::CCensor &censor, const UString
         }
 
         if (error) {
-            errorMessage = QT_TRANSLATE_NOOP("PocketZipDiagnostics", "inorrect switch");
+            errorMessage = QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Incorrect switch");
             break;
         }
 
@@ -1411,7 +1411,7 @@ void CArcCmdLineParser::Parse2(CArcCmdLineOptions &options) {
         options.ArchiveName = nonSwitchStrings[curCommandIndex++];
         if (options.ArchiveName.IsEmpty())
             throw CArcCmdLineException(
-                QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Archive name cannot by empty"));
+                QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Archive name cannot be empty"));
 #ifdef _WIN32
 // options.ArchiveName.Replace(L'/', WCHAR_PATH_SEPARATOR);
 #endif

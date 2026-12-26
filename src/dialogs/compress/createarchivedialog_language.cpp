@@ -9,7 +9,7 @@
 
 void CreateArchiveDialog::BindLanguage() {
     QtBindLocalText(this, "CompressionDialog",
-                    QT_TRANSLATE_NOOP("CompressionDialog", "Add to Archive"));
+                    QT_TRANSLATE_NOOP("CompressionDialog", "Add to archive"));
     const auto row = [this](QWidget *field, const char *caption) {
         if (!field)
             return;
@@ -54,7 +54,7 @@ void CreateArchiveDialog::BindLanguage() {
                     QT_TRANSLATE_NOOP("CompressionDialog", "Compress shared files"));
     if (password_) {
         QtBindLocalText(showPassword_, "CompressionDialog",
-                        QT_TRANSLATE_NOOP("CompressionDialog", "Show Password"));
+                        QT_TRANSLATE_NOOP("CompressionDialog", "Show password"));
         QtBindLocalText(encryptHeaders_, "CompressionDialog",
                         QT_TRANSLATE_NOOP("CompressionDialog", "Encrypt file &names"));
     }

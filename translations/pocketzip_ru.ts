@@ -35,6 +35,14 @@
         <message><source>Searching…</source><translation>Поиск…</translation></message>
         <message><source>No further matches.</source><translation>Дальше совпадений нет.</translation></message>
         <message><source>Could not open for reading</source><translation>Не удалось открыть для чтения</translation></message>
+        <message>
+            <source>Hex</source>
+            <translation>Hex</translation>
+        </message>
+        <message>
+            <source>Raw</source>
+            <translation>Текст</translation>
+        </message>
     </context>
     <context>
         <name>InlineCreateFolder</name>
@@ -545,10 +553,6 @@
         <message>
             <source>Extract…</source>
             <translation>Распаковать…</translation>
-        </message>
-        <message>
-            <source>Create folder</source>
-            <translation>Создать папку</translation>
         </message>
         <message>
             <location filename="../src/filemanager/window/mainwindow_menus.cpp" line="+90" />
@@ -1833,8 +1837,8 @@ Split the archive into volumes of this size?</source>
         </message>
         <message>
             <location line="-627" />
-            <source>update operations are not supported for this archive</source>
-            <translation>Обновление этого архива не поддерживается</translation>
+            <source>Update operations are not supported for this archive.</source>
+            <translation>Обновление этого архива не поддерживается.</translation>
         </message>
         <message>
             <location line="+3" />
@@ -2104,12 +2108,12 @@ Check charset encoding and -scs switch.</source>
         </message>
         <message>
             <location line="+3" />
-            <source>I won't write compressed data to a terminal</source>
+            <source>Cannot write compressed data to a terminal</source>
             <translation>Нельзя записать сжатые данные в терминал</translation>
         </message>
         <message>
             <location line="+1" />
-            <source>I won't write data and program's messages to same stream</source>
+            <source>Cannot write data and program messages to the same stream</source>
             <translation>Нельзя записать данные и сообщения программы в один поток</translation>
         </message>
         <message>
@@ -2177,7 +2181,7 @@ Check charset encoding and -scs switch.</source>
         </message>
         <message>
             <location line="-5" />
-            <source>inorrect switch</source>
+            <source>Incorrect switch</source>
             <translation>Неверный ключ</translation>
         </message>
         <message>
@@ -2262,7 +2266,7 @@ Check charset encoding and -scs switch.</source>
         </message>
         <message>
             <location line="+4" />
-            <source>Archive name cannot by empty</source>
+            <source>Archive name cannot be empty</source>
             <translation>Имя архива не может быть пустым</translation>
         </message>
         <message>
@@ -2554,10 +2558,6 @@ Check charset encoding and -scs switch.</source>
             <translation>16-разрядное переполнение количества файлов в заголовках</translation>
         </message>
         <message>
-            <source>Update operations are not supported for this archive.</source>
-            <translation>Операции изменения не поддерживаются для этого архива.</translation>
-        </message>
-        <message>
             <source>Unsupported archive type</source>
             <translation>Неподдерживаемый тип архива</translation>
         </message>
@@ -2818,6 +2818,10 @@ Do you want to update it in the archive?</source>
             <source>Codec discovery cancelled.</source>
             <translation>Поиск модуля форматов отменён.</translation>
         </message>
+        <message>
+            <source>The PocketZip codec module is unavailable.</source>
+            <translation>Модуль кодеков PocketZip недоступен.</translation>
+        </message>
     </context>
     <context>
         <name>archivebackend_completion</name>
@@ -2988,6 +2992,10 @@ Do you want to update it in the archive?</source>
             <location line="-34" />
             <source>Unsafe alternate stream name</source>
             <translation>Небезопасное имя потока</translation>
+        </message>
+        <message>
+            <source>Cannot overwrite an input archive: %1</source>
+            <translation>Нельзя перезаписать исходный архив: %1</translation>
         </message>
     </context>
     <context>
@@ -3744,7 +3752,7 @@ Do you want to update it in the archive?</source>
         <message>
             <location line="-29" />
             <location line="+30" />
-            <source>Open Folder</source>
+            <source>Open folder</source>
             <translation>Открыть папку</translation>
         </message>
         <message>
@@ -3762,7 +3770,7 @@ Do you want to update it in the archive?</source>
         <message>
             <location line="-29" />
             <location line="+30" />
-            <source>Force Unmount…</source>
+            <source>Force unmount…</source>
             <translation>Принудительно…</translation>
         </message>
         <message>
@@ -3773,17 +3781,12 @@ Do you want to update it in the archive?</source>
         <message>
             <location line="+14" />
             <source>Force unmount</source>
-            <translation>Принудительное отключение</translation>
+            <translation>Отключить принудительно</translation>
         </message>
         <message>
             <location line="+1" />
             <source>Disconnect this mount even if another application is using it? Open files may stop working.</source>
             <translation>Отключить подключение, даже если его использует другое приложение? Открытые файлы могут стать недоступны.</translation>
-        </message>
-        <message>
-            <location line="+3" />
-            <source>Force Unmount</source>
-            <translation>Отключить принудительно</translation>
         </message>
         <message>
             <location filename="../src/mount/qtarchivemountmanager.cpp" line="+20" />
@@ -4596,7 +4599,7 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
             <translation>Размер</translation>
         </message>
         <message>
-            <source>Packed Size</source>
+            <source>Packed size</source>
             <translation>Сжатый</translation>
         </message>
         <message>
@@ -4928,15 +4931,15 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
             <translation>Ссылка копирования</translation>
         </message>
         <message>
-            <source>ArcFileName</source>
+            <source>Archive file name</source>
             <translation>Имя файла архива</translation>
         </message>
         <message>
-            <source>IsHash</source>
-            <translation>Контрольная сумма</translation>
+            <source>Checksum file</source>
+            <translation>Файл контрольных сумм</translation>
         </message>
         <message>
-            <source>Metadata Changed</source>
+            <source>Metadata changed</source>
             <translation>Изменены метаданные</translation>
         </message>
         <message>
@@ -4956,16 +4959,28 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
             <translation>Дополнительный номер устройства</translation>
         </message>
         <message>
-            <source>Dev Major</source>
-            <translation>Основной номер устройства</translation>
+            <source>File device major number</source>
+            <translation>Главный номер устройства файла</translation>
         </message>
         <message>
-            <source>Dev Minor</source>
-            <translation>Дополнительный номер устройства</translation>
+            <source>File device minor number</source>
+            <translation>Младший номер устройства файла</translation>
         </message>
         <message>
             <source>Properties</source>
             <translation>Свойства</translation>
+        </message>
+        <message>
+            <source>CRC</source>
+            <translation>CRC</translation>
+        </message>
+        <message>
+            <source>SHA-1</source>
+            <translation>SHA-1</translation>
+        </message>
+        <message>
+            <source>SHA-256</source>
+            <translation>SHA-256</translation>
         </message>
     </context>
     <context>
@@ -5156,16 +5171,12 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
             <translation>Ошибка при переименовании файла или папки</translation>
         </message>
         <message>
-            <source>Error Creating Folder</source>
+            <source>Could not create folder</source>
             <translation>Ошибка при создании папки</translation>
         </message>
         <message>
             <source>Error Deleting File or Folder</source>
             <translation>Ошибка при удалении файла или папки</translation>
-        </message>
-        <message>
-            <source>Create Folder</source>
-            <translation>Создать папку</translation>
         </message>
     </context>
     <context>
@@ -5198,7 +5209,7 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
             <translation>Пролистать</translation>
         </message>
         <message>
-            <source>All Files</source>
+            <source>All files</source>
             <translation>Все файлы</translation>
         </message>
         <message>
@@ -5222,7 +5233,7 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
             <translation>нс</translation>
         </message>
         <message>
-            <source>Add to Archive</source>
+            <source>Add to archive</source>
             <translation>Добавить к архиву</translation>
         </message>
         <message>
@@ -5251,11 +5262,11 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
         </message>
         <message>
             <source>&amp;Solid Block size:</source>
-            <translation>Размер блока:</translation>
+            <translation>Размер &amp;блока:</translation>
         </message>
         <message>
             <source>Number of CPU &amp;threads:</source>
-            <translation>Число потоков:</translation>
+            <translation>Число &amp;потоков:</translation>
         </message>
         <message>
             <source>Parameters:</source>
@@ -5267,7 +5278,7 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
         </message>
         <message>
             <source>&amp;Encryption method:</source>
-            <translation>Метод шифрования:</translation>
+            <translation>Метод &amp;шифрования:</translation>
         </message>
         <message>
             <source>Encrypt file &amp;names</source>
@@ -5310,7 +5321,7 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
             <translation>Абсолютные пути</translation>
         </message>
         <message>
-            <source>Show Password</source>
+            <source>Show password</source>
             <translation>&amp;Показать пароль</translation>
         </message>
         <message>
@@ -5419,7 +5430,7 @@ Split the archive into volumes of this size?</source>
             <translation>Без путей</translation>
         </message>
         <message>
-            <source>Show Password</source>
+            <source>Show password</source>
             <translation>&amp;Показать пароль</translation>
         </message>
         <message>
@@ -5502,15 +5513,15 @@ Split the archive into volumes of this size?</source>
         </message>
         <message>
             <source>&amp;Options...</source>
-            <translation>Настройки...</translation>
+            <translation>&amp;Настройки...</translation>
         </message>
         <message>
             <source>P&amp;roperties</source>
             <translation>Сво&amp;йства</translation>
         </message>
         <message>
-            <source>Create Folder</source>
-            <translation>&amp;Создать Папку</translation>
+            <source>Create folder</source>
+            <translation>&amp;Создать папку</translation>
         </message>
         <message>
             <source>E&amp;xit</source>
@@ -5530,7 +5541,7 @@ Split the archive into volumes of this size?</source>
         </message>
         <message>
             <source>&amp;View</source>
-            <translation>Просмотр</translation>
+            <translation>П&amp;росмотр</translation>
         </message>
     </context>
     <context>

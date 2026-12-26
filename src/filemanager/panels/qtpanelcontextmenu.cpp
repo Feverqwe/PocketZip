@@ -347,10 +347,8 @@ void QtPanelContextMenu::Populate(unsigned owner) {
             remove->setText(QCoreApplication::translate("DeleteRedesign", "Move to Trash"));
             break;
         case IDM_CREATE_FOLDER:
-            if (!onItem) {
+            if (!onItem)
                 createFolder = CopyCommand(root, *source);
-                createFolder->setText(QCoreApplication::translate("CommandMenus", "Create folder"));
-            }
             break;
         case IDM_PROPERTIES:
             properties = CopyCommand(root, *source);

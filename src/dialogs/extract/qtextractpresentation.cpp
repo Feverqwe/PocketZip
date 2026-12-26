@@ -167,7 +167,7 @@ void CExtractDialog::BuildPresentation() {
     _showPassword = new QCheckBox(passwordGroup);
     _showPassword->setAttribute(Qt::WA_LayoutUsesWidgetRect);
     QtBindLocalText(_showPassword, "ExtractionDialog",
-                    QT_TRANSLATE_NOOP("ExtractionDialog", "Show Password"));
+                    QT_TRANSLATE_NOOP("ExtractionDialog", "Show password"));
     _showPassword->setObjectName("extractShowPassword");
     password->BindRevealControl(*_showPassword);
     passwordLayout->addWidget(_showPassword);

@@ -347,7 +347,7 @@ bool CCompressDialog::OnButtonSetArchive(QWidget *parent, const BrowseFileHandle
     f.Masks = masks;
     AddFilter(filters,
               QtTranslatedUString("CompressionDialog",
-                                  QT_TRANSLATE_NOOP("CompressionDialog", "All Files")),
+                                  QT_TRANSLATE_NOOP("CompressionDialog", "All files")),
               UString("*"));
     if (filterIndex < 0)
         filterIndex = int(filters.Size()) - 1;

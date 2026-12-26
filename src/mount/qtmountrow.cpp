@@ -42,14 +42,14 @@ QtMountRow::QtMountRow(const QIcon &icon, QWidget *parent) : QWidget(parent) {
         connect(button, &QPushButton::clicked, this, [this, id] { emit Requested(id); });
         return button;
     };
-    open_ = action(Action::Open, QT_TRANSLATE_NOOP("QtArchiveMountManager", "Open Folder"),
+    open_ = action(Action::Open, QT_TRANSLATE_NOOP("QtArchiveMountManager", "Open folder"),
                    "openMountFolderButton");
     copy_ = action(Action::CopyPath, QT_TRANSLATE_NOOP("QtArchiveMountManager", "Copy Path"),
                    "copyMountPathButton");
     unmount_ = action(Action::Unmount, QT_TRANSLATE_NOOP("QtArchiveMountManager", "Unmount"),
                       "unmountButton");
     force_ =
-        action(Action::ForceUnmount, QT_TRANSLATE_NOOP("QtArchiveMountManager", "Force Unmount…"),
+        action(Action::ForceUnmount, QT_TRANSLATE_NOOP("QtArchiveMountManager", "Force unmount…"),
                "forceUnmountButton");
     remove_ = action(Action::Remove, QT_TRANSLATE_NOOP("QtArchiveMountManager", "Remove from List"),
                      "removeMountButton");

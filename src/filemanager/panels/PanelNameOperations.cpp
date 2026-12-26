@@ -155,11 +155,13 @@ HRESULT CPanel::CreateFolder(UString name, QString &error, const CFmSettings &li
     op.FolderOperations = _folderOperations;
     op.Name = name;
     op.DeferResultReview = true;
+    UString title =
+        QtTranslatedUString("FileCommands", QT_TRANSLATE_NOOP("FileCommands", "Create folder"));
+    title.RemoveChar(L'&');
     const HRESULT res = op.DoOperation(
-        *this,
-        QtTranslatedUString("FileOperations", QT_TRANSLATE_NOOP("FileOperations", "Create Folder")),
+        *this, title,
         QtTranslatedUString("FileOperations",
-                            QT_TRANSLATE_NOOP("FileOperations", "Error Creating Folder")));
+                            QT_TRANSLATE_NOOP("FileOperations", "Could not create folder")));
     error = ToQString(op.Sync.FinalMessage.ErrorMessage.Message);
     if (FAILED(res) && res != E_ABORT && !op.Sync.Messages.IsEmpty()) {
         QStringList diagnostics;

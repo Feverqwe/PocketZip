@@ -100,10 +100,10 @@ void MainWindow::createFileExtras(QMenu *menu) {
         action->setObjectName(QStringLiteral("hash%1Action").arg(QString::fromLatin1(hash.method)));
         hashActions_.insert(hash.id, action);
     }
-    createFolder_ = new QAction("Create Folder", menu);
+    createFolder_ = new QAction(menu);
     createFolder_->setObjectName("createFolderAction");
     QtBindLocalText(createFolder_, "FileCommands",
-                    QT_TRANSLATE_NOOP("FileCommands", "Create Folder"));
+                    QT_TRANSLATE_NOOP("FileCommands", "Create folder"));
     toolbarAdd_->setIcon(QtCommandSymbol(QtCommandIcon::Add));
     extract_->setIcon(QtCommandSymbol(QtCommandIcon::Extract));
     test_->setIcon(QtCommandSymbol(QtCommandIcon::Test));

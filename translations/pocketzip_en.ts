@@ -66,4 +66,14 @@ Split the archive into volumes of this size?</numerusform>
             </translation>
         </message>
     </context>
+    <context>
+        <name>ArchiveRedesign</name>
+        <message numerus="yes">
+            <source>%n archives</source>
+            <translation>
+                <numerusform>%n archive</numerusform>
+                <numerusform>%n archives</numerusform>
+            </translation>
+        </message>
+    </context>
 </TS>

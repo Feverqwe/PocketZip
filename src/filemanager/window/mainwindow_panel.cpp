@@ -217,7 +217,7 @@ void MainWindow::createFileTable(QWidget *central) {
                     QT_TRANSLATE_NOOP("mainwindow_panel", "File list"), true);
     projectedUi().table->verticalHeader()->hide();
     projectedUi().table->panelModel()->setColumns(
-        {"Name", "Path", "Size", "Packed Size", "Modified", "Type"});
+        {"Name", "Path", "Size", "Packed size", "Modified", "Type"});
     projectedUi().table->setColumnHidden(1, true);
     projectedUi().table->setColumnHidden(5, true);
     projectedUi().table->horizontalHeader()->setSectionsMovable(true);
