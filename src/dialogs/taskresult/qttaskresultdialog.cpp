@@ -8,19 +8,18 @@
 
 namespace {
 QList<QtReportRow> ReviewEntries(const QtOperationReview &review) {
-    using Dialog = QtTaskResultDialog;
     QList<QtReportRow> rows;
     const auto section = [&rows](const QString &heading, const QStringList &paths) {
         for (qsizetype i = 0; i < paths.size(); ++i)
             rows.append({i == 0 ? heading : QString(), paths[i]});
     };
-    section(Dialog::tr("Selected items"), review.Job.Paths);
+    section(QtTaskResultDialog::tr("Selected items"), review.Job.Paths);
     if (!review.Job.ArchivePath.isEmpty())
-        section(Dialog::tr("Requested archive"), {review.Job.ArchivePath});
+        section(QtTaskResultDialog::tr("Requested archive"), {review.Job.ArchivePath});
     if (!review.Job.Destination.isEmpty())
-        section(Dialog::tr("Requested destination"), {review.Job.Destination});
-    section(Dialog::tr("Reported output folders"), review.Result.ChangedDirectories);
-    section(Dialog::tr("Reported output archives"), review.Result.ChangedArchives);
+        section(QtTaskResultDialog::tr("Requested destination"), {review.Job.Destination});
+    section(QtTaskResultDialog::tr("Reported output folders"), review.Result.ChangedDirectories);
+    section(QtTaskResultDialog::tr("Reported output archives"), review.Result.ChangedArchives);
     rows.append(QtReportTable::MessageRows(review.Result.Error));
     return rows;
 }

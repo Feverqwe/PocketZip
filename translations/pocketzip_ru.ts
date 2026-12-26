@@ -16,7 +16,6 @@
         <message><source>Find…</source><translation>Найти…</translation></message>
         <message><source>Offset…</source><translation>Смещение…</translation></message>
         <message><source>Hide controls</source><translation>Скрыть панель</translation></message>
-        <message><source>View mode</source><translation>Режим просмотра</translation></message>
         <message><source>Search</source><translation>Поиск</translation></message>
         <message><source>Byte offset</source><translation>Смещение в байтах</translation></message>
         <message><source>Byte offset (decimal or 0x…)</source><translation>Смещение (десятичное или 0x…)</translation></message>
@@ -101,52 +100,12 @@
     <context>
         <name>CopyRedesign</name>
         <message>
-            <source>Conflict details</source>
-            <translation>Подробнее о конфликте</translation>
-        </message>
-        <message>
-            <source>From: %1</source>
-            <translation>Из: %1</translation>
-        </message>
-        <message>
-            <source>Destination folder</source>
-            <translation>Папка назначения</translation>
-        </message>
-        <message>
-            <source>Choose…</source>
-            <translation>Выбрать…</translation>
-        </message>
-        <message>
-            <source>Other panel</source>
-            <translation>Другая панель</translation>
-        </message>
-        <message>
-            <source>Name at destination</source>
-            <translation>Имя в назначении</translation>
-        </message>
-        <message>
-            <source>Select one or more items.</source>
-            <translation>Выберите один или несколько объектов.</translation>
-        </message>
-        <message>
             <source>Choose a destination.</source>
             <translation>Выберите назначение.</translation>
         </message>
         <message>
-            <source>The destination is invalid.</source>
-            <translation>Недопустимое назначение.</translation>
-        </message>
-        <message>
             <source>Not a folder: %1</source>
             <translation>Этот путь не является папкой: %1</translation>
-        </message>
-        <message>
-            <source>Enter a file or folder name.</source>
-            <translation>Введите имя файла или папки.</translation>
-        </message>
-        <message>
-            <source>The destination is read-only.</source>
-            <translation>Назначение доступно только для чтения.</translation>
         </message>
         <message>
             <source>The folder is read-only: %1</source>
@@ -155,30 +114,6 @@
         <message>
             <source>Cannot access folder: %1</source>
             <translation>Нет доступа к папке: %1</translation>
-        </message>
-        <message>
-            <source>Choose another destination or change the name.</source>
-            <translation>Выберите другое назначение или измените имя.</translation>
-        </message>
-        <message>
-            <source>Two items have the same name. Transfer them separately.</source>
-            <translation>У двух объектов одинаковое имя. Обработайте их по отдельности.</translation>
-        </message>
-        <message>
-            <source>A link occupies the destination. Choose another location.</source>
-            <translation>На месте назначения находится ссылка. Выберите другое место.</translation>
-        </message>
-        <message>
-            <source>A file and a folder have the same name here. Choose another location.</source>
-            <translation>Здесь у файла и папки одинаковое имя. Выберите другое место.</translation>
-        </message>
-        <message>
-            <source>Selected: %1</source>
-            <translation>Выбрано: %1</translation>
-        </message>
-        <message>
-            <source>Show selected items</source>
-            <translation>Показать выбранные объекты</translation>
         </message>
     </context>
     <context>
@@ -222,7 +157,6 @@
         <message><source>Archive %1</source><translation>Архив %1</translation></message>
         <message><source>Parent archive entry %1</source><translation>Запись во внешнем архиве %1</translation></message>
         <message><source>Unopened archive</source><translation>Неоткрытый архив</translation></message>
-        <message><source>Comment</source><translation>Комментарий</translation></message>
         <message><source>(stored metadata)</source><translation>(из метаданных)</translation></message>
         <message><source>Reported packed size (may be partial)</source><translation>Сжатый размер по данным источника (может быть неполным)</translation></message>
         <message><source>Reported size (may be partial)</source><translation>Размер по данным источника (может быть неполным)</translation></message>
@@ -252,12 +186,7 @@
             <translation>Дата выпуска 7-Zip: %1</translation>
         </message>
         <message>
-            <location line="-78" />
-            <source>7-Zip license</source>
-            <translation>Лицензия 7-Zip</translation>
-        </message>
-        <message>
-            <location line="+70" />
+            <location line="-8" />
             <source>About PocketZip</source>
             <translation>О программе PocketZip</translation>
         </message>
@@ -318,22 +247,6 @@
             </translation>
         </message>
         <message>
-            <source>Additional options</source>
-            <translation>Дополнительно</translation>
-        </message>
-        <message>
-            <source>Expert options…</source>
-            <translation>Экспертные параметры…</translation>
-        </message>
-        <message>
-            <source>Expert options</source>
-            <translation>Экспертные параметры</translation>
-        </message>
-        <message>
-            <source>Apply</source>
-            <translation>Применить</translation>
-        </message>
-        <message>
             <source>Sources</source>
             <translation>Источники</translation>
         </message>
@@ -342,12 +255,7 @@
             <translation>Этот формат не поддерживает защиту паролем. Выберите другой формат или отключите защиту паролем.</translation>
         </message>
         <message>
-            <location filename="../src/dialogs/compress/createarchivedialog_language.cpp" line="+60" />
-            <source>Metadata settings…</source>
-            <translation>Настройки метаданных…</translation>
-        </message>
-        <message>
-            <location line="-11" />
+            <location filename="../src/dialogs/compress/createarchivedialog_language.cpp" line="+49" />
             <source>Password</source>
             <translation>Пароль</translation>
         </message>
@@ -401,26 +309,12 @@
             <translation>Параметры файлов</translation>
         </message>
         <message>
-            <source>Method properties</source>
-            <translation>Параметры метода</translation>
-        </message>
-        <message>
             <source>Metadata and time</source>
             <translation>Метаданные и время</translation>
         </message>
         <message>
-            <location line="+4" />
-            <source>Split to volumes</source>
-            <translation>Разделение на тома</translation>
-        </message>
-        <message>
-            <location line="+4" />
-            <source>Command-line settings</source>
-            <translation>Параметры командной строки</translation>
-        </message>
-        <message>
             <location filename="../src/dialogs/extract/ExtractDialog.cpp" line="+332" />
-            <location filename="../src/dialogs/compress/createarchivedialog_advanced.cpp" line="+126" />
+            <location filename="../src/dialogs/compress/createarchivedialog_advanced.cpp" line="+134" />
             <source>Modified</source>
             <translation>Изменено</translation>
         </message>
@@ -465,11 +359,6 @@
             <location line="+2" />
             <source>Links</source>
             <translation>Ссылки</translation>
-        </message>
-        <message>
-            <location line="+100" />
-            <source>Format options</source>
-            <translation>Параметры формата</translation>
         </message>
     </context>
     <context>
@@ -622,25 +511,6 @@
         </message>
     </context>
     <context>
-        <name>BrowseDialog2</name>
-        <message>
-            <location filename="../src/dialogs/browse/BrowseDialog2.cpp" line="+725" />
-            <source>Could not open the temporary item.</source>
-            <translation>Не удалось открыть временный объект.</translation>
-        </message>
-        <message>
-            <location line="-161" />
-            <location line="+227" />
-            <source>Link opening was blocked by PocketZip.</source>
-            <translation>Открытие ссылки заблокировано PocketZip.</translation>
-        </message>
-        <message>
-            <location line="-478" />
-            <source>This temporary item is active, protected, or no longer owned. Refresh the list.</source>
-            <translation>Этот временный объект используется, защищён или больше не принадлежит приложению. Обновите список.</translation>
-        </message>
-    </context>
-    <context>
         <name>CommandMenus</name>
         <message><source>Preview</source><translation>Посмотреть</translation></message>
         <message><source>Paste into folder</source><translation>Вставить в папку</translation></message>
@@ -659,10 +529,6 @@
         <message>
             <source>Computer</source>
             <translation>Компьютер</translation>
-        </message>
-        <message>
-            <source>Refresh automatically</source>
-            <translation>Обновлять автоматически</translation>
         </message>
         <message>
             <source>Ascending</source>
@@ -691,13 +557,7 @@
             <translation>Контрольные суммы</translation>
         </message>
         <message>
-            <location line="+71" />
-            <location line="+14" />
-            <source>Time format</source>
-            <translation>Формат времени</translation>
-        </message>
-        <message>
-            <location line="+148" />
+            <location line="+233" />
             <source>Presentation</source>
             <translation>Представление</translation>
         </message>
@@ -712,12 +572,7 @@
             <translation>Открыть как</translation>
         </message>
         <message>
-            <location line="+9" />
-            <source>Create</source>
-            <translation>Создать</translation>
-        </message>
-        <message>
-            <location line="+10" />
+            <location line="+19" />
             <source>More</source>
             <translation>Ещё</translation>
         </message>
@@ -862,28 +717,7 @@
     <context>
         <name>DialogRedesign</name>
         <message>
-            <source>Retry</source>
-            <translation>Повторить</translation>
-        </message>
-        <message>
-            <location filename="../src/dialogs/edit/EditDialog.cpp" line="+42" />
-            <location filename="../src/dialogs/listview/ListViewDialog.cpp" line="+106" />
-            <location filename="../src/benchmark/qtbenchmarkcontrols.cpp" line="+148" />
-            <source>Copy</source>
-            <translation>Копировать</translation>
-        </message>
-        <message>
-            <location filename="../src/dialogs/overwrite/OverwriteDialog.cpp" line="+160" />
-            <source>Existing file</source>
-            <translation>Существующий файл</translation>
-        </message>
-        <message>
-            <location line="+3" />
-            <source>Incoming file</source>
-            <translation>Новый файл</translation>
-        </message>
-        <message>
-            <location line="+28" />
+            <location filename="../src/dialogs/overwrite/OverwriteDialog.cpp" line="+191" />
             <source>Replace</source>
             <translation>Заменить</translation>
         </message>
@@ -893,60 +727,20 @@
             <translation>Пропустить</translation>
         </message>
         <message>
-            <location line="+3" />
-            <source>Replace all</source>
-            <translation>Заменить все</translation>
-        </message>
-        <message>
-            <location line="+3" />
-            <source>Skip all</source>
-            <translation>Пропустить все</translation>
-        </message>
-        <message>
             <location filename="../src/dialogs/password/PasswordDialog.cpp" line="+34" />
             <source>Continue</source>
             <translation>Продолжить</translation>
         </message>
         <message>
-            <location filename="../src/dialogs/split/SplitDialog.cpp" line="+42" />
-            <source>Split</source>
-            <translation>Разделить</translation>
-        </message>
-        <message>
-            <location filename="../src/fileops/links/qtlinkcontrols.cpp" line="+156" />
-            <source>Create link</source>
-            <translation>Создать ссылку</translation>
-        </message>
-        <message>
-            <location filename="../src/dialogs/combo/ComboDialog.cpp" line="+86" />
-            <source>Create</source>
-            <translation>Создать</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>Select</source>
-            <translation>Выделить</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>Deselect</source>
-            <translation>Снять выделение</translation>
-        </message>
-        <message>
-            <location filename="../src/dialogs/combo/ComboDialog.cpp" line="+2" />
-            <location filename="../src/dialogs/compress/qtcompressoptionscontrols.cpp" line="-17" />
+            <location filename="../src/dialogs/combo/ComboDialog.cpp" line="+92" />
+            <location filename="../src/dialogs/compress/qtcompressoptionscontrols.cpp" line="+83" />
             <source>Save</source>
             <translation>Сохранить</translation>
         </message>
         <message>
-            <location filename="../src/dialogs/listview/ListViewDialog.cpp" line="+9" />
+            <location filename="../src/dialogs/listview/ListViewDialog.cpp" line="+115" />
             <source>Open</source>
             <translation>Открыть</translation>
-        </message>
-        <message>
-            <location filename="../src/ui/progress/qtprogresscontrols.cpp" line="+179" />
-            <source>Details</source>
-            <translation>Подробности</translation>
         </message>
         <message>
             <location filename="../src/dialogs/about/AboutDialog.cpp" line="-18" />
@@ -1012,29 +806,9 @@
     <context>
         <name>FSFolder</name>
         <message>
-            <location filename="../src/filemanager/providers/FSFolder.cpp" line="+881" />
-            <source>Could not create file: %1</source>
-            <translation>Не удалось создать файл: %1</translation>
-        </message>
-        <message>
-            <location line="-9" />
-            <source>Could not create folder: %1</source>
-            <translation>Не удалось создать папку: %1</translation>
-        </message>
-        <message>
-            <location line="+45" />
-            <source>Could not delete selected items.</source>
-            <translation>Не удалось удалить выбранные объекты.</translation>
-        </message>
-        <message>
-            <location line="+85" />
+            <location filename="../src/filemanager/providers/FSFolder.cpp" line="+1002" />
             <source>Could not delete: </source>
             <translation>Не удалось удалить: </translation>
-        </message>
-        <message>
-            <location line="-112" />
-            <source>Could not rename item: %1</source>
-            <translation>Не удалось переименовать объект: %1</translation>
         </message>
     </context>
     <context>
@@ -1224,29 +998,11 @@
             <translation>%1 Б</translation>
         </message>
         <message>
-            <location line="+1" />
-            <source>Delete this number of items: %1?</source>
-            <translation>Удалить объекты в количестве %1?</translation>
-        </message>
-        <message>
-            <location line="+2" />
+            <location line="+3" />
             <source>Specified volume size: %1 B.
 Are you sure you want to split archive into such volumes?</source>
             <translation>Указанный размер тома: %1 Б.
 Вы действительно хотите разбить архив на такие тома?</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>Split file into this number of volumes: %1?</source>
-            <translation>Разбить файл на указанное количество томов: %1?</translation>
-        </message>
-    </context>
-    <context>
-        <name>MemDialog</name>
-        <message>
-            <location filename="../src/dialogs/mem/MemDialog.cpp" line="+215" />
-            <source>File: %1</source>
-            <translation>Файл: %1</translation>
         </message>
     </context>
     <context>
@@ -1260,11 +1016,6 @@ Are you sure you want to split archive into such volumes?</source>
             <location line="+3" />
             <source>GB</source>
             <translation>ГБ</translation>
-        </message>
-        <message>
-            <location filename="../src/dialogs/mem/MemDialog.cpp" line="-14" />
-            <source>%1 GB : %2</source>
-            <translation>%1 ГБ : %2</translation>
         </message>
         <message>
             <location filename="../src/dialogs/compress/CompressDialog.cpp" line="+109" />
@@ -1372,7 +1123,7 @@ Are you sure you want to split archive into such volumes?</source>
     <context>
         <name>PanelSelection</name>
         <message numerus="yes">
-            <location filename="../src/localization/qtlanguageservices.cpp" line="-84" />
+            <location filename="../src/localization/qtlanguageservices.cpp" line="-82" />
             <source>Selected objects: %Ln</source>
             <translation>
                 <numerusform>Выбран %Ln объект</numerusform>
@@ -1422,21 +1173,6 @@ Are you sure you want to split archive into such volumes?</source>
             <translation>Некорректное сообщение операции.</translation>
         </message>
         <message>
-            <location line="+5" />
-            <source>Operation message is too large.</source>
-            <translation>Сообщение операции слишком велико.</translation>
-        </message>
-        <message>
-            <location line="+27" />
-            <source>Invalid operation frame size.</source>
-            <translation>Некорректный размер сообщения операции.</translation>
-        </message>
-        <message>
-            <location line="+10" />
-            <source>Unsupported or malformed operation message.</source>
-            <translation>Неподдерживаемое или повреждённое сообщение операции.</translation>
-        </message>
-        <message>
             <location filename="../src/operations/qtoperationprocess.cpp" line="+94" />
             <source>An operation process is already running.</source>
             <translation>Процесс операции уже запущен.</translation>
@@ -1472,12 +1208,7 @@ Are you sure you want to split archive into such volumes?</source>
             <translation>Нельзя повторно использовать наблюдатель операции.</translation>
         </message>
         <message>
-            <location line="+4" />
-            <source>Expected an operation job.</source>
-            <translation>Ожидалось задание операции.</translation>
-        </message>
-        <message>
-            <location line="+77" />
+            <location line="+81" />
             <source>Could not transfer the operation job.</source>
             <translation>Не удалось передать задание операции.</translation>
         </message>
@@ -1500,11 +1231,6 @@ Are you sure you want to split archive into such volumes?</source>
             <location line="+5" />
             <source>Operation process exited without a complete result.</source>
             <translation>Процесс операции завершился без передачи полного результата.</translation>
-        </message>
-        <message>
-            <location filename="../src/operations/qtoperationendpoint.cpp" line="+154" />
-            <source>Expected one operation job.</source>
-            <translation>Ожидалось одно задание операции.</translation>
         </message>
     </context>
     <context>
@@ -1550,17 +1276,7 @@ Are you sure you want to split archive into such volumes?</source>
             <translation>Выберите, где хранить временные файлы при работе с архивами.</translation>
         </message>
         <message>
-            <location line="+4" />
-            <source>Applications for viewing and editing archived files.</source>
-            <translation>Программы для просмотра и редактирования файлов из архива.</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>You can specify an application and command-line arguments.</source>
-            <translation>Можно указать программу и аргументы командной строки.</translation>
-        </message>
-        <message>
-            <location line="-13" />
+            <location line="-7" />
             <source>Opening files</source>
             <translation>Открытие файлов</translation>
         </message>
@@ -1570,12 +1286,7 @@ Are you sure you want to split archive into such volumes?</source>
             <translation>Память</translation>
         </message>
         <message>
-            <location line="+6" />
-            <source>Applications</source>
-            <translation>Приложения</translation>
-        </message>
-        <message>
-            <location line="+6" />
+            <location line="+12" />
             <source>File list</source>
             <translation>Список файлов</translation>
         </message>
@@ -1591,17 +1302,7 @@ Are you sure you want to split archive into such volumes?</source>
             <translation>Сохранить</translation>
         </message>
         <message>
-            <location filename="../src/settings/qtfmoptionslayout.cpp" line="-160" />
-            <source>Display</source>
-            <translation>Отображение</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Controls</source>
-            <translation>Управление</translation>
-        </message>
-        <message>
-            <location line="-45" />
+            <location filename="../src/settings/qtfmoptionslayout.cpp" line="-204" />
             <source>Limit memory when extracting large archives.</source>
             <translation>Ограничьте использование памяти при распаковке больших архивов.</translation>
         </message>
@@ -2752,16 +2453,6 @@ Check charset encoding and -scs switch.</source>
             <translation>Нельзя копировать файлы в самих себя</translation>
         </message>
         <message>
-            <location filename="../src/dialogs/link/LinkDialog.cpp" line="+52" />
-            <source>Cannot reproduce reparse point</source>
-            <translation>Не удалось воссоздать точку повторного анализа</translation>
-        </message>
-        <message>
-            <location line="+5" />
-            <source>mismatch for reproduced reparse point</source>
-            <translation>Воссозданная точка повторного анализа отличается от исходной</translation>
-        </message>
-        <message>
             <location filename="../src/archive/agent/UpdateCallbackAgent.cpp" line="+73" />
             <source>WARNING: </source>
             <translation>ПРЕДУПРЕЖДЕНИЕ: </translation>
@@ -2769,118 +2460,16 @@ Check charset encoding and -scs switch.</source>
         <message>
             <location line="+20" />
             <location filename="../src/filemanager/ExtractCallback.cpp" line="+282" />
-            <location filename="../src/dialogs/link/LinkDialog.cpp" line="+51" />
+            <location filename="../src/dialogs/link/LinkDialog.cpp" line="+108" />
             <location line="+31" />
             <location filename="../src/benchmark/BenchmarkDialog.cpp" line="-972" />
             <source>ERROR: </source>
             <translation>ОШИБКА: </translation>
         </message>
         <message>
-            <location filename="../src/dialogs/link/LinkDialog.cpp" line="+112" />
-            <source>Incorrect link type</source>
-            <translation>Неверный тип ссылки</translation>
-        </message>
-        <message>
-            <location line="+12" />
-            <source>WARNING: reparse point will hide the data of existing file</source>
-            <translation>ПРЕДУПРЕЖДЕНИЕ: точка повторной обработки скроет данные существующего файла</translation>
-        </message>
-        <message>
-            <location line="+13" />
-            <source>Incorrect link</source>
-            <translation>Неверная ссылка</translation>
-        </message>
-        <message>
-            <location line="+7" />
-            <source>Internal conversion error</source>
-            <translation>Внутренняя ошибка преобразования</translation>
-        </message>
-        <message>
             <location filename="../src/filemanager/panels/PanelDrag.cpp" line="+183" />
             <source>Can't create temp folder</source>
             <translation>Не удалось создать временную папку</translation>
-        </message>
-        <message>
-            <location filename="../src/filemanager/panels/PanelSplitFile.cpp" line="+31" />
-            <source>File write error</source>
-            <translation>Ошибка записи файла</translation>
-        </message>
-        <message>
-            <location line="+302" />
-            <source>Cannot find file</source>
-            <translation>Не удалось найти файл</translation>
-        </message>
-        <message>
-            <location line="+92" />
-            <source>No data</source>
-            <translation>Нет данных</translation>
-        </message>
-        <message>
-            <location filename="../src/filemanager/VerCtrl.cpp" line="+100" />
-            <source>Write error</source>
-            <translation>Ошибка записи</translation>
-        </message>
-        <message>
-            <location line="+79" />
-            <source>File is not read-only</source>
-            <translation>Файл не защищён от записи</translation>
-        </message>
-        <message>
-            <location line="+82" />
-            <source>File is read-only</source>
-            <translation>Файл доступен только для чтения</translation>
-        </message>
-        <message>
-            <location line="+7" />
-            <source>Same data, but different timestamps.
-Use `Revert` to recover timestamp.</source>
-            <translation>Данные совпадают, но время изменения различается.
-Чтобы восстановить время изменения, отмените изменения файла.</translation>
-        </message>
-        <message>
-            <location line="+58" />
-            <source>No file to revert</source>
-            <translation>Нет файла для отмены изменений</translation>
-        </message>
-        <message>
-            <location filename="../src/benchmark/BenchmarkDialog.cpp" line="+434" />
-            <source>Can't create thread</source>
-            <translation>Не удалось создать поток</translation>
-        </message>
-        <message>
-            <location line="+12" />
-            <source>Stop for restart ...</source>
-            <translation>Остановка для перезапуска…</translation>
-        </message>
-        <message>
-            <location line="+22" />
-            <source>Stop ...</source>
-            <translation>Остановка…</translation>
-        </message>
-        <message>
-            <location line="+13" />
-            <source>Cancel ...</source>
-            <translation>Отмена…</translation>
-        </message>
-        <message>
-            <location line="+170" />
-            <source>Thread Wait Error</source>
-            <translation>Ошибка ожидания потока</translation>
-        </message>
-        <message>
-            <location line="+29" />
-            <source>Decoding error</source>
-            <translation>Ошибка декодирования</translation>
-        </message>
-        <message>
-            <location line="+3" />
-            <source>Can't find pocketzip-codecs.dll</source>
-            <translation>Не удалось найти pocketzip-codecs.dll</translation>
-        </message>
-        <message>
-            <location line="+627" />
-            <source>The flaw in benchmark thread code</source>
-            <translation>Внутренняя ошибка потока бенчмарка</translation>
         </message>
         <message>
             <location filename="../src/dialogs/compress/CompressDialog.cpp" line="-1130" />
@@ -2907,12 +2496,6 @@ Use `Revert` to recover timestamp.</source>
             <location line="+1" />
             <source>Cannot open the file as expected archive type</source>
             <translation>Не удалось открыть файл как архив ожидаемого типа</translation>
-        </message>
-        <message>
-            <location filename="../src/filemanager/panels/PanelOperations.cpp" line="+161" />
-            <location line="+7" />
-            <source>Set Comment Error</source>
-            <translation>Ошибка записи комментария</translation>
         </message>
         <message>
             <location filename="../src/archive/agent/ArchiveFolderOut.cpp" line="+271" />
@@ -3573,60 +3156,14 @@ Do you want to update it in the archive?</source>
         </message>
     </context>
     <context>
-        <name>mainwindow</name>
-        <message>
-            <location filename="../src/filemanager/window/mainwindow.cpp" line="+175" />
-            <source> %1 items</source>
-            <translation> %1 объектов</translation>
-        </message>
-        <message>
-            <location line="+13" />
-            <source>%1 items</source>
-            <translation>%1 объектов</translation>
-        </message>
-        <message>
-            <location line="+34" />
-            <source>Could not read folder.</source>
-            <translation>Не удалось прочитать папку.</translation>
-        </message>
-        <message>
-            <location line="-58" />
-            <source>Shown: %1 items…</source>
-            <translation>Показано: %1 объектов…</translation>
-        </message>
-    </context>
-    <context>
         <name>mainwindow_archive_transfer</name>
         <message>
-            <source>The destination archive was restored.</source>
-            <translation>Целевой архив восстановлен.</translation>
-        </message>
-        <message>
-            <source>Source removal did not finish cleanly. The destination copy was retained; check both archives.</source>
-            <translation>Удаление из исходного архива завершилось с ошибкой. Копия в целевом архиве сохранена; проверьте оба архива.</translation>
-        </message>
-        <message>
-            <location filename="../src/filemanager/window/mainwindow_archive_transfer.cpp" line="+79" />
-            <source>Could not roll back destination archive. Check both archives.</source>
-            <translation>Не удалось откатить целевой архив. Проверьте оба архива.</translation>
-        </message>
-        <message>
-            <location line="-33" />
-            <source>Could not save destination archive for rollback.</source>
-            <translation>Не удалось сохранить целевой архив для отката.</translation>
-        </message>
-        <message>
-            <location line="+59" />
+            <location filename="../src/filemanager/window/mainwindow_archive_transfer.cpp" line="+105" />
             <source>Items copied into the archive.</source>
             <translation>Объекты скопированы в архив.</translation>
         </message>
         <message>
-            <location line="-2" />
-            <source>Items moved between archives.</source>
-            <translation>Объекты перемещены между архивами.</translation>
-        </message>
-        <message>
-            <location line="-74" />
+            <location line="-76" />
             <source>Transfer between these archives is unavailable.</source>
             <translation>Перенос между этими архивами недоступен.</translation>
         </message>
@@ -3634,12 +3171,7 @@ Do you want to update it in the archive?</source>
     <context>
         <name>mainwindow_archivecommands</name>
         <message>
-            <location filename="../src/filemanager/window/mainwindow_archivecommands.cpp" line="+244" />
-            <source>Could not create destination folder: %1</source>
-            <translation>Не удалось создать папку назначения: %1</translation>
-        </message>
-        <message>
-            <location line="+31" />
+            <location filename="../src/filemanager/window/mainwindow_archivecommands.cpp" line="+275" />
             <source>Extraction completed with errors.</source>
             <translation>Извлечение завершено с ошибками.</translation>
         </message>
@@ -3671,12 +3203,7 @@ Do you want to update it in the archive?</source>
             <translation>Не удалось открыть архив</translation>
         </message>
         <message>
-            <location filename="../src/filemanager/window/mainwindow_archiveopening.cpp" line="+116" />
-            <source>Archive opened.</source>
-            <translation>Архив открыт.</translation>
-        </message>
-        <message>
-            <location line="-44" />
+            <location filename="../src/filemanager/window/mainwindow_archiveopening.cpp" line="+72" />
             <source>File not found: </source>
             <translation>Файл не найден: </translation>
         </message>
@@ -3702,43 +3229,9 @@ Do you want to update it in the archive?</source>
         </message>
     </context>
     <context>
-        <name>mainwindow_backendevents</name>
-        <message>
-            <source>Source items were kept because complete extraction could not be confirmed.</source>
-            <translation>Исходные объекты сохранены, поскольку полнота извлечения не подтверждена.</translation>
-        </message>
-        <message>
-            <source>Files were extracted, but source removal did not finish cleanly. Check the source archive. </source>
-            <translation>Файлы извлечены, но удаление из исходного архива завершилось с ошибкой. Проверьте исходный архив. </translation>
-        </message>
-        <message>
-            <location filename="../src/filemanager/window/mainwindow_backendevents.cpp" line="+101" />
-            <source>Files extracted but not deleted from archive. </source>
-            <translation>Файлы извлечены, но не удалены из архива. </translation>
-        </message>
-        <message>
-            <location line="-2" />
-            <source>Items moved out of archive.</source>
-            <translation>Объекты перемещены из архива.</translation>
-        </message>
-    </context>
-    <context>
-        <name>mainwindow_columns</name>
-        <message>
-            <location filename="../src/filemanager/window/mainwindow_columns.cpp" line="+24" />
-            <source>Order</source>
-            <translation>Порядок</translation>
-        </message>
-    </context>
-    <context>
         <name>mainwindow_filelist</name>
         <message>
-            <location filename="../src/filemanager/window/mainwindow_filelist.cpp" line="+135" />
-            <source>Could not read folder.</source>
-            <translation>Не удалось прочитать папку.</translation>
-        </message>
-        <message>
-            <location line="-107" />
+            <location filename="../src/filemanager/window/mainwindow_filelist.cpp" line="+28" />
             <source>Folder not found: </source>
             <translation>Папка не найдена: </translation>
         </message>
@@ -3756,17 +3249,7 @@ Do you want to update it in the archive?</source>
             <translation>Объекты скопированы в архив.</translation>
         </message>
         <message>
-            <location line="-2" />
-            <source>Items moved into the archive.</source>
-            <translation>Объекты перемещены в архив.</translation>
-        </message>
-        <message>
-            <location line="-106" />
-            <source>Source extraction is unavailable for this archive.</source>
-            <translation>Исходное извлечение для этого архива недоступно.</translation>
-        </message>
-        <message>
-            <location line="-160" />
+            <location line="-268" />
             <location line="+193" />
             <source>The destination folder is unavailable.</source>
             <translation>Папка назначения недоступна.</translation>
@@ -3780,12 +3263,7 @@ Do you want to update it in the archive?</source>
     <context>
         <name>mainwindow_language</name>
         <message>
-            <location filename="../src/filemanager/window/mainwindow_language.cpp" line="-83" />
-            <source>Order</source>
-            <translation>Порядок</translation>
-        </message>
-        <message>
-            <location line="+16" />
+            <location filename="../src/filemanager/window/mainwindow_language.cpp" line="-67" />
             <source>Parent folder</source>
             <translation>Родительская папка</translation>
         </message>
@@ -3797,12 +3275,7 @@ Do you want to update it in the archive?</source>
             <translation>Вперёд</translation>
         </message>
         <message>
-            <location filename="../src/filemanager/window/mainwindow_menus.cpp" line="-313" />
-            <source>Archive</source>
-            <translation>Архив</translation>
-        </message>
-        <message>
-            <location line="+27" />
+            <location filename="../src/filemanager/window/mainwindow_menus.cpp" line="-286" />
             <source>Back</source>
             <translation>Назад</translation>
         </message>
@@ -3831,12 +3304,7 @@ Do you want to update it in the archive?</source>
             <translation>Список файлов</translation>
         </message>
         <message>
-            <location line="+52" />
-            <source>Parent folder</source>
-            <translation>Родительская папка</translation>
-        </message>
-        <message>
-            <location line="-224" />
+            <location line="-172" />
             <source>Path to folder or archive</source>
             <translation>Путь к папке или архиву</translation>
         </message>
@@ -4015,32 +3483,7 @@ Do you want to update it in the archive?</source>
     <context>
         <name>qtfilemanagershellmenu</name>
         <message>
-            <location filename="../src/filemanager/qtfilemanagershellmenu.cpp" line="+173" />
-            <source>Open archive in new window</source>
-            <translation>Открыть архив в новом окне</translation>
-        </message>
-        <message>
-            <location line="+13" />
-            <source>Open in new window as</source>
-            <translation>Открыть в новом окне как</translation>
-        </message>
-        <message>
-            <location line="-7" />
-            <source>Parse file as archive (#)</source>
-            <translation>Разобрать файл как архив (#)</translation>
-        </message>
-        <message>
-            <location line="+4" />
-            <source>Scan every byte (#:e)</source>
-            <translation>Поиск с каждого байта (#:e)</translation>
-        </message>
-        <message>
-            <location line="-7" />
-            <source>Single archive layer (*)</source>
-            <translation>Один уровень архива (*)</translation>
-        </message>
-        <message>
-            <location line="+118" />
+            <location filename="../src/filemanager/qtfilemanagershellmenu.cpp" line="+294" />
             <source>System actions</source>
             <translation>Системные действия</translation>
         </message>
@@ -4200,14 +3643,6 @@ Do you want to update it in the archive?</source>
         </message>
     </context>
     <context>
-        <name>qtlinkcontrols</name>
-        <message>
-            <location filename="../src/fileops/links/qtlinkcontrols.cpp" line="-74" />
-            <source>This link type is available only on Windows.</source>
-            <translation>Этот тип ссылки доступен только в Windows.</translation>
-        </message>
-    </context>
-    <context>
         <name>qtprogramfilemenu</name>
         <message>
             <location filename="../src/filemanager/qtprogramfilemenu.cpp" line="+17" />
@@ -4218,124 +3653,6 @@ Do you want to update it in the archive?</source>
             <location line="+4" />
             <source>Open in external application</source>
             <translation>Открыть во внешнем приложении</translation>
-        </message>
-        <message>
-            <location line="+8" />
-            <source>Parse file as archive (#)</source>
-            <translation>Разобрать файл как архив (#)</translation>
-        </message>
-        <message>
-            <location line="-1" />
-            <source>Single archive layer (*)</source>
-            <translation>Один уровень архива (*)</translation>
-        </message>
-    </context>
-    <context>
-        <name>qttempbrowsepresentation</name>
-        <message>
-            <location filename="../src/platform/temp/qttempbrowsepresentation.cpp" line="+304" />
-            <source>In use by an active operation or session</source>
-            <translation>Используется текущей операцией или сеансом</translation>
-        </message>
-        <message>
-            <location line="-187" />
-            <source>Parent folder</source>
-            <translation>Родительская папка</translation>
-        </message>
-        <message>
-            <location line="+190" />
-            <source>Protected: external application completion is unconfirmed</source>
-            <translation>Защищён: завершение внешнего приложения не подтверждено</translation>
-        </message>
-        <message>
-            <location line="+34" />
-            <source>PocketZip owned temporary files</source>
-            <translation>Временные файлы PocketZip</translation>
-        </message>
-        <message>
-            <location line="+4" />
-            <source>No PocketZip temporary files</source>
-            <translation>Нет временных файлов PocketZip</translation>
-        </message>
-        <message>
-            <location line="-221" />
-            <source>Temporary folder</source>
-            <translation>Временная папка</translation>
-        </message>
-    </context>
-    <context>
-        <name>volumeoperations</name>
-        <message>
-            <location filename="../src/fileops/volumes/volumeoperations.cpp" line="+227" />
-            <source>Could not save combined file.</source>
-            <translation>Не удалось сохранить объединённый файл.</translation>
-        </message>
-        <message>
-            <location line="-53" />
-            <source>Could not save part: %1</source>
-            <translation>Не удалось сохранить часть: %1</translation>
-        </message>
-        <message>
-            <location line="+19" />
-            <source>Destination folder is unavailable or the file already exists.</source>
-            <translation>Папка назначения недоступна или файл уже существует.</translation>
-        </message>
-        <message>
-            <location line="-42" />
-            <source>File or volume size is unavailable for splitting.</source>
-            <translation>Файл или размер тома недоступен для разделения.</translation>
-        </message>
-        <message>
-            <location line="+70" />
-            <source>File part changed: %1</source>
-            <translation>Часть файла изменилась: %1</translation>
-        </message>
-        <message>
-            <location line="-138" />
-            <location line="+45" />
-            <location line="+77" />
-            <source>File part is unavailable: %1</source>
-            <translation>Часть файла недоступна: %1</translation>
-        </message>
-        <message>
-            <location line="-129" />
-            <source>No data</source>
-            <translation>Нет данных</translation>
-        </message>
-        <message>
-            <location line="+43" />
-            <source>Volume operation failed</source>
-            <translation>Не удалось выполнить операцию с томами</translation>
-        </message>
-        <message>
-            <location line="+118" />
-            <source>File split.</source>
-            <translation>Файл разделён.</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Files combined.</source>
-            <translation>Файлы объединены.</translation>
-        </message>
-        <message>
-            <location line="-115" />
-            <source>Operation canceled.</source>
-            <translation>Операция отменена.</translation>
-        </message>
-        <message>
-            <location line="-33" />
-            <source>Part sizes are unavailable or too large.</source>
-            <translation>Размер частей недоступен или слишком велик.</translation>
-        </message>
-        <message>
-            <location line="+80" />
-            <source>Source file changed while splitting.</source>
-            <translation>Исходный файл изменился во время разделения.</translation>
-        </message>
-        <message>
-            <location line="-26" />
-            <source>Volume size must be positive.</source>
-            <translation>Размер тома должен быть положительным.</translation>
         </message>
     </context>
     <context>
@@ -4353,14 +3670,6 @@ Do you want to update it in the archive?</source>
         <message>
             <source>Cancel</source>
             <translation>Отмена</translation>
-        </message>
-        <message>
-            <source>Temporary cache</source>
-            <translation>Временный кеш</translation>
-        </message>
-        <message>
-            <source>Checking file access…</source>
-            <translation>Проверка доступа к файлам…</translation>
         </message>
         <message>
             <source>Reading folder tree…</source>
@@ -4425,12 +3734,6 @@ Do you want to update it in the archive?</source>
             <location line="+40" />
             <source>Mount path</source>
             <translation>Путь подключения</translation>
-        </message>
-        <message>
-            <location line="-40" />
-            <location line="+40" />
-            <source>Status</source>
-            <translation>Состояние</translation>
         </message>
         <message>
             <location line="-31" />
@@ -4550,12 +3853,7 @@ Do you want to update it in the archive?</source>
             <translation>Отключено</translation>
         </message>
         <message>
-            <location line="+13" />
-            <source>%1 — attention required</source>
-            <translation>%1 — требуется внимание</translation>
-        </message>
-        <message>
-            <location line="+24" />
+            <location line="+37" />
             <source>Disconnect mounts before closing</source>
             <translation>Отключение перед закрытием</translation>
         </message>
@@ -4638,20 +3936,7 @@ Do you want to update it in the archive?</source>
         </message>
         <message><source>Don't Allow</source><translation>Не разрешать</translation></message>
         <message>
-            <location line="+1" />
-            <source>%1
-First requested file: %2
-Size: %3
-
-This choice applies to all files in this mount, including files extracted again after cache eviction. Cancel disables extraction until the folder is mounted again. The source remains read-only.</source>
-            <translation>%1
-Первый запрошенный файл: %2
-Размер: %3
-
-Выбор действует для всех файлов этого подключения, в том числе при повторном извлечении после очистки кеша. Отмена запрещает извлечение до следующего подключения папки. Источник останется доступным только для чтения.</translation>
-        </message>
-        <message>
-            <location line="+3" />
+            <location line="+4" />
             <source>Allow Extraction</source>
             <translation>Разрешить</translation>
         </message>
@@ -4667,19 +3952,6 @@ This choice applies to all files in this mount, including files extracted again 
         </message>
         <message>
             <location line="+3" />
-            <source>%1
-%2
-Available data: %3
-
-Data may be incomplete or have checksum errors. This choice does not repair or verify it. The source remains read-only.</source>
-            <translation>%1
-%2
-Доступно данных: %3
-
-Данные могут быть неполными или содержать ошибки контрольной суммы. Этот выбор не исправляет и не проверяет их. Источник остаётся доступным только для чтения.</translation>
-        </message>
-        <message>
-            <location line="+0" />
             <source>Use Unverified Data</source>
             <translation>Использовать данные</translation>
         </message>
@@ -4887,10 +4159,6 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
 <context>
     <name>MainWindow</name>
     <message>
-        <source>Archive</source>
-        <translation>Архив</translation>
-    </message>
-    <message>
         <source>New window</source>
         <translation>Новое окно</translation>
     </message>
@@ -4954,11 +4222,6 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
     <message><source>New tab</source><translation>Новая вкладка</translation></message>
     <message><source>The archive changed. Reopen it to see the saved changes. The previous view is available for copying.</source><translation>Архив изменился. Откройте его заново, чтобы увидеть сохранённые изменения. Из прежнего представления можно копировать файлы.</translation></message>
     <message><source>Archive unavailable: %1. You can still copy from the previous view.</source><translation>Архив недоступен: %1. Из открытого списка по-прежнему можно копировать файлы.</translation></message>
-    <message><source>The original panel is closed.</source><translation>Исходная панель закрыта.</translation></message>
-    <message><source>The original panel is busy.</source><translation>Исходная панель занята.</translation></message>
-    <message><source>Opening canceled.</source><translation>Открытие отменено.</translation></message>
-    <message><source>The location is unavailable or disconnected.</source><translation>Место недоступно или отключено.</translation></message>
-    <message><source>Could not open %1. %2</source><translation>Не удалось открыть %1. %2</translation></message>
     <message>
         <source>Archive</source>
         <translation>Архив</translation>
@@ -4970,10 +4233,6 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
     <message>
         <source>Close window</source>
         <translation>Закрыть окно</translation>
-    </message>
-    <message>
-        <source>Home</source>
-        <translation>Домашняя папка</translation>
     </message>
     <message>
         <source>Locations</source>
@@ -4988,14 +4247,6 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
         <translation>Родительская папка</translation>
     </message>
     <message>
-        <source>Downloads</source>
-        <translation>Загрузки</translation>
-    </message>
-    <message>
-        <source>Documents</source>
-        <translation>Документы</translation>
-    </message>
-    <message>
         <source>Favorites</source>
         <translation>Избранное</translation>
     </message>
@@ -5008,20 +4259,12 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
         <translation>Открыть в новой вкладке</translation>
     </message>
     <message>
-        <source>Places sidebar</source>
-        <translation>Боковая панель мест</translation>
-    </message>
-    <message>
         <source>Opening canceled: %1</source>
         <translation>Открытие отменено: %1</translation>
     </message>
     <message>
         <source>Location unavailable: %1</source>
         <translation>Расположение недоступно: %1</translation>
-    </message>
-    <message>
-        <source>Create</source>
-        <translation>Создать</translation>
     </message>
     <message>
         <source>Add to Favorites</source>
@@ -5076,7 +4319,6 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
     <message><source>Observation stopped. The external program may still be running. The temporary copy was kept.</source><translation>Наблюдение прекращено. Внешняя программа может ещё работать. Временная копия сохранена.</translation></message>
     <message><source>The archive was not fully updated. The copies were kept, but their session details could not be saved.</source><translation>Не удалось полностью обновить архив. Копии сохранены, но сведения о них записать не удалось.</translation></message>
     <message><source>Archive</source><translation>Архив</translation></message>
-    <message><source>Entry</source><translation>Запись</translation></message>
     <message><source>Temporary copy</source><translation>Временная копия</translation></message>
     <message><source>Retained archive copies</source><translation>Сохранённые копии архивов</translation></message>
     <message><source>Retained file copy</source><translation>Сохранённая копия файла</translation></message>
@@ -5084,8 +4326,6 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
     <message><source>The archive is being updated. The temporary copy is in use.</source><translation>Архив обновляется. Временная копия используется операцией.</translation></message>
     <message><source>Could not save external session details. The file was not opened.</source><translation>Не удалось сохранить сведения о внешнем сеансе. Файл не открыт.</translation></message>
     <message><source>The archive was updated, but session details could not be saved. The copy was kept.</source><translation>Архив обновлён, но сведения о сеансе сохранить не удалось. Копия сохранена.</translation></message>
-    <message><source>The archive was saved, but completing the operation failed. The copy was kept.</source><translation>Архив сохранён, но завершить операцию не удалось. Копия сохранена.</translation></message>
-    <message><source>Retained temporary copy. Confirm the external file is closed before checking changes.</source><translation>Сохранённая временная копия. Перед проверкой изменений подтвердите, что файл закрыт во внешней программе.</translation></message>
     <message>
         <location filename="../src/filemanager/window/qtexternalfiletask.cpp" line="+67" />
         <source>Preparing edited file</source>
@@ -5191,10 +4431,6 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
 </context>
 
 <context>
-    <name>qttempbrowsepresentation</name>
-    <message><source>Session details</source><translation>Сведения о сеансе</translation></message>
-</context>
-<context>
     <name>DeleteRedesign</name>
     <message><source>Could not move the item to Trash.</source><translation>Не удалось переместить объект в Корзину.</translation></message>
     <message><source>Items moved to Trash (%1 of %2)</source><translation>Перемещено в Корзину (%1 из %2)</translation></message>
@@ -5208,15 +4444,6 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
     <message><source>This source is read-only. Deletion is unavailable.</source><translation>Источник доступен только для чтения. Удаление недоступно.</translation></message>
     <message><source>Selected items: %1</source><translation>Выбрано объектов: %1</translation></message>
 </context>
-    <context>
-        <name>LicenseDocuments</name>
-        <message><source>Invalid document path in the license index.</source><translation>Недопустимый путь документа в индексе лицензий.</translation></message>
-        <message><source>The license document is unavailable.</source><translation>Документ лицензии недоступен.</translation></message>
-        <message><source>The license index could not be read.</source><translation>Не удалось прочитать индекс лицензий.</translation></message>
-        <message><source>Unnamed document</source><translation>Документ без названия</translation></message>
-        <message><source>No document is selected.</source><translation>Документ не выбран.</translation></message>
-        <message><source>The license document is not valid UTF-8 text.</source><translation>Документ лицензии содержит некорректный текст UTF-8.</translation></message>
-    </context>
     <context>
         <name>QtOperationsButton</name>
         <message><source>Done with warnings</source><translation>С предупреждениями</translation></message>
@@ -5265,8 +4492,6 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
         <message><source>Preview › Find</source><translation>Просмотр › Поиск</translation></message>
         <message><source>Preview › Go to offset</source><translation>Просмотр › Переход к смещению</translation></message>
         <message><source>Preview focused file</source><translation>Просмотреть файл под курсором</translation></message>
-        <message><source>Copy in the same folder…</source><translation>Копировать в той же папке…</translation></message>
-        <message><source>Move within the same folder…</source><translation>Переместить в той же папке…</translation></message>
         <message><source>Open current folder in other panel</source><translation>Открыть текущую папку в другой панели</translation></message>
         <message><source>Open selected folder in other panel</source><translation>Открыть выбранную папку в другой панели</translation></message>
     </context>

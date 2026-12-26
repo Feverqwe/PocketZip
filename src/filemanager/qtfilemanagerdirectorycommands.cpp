@@ -23,7 +23,8 @@ void QtFileManagerCommands::AttachDirectoryActions() {
     auto *menu = window_.findChild<QMenu *>("fileMenu");
     auto *action = menu->addAction(QString());
     action->setObjectName("calculateDirectorySizeAction");
-    QtBindLocalText(action, "ArchiveDirectory", "Calculate folder size");
+    QtBindLocalText(action, "ArchiveDirectory",
+                    QT_TRANSLATE_NOOP("ArchiveDirectory", "Calculate folder size"));
     action->setIcon(window_.style()->standardIcon(QStyle::SP_FileDialogDetailedView));
     Bind(action, CalculateDirectorySize);
 }

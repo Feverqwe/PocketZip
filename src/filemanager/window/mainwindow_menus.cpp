@@ -181,7 +181,7 @@ void MainWindow::populateSourceMenus() {
     file->addAction(createFolder_);
     file->addSeparator();
     file->addAction(exitAction_);
-    auto *archives = file->addMenu(tr("Archive"));
+    auto *archives = file->addMenu(QString());
     archives->menuAction()->setObjectName("archiveCommandsMenu");
     QtBindLocalText(archives->menuAction(), "QtWindowWorkspace",
                     QT_TRANSLATE_NOOP("QtWindowWorkspace", "Archive"));

@@ -50,7 +50,9 @@ constexpr int kMinTextSize = 8;
 constexpr int kMaxTextSize = 32;
 constexpr auto kTextSizeKey = "FilePreview/TextPointSize";
 
-QString Tr(const char *text) { return QCoreApplication::translate("FilePreview", text); }
+class FilePreview {
+    Q_DECLARE_TR_FUNCTIONS(FilePreview)
+};
 
 QString Hex(qint64 number, int width) {
     return QStringLiteral("%1").arg(number, width, 16, QLatin1Char('0')).toUpper();
@@ -194,15 +196,15 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
     resize(680, 430);
     mode_->setObjectName(QStringLiteral("previewMode"));
     auto *raw = new QToolButton(this);
-    raw->setText(Tr("Raw"));
+    raw->setText(FilePreview::tr("Raw"));
     auto *hex = new QToolButton(this);
-    hex->setText(Tr("Hex"));
+    hex->setText(FilePreview::tr("Hex"));
     raw->setCheckable(true);
     hex->setCheckable(true);
     mode_->addButton(raw, 0);
     mode_->addButton(hex, 1);
     wrap_->setObjectName(QStringLiteral("previewWrapLines"));
-    wrap_->setAccessibleName(Tr("Wrap lines"));
+    wrap_->setAccessibleName(FilePreview::tr("Wrap lines"));
     wrap_->setToolTip(wrap_->accessibleName());
     wrap_->setCheckable(true);
     wrap_->setChecked(true);
@@ -211,18 +213,18 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
     auto wrapSizePolicy = wrap_->sizePolicy();
     wrapSizePolicy.setRetainSizeWhenHidden(true);
     wrap_->setSizePolicy(wrapSizePolicy);
-    query_->setAccessibleName(Tr("Search"));
+    query_->setAccessibleName(FilePreview::tr("Search"));
     query_->setMaxLength(1024);
-    offsetInput_->setAccessibleName(Tr("Byte offset"));
-    offsetInput_->setPlaceholderText(Tr("Byte offset (decimal or 0x…)"));
+    offsetInput_->setAccessibleName(FilePreview::tr("Byte offset"));
+    offsetInput_->setPlaceholderText(FilePreview::tr("Byte offset (decimal or 0x…)"));
     content_->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     content_->setReadOnly(true);
     content_->setFrameShape(QFrame::NoFrame);
     content_->document()->setDocumentMargin(9);
     content_->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
-    content_->setAccessibleName(Tr("File contents"));
+    content_->setAccessibleName(FilePreview::tr("File contents"));
     hexView_->setObjectName(QStringLiteral("previewHex"));
-    hexView_->setAccessibleName(Tr("File contents"));
+    hexView_->setAccessibleName(FilePreview::tr("File contents"));
     hexView_->setReadOnly(true);
     hexView_->setFrameShape(QFrame::NoFrame);
     const auto addressDigits = QString::number(std::max<qint64>(0, size - 1), 16).size();
@@ -242,18 +244,18 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
         statusFont.setPointSizeF(statusFont.pointSizeF() - 1);
     status_->setFont(statusFont);
 
-    auto *find = new QPushButton(Tr("Find next"), this);
-    auto *go = new QPushButton(Tr("Go to offset"), this);
+    auto *find = new QPushButton(FilePreview::tr("Find next"), this);
+    auto *go = new QPushButton(FilePreview::tr("Go to offset"), this);
     find->setObjectName(QStringLiteral("previewFindNext"));
     go->setObjectName(QStringLiteral("previewGoToOffset"));
     query_->setObjectName(QStringLiteral("previewSearch"));
     offsetInput_->setObjectName(QStringLiteral("previewOffset"));
     status_->setObjectName(QStringLiteral("previewStatus"));
     auto *showFind = new QToolButton(this);
-    showFind->setText(Tr("Find…"));
+    showFind->setText(FilePreview::tr("Find…"));
     showFind->setObjectName(QStringLiteral("previewShowFind"));
     auto *showOffset = new QToolButton(this);
-    showOffset->setText(Tr("Offset…"));
+    showOffset->setText(FilePreview::tr("Offset…"));
     showOffset->setObjectName(QStringLiteral("previewShowOffset"));
     for (auto *button : {raw, hex, wrap_, zoom_, showFind, showOffset, previous_, next_}) {
         button->setAutoRaise(true);
@@ -265,10 +267,10 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
             "QToolButton:focus { border-color: palette(highlight); }"));
     }
     previous_->setText(QStringLiteral("‹"));
-    previous_->setAccessibleName(Tr("Previous page"));
+    previous_->setAccessibleName(FilePreview::tr("Previous page"));
     previous_->setToolTip(previous_->accessibleName());
     next_->setText(QStringLiteral("›"));
-    next_->setAccessibleName(Tr("Next page"));
+    next_->setAccessibleName(FilePreview::tr("Next page"));
     next_->setToolTip(next_->accessibleName());
     previous_->setVisible(size_ > kPageSize);
     next_->setVisible(size_ > kPageSize);
@@ -283,7 +285,7 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
         hide->setAutoRaise(true);
         hide->setStyleSheet(showFind->styleSheet());
         hide->setText(QStringLiteral("×"));
-        hide->setAccessibleName(Tr("Hide controls"));
+        hide->setAccessibleName(FilePreview::tr("Hide controls"));
         hide->setToolTip(hide->accessibleName());
         row->addWidget(hide);
         connect(hide, &QToolButton::clicked, this, &FilePreviewDialog::HideTools);
@@ -322,14 +324,16 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
     mode_->button(Read(0, qMin(size_, kPageSize), sample) && LooksLikeText(sample) ? 0 : 1)
         ->setChecked(true);
     UpdateWrap();
-    query_->setPlaceholderText(IsRaw() ? Tr("Find text") : Tr("Find bytes, e.g. 4D 5A"));
+    query_->setPlaceholderText(IsRaw() ? FilePreview::tr("Find text")
+                                       : FilePreview::tr("Find bytes, e.g. 4D 5A"));
     ShowPage(0);
     connect(mode_, &QButtonGroup::idToggled, this, [this](int, bool checked) {
         if (!checked)
             return;
         UpdateWrap();
         query_->clear();
-        query_->setPlaceholderText(IsRaw() ? Tr("Find text") : Tr("Find bytes, e.g. 4D 5A"));
+        query_->setPlaceholderText(IsRaw() ? FilePreview::tr("Find text")
+                                           : FilePreview::tr("Find bytes, e.g. 4D 5A"));
         ShowPage(offset_);
     });
     connect(query_, &QLineEdit::textChanged, this, [this] {
@@ -359,18 +363,19 @@ void FilePreviewDialog::UpdateWrap() {
 
 QMenuBar *FilePreviewDialog::SetUpMenuBar(QToolButton &findButton, QToolButton &offsetButton) {
     auto *bar = new QMenuBar(this);
-    auto *file = bar->addMenu(Tr(QT_TRANSLATE_NOOP("FilePreview", "&File")));
-    auto *edit = bar->addMenu(Tr(QT_TRANSLATE_NOOP("FilePreview", "&Edit")));
-    auto *view = bar->addMenu(Tr(QT_TRANSLATE_NOOP("FilePreview", "&View")));
+    auto *file = bar->addMenu(FilePreview::tr("&File"));
+    auto *edit = bar->addMenu(FilePreview::tr("&Edit"));
+    auto *view = bar->addMenu(FilePreview::tr("&View"));
 
-    auto *close = file->addAction(Tr("Close Preview"), this, &QDialog::reject);
+    auto *close = file->addAction(FilePreview::tr("Close Preview"), this, &QDialog::reject);
     close->setMenuRole(QAction::NoRole);
     close->setShortcuts(QKeySequence::Close);
     addAction(close);
 
     const auto addTool = [this, edit](QToolButton &button, QLineEdit *field, const char *label,
                                       const QKeySequence &shortcut) {
-        auto *action = edit->addAction(Tr(label), this, [this, field] { ShowTools(field); });
+        auto *action =
+            edit->addAction(FilePreview::tr(label), this, [this, field] { ShowTools(field); });
         action->setShortcut(shortcut);
         addAction(action);
         connect(&button, &QToolButton::clicked, action, &QAction::trigger);
@@ -383,7 +388,7 @@ QMenuBar *FilePreviewDialog::SetUpMenuBar(QToolButton &findButton, QToolButton &
     addTool(offsetButton, offsetInput_, QT_TRANSLATE_NOOP("FilePreview", "Offset…"),
             QKeySequence(QtApplicationKeys::PreviewOffset));
 
-    wrapAction_ = view->addAction(Tr("Wrap lines"));
+    wrapAction_ = view->addAction(FilePreview::tr("Wrap lines"));
     wrapAction_->setObjectName(QStringLiteral("previewWrapAction"));
     wrapAction_->setCheckable(true);
     wrapAction_->setChecked(wrap_->isChecked());
@@ -403,7 +408,7 @@ void FilePreviewDialog::SetUpTextZoom(QMenu &view) {
     ApplyTextSize();
     zoom_->setObjectName(QStringLiteral("previewTextSize"));
     zoom_->setText(QStringLiteral("Aa"));
-    zoom_->setAccessibleName(Tr("Text size"));
+    zoom_->setAccessibleName(FilePreview::tr("Text size"));
     zoom_->setToolTip(zoom_->accessibleName());
     zoom_->setPopupMode(QToolButton::InstantPopup);
     zoom_->setStyleSheet(
@@ -424,10 +429,10 @@ void FilePreviewDialog::SetUpTextZoom(QMenu &view) {
     const QKeySequence equals(Qt::CTRL | Qt::Key_Equal);
     if (!increase.contains(equals))
         increase.append(equals);
-    add(Tr("Increase text size"), increase, [](int size) { return size + 1; });
-    add(Tr("Decrease text size"), QKeySequence::keyBindings(QKeySequence::ZoomOut),
+    add(FilePreview::tr("Increase text size"), increase, [](int size) { return size + 1; });
+    add(FilePreview::tr("Decrease text size"), QKeySequence::keyBindings(QKeySequence::ZoomOut),
         [](int size) { return size - 1; });
-    add(Tr("Reset text size"), {QKeySequence(Qt::CTRL | Qt::Key_0)},
+    add(FilePreview::tr("Reset text size"), {QKeySequence(Qt::CTRL | Qt::Key_0)},
         [](int) { return kDefaultTextSize; });
 }
 
@@ -506,7 +511,7 @@ bool FilePreviewDialog::Read(qint64 offset, qint64 length, QByteArray &bytes) {
     bytes = length == 0 ? QByteArray() : read_(offset, length);
     if (bytes.size() == length)
         return true;
-    SetStatus(Tr("Could not read the file at offset %1.").arg(offset));
+    SetStatus(FilePreview::tr("Could not read the file at offset %1.").arg(offset));
     return false;
 }
 
@@ -535,8 +540,10 @@ void FilePreviewDialog::ShowPage(qint64 offset, qint64 match) {
     }
     previous_->setEnabled(offset > 0);
     next_->setEnabled(start + pageSize < size_);
-    range_ = size_ == 0 ? Tr("Empty file")
-                        : Tr("Bytes %1–%2 of %3").arg(start).arg(start + pageSize - 1).arg(size_);
+    range_ =
+        size_ == 0
+            ? FilePreview::tr("Empty file")
+            : FilePreview::tr("Bytes %1–%2 of %3").arg(start).arg(start + pageSize - 1).arg(size_);
     SetStatus();
     if (match < 0)
         return;
@@ -562,7 +569,7 @@ void FilePreviewDialog::ShowPage(qint64 offset, qint64 match) {
         cursor->select(relative);
     }
     if (!needle_.isEmpty())
-        SetStatus(Tr("Match at offset %1").arg(match));
+        SetStatus(FilePreview::tr("Match at offset %1").arg(match));
 }
 
 void FilePreviewDialog::GoToOffset() {
@@ -571,7 +578,7 @@ void FilePreviewDialog::GoToOffset() {
     bool ok = false;
     const qint64 address = (hex ? input.mid(2) : input).toLongLong(&ok, hex ? 16 : 10);
     if (!ok || address < 0 || address >= size_) {
-        SetStatus(Tr("Enter a byte offset within the file."));
+        SetStatus(FilePreview::tr("Enter a byte offset within the file."));
         return;
     }
     needle_.clear();
@@ -588,7 +595,7 @@ void FilePreviewDialog::FindNext() {
         input.remove(QRegularExpression(QStringLiteral("\\s")));
         static const QRegularExpression hex(QStringLiteral("\\A(?:[0-9a-fA-F]{2})+\\z"));
         if (!hex.match(input).hasMatch()) {
-            SetStatus(Tr("Enter complete hexadecimal bytes."));
+            SetStatus(FilePreview::tr("Enter complete hexadecimal bytes."));
             return;
         }
         needle_ = QByteArray::fromHex(input.toLatin1());
@@ -596,7 +603,7 @@ void FilePreviewDialog::FindNext() {
     if (needle_.isEmpty())
         return;
     searchOffset_ = match_ >= 0 ? match_ + 1 : offset_;
-    SetStatus(Tr("Searching…"));
+    SetStatus(FilePreview::tr("Searching…"));
     search_.start(0);
 }
 
@@ -605,7 +612,7 @@ void FilePreviewDialog::SearchBlock() {
     if (remaining < needle_.size()) {
         search_.stop();
         match_ = -1;
-        SetStatus(Tr("No further matches."));
+        SetStatus(FilePreview::tr("No further matches."));
         return;
     }
     QByteArray bytes;
@@ -634,8 +641,8 @@ void ShowFilePreview(const QString &path, const QString &name, const QString &se
     source->owner = std::move(owner);
     source->file.setFileName(path);
     if (!QFileInfo(path).isFile() || !source->file.open(QIODevice::ReadOnly)) {
-        QMessageBox warning(QMessageBox::Warning, Tr("Preview"), Tr("Could not open for reading"),
-                            QMessageBox::Ok, parent);
+        QMessageBox warning(QMessageBox::Warning, FilePreview::tr("Preview"),
+                            FilePreview::tr("Could not open for reading"), QMessageBox::Ok, parent);
         warning.setTextFormat(Qt::PlainText);
         warning.setInformativeText(name);
         warning.exec();
