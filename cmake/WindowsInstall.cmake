@@ -1,6 +1,6 @@
-# Qt and the retained Windows entrypoints share one deployment directory.
+# Keep the Windows entrypoints and their app-local dependencies in the package root.
 set(notices_destination share/licenses/pocketzip)
-set(runtime_destination bin)
+set(runtime_destination .)
 # Registration is a separate Menu-page operation; installing files never writes
 # associations or registers the extension on the build machine.
 if(VCPKG_MANIFEST_MODE)
@@ -39,21 +39,27 @@ endif()
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/cmake/VerifyWindowsRuntime.cmake.in"
     "${CMAKE_CURRENT_BINARY_DIR}/VerifyWindowsRuntime.cmake" @ONLY)
 install(SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/VerifyWindowsRuntime.cmake")
-install(TARGETS pocketzip pocketzip_shell RUNTIME DESTINATION bin LIBRARY DESTINATION bin)
-install(TARGETS pocketzip_device_reader RUNTIME DESTINATION bin)
-install(TARGETS pocketzip_smb_server pocketzip_native_mount smb2 RUNTIME DESTINATION bin)
+install(TARGETS pocketzip pocketzip_shell pocketzip_device_reader
+    pocketzip_smb_server pocketzip_native_mount smb2
+    RUNTIME DESTINATION "${runtime_destination}"
+    LIBRARY DESTINATION "${runtime_destination}")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/libsmb2/COPYING"
     "${CMAKE_CURRENT_SOURCE_DIR}/third_party/libsmb2/LICENCE-LGPL-2.1.txt"
     DESTINATION share/licenses/pocketzip/libsmb2)
-install(FILES "$<TARGET_FILE:pocketzip>" DESTINATION bin RENAME pocketzip-gui.exe)
+install(FILES "$<TARGET_FILE:pocketzip>" DESTINATION "${runtime_destination}"
+    RENAME pocketzip-gui.exe)
 install(FILES "${POCKETZIP_WINDOWS_RUNTIME}/pocketzip-cli.exe" "${POCKETZIP_WINDOWS_RUNTIME}/pocketzip-codecs.dll"
-    DESTINATION bin)
+    DESTINATION "${runtime_destination}")
 pocketzip_install_format_packs()
 install(FILES "${POCKETZIP_WINDOWS_RUNTIME}/runtime.json"
     DESTINATION share/pocketzip)
 install(FILES "${POCKETZIP_WINDOWS_RUNTIME}/LICENSE.txt"
     DESTINATION share/licenses/pocketzip/archive-engine)
 include(cmake/InstallNotices.cmake)
-qt_generate_deploy_app_script(TARGET pocketzip OUTPUT_SCRIPT windows_deploy_script
-    NO_TRANSLATIONS)
+qt6_generate_deploy_script(TARGET pocketzip OUTPUT_SCRIPT windows_deploy_script CONTENT "
+set(QT_DEPLOY_BIN_DIR \"${runtime_destination}\")
+qt_deploy_runtime_dependencies(
+    EXECUTABLE \"$<TARGET_FILE:pocketzip>\"
+    LIB_DIR \"${runtime_destination}\" GENERATE_QT_CONF NO_TRANSLATIONS)
+")
 install(SCRIPT "${windows_deploy_script}")

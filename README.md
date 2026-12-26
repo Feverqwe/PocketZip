@@ -17,7 +17,7 @@ for checking downloads.
 
 | Platform | Open |
 | --- | --- |
-| Windows x64 | `bin/pocketzip.exe` |
+| Windows x64 | `pocketzip.exe` |
 | macOS arm64 (14.4 or newer) | `PocketZip.app` |
 | Linux x64 | `bin/pocketzip` |
 

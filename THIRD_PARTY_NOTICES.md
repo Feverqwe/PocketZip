@@ -61,12 +61,6 @@ The sparseimage mapping also adapts apfs-fuse. Sparsebundle band iteration adapt
 C code by Tor Arne Vestbø and Jief Luce under
 [BSD-2-Clause](third_party/sparsebundlefs/LICENSE).
 
-## Translations
-
-PocketZip adapts interface translations from 7-Zip's language resources.
-See the [source baseline and translator credits](third_party/7zip-lang/provenance.json) and
-[upstream license](third_party/7zip-lang/License.txt).
-
 ## Tooling notice
 
 Release and packaging tools, including Qt installation and source retrieval, use

@@ -102,7 +102,7 @@ def deploy_crt(root, runtime):
             key = name.lower()
             if key in candidates and key not in copied:
                 original = candidates[key]
-                target = root / "bin" / original.name
+                target = root / original.name
                 shutil.copy2(original, target)
                 copied.add(key)
                 queue.append(target)
