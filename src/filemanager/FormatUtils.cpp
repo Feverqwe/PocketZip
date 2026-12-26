@@ -102,7 +102,7 @@ bool IsSizeProp(UINT propID) noexcept {
 
 void AddSizeValue(UString &s, UInt64 value) {
     {
-        s += MyFormatNew(IDS_FILE_SIZE, value);
+        s += QtByteSizeText(value).toStdWString().c_str();
     }
     if (value >= (1 << 10)) {
         char c;
@@ -135,10 +135,7 @@ UString MyFormatNew(const UString &format, const UString &argument) {
     return UString(result.toStdWString().c_str());
 }
 
-UString MyFormatNew(UINT resourceID, UInt64 count) {
-    return UString(QtTranslatedResourceCount(resourceID, count).toStdWString().c_str());
-}
-
-UString MyFormatNew(UINT resourceID, const UString &argument) {
-    return MyFormatNew(LangString(resourceID), argument);
+QString QtByteSizeText(UInt64 count) {
+    return QtTranslatedQuantity("ByteSizes", QT_TRANSLATE_N_NOOP("ByteSizes", "%Ln bytes"),
+                                QT_TRANSLATE_NOOP("LargeQuantity", "%1 B"), count);
 }

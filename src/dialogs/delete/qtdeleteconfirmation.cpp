@@ -1,5 +1,5 @@
 #include "dialogs/delete/qtdeleteconfirmation.h"
-#include "localization/qtlangcontrols.h"
+#include "localization/qtlangbuttonbox.h"
 #include "ui/controls/qtitemnames.h"
 #include "ui/controls/qtsourcesummary.h"
 #include "ui/dialogs/qtdialoglayout.h"
@@ -30,11 +30,10 @@ QtDeleteConfirmation::QtDeleteConfirmation(Request request, QWidget *parent)
 }
 
 void QtDeleteConfirmation::buildPresentation() {
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
+    auto *buttons = new QtLangButtonBox(QDialogButtonBox::Cancel, this);
     buttons->setObjectName("deleteButtons");
     auto *cancel = buttons->button(QDialogButtonBox::Cancel);
     cancel->setObjectName("deleteCancel");
-    QtBindStandardResourceText(cancel, 2, "Cancel");
     confirm_ = buttons->addButton(QString(), QDialogButtonBox::AcceptRole);
     confirm_->setObjectName("deleteConfirm");
     confirm_->setEnabled(!request_.readOnly && !request_.names.isEmpty());

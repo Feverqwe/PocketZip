@@ -1,7 +1,7 @@
 #include "7zip/UI/FileManager/resource.h"
 #include "Windows/PropVariant.h"
 #include "filemanager/FormatUtils.h"
-#include "filemanager/MyLoadMenu.h"
+#include "filemanager/PropertyName.h"
 #include "filemanager/panels/qtpaneladdressedit.h"
 #include "filemanager/providers/RootFolder.h"
 #include "filemanager/qtprogramfilemenu.h"
@@ -14,16 +14,10 @@
 void MainWindow::reloadLangItems() {
     if (app_.QtOperations().closed())
         return;
-    MyLoadMenu(*menuBar(), true);
-    if (programFileMenu_)
-        programFileMenu_->ReloadLanguage();
-    // Qt renders shortcuts from the actions. Resource hints can describe old bindings.
-    for (QAction *action : findChildren<QAction *>()) {
-        const int tab = action->text().indexOf('\t');
-        if (tab >= 0)
-            action->setText(action->text().left(tab));
-    }
     QtReloadLangTexts(*this);
+    constexpr PROPID properties[] = {kpidName, kpidType, kpidMTime, kpidSize};
+    for (unsigned i = 0; i < Z7_ARRAY_SIZE(properties); ++i)
+        sortActions_[i]->setText(ToQString(GetNameOfProperty(properties[i])));
     for (FileTable *files : findChildren<FileTable *>())
         files->refreshLanguageText();
     for (unsigned i = 0; i < kNumPanelsMax; i++) {

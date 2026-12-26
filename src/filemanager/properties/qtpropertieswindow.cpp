@@ -72,7 +72,8 @@ QtPropertiesWindow::QtPropertiesWindow(QtPropertyReport report, QWidget *parent,
     setObjectName("selectedPropertiesDialog");
     setWindowModality(Qt::NonModal);
     setWindowFlag(Qt::WindowContextHelpButtonHint, false);
-    QtBindLangText(this, IDS_PROPERTIES);
+    QtBindLocalText(this, "ArchiveProperties",
+                    QT_TRANSLATE_NOOP("ArchiveProperties", "Properties"));
     auto *buttons = new QtLangButtonBox(QDialogButtonBox::NoButton, this);
     buttons->setObjectName("propertiesActions");
     auto *copy = buttons->addButton(QString(), QDialogButtonBox::ActionRole);

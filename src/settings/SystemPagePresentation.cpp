@@ -1,4 +1,4 @@
-#include "7zip/UI/FileManager/PropertyNameRes.h"
+#include "filemanager/PropertyName.h"
 #include "localization/qtlangcontrols.h"
 #include "settings/SystemPage.h"
 #include "ui/controls/qtdisclosure.h"
@@ -95,8 +95,8 @@ void CSystemPage::RefreshFormatChoices() {
     if (_formatCount) {
         _formatCount->setText(QCoreApplication::translate("SettingsRedesign", "%n selected formats",
                                                           nullptr, selected));
-        _formatList->setHeaderLabels(
-            {QtLangText(IDS_PROP_FILE_TYPE, "File type"), QString(), QStringLiteral("PocketZip")});
+        _formatList->setHeaderLabels({QString::fromWCharArray(GetNameOfProperty(kpidType)),
+                                      QString(), QStringLiteral("PocketZip")});
         _formatSearch->setPlaceholderText(
             QCoreApplication::translate("SettingsRedesign", "Search by name or extension"));
         for (const char *name : {"associationSelectAll", "associationClearAll"})

@@ -1,5 +1,6 @@
 // Adapted from 7-Zip CPP/7zip/UI/FileManager/Panel.cpp (0766b73).
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
+#include "localization/qttranslationcatalog.h"
 #include "filemanager/panels/Panel.h"
 #include "7zip/PropID.h"
 #include "7zip/UI/Common/ArchiveName.h"
@@ -99,10 +100,6 @@ void CPanel::RebindWindowHost(QWidget *window, CPanelCallback *callback) {
     _createPresentation = {};
 }
 
-void CPanel::MessageBox_Error_LangID(UINT resourceID) const {
-    MessageBox_Error(LangString(resourceID));
-}
-
 void CPanel::MessageBox_Error_Caption(LPCWSTR message, LPCWSTR caption) const {
     if (!_archiveOpenDialogs)
         return;
@@ -171,12 +168,9 @@ int CPanel::FindDir_InOperatedList(const CRecordVector<UInt32> &operatedIndices)
 }
 
 UString CPanel::GetFolderTypeID() const {
-    {
-        NWindows::NCOM::CPropVariant prop;
-        if (_folder->GetFolderProperty(kpidType, &prop) == S_OK)
-            if (prop.vt == VT_BSTR)
-                return (const wchar_t *)prop.bstrVal;
-    }
+    NWindows::NCOM::CPropVariant prop;
+    if (_folder && _folder->GetFolderProperty(kpidType, &prop) == S_OK && prop.vt == VT_BSTR)
+        return (const wchar_t *)prop.bstrVal;
     return UString();
 }
 
@@ -241,7 +235,9 @@ void CPanel::AddToArchive(IQtCompressCallServices &services) {
     CRecordVector<UInt32> indices;
     Get_ItemIndices_Operated(indices);
     if (indices.Size() == 0) {
-        MessageBox_Error_LangID(IDS_SELECT_FILES);
+        MessageBox_Error(QtTranslatedUString(
+            "PocketZipDiagnostics",
+            QT_TRANSLATE_NOOP("PocketZipDiagnostics", "You must select one or more files")));
         return;
     }
     UString destCurDirPrefix = GetFsPath();
@@ -373,7 +369,9 @@ void CPanel::TestArchives(IQtCompressCallServices *services) {
     UStringVector paths;
     GetFilePaths(indices, paths);
     if (paths.IsEmpty()) {
-        MessageBox_Error_LangID(IDS_SELECT_FILES);
+        MessageBox_Error(QtTranslatedUString(
+            "PocketZipDiagnostics",
+            QT_TRANSLATE_NOOP("PocketZipDiagnostics", "You must select one or more files")));
         return;
     }
     if (services)

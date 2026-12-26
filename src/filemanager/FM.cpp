@@ -5,6 +5,7 @@
 // path/refusal flow are also ported. Qt/CApp services own widget construction,
 // the event loop and per-window cleanup. InitInstance retains source placement
 // and panel settings flow through narrow Qt window services.
+#include "localization/qttranslationcatalog.h"
 #include "7zip/UI/FileManager/StringUtils.h"
 #include "7zip/UI/GUI/ExtractRes.h"
 #include "Common/MyException.h"
@@ -122,7 +123,10 @@ int NQtFileManager::WinMain(const std::function<int()> &main2) {
 #endif
         return main2();
     } catch (const CNewException &) {
-        ErrorMessage(LangString(IDS_MEM_ERROR));
+        ErrorMessage(QtTranslatedUString(
+            "PocketZipDiagnostics",
+            QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                              "The system cannot allocate the required amount of memory")));
         return 1;
     } catch (const UString &s) {
         ErrorMessage(s);
@@ -192,9 +196,13 @@ void CheckFileManagerStartup(HRESULT res, const QtFileManagerStartup &startup,
     if ((needOpenArc && !openRes.ArchiveIsOpened) || res != S_OK) {
         UString m;
         if (res == S_FALSE || res == S_OK)
-            m = MyFormatNew(openRes.Encrypted ? IDS_CANT_OPEN_ENCRYPTED_ARCHIVE
-                                              : IDS_CANT_OPEN_ARCHIVE,
-                            fullPath);
+            m = QtTranslatedUString(
+                "PocketZipDiagnostics",
+                openRes.Encrypted
+                    ? QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                                        "Cannot open encrypted archive '%1'. Wrong password?")
+                    : QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Cannot open file '%1' as archive"),
+                fullPath);
         else
             m = HResultToMessage(res);
         if (!openRes.ErrorMessage.IsEmpty()) {

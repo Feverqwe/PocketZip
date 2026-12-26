@@ -1,3 +1,4 @@
+#include "localization/qttranslationcatalog.h"
 #include "archive/resources/qtarchivedirectoryread.h"
 #include "7zip/UI/FileManager/resourceGui.h"
 #include "archive/agent/Agent.h"
@@ -56,7 +57,8 @@ HRESULT RunDirectoryRead(CAgentFolder &folder, bool recursive, const CUIntVector
             ? UString(QCoreApplication::translate("ArchiveDirectory", "Calculating folder size…")
                           .toStdWString()
                           .c_str())
-            : LangString(IDS_OPENNING);
+            : QtTranslatedUString("OperationProgress",
+                                  QT_TRANSLATE_NOOP("OperationProgress", "Opening..."));
     NWindows::CThread thread;
     const auto started = thread.Create(Request::Run, &request);
     if (started)

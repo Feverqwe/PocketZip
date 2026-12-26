@@ -12,20 +12,28 @@
 QMenu *MainWindow::createMenus() {
     auto *menu = menuBar()->addMenu("&File");
     menu->setObjectName("fileMenu");
+    QtBindLocalText(menu->menuAction(), "MainMenu", QT_TRANSLATE_NOOP("MainMenu", "&File"));
     createFileActions(menu);
     createFileExtras(menu);
     auto *editMenu = menuBar()->addMenu("&Edit");
     editMenu->setObjectName("editMenu");
+    QtBindLocalText(editMenu->menuAction(), "MainMenu", QT_TRANSLATE_NOOP("MainMenu", "&Edit"));
     auto *viewMenu = menuBar()->addMenu("&View");
     viewMenu->setObjectName("viewMenu");
+    QtBindLocalText(viewMenu->menuAction(), "MainMenu", QT_TRANSLATE_NOOP("MainMenu", "&View"));
     createViewModes(viewMenu);
     auto *favoritesMenu = menuBar()->addMenu("F&avorites");
     favoritesMenu->setObjectName("favoritesMenu");
+    QtBindLocalText(favoritesMenu->menuAction(), "MainMenu",
+                    QT_TRANSLATE_NOOP("MainMenu", "F&avorites"));
     workspace_->AttachFavoritesMenu(*favoritesMenu);
     auto *toolsMenu = menuBar()->addMenu("&Tools");
     toolsMenu->setObjectName("toolsMenu");
+    QtBindLocalText(toolsMenu->menuAction(), "MainMenu", QT_TRANSLATE_NOOP("MainMenu", "&Tools"));
     settingsAction_ = new QAction("&Options...", toolsMenu);
     settingsAction_->setObjectName("settingsAction");
+    QtBindLocalText(settingsAction_, "FileCommands",
+                    QT_TRANSLATE_NOOP("FileCommands", "&Options..."));
     createViewOptions(viewMenu);
     return editMenu;
 }
@@ -42,30 +50,42 @@ void MainWindow::createFileActions(QMenu *menu) {
     QtBindLocalText(up_, "CommandMenus", QT_TRANSLATE_NOOP("CommandMenus", "Up one level"));
     openItem_ = new QAction("&Open", this);
     openItem_->setObjectName("openItemAction");
+    QtBindLocalText(openItem_, "FileCommands", QT_TRANSLATE_NOOP("FileCommands", "&Open"));
     openInside_ = new QAction("Open &Inside", menu);
     openInside_->setObjectName("openInsideAction");
+    QtBindLocalText(openInside_, "FileCommands", QT_TRANSLATE_NOOP("FileCommands", "Open &Inside"));
     openOutside_ = new QAction("Open O&utside", menu);
     openOutside_->setObjectName("openOutsideAction");
+    QtBindLocalText(openOutside_, "FileCommands",
+                    QT_TRANSLATE_NOOP("FileCommands", "Open O&utside"));
     toolbarAdd_ = new QAction("Add", menu);
     toolbarAdd_->setObjectName("toolbarAddAction");
+    QtBindLocalText(toolbarAdd_, "FileCommands", QT_TRANSLATE_NOOP("FileCommands", "Add"));
     extract_ = new QAction("Extract", menu);
     extract_->setObjectName("extractArchiveAction");
+    QtBindLocalText(extract_, "FileCommands", QT_TRANSLATE_NOOP("FileCommands", "Extract"));
     test_ = new QAction("Test", menu);
     test_->setObjectName("testArchiveAction");
+    QtBindLocalText(test_, "FileCommands", QT_TRANSLATE_NOOP("FileCommands", "Test"));
     copyToPeer_ = new QAction(menu);
     copyToPeer_->setObjectName("copyToPeerAction");
     QtBindLocalText(copyToPeer_, "CommandMenus",
                     QT_TRANSLATE_NOOP("CommandMenus", "Copy to other panel"));
     remove_ = new QAction("&Delete", menu);
     remove_->setObjectName("deleteAction");
+    QtBindLocalText(remove_, "FileCommands", QT_TRANSLATE_NOOP("FileCommands", "&Delete"));
     rename_ = new QAction("Rena&me", menu);
     rename_->setObjectName("renameAction");
+    QtBindLocalText(rename_, "FileCommands", QT_TRANSLATE_NOOP("FileCommands", "Rena&me"));
     viewFile_ = new QAction("View", menu);
     viewFile_->setObjectName("viewFileAction");
+    QtBindLocalText(viewFile_, "FileCommands", QT_TRANSLATE_NOOP("FileCommands", "&View"));
     properties_ = new QAction("P&roperties", menu);
     properties_->setObjectName("selectedPropertiesAction");
+    QtBindLocalText(properties_, "FileCommands", QT_TRANSLATE_NOOP("FileCommands", "P&roperties"));
     exitAction_ = new QAction("E&xit", this);
     exitAction_->setObjectName("exitAction");
+    QtBindLocalText(exitAction_, "FileCommands", QT_TRANSLATE_NOOP("FileCommands", "E&xit"));
     exitAction_->setMenuRole(QAction::QuitRole);
 }
 
@@ -82,6 +102,8 @@ void MainWindow::createFileExtras(QMenu *menu) {
     }
     createFolder_ = new QAction("Create Folder", menu);
     createFolder_->setObjectName("createFolderAction");
+    QtBindLocalText(createFolder_, "FileCommands",
+                    QT_TRANSLATE_NOOP("FileCommands", "Create Folder"));
     toolbarAdd_->setIcon(QtCommandSymbol(QtCommandIcon::Add));
     extract_->setIcon(QtCommandSymbol(QtCommandIcon::Extract));
     test_->setIcon(QtCommandSymbol(QtCommandIcon::Test));
@@ -92,8 +114,10 @@ void MainWindow::createFileExtras(QMenu *menu) {
 
 void MainWindow::createViewModes(QMenu *viewMenu) {
     auto *viewGroup = new QActionGroup(this);
-    for (const auto &[index, label] : {std::pair{0, "Lar&ge Icons"}, std::pair{3, "Details"}}) {
-        QAction *action = new QAction(label, viewMenu);
+    for (const auto &[index, label] : {std::pair{0, QT_TRANSLATE_NOOP("MainMenu", "Lar&ge Icons")},
+                                       std::pair{3, QT_TRANSLATE_NOOP("MainMenu", "&Details")}}) {
+        QAction *action = new QAction(viewMenu);
+        QtBindLocalText(action, "MainMenu", label);
         action->setObjectName(QStringLiteral("viewMode%1Action").arg(index));
         action->setCheckable(true);
         action->setActionGroup(viewGroup);
@@ -124,6 +148,7 @@ void MainWindow::createViewOptions(QMenu *viewMenu) {
     QtBindLocalText(root_, "CommandMenus", QT_TRANSLATE_NOOP("CommandMenus", "Computer"));
     refresh_ = new QAction("&Refresh", viewMenu);
     refresh_->setObjectName("refreshAction");
+    QtBindLocalText(refresh_, "FileCommands", QT_TRANSLATE_NOOP("FileCommands", "&Refresh"));
 }
 
 void MainWindow::populateSourceMenus() {

@@ -18,6 +18,81 @@
     {
       "archive_path": "Lang/ru.txt",
       "sha256": "3e76bc88db5cb108cf8750b01bdabbb3772dbf2bf14592c6ab18b7339817d6ee"
+    },
+    {
+      "archive_path": "Lang/de.txt",
+      "sha256": "895f76bfa4b1165e4c5a11bdab70a774e7d05d4bbdaec0230f29dcc85d5d3563",
+      "catalog": "translations/pocketzip_de.ts",
+      "credits": [
+        "2.30 : Soeren Finster",
+        "4.07 : JAK-Software.DE",
+        "9.07 : Joachim Henke",
+        "23.01 : René Gennes",
+        "24.04 : Sandro Giallella"
+      ]
+    },
+    {
+      "archive_path": "Lang/es.txt",
+      "sha256": "7199b362f43e9dca2049c0eeb8b1bb443488ca87e12d7dda0f717b2adbdb7f95",
+      "catalog": "translations/pocketzip_es.ts",
+      "credits": [
+        ": Pablo Rodriguez",
+        ": Jbc25",
+        ": 2007-09-05 : Guillermo Gabrielli",
+        "9.07 : 2010-06-10 : Purgossu",
+        "2010-10-23 : Sergi Medina (corrected)",
+        "18.00 : 2018-01-10 : Agustín Bou (updated)",
+        "22.00 : 2023-05-13 : Toño Calo (updated and minor fixes)",
+        "24.04 : 2024-04-25 : MELERIX (updated and various fixes)"
+      ]
+    },
+    {
+      "archive_path": "Lang/fr.txt",
+      "sha256": "c8611fa3a8c7df28b686e13932e6bf3a29c00b5e24b2ad1f0df0591d020570ca",
+      "catalog": "translations/pocketzip_fr.ts",
+      "credits": [
+        "4.07 : Nicolas Sierro",
+        "9.07 : Philippe Berthault",
+        "15.14 : Sylvain St-Amand (SSTSylvain)",
+        "22.00 : 2022-06-09 : Lolo S.",
+        "23.01 : 2023-12-20 : Denis G (Need74)",
+        "24.09 : 2024-12-28 : Lolo S."
+      ]
+    },
+    {
+      "archive_path": "Lang/ja.txt",
+      "sha256": "5b53dcfe5b7914b64f561cdd6f40b7f070f7a9dba0e3b7dde52ba88de9c36711",
+      "catalog": "translations/pocketzip_ja.ts",
+      "credits": [
+        ":            : Komuro",
+        ":            : Mick",
+        ":            : 2chBBS-software",
+        ":            : Crus Mitsuaki",
+        "9.23 : 2011-06-22 : nabeshin",
+        "24.06 : 2024-06-15 : Stepanushkin Dmitry",
+        "24.09 : 2024-11-30 : Rukoto Luther"
+      ]
+    },
+    {
+      "archive_path": "Lang/pt-br.txt",
+      "sha256": "6b21924caea51b395efa0b8fa5d7e2492ce6a6b86dcc08565a5a4dee5c182167",
+      "catalog": "translations/pocketzip_pt_BR.ts",
+      "credits": [
+        ": Francisco Jr",
+        "4.37  : Fabricio Biazzotto",
+        "24.06 : Atualizado por Felipe"
+      ]
+    },
+    {
+      "archive_path": "Lang/zh-cn.txt",
+      "sha256": "d04e5bd3bf1e3f3754c3603889aa1b659d1dac518c5c6b5c1c49ecf16dca1c01",
+      "catalog": "translations/pocketzip_zh_CN.ts",
+      "credits": [
+        "2.30 : 2002-09-07 : Modern Tiger, kaZek, Hutu Li",
+        "3.08 : 2003-08-29 : Tunghsiao Liu",
+        "22.00 : 2022-06-09 : Tunghsiao Liu",
+        "24.05 : 2024-05-16 : MagicGenius"
+      ]
     }
   ]
 }

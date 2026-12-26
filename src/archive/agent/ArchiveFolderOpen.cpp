@@ -5,20 +5,28 @@
 // retained catalog and per-opening backend service replace global loading.
 #include "Common/StringToInt.h"
 #include "archive/agent/Agent.h"
-#include "localization/ResourceString.h"
-
-static const UINT kIconTypesResId = 100;
 
 void CCodecIcons::LoadIcons(HMODULE m) {
     IconPairs.Clear();
     UString iconTypes;
 #ifdef _WIN32
-    NWindows::MyLoadString(m, kIconTypesResId, iconTypes);
+    constexpr UINT iconTypesResource = 100;
+    int capacity = 256;
+    for (;;) {
+        const int length = ::LoadStringW(m, iconTypesResource,
+                                         iconTypes.GetBuf(unsigned(capacity) - 1), capacity);
+        iconTypes.ReleaseBuf_CalcLen(unsigned(length));
+        if (length < capacity - 1)
+            break;
+        capacity *= 2;
+    }
 #else
-    // ELF/Mach-O modules have no Win32 STRINGTABLE; compile the exact official
-    // Format7zF resource as the internal Qt format presentation baseline.
+    // Built-in Format7zF icon indices for platforms without Win32 resources.
     (void)m;
-    NWindows::MyLoadString(kIconTypesResId, iconTypes);
+    iconTypes = L"7z:0 zip:1 rar:3 001:9 cab:7 iso:8 xz:23 txz:23 lzma:16 tar:13 cpio:12 "
+                L"bz2:2 bzip2:2 tbz2:2 tbz:2 gz:14 gzip:14 tgz:14 tpz:14 zst:26 tzst:26 "
+                L"lzh:6 lha:6 rpm:10 deb:11 arj:4 vhd:20 vhdx:20 wim:15 swm:15 esd:15 "
+                L"fat:21 ntfs:22 dmg:17 hfs:18 xar:19 squashfs:24 apfs:25";
 #endif
     UStringVector pairs;
     SplitString(iconTypes, pairs);

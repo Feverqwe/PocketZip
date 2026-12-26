@@ -3,6 +3,7 @@
 // Adapted from 7-Zip 0766b733fe3e06dd2a7f9a3cfbf2108ac73abd17.
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 
+#include "localization/qttranslationcatalog.h"
 #include "Common/MyException.h"
 
 #include "Windows/FileFind.h"
@@ -213,7 +214,8 @@ HRESULT CThreadCrc::ProcessVirt() {
 
     CProgressSync &sync = Sync;
 
-    SetStatus(LangString(IDS_SCANNING));
+    SetStatus(QtTranslatedUString("OperationProgress",
+                                  QT_TRANSLATE_NOOP("OperationProgress", "Scanning...")));
 
     Enumerator.Init();
 
@@ -243,7 +245,6 @@ HRESULT CThreadCrc::ProcessVirt() {
     RINOK(sync.ScanProgress(numFiles, totalSize, FString(), false))
     // sync.SetNumFilesTotal(numFiles);
     // sync.SetProgress(totalSize, 0);
-    // SetStatus(LangString(IDS_CHECKSUM_CALCULATING));
     // sync.SetCurFilePath(L"");
     SetStatus(L"");
 
@@ -316,7 +317,8 @@ HRESULT CThreadCrc::ProcessVirt() {
     SetStatus(L"");
 
     CProgressMessageBoxPair &pair = GetMessagePair(Hash.NumErrors != 0);
-    LangString(IDS_CHECKSUM_INFORMATION, pair.Title);
+    pair.Title = QtTranslatedUString("ArchiveChecksums",
+                                     QT_TRANSLATE_NOOP("ArchiveChecksums", "Checksum information"));
     return S_OK;
 }
 
@@ -354,11 +356,12 @@ HRESULT CalculateFileCrc(const UString &methodName, const CExternalCodecs *exter
 
         t.Enumerator.EnterToDirs = enterToDirs;
 
-
-        const UString title = LangString(IDS_CHECKSUM_CALCULATING);
+        const UString title = QtTranslatedUString(
+            "OperationProgress", QT_TRANSLATE_NOOP("OperationProgress", "Checksum calculating..."));
 
         t.MainWindow = parent;
-        t.MainTitle = "PocketZip"; // LangString(IDS_APP_TITLE);
+        t.MainTitle = "PocketZip";
+        ;
         t.MainAddTitle = title;
         t.MainAddTitle.Add_Space();
 

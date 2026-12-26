@@ -1,5 +1,6 @@
 // Progress display adapted from 7-Zip UI/FileManager/ProgressDialog2.cpp.
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
+#include "localization/qttranslationcatalog.h"
 #include "7zip/UI/FileManager/ProgressDialog2Res.h"
 #include "7zip/UI/GUI/ExtractRes.h"
 #include "filemanager/views/qtlistview.h"
@@ -13,7 +14,6 @@
 
 using namespace NWindows;
 
-static const UInt32 kLangIDs[] = {IDB_PAUSE};
 
 #define UNDEFINED_VAL ((UInt64)(Int64) - 1)
 #define INIT_AS_UNDEFINED(v) v = UNDEFINED_VAL;
@@ -73,12 +73,8 @@ static const unsigned kTitleFileNameSizeLimit = 36;
 static const unsigned kCurrentFileNameSizeLimit = 82;
 
 bool CProgressDialog::OnInit() {
-    for (UInt32 id : kLangIDs) {
-        if (auto *label = qobject_cast<QLabel *>(GetItem(id)))
-            QtBindResourceText(label, id, label->text());
-        else
-            QtBindLangText(GetItem(id), id);
-    }
+    QtBindLocalText(GetItem(IDB_PAUSE), "OperationProgress",
+                    QT_TRANSLATE_NOOP("OperationProgress", "&Pause"));
     QtBindLocalText(GetItem(IDCANCEL), "ProgressRedesign",
                     QT_TRANSLATE_NOOP("ProgressRedesign", "Stop…"));
     _hwndForTaskbar = MainWindow;
@@ -97,8 +93,10 @@ bool CProgressDialog::OnInit() {
     _wasCreated = true;
     _dialogCreatedEvent.Set();
     GetItemText(IDB_PAUSE, _pause_String);
-    LangString(IDS_CONTINUE, _continue_String);
-    LangString(IDS_PROGRESS_PAUSED, _paused_String);
+    _continue_String = QtTranslatedUString("OperationProgress",
+                                           QT_TRANSLATE_NOOP("OperationProgress", "&Continue"));
+    _paused_String =
+        QtTranslatedUString("OperationProgress", QT_TRANSLATE_NOOP("OperationProgress", "Paused"));
     SetText(_title);
     SetPauseText();
     GetItem(IDB_PAUSE)->setVisible(!_transport || _transport->CanPause());

@@ -30,7 +30,7 @@ void COverwriteDialog::BuildPresentation() {
     auto *cancel = new QPushButton(footer);
     cancel->setObjectName("overwriteCancel");
     _controls.insert(IDCANCEL, cancel);
-    QtBindResourceText(cancel, 402, "Cancel");
+    QtBindLocalText(cancel, "DialogButtons", QT_TRANSLATE_NOOP("DialogButtons", "Cancel"));
     connect(cancel, &QPushButton::clicked, this, &COverwriteDialog::reject);
     actions->addWidget(cancel);
     actions->addStretch();
@@ -131,6 +131,7 @@ void COverwriteDialog::UpdateButtonSizes() {
         QtBindLocalText(this, "ConflictRedesign",
                         QT_TRANSLATE_NOOP("ConflictRedesign", "File already exists"));
     } else {
-        QtBindResourceText(this, IDD_OVERWRITE, "Confirm File Replace");
+        QtBindLocalText(this, "OverwriteDialog",
+                        QT_TRANSLATE_NOOP("OverwriteDialog", "Confirm File Replace"));
     }
 }

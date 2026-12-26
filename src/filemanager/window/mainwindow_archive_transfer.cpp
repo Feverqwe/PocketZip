@@ -1,3 +1,4 @@
+#include "localization/qttranslationcatalog.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "7zip/UI/FileManager/resourceGui.h"
 #include "7zip/UI/GUI/ExtractRes.h"
@@ -47,7 +48,9 @@ bool MainWindow::transferBetweenArchivePanels(const QString &destination,
             QDir::cleanPath(panelUi_[destinationIndex].archive) ||
         target.IsThereReadOnlyFolder()) {
         QMessageBox::warning(
-            this, QtLangText(IDS_COPYING),
+            this,
+            QtTranslatedApplicationText("OperationProgress",
+                                        QT_TRANSLATE_NOOP("OperationProgress", "Copying...")),
             QCoreApplication::translate("mainwindow_archive_transfer",
                                         "Transfer between these archives is unavailable."));
         appPresentation_->CopyFinished(true);
@@ -81,12 +84,14 @@ bool MainWindow::transferBetweenArchivePanels(const QString &destination,
         diagnostics.append(ToQString(messages[i]));
         if (!transfer.Error.isEmpty())
             diagnostics.append(transfer.Error);
-        CProgressDialog::PresentResult(this, {.title = QtLangText(IDS_COPYING),
-                                              .result = transfer.Result,
-                                              .diagnostics = diagnostics,
-                                              .source = sourceLocation,
-                                              .destination = destinationLocation,
-                                              .partial = transfer.Result == S_OK});
+        CProgressDialog::PresentResult(
+            this, {.title = QtTranslatedApplicationText(
+                       "OperationProgress", QT_TRANSLATE_NOOP("OperationProgress", "Copying...")),
+                   .result = transfer.Result,
+                   .diagnostics = diagnostics,
+                   .source = sourceLocation,
+                   .destination = destinationLocation,
+                   .partial = transfer.Result == S_OK});
     }
     return true;
 }

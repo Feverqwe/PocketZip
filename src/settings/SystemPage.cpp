@@ -1,11 +1,10 @@
 // Adapted from 7-Zip SystemPage.cpp (0766b733fe3e06dd2a7f9a3cfbf2108ac73abd17).
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 // Source state/change/apply bodies; Qt controls and typed platform services.
+#include "filemanager/PropertyName.h"
 #include "settings/SystemPage.h"
-#include "7zip/UI/FileManager/PropertyNameRes.h"
 #include "7zip/UI/FileManager/SystemPageRes.h"
 #include "Common/StringConvert.h"
-#include "localization/LangUtils.h"
 #include "localization/qtlangcontrols.h"
 #include <QApplication>
 #include <QCoreApplication>
@@ -85,7 +84,8 @@ CSystemPage::CSystemPage(IFolderManager *manager, std::shared_ptr<IQtAssociation
     layout->setSpacing(4);
     _label = new QLabel(this);
     _label->setObjectName("systemAssociateLabel");
-    QtBindLangText(_label, IDT_SYSTEM_ASSOCIATE, "Associate PocketZip with:");
+    QtBindLocalText(_label, "SystemSettings",
+                    QT_TRANSLATE_NOOP("SystemSettings", "Associate PocketZip with:"));
     layout->addWidget(_label);
     auto *buttons = new QGridLayout;
     buttons->setColumnMinimumWidth(0, 80);
@@ -132,8 +132,8 @@ void CSystemPage::ReloadLangItems() {
     QString userName = _services ? _services->CurrentUserName() : QString();
     if (userName.isEmpty())
         userName = QCoreApplication::translate("SystemPage", "Current User");
-    _listView->setHeaderLabels({QtLangText(IDS_PROP_FILE_TYPE, "File type"), userName,
-                                QtLangText(IDS_SYSTEM_ALL_USERS, "All users")});
+    _listView->setHeaderLabels({QString::fromWCharArray(GetNameOfProperty(kpidType)), userName,
+                                QCoreApplication::translate("SystemSettings", "All users")});
     _current->setAccessibleName(_listView->headerItem()->text(1));
     _all->setAccessibleName(_listView->headerItem()->text(2));
     RefreshAvailability();

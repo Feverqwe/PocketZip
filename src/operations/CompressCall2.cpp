@@ -1,12 +1,12 @@
 // Adapted from 7-Zip CPP/7zip/UI/Common/CompressCall2.cpp.
 // Baseline 0766b733fe3e06dd2a7f9a3cfbf2108ac73abd17, Archive grouping and checksum
 // entries. Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
-#include "7zip/UI/GUI/ExtractRes.h"
 #include "Common/MyException.h"
 #include "archive/operations/EnumDirItems.h"
 #include "dialogs/compress/qtcompresscallservices.h"
 #include "gui/UpdateCallbackGUI.h"
 #include "operations/CompressCall.h"
+#include "ui/diagnostics/qtdiagnostictext.h"
 
 // Original in-process archive grouping and checksum workflows. The catalog,
 // GUI/open transport and error presentation are injected instead of globals.
@@ -58,12 +58,14 @@ HRESULT CompressFiles(const UString &arcPathPrefix, const UString &arcName, cons
 
     CObjectVector<COpenType> formatIndices;
     if (!ParseOpenTypes(*codecs, arcType, formatIndices)) {
-        services.ShowErrorMessageRes(IDS_UNSUPPORTED_ARCHIVE_TYPE);
+        services.ShowErrorMessage(QtDiagnosticText(
+            QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Unsupported archive type")));
         return E_FAIL;
     }
     const UString arcPath = arcPathPrefix + arcName;
     if (!uo.InitFormatIndex(codecs, formatIndices, arcPath) || !uo.SetArcPath(codecs, arcPath)) {
-        services.ShowErrorMessageRes(IDS_UPDATE_NOT_SUPPORTED);
+        services.ShowErrorMessage(QtDiagnosticText(QT_TRANSLATE_NOOP(
+            "PocketZipDiagnostics", "Update operations are not supported for this archive.")));
         return E_FAIL;
     }
 

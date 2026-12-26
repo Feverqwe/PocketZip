@@ -1,6 +1,7 @@
 // Adapted from 7-Zip CPP/7zip/UI/FileManager/FileFolderPluginOpen.cpp (0766b73).
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 
+#include "localization/qttranslationcatalog.h"
 #include "Common/StdAfx.h"
 #include "archive/diagnostics/archiveerrormessages.h"
 
@@ -158,10 +159,16 @@ static void GetFolderError(CMyComPtr<IFolderFolder> &folder, UString &open_Error
         UString m;
 
         if (!lev.ErrorType.IsEmpty()) {
-            m = MyFormatNew(IDS_CANT_OPEN_AS_TYPE, GetBracedType(lev.ErrorType));
+            m = QtTranslatedUString(
+                "PocketZipDiagnostics",
+                QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Cannot open the file as %1 archive"),
+                GetBracedType(lev.ErrorType));
             if (!isNonOpenLevel) {
                 m.Add_LF();
-                m += MyFormatNew(IDS_IS_OPEN_AS_TYPE, GetBracedType(lev.Type));
+                m += QtTranslatedUString(
+                    "PocketZipDiagnostics",
+                    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "The file is open as %1 archive"),
+                    GetBracedType(lev.Type));
             }
         }
 
@@ -253,11 +260,13 @@ HRESULT CFfpOpen::OpenFileFolderPlugin(IInStream *inStream, const FString &path,
     t.OpenCallback.PasswordArchivePath = displayPath.IsEmpty() ? t.Path : displayPath;
     t.ArcFormat = arcFormat;
 
-    const UString progressTitle = LangString(IDS_OPENNING);
+    const UString progressTitle = QtTranslatedUString(
+        "OperationProgress", QT_TRANSLATE_NOOP("OperationProgress", "Opening..."));
     {
         CProgressDialog &pd = t.OpenCallback.ProgressDialog;
         pd.MainWindow = parentWindow;
-        pd.MainTitle = "PocketZip"; // LangString(IDS_APP_TITLE);
+        pd.MainTitle = "PocketZip";
+        ;
         pd.MainAddTitle = progressTitle + L' ';
         pd.WaitMode = true;
     }

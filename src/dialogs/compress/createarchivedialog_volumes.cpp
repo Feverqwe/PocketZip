@@ -1,3 +1,5 @@
+#include "localization/qttranslationcatalog.h"
+#include "localization/qtlanguageservices.h"
 #include "7zip/UI/GUI/CompressDialogRes.h"
 #include "archive/callbacks/qtguimessages.h"
 #include "dialogs/compress/createarchivedialog.h"
@@ -43,7 +45,9 @@ bool CreateArchiveDialog::checkVolumeSizes(CCompressDialog::EVolumeResult result
                                            const NCompressDialog::CInfo &info) {
     if (result == CCompressDialog::kIncorrectVolumeSize) {
         setExpertMode(true);
-        ShowErrorMessageHwndResQt(this, IDS_INCORRECT_VOLUME_SIZE);
+        ShowErrorMessageQt(this, QtTranslatedUString("CompressionDialog",
+                                                     QT_TRANSLATE_NOOP("CompressionDialog",
+                                                                       "Incorrect volume size")));
         revealField(*volume_);
         volume_->selectAll();
         return false;
@@ -51,7 +55,15 @@ bool CreateArchiveDialog::checkVolumeSizes(CCompressDialog::EVolumeResult result
     if (result == CCompressDialog::kConfirmSmallVolume &&
         QMessageBox::question(
             this, "PocketZip",
-            QString::fromWCharArray(MyFormatNew(IDS_SPLIT_CONFIRM, info.VolumeSizes.Back())),
+            QtTranslatedQuantity(
+                "CompressionDialog",
+                QT_TRANSLATE_N_NOOP("CompressionDialog",
+                                    "Specified volume size: %Ln bytes.\n"
+                                    "Are you sure you want to split archive into such volumes?"),
+                QT_TRANSLATE_NOOP("LargeQuantity",
+                                  "Specified volume size: %1 B.\n"
+                                  "Are you sure you want to split archive into such volumes?"),
+                info.VolumeSizes.Back()),
             QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel) != QMessageBox::Yes) {
         setExpertMode(true);
         revealField(*volume_);

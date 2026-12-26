@@ -1,3 +1,4 @@
+#include "localization/qttranslationcatalog.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "7zip/UI/FileManager/resourceGui.h"
 #include "7zip/UI/GUI/ExtractRes.h"
@@ -33,7 +34,11 @@ void MainWindow::transferFiles(const QStringList &sources, const QString &destin
         return;
     }
     auto *operation = new FileTransferOperation(sources, destination, move);
-    auto *task = new QtLocalFileTask(*operation, QtLangText(move ? IDS_MOVING : IDS_COPYING));
+    auto *task = new QtLocalFileTask(
+        *operation,
+        QtTranslatedApplicationText("OperationProgress",
+                                    move ? QT_TRANSLATE_NOOP("OperationProgress", "Moving...")
+                                         : QT_TRANSLATE_NOOP("OperationProgress", "Copying...")));
     const unsigned owner = projectedPanel_;
     statusStrip_->SetMessage(&app_.Panels[owner], {});
     fileTask_ = task;
@@ -152,7 +157,9 @@ bool MainWindow::transferToArchivePanel(const QString &destination,
     auto *folder = dynamic_cast<CAgentFolder *>(target.GetFolder());
     if (!folder || target.GetParentFolders().Size() != 1 || target.IsThereReadOnlyFolder()) {
         QMessageBox::warning(
-            this, QtLangText(IDS_COPYING),
+            this,
+            QtTranslatedApplicationText("OperationProgress",
+                                        QT_TRANSLATE_NOOP("OperationProgress", "Copying...")),
             QCoreApplication::translate("mainwindow_fileoperations",
                                         "Writing to this archive folder is unavailable."));
         appPresentation_->CopyFinished(true);
@@ -191,12 +198,14 @@ bool MainWindow::transferToArchivePanel(const QString &destination,
         QStringList diagnostics;
         FOR_VECTOR(i, messages)
         diagnostics.append(ToQString(messages[i]));
-        CProgressDialog::PresentResult(this, {.title = QtLangText(IDS_COPYING),
-                                              .result = result,
-                                              .diagnostics = diagnostics,
-                                              .source = ToQString(source.GetFsPath()),
-                                              .destination = destination,
-                                              .partial = published && result != S_OK});
+        CProgressDialog::PresentResult(
+            this, {.title = QtTranslatedApplicationText(
+                       "OperationProgress", QT_TRANSLATE_NOOP("OperationProgress", "Copying...")),
+                   .result = result,
+                   .diagnostics = diagnostics,
+                   .source = ToQString(source.GetFsPath()),
+                   .destination = destination,
+                   .partial = published && result != S_OK});
     }
     return true;
 }

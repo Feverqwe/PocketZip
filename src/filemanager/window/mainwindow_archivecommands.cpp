@@ -1,3 +1,4 @@
+#include "localization/qttranslationcatalog.h"
 #include "7zip/PropID.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "dialogs/browse/BrowseDialog.h"
@@ -117,8 +118,11 @@ void MainWindow::runArchiveBatchCommand(bool test) {
         const auto initial =
             QFileInfo(ToQString(panel.GetParentFolders().Front().VirtualPath)).absolutePath();
         UString destination;
-        if (MyBrowseForFolder(this, ToUString(QtLangText(IDS_PROGRESS_EXTRACTING)),
-                              ToUString(initial), destination)) {
+        if (MyBrowseForFolder(
+                this,
+                ToUString(QtTranslatedApplicationText(
+                    "OperationProgress", QT_TRANSLATE_NOOP("OperationProgress", "Extracting"))),
+                ToUString(initial), destination)) {
             withPanelProjection(owner, [&] {
                 ExtractionOptions options;
                 options.pathMode = ExtractionOptions::PathMode::CurrentPaths;
@@ -211,7 +215,9 @@ void MainWindow::testArchive() {
     if (resource && resource->HasNativeRarReader() &&
         !ArchiveUsesNativeItemIndexes(folder->GetArchiveProperties())) {
         QMessageBox::warning(
-            this, QtLangText(IDS_PROGRESS_TESTING),
+            this,
+            QtTranslatedApplicationText("OperationProgress",
+                                        QT_TRANSLATE_NOOP("OperationProgress", "Testing")),
             QCoreApplication::translate("mainwindow_archivecommands",
                                         "Source extraction is unavailable for this archive."));
         return;
@@ -229,6 +235,7 @@ void MainWindow::testArchive() {
         appPresentation_->RestoreWidgetFocus(focus);
         return;
     }
-    beginBackendArchiveOperation(QtLangText(IDS_PROGRESS_TESTING));
+    beginBackendArchiveOperation(QtTranslatedApplicationText(
+        "OperationProgress", QT_TRANSLATE_NOOP("OperationProgress", "Testing")));
     backend_->test(projectedUi().archive, projectedUi().archivePassword.toQString());
 }

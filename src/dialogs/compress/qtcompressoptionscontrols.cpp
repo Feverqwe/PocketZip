@@ -60,22 +60,20 @@ void CQtCompressOptionsPanel::buildControls() {
             widget->setProperty("languageWrapWidth", 300);
         if (id == IDX_COMPRESS_MTIME || id == IDX_COMPRESS_CTIME || id == IDX_COMPRESS_ATIME)
             widget->setProperty("languageWrapWidth", 300);
-        if (id >= IDX_COMPRESS_NT_SYM_LINKS && id <= IDX_COMPRESS_PRESERVE_ATIME)
-            QtBindLangText(widget, id);
     };
-    const auto checkbox = [&](unsigned id, const char *name, const QString &text, QWidget *parent) {
-        auto *box = new QCheckBox(text.isEmpty() ? QStringLiteral(":") : text, parent);
-        if (text.isEmpty())
+    const auto checkbox = [&](unsigned id, const char *name, const char *text, QWidget *parent) {
+        auto *box = new QCheckBox(!text ? QStringLiteral(":") : text, parent);
+        if (!text)
             box->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
         registerControl(id, name, box);
-        if (text.isEmpty()) {
+        if (!text) {
             box->setText(QCoreApplication::translate("qtcompressoptionscontrols", "Set"));
             QtBindLocalToolTip(box, "qtcompressoptionscontrols",
                                QT_TRANSLATE_NOOP("qtcompressoptionscontrols",
                                                  "Override the format default for this option."));
         }
-        if (!text.isEmpty())
-            QtBindResourceText(box, id, text);
+        if (text)
+            QtBindLocalText(box, "CompressionOptions", text);
         connect(box, &QCheckBox::clicked, this, [this, id, box] { OnButtonClicked(id, box); });
         return box;
     };
@@ -107,24 +105,28 @@ void CQtCompressOptionsPanel::buildControls() {
     auto *ntfsLayout = new QGridLayout(ntfs);
     ntfsLayout->setVerticalSpacing(8);
     ntfsLayout->addWidget(checkbox(IDX_COMPRESS_NT_SYM_LINKS, "IDX_COMPRESS_NT_SYM_LINKS",
-                                   "Store symbolic links", ntfs),
+                                   QT_TRANSLATE_NOOP("CompressionOptions", "Store symbolic links"),
+                                   ntfs),
                           0, 0);
     ntfsLayout->addWidget(checkbox(IDX_COMPRESS_NT_HARD_LINKS, "IDX_COMPRESS_NT_HARD_LINKS",
-                                   "Store hard links", ntfs),
+                                   QT_TRANSLATE_NOOP("CompressionOptions", "Store hard links"),
+                                   ntfs),
                           1, 0);
-    ntfsLayout->addWidget(checkbox(IDX_COMPRESS_NT_ALT_STREAMS, "IDX_COMPRESS_NT_ALT_STREAMS",
-                                   "Store alternate data streams", ntfs),
-                          2, 0);
     ntfsLayout->addWidget(
-        checkbox(IDX_COMPRESS_NT_SECUR, "IDX_COMPRESS_NT_SECUR", "Store file security", ntfs), 3,
-        0);
+        checkbox(IDX_COMPRESS_NT_ALT_STREAMS, "IDX_COMPRESS_NT_ALT_STREAMS",
+                 QT_TRANSLATE_NOOP("CompressionOptions", "Store alternate data streams"), ntfs),
+        2, 0);
+    ntfsLayout->addWidget(checkbox(IDX_COMPRESS_NT_SECUR, "IDX_COMPRESS_NT_SECUR",
+                                   QT_TRANSLATE_NOOP("CompressionOptions", "Store file security"),
+                                   ntfs),
+                          3, 0);
     slot->addWidget(ntfs);
     layout->addWidget(ntfsSlot);
     auto *time = new QGroupBox("Time", this);
     time->setFlat(true);
     time->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     registerControl(IDG_COMPRESS_TIME, "IDG_COMPRESS_TIME", time);
-    QtBindResourceText(time, IDG_COMPRESS_TIME, "Time");
+    QtBindLocalText(time, "CompressionOptions", QT_TRANSLATE_NOOP("CompressionOptions", "Time"));
     auto *grid = new QGridLayout(time);
     grid->setVerticalSpacing(8);
     grid->setHorizontalSpacing(8);
@@ -137,7 +139,8 @@ void CQtCompressOptionsPanel::buildControls() {
     auto *precisionLabel = new QtWrappingLabel("Timestamp precision:", time);
     precisionLabel->setWordWrap(true);
     registerControl(IDT_COMPRESS_TIME_PREC, "IDT_COMPRESS_TIME_PREC", precisionLabel);
-    QtBindResourceText(precisionLabel, IDT_COMPRESS_TIME_PREC, "Timestamp precision:");
+    QtBindLocalText(precisionLabel, "CompressionOptions",
+                    QT_TRANSLATE_NOOP("CompressionOptions", "Timestamp precision:"));
     auto *precision = new QtFormComboBox(time);
     precision->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     precision->setMinimumContentsLength(12);
@@ -154,14 +157,15 @@ void CQtCompressOptionsPanel::buildControls() {
         unsigned set, value;
         const char *setName, *valueName, *text;
     };
-    const CTimeRow rows[] = {{IDX_COMPRESS_MTIME_SET, IDX_COMPRESS_MTIME, "IDX_COMPRESS_MTIME_SET",
-                              "IDX_COMPRESS_MTIME", "Store modification time"},
-                             {IDX_COMPRESS_CTIME_SET, IDX_COMPRESS_CTIME, "IDX_COMPRESS_CTIME_SET",
-                              "IDX_COMPRESS_CTIME", "Store creation time"},
-                             {IDX_COMPRESS_ATIME_SET, IDX_COMPRESS_ATIME, "IDX_COMPRESS_ATIME_SET",
-                              "IDX_COMPRESS_ATIME", "Store last access time"},
-                             {IDX_COMPRESS_ZTIME_SET, IDX_COMPRESS_ZTIME, "IDX_COMPRESS_ZTIME_SET",
-                              "IDX_COMPRESS_ZTIME", "Set archive time to latest file time"}};
+    const CTimeRow rows[] = {
+        {IDX_COMPRESS_MTIME_SET, IDX_COMPRESS_MTIME, "IDX_COMPRESS_MTIME_SET", "IDX_COMPRESS_MTIME",
+         QT_TRANSLATE_NOOP("CompressionOptions", "Store modification time")},
+        {IDX_COMPRESS_CTIME_SET, IDX_COMPRESS_CTIME, "IDX_COMPRESS_CTIME_SET", "IDX_COMPRESS_CTIME",
+         QT_TRANSLATE_NOOP("CompressionOptions", "Store creation time")},
+        {IDX_COMPRESS_ATIME_SET, IDX_COMPRESS_ATIME, "IDX_COMPRESS_ATIME_SET", "IDX_COMPRESS_ATIME",
+         QT_TRANSLATE_NOOP("CompressionOptions", "Store last access time")},
+        {IDX_COMPRESS_ZTIME_SET, IDX_COMPRESS_ZTIME, "IDX_COMPRESS_ZTIME_SET", "IDX_COMPRESS_ZTIME",
+         QT_TRANSLATE_NOOP("CompressionOptions", "Set archive time to latest file time")}};
     int row = 2;
     for (const auto &item : rows) {
         auto *set = checkbox(item.set, item.setName, {}, time);
@@ -169,13 +173,15 @@ void CQtCompressOptionsPanel::buildControls() {
         // Optical margins must not consume the gap between the two controls.
         set->setAttribute(Qt::WA_LayoutUsesWidgetRect);
         value->setAttribute(Qt::WA_LayoutUsesWidgetRect);
-        QtBindLangText(set, item.value, {}, true);
+        QtBindLocalText(set, "CompressionOptions", item.text, true);
         grid->addWidget(set, row, 0, Qt::AlignTop);
         grid->addWidget(value, row, 1, 1, 2, Qt::AlignTop);
         ++row;
     }
-    auto *preserve = checkbox(IDX_COMPRESS_PRESERVE_ATIME, "IDX_COMPRESS_PRESERVE_ATIME",
-                              "Do not change source files last access time", time);
+    auto *preserve = checkbox(
+        IDX_COMPRESS_PRESERVE_ATIME, "IDX_COMPRESS_PRESERVE_ATIME",
+        QT_TRANSLATE_NOOP("CompressionOptions", "Do not change source files last access time"),
+        time);
 #ifndef Q_OS_WIN
     preserve->setEnabled(false);
     preserve->hide();
@@ -229,7 +235,7 @@ void CQtCompressOptionsPanel::EnableItem(unsigned id, bool enabled) {
 void CQtCompressOptionsPanel::SetItemText(unsigned id, const UString &text) {
     QString value = QString::fromWCharArray(text.Ptr());
     if (id == IDT_COMPRESS_TIME_INFO && value.contains(':'))
-        value = QtLangText(IDT_COMPRESS_FORMAT, "Archive format:").remove('&') +
+        value = QCoreApplication::translate("CompressionDialog", "Archive &format:").remove('&') +
                 value.mid(value.indexOf(':') + 1);
     static_cast<QLabel *>(GetItem(id))->setText(value);
 }

@@ -1,5 +1,6 @@
 // Adapted from 7-Zip CPP/7zip/UI/FileManager/ProgressDialog2.cpp (0766b73).
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
+#include "localization/qttranslationcatalog.h"
 #include "ui/progress/ProgressDialog2.h"
 #include "7zip/UI/FileManager/ProgressDialog2Res.h"
 #include "7zip/UI/GUI/ExtractRes.h"
@@ -206,9 +207,12 @@ void CProgressDialog::resizeEvent(QResizeEvent *event) {
 }
 void CProgressDialog::changeEvent(QEvent *event) {
     if (event->type() == QEvent::LanguageChange && _wasCreated) {
-        LangString(IDB_PAUSE, _pause_String);
-        LangString(IDS_CONTINUE, _continue_String);
-        LangString(IDS_PROGRESS_PAUSED, _paused_String);
+        _pause_String = QtTranslatedUString("OperationProgress",
+                                            QT_TRANSLATE_NOOP("OperationProgress", "&Pause"));
+        _continue_String = QtTranslatedUString("OperationProgress",
+                                               QT_TRANSLATE_NOOP("OperationProgress", "&Continue"));
+        _paused_String = QtTranslatedUString("OperationProgress",
+                                             QT_TRANSLATE_NOOP("OperationProgress", "Paused"));
         if (_waitCloseByCancelButton)
             SetText(_title);
         else
@@ -320,8 +324,8 @@ bool CProgressDialog::OnExternalCloseMessage() {
     HideItem(IDT_PROGRESS_FILE_NAME);
     ShowProgressPercent({});
     SetText(_title);
-    SetItemText(IDCANCEL, LangString(IDS_CLOSE));
-    QtBindLangText(GetItem(IDCANCEL), IDS_CLOSE);
+    QtBindLocalText(GetItem(IDCANCEL), "DialogButtons",
+                    QT_TRANSLATE_NOOP("DialogButtons", "&Close"));
     HideItem(IDB_PAUSE);
     // QDialogButtonBox rebuilds its focus chain when action buttons disappear.
     SetDefaultButton(IDCANCEL);
@@ -544,7 +548,10 @@ void CProgressThreadVirt::Process() {
 }
 UString HResultToMessage(HRESULT errorCode) {
     if (errorCode == E_OUTOFMEMORY)
-        return LangString(IDS_MEM_ERROR);
+        return QtTranslatedUString(
+            "PocketZipDiagnostics",
+            QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                              "The system cannot allocate the required amount of memory"));
     else
         return NError::MyFormatMessage(errorCode);
 }

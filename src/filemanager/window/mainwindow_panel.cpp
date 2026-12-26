@@ -282,9 +282,10 @@ void MainWindow::createPanelActions(QMenu *editMenu) {
     selectAll_ = new QAction(this);
     selectAll_->setObjectName("selectAllAction");
     projectedUi().table->addAction(selectAll_);
-    selectAll_->setText("Select All");
+    QtBindLocalText(selectAll_, "MainMenu", QT_TRANSLATE_NOOP("MainMenu", "Select &All"));
     deselectAll_ = new QAction("Deselect All", editMenu);
     deselectAll_->setObjectName("deselectAllAction");
+    QtBindLocalText(deselectAll_, "MainMenu", QT_TRANSLATE_NOOP("MainMenu", "Deselect All"));
     populateSourceMenus();
 }
 

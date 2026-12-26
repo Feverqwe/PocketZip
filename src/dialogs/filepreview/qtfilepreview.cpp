@@ -359,9 +359,9 @@ void FilePreviewDialog::UpdateWrap() {
 
 QMenuBar *FilePreviewDialog::SetUpMenuBar(QToolButton &findButton, QToolButton &offsetButton) {
     auto *bar = new QMenuBar(this);
-    auto *file = bar->addMenu(Tr("&File"));
-    auto *edit = bar->addMenu(Tr("&Edit"));
-    auto *view = bar->addMenu(Tr("&View"));
+    auto *file = bar->addMenu(Tr(QT_TRANSLATE_NOOP("FilePreview", "&File")));
+    auto *edit = bar->addMenu(Tr(QT_TRANSLATE_NOOP("FilePreview", "&Edit")));
+    auto *view = bar->addMenu(Tr(QT_TRANSLATE_NOOP("FilePreview", "&View")));
 
     auto *close = file->addAction(Tr("Close Preview"), this, &QDialog::reject);
     close->setMenuRole(QAction::NoRole);

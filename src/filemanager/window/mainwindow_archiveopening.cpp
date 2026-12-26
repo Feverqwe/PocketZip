@@ -1,3 +1,4 @@
+#include "localization/qttranslationcatalog.h"
 #include "7zip/PropID.h"
 #include "7zip/UI/FileManager/resourceGui.h"
 #include "7zip/UI/GUI/ExtractRes.h"
@@ -120,13 +121,19 @@ HRESULT MainWindow::openArchiveAsImpl(const QFileInfo &file, const QString &type
     if (result == E_ABORT)
         message = QCoreApplication::translate("mainwindow_archiveopening", "Operation canceled.");
     else if (message.isEmpty() && result != S_OK) {
-        message = ToQString(MyFormatNew(IDS_CANT_OPEN_ARCHIVE, ToUString(file.absoluteFilePath())));
+        message = ToQString(QtTranslatedUString(
+            "PocketZipDiagnostics",
+            QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Cannot open file '%1' as archive"),
+            ToUString(file.absoluteFilePath())));
         message += '\n' + ToQString(HResultToMessage(result));
     }
     showStatusMessage(message);
     if (result != S_OK && result != E_ABORT) {
         const QString path = file.absoluteFilePath();
-        const QString fallback = ToQString(MyFormatNew(IDS_CANT_OPEN_ARCHIVE, ToUString(path)));
+        const QString fallback = ToQString(QtTranslatedUString(
+            "PocketZipDiagnostics",
+            QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Cannot open file '%1' as archive"),
+            ToUString(path)));
         QString diagnostic = message;
         const auto firstBreak = diagnostic.indexOf(u'\n');
         if (firstBreak >= 0 &&
@@ -182,9 +189,13 @@ HRESULT MainWindow::tryOpenPhysicalArchive(const QFileInfo &file, const QString 
     if (result == S_OK && !opened.ArchiveIsOpened) {
         result = S_FALSE;
         if (message.isEmpty())
-            message = ToQString(MyFormatNew(opened.Encrypted ? IDS_CANT_OPEN_ENCRYPTED_ARCHIVE
-                                                             : IDS_CANT_OPEN_ARCHIVE,
-                                            ToUString(file.absoluteFilePath())));
+            message = ToQString(QtTranslatedUString(
+                "PocketZipDiagnostics",
+                opened.Encrypted
+                    ? QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                                        "Cannot open encrypted archive '%1'. Wrong password?")
+                    : QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Cannot open file '%1' as archive"),
+                ToUString(file.absoluteFilePath())));
     }
     if (result == S_OK) {
         result = renderBoundFolder();

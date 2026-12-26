@@ -1,3 +1,4 @@
+#include "localization/qttranslationcatalog.h"
 #include "7zip/UI/GUI/CompressDialogRes.h"
 #include "archive/backend/archivebackend.h"
 #include "archive/operations/Update.h"
@@ -124,8 +125,13 @@ bool ValidateCompressionEncryption(const QString &suffix, const QString &passwor
         CCompressDialog::CheckPassword(password, password, true, suffix, options.EncryptionMethod);
     if (passwordError != CCompressDialog::kPasswordOK) {
         *error = QString::fromWCharArray(
-            LangString(passwordError == CCompressDialog::kPasswordTooLong ? IDS_PASSWORD_TOO_LONG
-                                                                          : IDS_PASSWORD_USE_ASCII)
+            QtTranslatedUString(
+                "PocketZipDiagnostics",
+                passwordError == CCompressDialog::kPasswordTooLong
+                    ? QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Password is too long")
+                    : QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                                        "Use only English letters, numbers and special characters "
+                                        "(!, #, $, ...) for password"))
                 .Ptr());
         return false;
     }

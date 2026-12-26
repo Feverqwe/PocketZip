@@ -34,7 +34,6 @@ class NativeContextMenuServices final : public IQtContextMenuServices {
         ::CalcChecksum(paths, method);
     }
     void ShowErrorMessage(const UString &message) override { ::ShowErrorMessage(nullptr, message); }
-    void ShowErrorMessageRes(UInt32 resourceID) override { ::ShowErrorMessageRes(resourceID); }
 };
 } // namespace
 

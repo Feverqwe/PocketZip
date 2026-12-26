@@ -132,8 +132,6 @@ QtProgramFileMenu::QtProgramFileMenu(MainWindow &window)
 
 QtProgramFileMenu::~QtProgramFileMenu() = default;
 
-void QtProgramFileMenu::ReloadLanguage() { MyReloadFileMenu(_source); }
-
 void QtProgramFileMenu::ClearDynamicRows() {
     for (QAction *action : _dynamic) {
         _menu.removeAction(action);

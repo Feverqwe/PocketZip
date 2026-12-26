@@ -5,7 +5,6 @@
 
 #include "7zip/UI/FileManager/LangPageRes.h"
 #include "localization/LangUtils.h"
-#include "localization/ResourceString.h"
 #include "localization/qtlangcontrols.h"
 #include "settings/RegistryUtils.h"
 #include "ui/controls/qtformcontrols.h"
@@ -20,7 +19,7 @@ CLangPage::CLangPage(const QString &settingsPath, QWidget *parent, const QString
     auto *label = new QLabel("Language:", this);
     label->setObjectName("languageLabel");
     label->setProperty("sourceControlID", IDT_LANG_LANG);
-    QtBindResourceText(label, IDT_LANG_LANG, "Language:");
+    QtBindLocalText(label, "LanguageSettings", QT_TRANSLATE_NOOP("LanguageSettings", "Language:"));
     layout->addWidget(label);
     _langCombo = new QtFormComboBox(this);
     _langCombo->setObjectName("languageChoice");

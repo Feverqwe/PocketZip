@@ -2,6 +2,7 @@
 // Adapted from 7-Zip 0766b733fe3e06dd2a7f9a3cfbf2108ac73abd17.
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 
+#include "localization/qttranslationcatalog.h"
 #include "Common/ComTry.h"
 #include "Common/StringConvert.h"
 #include "archive/diagnostics/archiveerrormessages.h"
@@ -49,9 +50,12 @@ CExtractCallbackImp::CExtractCallbackImp()
 CExtractCallbackImp::~CExtractCallbackImp() {}
 
 void CExtractCallbackImp::Init() {
-    LangString(IDS_PROGRESS_EXTRACTING, _lang_Extracting);
-    LangString(IDS_PROGRESS_TESTING, _lang_Testing);
-    LangString(IDS_PROGRESS_SKIPPING, _lang_Skipping);
+    _lang_Extracting = QtTranslatedUString("OperationProgress",
+                                           QT_TRANSLATE_NOOP("OperationProgress", "Extracting"));
+    _lang_Testing =
+        QtTranslatedUString("OperationProgress", QT_TRANSLATE_NOOP("OperationProgress", "Testing"));
+    _lang_Skipping = QtTranslatedUString("OperationProgress",
+                                         QT_TRANSLATE_NOOP("OperationProgress", "Skipping"));
     _lang_Reading = QtDiagnosticText(QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Reading"));
 
     NumArchiveErrors = 0;
@@ -350,22 +354,29 @@ Z7_COM7F_IMF(CExtractCallbackImp::RequestMemoryUse(UInt32 flags, UInt32, UInt32,
     const bool skipped = (*answerFlags & NRequestMemoryAnswerFlags::k_SkipArc) != 0;
     SomeItemsSkipped |= skipped;
     if (!(flags & NRequestMemoryUseFlags::k_NoErrorMessage)) {
-        UString message = LangString(IDS_MEM_REQUIRES_BIG_MEM);
-        const auto addSize = [&message](UInt32 label, UInt64 bytes) {
+        UString message = QtTranslatedUString(
+            "PocketZipDiagnostics",
+            QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                              "The operation requires big amount of memory (RAM)."));
+        const auto addSize = [&message](const char *label, UInt64 bytes) {
             message.Add_LF();
-            AddLangString(message, label);
+            message += QtTranslatedUString("PocketZipDiagnostics", label);
             message += L": ";
             message += UString(QtRegionalFormat::exactBytes(bytes).toStdWString().c_str());
         };
-        addSize(IDS_MEM_REQUIRED_MEM_SIZE, requiredSize);
-        addSize(IDS_MEM_CURRENT_MEM_LIMIT, *allowedSize);
+        addSize(QT_TRANSLATE_NOOP("PocketZipDiagnostics", "required memory usage size"),
+                requiredSize);
+        addSize(QT_TRANSLATE_NOOP("PocketZipDiagnostics", "allowed memory usage limit"),
+                *allowedSize);
         if (path && *path) {
             message.Add_LF();
             message += path;
         }
         if (skipped || (flags & NRequestMemoryUseFlags::k_Report_SkipArc)) {
             message.Add_LF();
-            AddLangString(message, IDS_MSG_ARC_UNPACKING_WAS_SKIPPED);
+            message += QtTranslatedUString(
+                "PocketZipDiagnostics",
+                QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Archive extraction was skipped."));
         }
         AddError_Message_ShowArcPath(message);
     }

@@ -1,5 +1,6 @@
 // Open-archive extraction presentation and source transport integration.
 // Native extraction stays behind CPanel::CopyTo / ArchiveBackend.
+#include "localization/qttranslationcatalog.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "7zip/UI/FileManager/resourceGui.h"
 #include "7zip/UI/GUI/ExtractRes.h"
@@ -25,8 +26,11 @@ QString PrepareExtractionDestination(ArchiveBackend &backend, QtArchiveFileResou
         nativeIndexes && resource.UsesNativeMetadata() ? resource.NativeArchiveLink()->GetArc()
                                                        : nullptr);
     if (!output) {
-        QMessageBox warning(QMessageBox::Warning, QtLangText(IDS_PROGRESS_EXTRACTING),
-                            output.error(), QMessageBox::Ok, parent);
+        QMessageBox warning(
+            QMessageBox::Warning,
+            QtTranslatedApplicationText("OperationProgress",
+                                        QT_TRANSLATE_NOOP("OperationProgress", "Extracting")),
+            output.error(), QMessageBox::Ok, parent);
         warning.setTextFormat(Qt::PlainText);
         warning.exec();
         return {};
@@ -104,7 +108,10 @@ void MainWindow::extractOpenArchive(const QString &destination, const QString &p
 
 void MainWindow::extractWithBackend(const QString &destination, const QStringList &names,
                                     const QString &password, const ExtractionOptions &options) {
-    beginBackendArchiveOperation(QtLangText(IDS_PROGRESS_EXTRACTING), destination);
+    beginBackendArchiveOperation(
+        QtTranslatedApplicationText("OperationProgress",
+                                    QT_TRANSLATE_NOOP("OperationProgress", "Extracting")),
+        destination);
     backend_->extract(projectedUi().archive, destination, names,
                       password.isEmpty() ? projectedUi().archivePassword.toQString() : password,
                       options);
@@ -132,7 +139,9 @@ bool MainWindow::extractWithSource(const QString &destination, const QString &pa
         if (options.currentFolder.isEmpty())
             return false; // At archive root, the existing full-path transport is equivalent.
         QMessageBox::warning(
-            this, QtLangText(IDS_COPYING),
+            this,
+            QtTranslatedApplicationText("OperationProgress",
+                                        QT_TRANSLATE_NOOP("OperationProgress", "Copying...")),
             QCoreApplication::translate("mainwindow_archivecommands",
                                         "Source extraction is unavailable for this archive."));
         return true;
@@ -140,7 +149,9 @@ bool MainWindow::extractWithSource(const QString &destination, const QString &pa
     const bool nativeRar = resource && resource->HasNativeRarReader();
     if (nativeRar && !nativeIndexes) {
         QMessageBox::warning(
-            this, QtLangText(IDS_PROGRESS_EXTRACTING),
+            this,
+            QtTranslatedApplicationText("OperationProgress",
+                                        QT_TRANSLATE_NOOP("OperationProgress", "Extracting")),
             QCoreApplication::translate("mainwindow_archivecommands",
                                         "Source extraction is unavailable for this archive."));
         return true;

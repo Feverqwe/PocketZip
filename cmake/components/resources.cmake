@@ -65,11 +65,7 @@ add_library(pocketzip_filesystem STATIC
 
     src/archive/codecs/archivecodelocation.cpp src/archive/codecs/archivecodelocation.h
     src/localization/LangUtils.cpp src/localization/LangUtils.h
-    src/localization/qtlangdialogcontrols.h
     src/localization/qtlanguageservices.cpp src/localization/qtlanguageservices.h
-    src/localization/qtupstreamtranslations.h
-    src/localization/ResourceString.cpp src/localization/ResourceString.h
-    "${resource_strings_header}"
     src/platform/temp/WorkDir.cpp src/platform/temp/WorkDir.h
     src/archive/operations/Update.cpp src/archive/operations/Update.h
     src/platform/temp/TempFiles.cpp src/platform/temp/TempFiles.h

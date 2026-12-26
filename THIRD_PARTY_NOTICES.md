@@ -63,8 +63,8 @@ C code by Tor Arne Vestbø and Jief Luce under
 
 ## Translations
 
-PocketZip adapts English and Russian strings from 7-Zip's language resources.
-See the [source baseline](third_party/7zip-lang/provenance.json) and
+PocketZip adapts interface translations from 7-Zip's language resources.
+See the [source baseline and translator credits](third_party/7zip-lang/provenance.json) and
 [upstream license](third_party/7zip-lang/License.txt).
 
 ## Tooling notice

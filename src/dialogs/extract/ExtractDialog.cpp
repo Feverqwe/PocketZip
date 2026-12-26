@@ -12,6 +12,7 @@
 #include "fileops/native/correctfspath.h"
 #include "fileops/patterns/Wildcard.h"
 #include "localization/qtlangcontrols.h"
+#include "localization/qttranslationcatalog.h"
 #include "settings/ViewSettings.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include "ui/lifecycle/qttaskpresentation.h"
@@ -30,16 +31,17 @@
 namespace {
 struct CExtractModeItem {
     int Value;
-    UInt32 LangID;
+    const char *Caption;
 };
 static constexpr CExtractModeItem kPathModes[] = {
-    {NExtract::NPathMode::kFullPaths, IDS_EXTRACT_PATHS_FULL},
-    {NExtract::NPathMode::kNoPaths, IDS_EXTRACT_PATHS_NO}};
+    {NExtract::NPathMode::kFullPaths, QT_TRANSLATE_NOOP("ExtractionDialog", "Full pathnames")},
+    {NExtract::NPathMode::kNoPaths, QT_TRANSLATE_NOOP("ExtractionDialog", "No pathnames")}};
 static constexpr CExtractModeItem kOverwriteModes[] = {
-    {NExtract::NOverwriteMode::kAsk, IDS_EXTRACT_OVERWRITE_ASK},
-    {NExtract::NOverwriteMode::kOverwrite, IDS_EXTRACT_OVERWRITE_WITHOUT_PROMPT},
-    {NExtract::NOverwriteMode::kSkip, IDS_EXTRACT_OVERWRITE_SKIP_EXISTING},
-    {NExtract::NOverwriteMode::kRename, IDS_EXTRACT_OVERWRITE_RENAME}};
+    {NExtract::NOverwriteMode::kAsk, QT_TRANSLATE_NOOP("ExtractionDialog", "Ask before overwrite")},
+    {NExtract::NOverwriteMode::kOverwrite,
+     QT_TRANSLATE_NOOP("ExtractionDialog", "Overwrite without prompt")},
+    {NExtract::NOverwriteMode::kSkip, QT_TRANSLATE_NOOP("ExtractionDialog", "Skip existing files")},
+    {NExtract::NOverwriteMode::kRename, QT_TRANSLATE_NOOP("ExtractionDialog", "Auto rename")}};
 static constexpr int kModeCaptionRole = Qt::UserRole + 1;
 
 QString InvalidOutputDirectory() {
@@ -101,11 +103,11 @@ void SplitExtractionDestination(const QString &destination, QString &parent, QSt
 
 static void AddComboItems(QComboBox &combo, std::span<const CExtractModeItem> modes, int curVal) {
     for (const auto &mode : modes) {
-        QString s = QtLangText(mode.LangID);
+        QString s = QCoreApplication::translate("ExtractionDialog", mode.Caption);
         s.remove('&');
         const int index = combo.count();
         combo.addItem(s, mode.Value);
-        combo.setItemData(index, mode.LangID, kModeCaptionRole);
+        combo.setItemData(index, QByteArray(mode.Caption), kModeCaptionRole);
     }
     combo.setCurrentIndex(qMax(0, combo.findData(curVal)));
 }
@@ -220,8 +222,10 @@ void CExtractDialog::changeEvent(QEvent *event) {
         for (auto *combo : {_pathMode, _overwriteMode})
             for (int index = 0; index < combo->count(); ++index)
                 combo->setItemText(
-                    index,
-                    QtLangText(combo->itemData(index, kModeCaptionRole).toUInt()).remove('&'));
+                    index, QCoreApplication::translate(
+                               "ExtractionDialog",
+                               combo->itemData(index, kModeCaptionRole).toByteArray().constData())
+                               .remove('&'));
     }
     QDialog::changeEvent(event);
     if (event->type() == QEvent::LanguageChange) {
@@ -245,8 +249,10 @@ void CExtractDialog::OnButtonSetPath() {
             initial.Empty();
     }
     UString path;
-    if (MyBrowseForFolder(this, ToUString(QtLangText(IDS_EXTRACT_SET_FOLDER)), fs2us(initial),
-                          path)) {
+    if (MyBrowseForFolder(this,
+                          ToUString(QCoreApplication::translate(
+                              "ExtractionDialog", "Specify a location for extracted files.")),
+                          fs2us(initial), path)) {
         _path->setText(ToQString(path));
         FString resolved;
         if (!ValidateDestination(resolved))
@@ -320,7 +326,11 @@ void CExtractDialog::OnOK() {
                 const QString path = QDir::toNativeSeparators(source);
                 const auto message =
                     file.exists()
-                        ? ToQString(MyFormatNew(IDS_CANT_OPEN_ARCHIVE, ToUString(path)))
+                        ? ToQString(QtTranslatedUString(
+                              "PocketZipDiagnostics",
+                              QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                                                "Cannot open file '%1' as archive"),
+                              ToUString(path)))
                         : QCoreApplication::translate("mainwindow_filelist", "Path not found: ") +
                               path;
                 ShowErrorMessageQt(this, message.toStdWString().c_str());

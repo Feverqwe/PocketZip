@@ -1,6 +1,7 @@
 // Adapted from 7-Zip CPP/7zip/UI/FileManager/FSDrives.cpp (0766b73).
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 // Windows device-image operations retain the original provider and copy loop.
+#include "localization/qttranslationcatalog.h"
 #include "filemanager/providers/FSDrives.h"
 #ifdef _WIN32
 #include "filemanager/SysIconUtils.h"
@@ -250,7 +251,9 @@ IMP_IFolderFolder_Props(CFSDrives)
         else if (_superMode)
             prop = kSuperPrefix;
         else
-            prop = (UString)LangString(IDS_COMPUTER) + WCHAR_PATH_SEPARATOR;
+            prop = (UString)QtTranslatedUString("FileLocations",
+                                                QT_TRANSLATE_NOOP("FileLocations", "Computer")) +
+                   WCHAR_PATH_SEPARATOR;
         break;
     }
     prop.Detach(value);

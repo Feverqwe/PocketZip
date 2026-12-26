@@ -3,6 +3,7 @@
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 // Source operations with Qt confirmation, joined workers and list publication.
 
+#include "localization/qttranslationcatalog.h"
 #include "7zip/UI/Common/StdAfx.h"
 
 #include "7zip/UI/FileManager/resource.h"
@@ -66,7 +67,7 @@ HRESULT CPanel::MoveItemsToTrash(IQtTrashService &trash, CSelectedState &state,
         return S_FALSE;
     SaveSelectedState(state);
     state.PreserveAddress = true;
-    if (!CheckBeforeUpdate(IDS_ERROR_DELETING))
+    if (!CheckBeforeUpdate(QT_TRANSLATE_NOOP("FileOperations", "Error Deleting File or Folder")))
         return E_ABORT;
     QHash<QString, UInt32> selectedFolders;
     if (GetFlatMode()) {

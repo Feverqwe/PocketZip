@@ -1,6 +1,7 @@
 // Adapted from 7-Zip CPP/7zip/UI/FileManager/PanelMenu.cpp (0766b73).
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 // Native shell provider construction and invocation for the owning panel.
+#include "localization/qttranslationcatalog.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "Common/StringConvert.h"
 #include "Windows/COM.h"
@@ -235,7 +236,8 @@ void CPanel::CreateSystemMenu(HMENU menuSpec, bool showExtendedVerbs,
             menuItem.fMask = MIIM_SUBMENU | MIIM_TYPE | MIIM_ID;
             menuItem.fType = MFT_STRING;
             menuItem.hSubMenu = popupMenu;
-            LangString(IDS_SYSTEM, menuItem.StringValue);
+            menuItem.StringValue =
+                QtTranslatedUString("FileLocations", QT_TRANSLATE_NOOP("FileLocations", "System"));
             // The receiving menu owns the tree only after insertion succeeds.
             // Keep cleanup armed through label allocation and native refusal.
             if (menu.InsertItem(0, true, menuItem)) {

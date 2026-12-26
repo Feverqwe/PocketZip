@@ -7,7 +7,6 @@
 #include "gui/ExtractGUI.h"
 #include "gui/HashGUI.h"
 #include "gui/UpdateGUI.h"
-#include "localization/LangUtils.h"
 #include "operations/CompressCall.h"
 #include <QCoreApplication>
 #include <QDir>
@@ -264,7 +263,6 @@ void QtShellArchiveServices::ShowErrorMessage(const UString &message) {
         QMessageBox::warning(_parent, QStringLiteral("PocketZip"),
                              QString::fromWCharArray(message));
 }
-void QtShellArchiveServices::ShowErrorMessageRes(UInt32 id) { ShowErrorMessage(LangString(id)); }
 void QtShellArchiveServices::ErrorMessageHRESULT(HRESULT result) {
     _result = result;
     if (_routes.Error)

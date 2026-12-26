@@ -2,6 +2,7 @@
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 // IFolder/variant property bodies retain upstream control flow. Qt list rows
 // use the source load/property stages and a separate Qt row-publication stage.
+#include "localization/qttranslationcatalog.h"
 #include "7zip/PropID.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "Common/StringConvert.h"
@@ -289,7 +290,8 @@ void CPanel::OpenSelectedItems(bool tryInternal) {
     if (!tryInternal && !CanOpenItemsOutside(indices))
         return;
     if (indices.Size() > 20) {
-        MessageBox_Error_LangID(IDS_TOO_MANY_ITEMS);
+        MessageBox_Error(QtTranslatedUString(
+            "PocketZipDiagnostics", QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Too many items")));
         return;
     }
     const int focusedItem = _selectionList.GetFocusedItem();

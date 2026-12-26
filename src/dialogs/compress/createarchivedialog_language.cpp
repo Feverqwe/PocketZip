@@ -8,14 +8,15 @@
 #include <QSignalBlocker>
 
 void CreateArchiveDialog::BindLanguage() {
-    QtBindResourceText(this, IDD_COMPRESS, "Add to Archive");
-    const auto row = [this](QWidget *field, UInt32 id, const QString &caption) {
+    QtBindLocalText(this, "CompressionDialog",
+                    QT_TRANSLATE_NOOP("CompressionDialog", "Add to Archive"));
+    const auto row = [this](QWidget *field, const char *caption) {
         if (!field)
             return;
-        QtBindResourceText(field, id, caption, true);
+        QtBindLocalText(field, "CompressionDialog", caption, true);
         for (auto *form : findChildren<QFormLayout *>())
             if (QWidget *label = form->labelForField(field))
-                QtBindResourceText(label, id, caption);
+                QtBindLocalText(label, "CompressionDialog", caption);
     };
     auto *archiveLabel = findChild<QWidget *>("archiveLabel");
     for (auto *widget : {static_cast<QWidget *>(name_), findChild<QWidget *>("archivePathRow"),
@@ -23,21 +24,23 @@ void CreateArchiveDialog::BindLanguage() {
         QtBindLocalText(widget, "ArchiveRedesign",
                         QT_TRANSLATE_NOOP("ArchiveRedesign", "Archive name"),
                         widget != archiveLabel);
-    row(format_, IDT_COMPRESS_FORMAT, "Archive &format:");
-    row(updateMode_, IDT_COMPRESS_UPDATE_MODE, "&Update mode:");
-    row(pathMode_, IDT_COMPRESS_PATH_MODE, "Path mode:");
-    row(level_, IDT_COMPRESS_LEVEL, "Compression &level:");
-    row(method_, IDT_COMPRESS_METHOD, "Compression &method:");
-    row(dictionary_, IDT_COMPRESS_DICTIONARY, "&Dictionary size:");
-    row(wordSize_, IDT_COMPRESS_ORDER, "&Word size:");
-    row(solidBlock_, IDT_COMPRESS_SOLID, "&Solid Block size:");
-    row(threads_->parentWidget(), IDT_COMPRESS_THREADS, "Number of CPU &threads:");
-    QtBindResourceText(threads_, IDT_COMPRESS_THREADS, "Number of CPU &threads:", true);
+    row(format_, QT_TRANSLATE_NOOP("CompressionDialog", "Archive &format:"));
+    row(updateMode_, QT_TRANSLATE_NOOP("CompressionDialog", "&Update mode:"));
+    row(pathMode_, QT_TRANSLATE_NOOP("CompressionDialog", "Path mode:"));
+    row(level_, QT_TRANSLATE_NOOP("CompressionDialog", "Compression &level:"));
+    row(method_, QT_TRANSLATE_NOOP("CompressionDialog", "Compression &method:"));
+    row(dictionary_, QT_TRANSLATE_NOOP("CompressionDialog", "&Dictionary size:"));
+    row(wordSize_, QT_TRANSLATE_NOOP("CompressionDialog", "&Word size:"));
+    row(solidBlock_, QT_TRANSLATE_NOOP("CompressionDialog", "&Solid Block size:"));
+    row(threads_->parentWidget(),
+        QT_TRANSLATE_NOOP("CompressionDialog", "Number of CPU &threads:"));
+    QtBindLocalText(threads_, "CompressionDialog",
+                    QT_TRANSLATE_NOOP("CompressionDialog", "Number of CPU &threads:"), true);
     QtBindLocalText(memUse_, "ArchiveRedesign",
                     QT_TRANSLATE_NOOP("ArchiveRedesign", "Compression memory limit:"), true);
     QtBindLocalText(expertCompression_->labelForField(memUse_), "ArchiveRedesign",
                     QT_TRANSLATE_NOOP("ArchiveRedesign", "Compression memory limit:"));
-    row(parameters_, IDT_COMPRESS_PARAMETERS, "Parameters:");
+    row(parameters_, QT_TRANSLATE_NOOP("CompressionDialog", "Parameters:"));
     for (const auto &entry :
          {qMakePair(password_, QT_TRANSLATE_NOOP("ArchiveRedesign", "Password")),
           qMakePair(passwordConfirmation_,
@@ -46,29 +49,32 @@ void CreateArchiveDialog::BindLanguage() {
         QtBindLocalText(encryptionForm_->labelForField(entry.first), "ArchiveRedesign",
                         entry.second);
     }
-    row(encryption_, IDT_COMPRESS_ENCRYPTION_METHOD, "&Encryption method:");
-    QtBindResourceText(sharedFiles_, IDX_COMPRESS_SHARED, "Compress shared files");
+    row(encryption_, QT_TRANSLATE_NOOP("CompressionDialog", "&Encryption method:"));
+    QtBindLocalText(sharedFiles_, "CompressionDialog",
+                    QT_TRANSLATE_NOOP("CompressionDialog", "Compress shared files"));
     if (password_) {
-        QtBindResourceText(showPassword_, IDX_PASSWORD_SHOW, "Show Password");
-        QtBindResourceText(encryptHeaders_, IDX_COMPRESS_ENCRYPT_FILE_NAMES, "Encrypt file &names");
+        QtBindLocalText(showPassword_, "CompressionDialog",
+                        QT_TRANSLATE_NOOP("CompressionDialog", "Show Password"));
+        QtBindLocalText(encryptHeaders_, "CompressionDialog",
+                        QT_TRANSLATE_NOOP("CompressionDialog", "Encrypt file &names"));
     }
     ReloadLanguageItems();
 }
 
 QString CreateArchiveDialog::LevelText(unsigned level) {
     // The engine level remains in item data while the picker displays its name.
-    const UInt32 levels[] = {IDS_METHOD_STORE,
-                             IDS_METHOD_FASTEST,
-                             0,
-                             IDS_METHOD_FAST,
-                             0,
-                             IDS_METHOD_NORMAL,
-                             0,
-                             IDS_METHOD_MAXIMUM,
-                             0,
-                             IDS_METHOD_ULTRA};
+    const char *const levels[] = {QT_TRANSLATE_NOOP("CompressionDialog", "Store"),
+                                  QT_TRANSLATE_NOOP("CompressionDialog", "Fastest"),
+                                  nullptr,
+                                  QT_TRANSLATE_NOOP("CompressionDialog", "Fast"),
+                                  nullptr,
+                                  QT_TRANSLATE_NOOP("CompressionDialog", "Normal"),
+                                  nullptr,
+                                  QT_TRANSLATE_NOOP("CompressionDialog", "Maximum"),
+                                  nullptr,
+                                  QT_TRANSLATE_NOOP("CompressionDialog", "Ultra")};
     if (level < Z7_ARRAY_SIZE(levels) && levels[level])
-        return QtLangText(levels[level]);
+        return QCoreApplication::translate("CompressionDialog", levels[level]);
     return QString::number(level);
 }
 
@@ -76,16 +82,22 @@ void CreateArchiveDialog::ReloadLanguageItems() {
     const QSignalBlocker levelBlock(level_), pathBlock(pathMode_);
     for (int i = 0; i < level_->count(); ++i)
         level_->setItemText(i, LevelText(level_->itemData(i).toUInt()));
-    const UInt32 paths[] = {IDS_PATH_MODE_RELAT, IDS_EXTRACT_PATHS_FULL, IDS_EXTRACT_PATHS_ABS};
+    const char *const paths[] = {QT_TRANSLATE_NOOP("CompressionDialog", "Relative pathnames"),
+                                 QT_TRANSLATE_NOOP("CompressionDialog", "Full pathnames"),
+                                 QT_TRANSLATE_NOOP("CompressionDialog", "Absolute pathnames")};
     for (int i = 0; i < pathMode_->count(); ++i)
-        pathMode_->setItemText(i, QtLangText(paths[i]).remove('&'));
+        pathMode_->setItemText(
+            i, QCoreApplication::translate("CompressionDialog", paths[i]).remove('&'));
     {
         const QSignalBlocker block(solidBlock_);
         for (int i = 1; i < solidBlock_->count(); ++i) {
             const UInt32 log = solidBlock_->itemData(i).toUInt();
             if (log == 0 || log == 64)
                 solidBlock_->setItemText(
-                    i, QtLangText(log == 0 ? IDS_COMPRESS_NON_SOLID : IDS_COMPRESS_SOLID));
+                    i, QCoreApplication::translate(
+                           "CompressionDialog",
+                           log == 0 ? QT_TRANSLATE_NOOP("CompressionDialog", "Non-solid")
+                                    : QT_TRANSLATE_NOOP("CompressionDialog", "Solid")));
         }
     }
     {
@@ -97,10 +109,13 @@ void CreateArchiveDialog::ReloadLanguageItems() {
     }
     if (updateMode_) {
         const QSignalBlocker updateBlock(updateMode_);
-        const UInt32 ids[] = {IDS_COMPRESS_UPDATE_MODE_ADD, IDS_COMPRESS_UPDATE_MODE_UPDATE,
-                              IDS_COMPRESS_UPDATE_MODE_FRESH};
+        const char *const captions[] = {
+            QT_TRANSLATE_NOOP("CompressionDialog", "Add and replace files"),
+            QT_TRANSLATE_NOOP("CompressionDialog", "Update and add files"),
+            QT_TRANSLATE_NOOP("CompressionDialog", "Freshen existing files")};
         for (int i = 0; i < updateMode_->count(); ++i)
-            updateMode_->setItemText(i, QtLangText(ids[i]).remove('&'));
+            updateMode_->setItemText(
+                i, QCoreApplication::translate("CompressionDialog", captions[i]).remove('&'));
     }
 }
 

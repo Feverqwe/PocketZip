@@ -1,5 +1,6 @@
 // Adapted COptionsDialog from 7-Zip CPP/7zip/UI/GUI/CompressDialog.cpp.
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
+#include "localization/qttranslationcatalog.h"
 #include "7zip/PropID.h"
 #include "7zip/UI/GUI/CompressDialogRes.h"
 #include "Common/Defs.h"
@@ -84,10 +85,12 @@ UString COptionsPanel::PrecisionText(unsigned prec) const {
 }
 
 void COptionsPanel::LoadTimeUnits() {
-    LangString(IDS_COMPRESS_SEC, SecString);
+    SecString =
+        QtTranslatedUString("CompressionDialog", QT_TRANSLATE_NOOP("CompressionDialog", "sec"));
     if (SecString.IsEmpty())
         SecString = "sec";
-    LangString(IDS_COMPRESS_NS, NsString);
+    NsString =
+        QtTranslatedUString("CompressionDialog", QT_TRANSLATE_NOOP("CompressionDialog", "ns"));
     if (NsString.IsEmpty())
         NsString = "ns";
 }
@@ -275,24 +278,7 @@ void COptionsPanel::On_CheckBoxSet_Clicked(const CBoolBox &bb) {
     EnableItem(bb.Id, isSet);
 }
 
-#ifdef Z7_LANG
-static const UInt32 kLangIDs_Options[] = {IDX_COMPRESS_NT_SYM_LINKS,   IDX_COMPRESS_NT_HARD_LINKS,
-                                          IDX_COMPRESS_NT_ALT_STREAMS, IDX_COMPRESS_NT_SECUR,
-
-                                          IDG_COMPRESS_TIME,           IDT_COMPRESS_TIME_PREC,
-                                          IDX_COMPRESS_MTIME,          IDX_COMPRESS_CTIME,
-                                          IDX_COMPRESS_ATIME,          IDX_COMPRESS_ZTIME,
-                                          IDX_COMPRESS_PRESERVE_ATIME};
-#endif
-
 bool COptionsPanel::OnInit() {
-#ifdef Z7_LANG
-    LangSetWindowText(*this, IDB_COMPRESS_OPTIONS); // IDS_OPTIONS
-    LangSetDlgItems(*this, kLangIDs_Options, Z7_ARRAY_SIZE(kLangIDs_Options));
-// LangSetDlgItemText(*this, IDB_COMPRESS_TIME_DEFAULT, IDB_COMPRESS_TIME_DEFAULT);
-// LangSetDlgItemText(*this, IDX_COMPRESS_TIME_DEFAULT, IDX_COMPRESS_TIME_DEFAULT);
-#endif
-
     LoadTimeUnits();
 
     {

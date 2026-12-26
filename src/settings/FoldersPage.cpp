@@ -22,6 +22,13 @@
 
 static const unsigned kWorkModeButtons[] = {IDR_FOLDERS_WORK_SYSTEM, IDR_FOLDERS_WORK_SPECIFIED};
 static const unsigned kNumWorkModeButtons = Z7_ARRAY_SIZE(kWorkModeButtons);
+static constexpr auto workingFolder = QT_TRANSLATE_NOOP("WorkingFolders", "&Working folder");
+static constexpr auto specifiedFolder = QT_TRANSLATE_NOOP("WorkingFolders", "Specified:");
+
+static QString BrowseTitle() {
+    return QCoreApplication::translate("WorkingFolders",
+                                       "Specify a location for temporary archive files.");
+}
 
 CFoldersPage::CFoldersPage(const QString &settingsPath, QWidget *parent)
     : QWidget(parent), _settingsPath(settingsPath) {
@@ -30,26 +37,27 @@ CFoldersPage::CFoldersPage(const QString &settingsPath, QWidget *parent)
     // FoldersPage2.rc places the 10-DLU radio buttons at 14-DLU intervals.
     layout->setVerticalSpacing(QtDialogUnits(font()).pixels(QSize(0, 4)).height());
     auto *workingLabel = new QLabel(this);
-    QtBindResourceText(workingLabel, IDT_FOLDERS_WORKING_FOLDER, "&Working folder");
+    QtBindLocalText(workingLabel, "WorkingFolders", workingFolder);
     layout->addWidget(workingLabel, 0, 0, 1, 2);
     _workModes = new QButtonGroup(this);
-    const QString labels[] = {"&System temp folder", "Specified:"};
+    const char *labels[] = {QT_TRANSLATE_NOOP("WorkingFolders", "&System temp folder"),
+                            specifiedFolder};
     const char *names[] = {"workSystem", "workSpecified"};
     for (unsigned i = 0; i < kNumWorkModeButtons; ++i) {
         auto *button = new QRadioButton(labels[i], this);
         button->setObjectName(names[i]);
         button->setProperty("sourceControlID", kWorkModeButtons[i]);
-        QtBindResourceText(button, kWorkModeButtons[i], labels[i]);
+        QtBindLocalText(button, "WorkingFolders", labels[i]);
         _workModes->addButton(button, int(kWorkModeButtons[i]));
         layout->addWidget(button, int(i) + 1, 0, 1, 2);
     }
     m_WorkPath = new QtFormLineEdit(this);
     workingLabel->setBuddy(_workModes->button(IDR_FOLDERS_WORK_SYSTEM));
     m_WorkPath->setObjectName("workPath");
-    QtBindLangText(m_WorkPath, IDR_FOLDERS_WORK_SPECIFIED, "Specified working folder", true);
+    QtBindLocalText(m_WorkPath, "WorkingFolders", specifiedFolder, true);
     _workBrowse = new QPushButton("…", this);
     _workBrowse->setObjectName("workPathBrowse");
-    QtBindLangText(_workBrowse, IDT_FOLDERS_WORKING_FOLDER, "Working folder", true);
+    QtBindLocalText(_workBrowse, "WorkingFolders", workingFolder, true);
     _workBrowse->setFixedWidth(_workBrowse->sizeHint().height() * 2);
     layout->addWidget(m_WorkPath, 3, 0);
     layout->addWidget(_workBrowse, 3, 1);
@@ -94,16 +102,15 @@ void CFoldersPage::OnFoldersWorkButtonPath() {
     UString currentPath;
     if (!ReadPath(currentPath))
         return;
-    QString title = QtLangText(IDS_FOLDERS_SET_WORK_PATH_TITLE);
     UString resultPath;
-    if (MyBrowseForFolder(this, ToUString(title), currentPath, resultPath))
+    if (MyBrowseForFolder(this, ToUString(BrowseTitle()), currentPath, resultPath))
         m_WorkPath->setText(ToQString(resultPath));
 }
 
 bool CFoldersPage::ReadPath(UString &path) {
     const QString text = m_WorkPath->text();
     if (text.contains(QChar::Null)) {
-        QMessageBox::critical(this, QtLangText(IDS_FOLDERS_SET_WORK_PATH_TITLE),
+        QMessageBox::critical(this, BrowseTitle(),
                               ToQString(NWindows::NError::MyFormatMessage(E_INVALIDARG)));
         m_WorkPath->setFocus();
         return false;

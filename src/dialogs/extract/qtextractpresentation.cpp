@@ -22,7 +22,7 @@
 
 void CExtractDialog::BuildPresentation() {
     setObjectName("extractDialog");
-    QtBindResourceText(this, IDD_EXTRACT, "Extract");
+    QtBindLocalText(this, "ExtractionDialog", QT_TRANSLATE_NOOP("ExtractionDialog", "Extract"));
     auto *buttons = new QtLangButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     buttons->SetAcceptText("ArchiveRedesign", QT_TRANSLATE_NOOP("ArchiveRedesign", "Extract"));
     auto *layout = QtCreateDialogLayout(*this, *buttons, QtDialogContent::Scrollable);
@@ -44,11 +44,13 @@ void CExtractDialog::BuildPresentation() {
     auto *destinationLabel = new QLabel(this);
     destinationLabel->setObjectName("extractDestinationLabel");
     destinationLabel->setWordWrap(true);
-    QtBindResourceText(destinationLabel, IDT_EXTRACT_EXTRACT_TO, "E&xtract to:");
+    QtBindLocalText(destinationLabel, "ExtractionDialog",
+                    QT_TRANSLATE_NOOP("ExtractionDialog", "E&xtract to:"));
     auto *pathRow = new QHBoxLayout;
     _path = new QtFormLineEdit(this);
     _path->setObjectName("extractDestination");
-    QtBindLangText(_path, IDT_EXTRACT_EXTRACT_TO, "Extract to:", true);
+    QtBindLocalText(_path, "ExtractionDialog",
+                    QT_TRANSLATE_NOOP("ExtractionDialog", "E&xtract to:"), true);
     destinationLabel->setBuddy(_path);
     pathRow->addWidget(_path, 1);
     auto *browse = new QPushButton(this);
@@ -105,25 +107,30 @@ void CExtractDialog::BuildPresentation() {
     pathLabel->setObjectName("extractPathModeLabel");
     pathLabel->setAttribute(Qt::WA_LayoutUsesWidgetRect);
     pathLabel->setWordWrap(true);
-    QtBindResourceText(pathLabel, IDT_EXTRACT_PATH_MODE, "Path mode:");
+    QtBindLocalText(pathLabel, "ExtractionDialog",
+                    QT_TRANSLATE_NOOP("ExtractionDialog", "Path mode:"));
     _pathMode = new QtFormComboBox(this);
     _pathMode->setAttribute(Qt::WA_LayoutUsesWidgetRect);
     _pathMode->setObjectName("extractPathMode");
-    QtBindLangText(_pathMode, IDT_EXTRACT_PATH_MODE, "Path mode", true);
+    QtBindLocalText(_pathMode, "ExtractionDialog",
+                    QT_TRANSLATE_NOOP("ExtractionDialog", "Path mode:"), true);
     pathLabel->setBuddy(_pathMode);
 
     _elimDup = new QCheckBox(this);
     _elimDup->setObjectName("extractElimDup");
-    QtBindResourceText(_elimDup, IDX_EXTRACT_ELIM_DUP, "Eliminate duplication of root folder");
+    QtBindLocalText(_elimDup, "ExtractionDialog",
+                    QT_TRANSLATE_NOOP("ExtractionDialog", "Eliminate duplication of root folder"));
     auto *overwriteLabel = new QLabel(this);
     overwriteLabel->setObjectName("extractOverwriteModeLabel");
     overwriteLabel->setAttribute(Qt::WA_LayoutUsesWidgetRect);
     overwriteLabel->setWordWrap(true);
-    QtBindResourceText(overwriteLabel, IDT_EXTRACT_OVERWRITE_MODE, "Overwrite mode:");
+    QtBindLocalText(overwriteLabel, "ExtractionDialog",
+                    QT_TRANSLATE_NOOP("ExtractionDialog", "Overwrite mode:"));
     _overwriteMode = new QtFormComboBox(this);
     _overwriteMode->setAttribute(Qt::WA_LayoutUsesWidgetRect);
     _overwriteMode->setObjectName("extractOverwriteMode");
-    QtBindLangText(_overwriteMode, IDT_EXTRACT_OVERWRITE_MODE, "Overwrite mode", true);
+    QtBindLocalText(_overwriteMode, "ExtractionDialog",
+                    QT_TRANSLATE_NOOP("ExtractionDialog", "Overwrite mode:"), true);
     overwriteLabel->setBuddy(_overwriteMode);
     auto *modes = QtCreateDialogForm();
     modes->addRow(overwriteLabel);
@@ -134,7 +141,8 @@ void CExtractDialog::BuildPresentation() {
     modeColumn->addWidget(_elimDup);
 
     auto *passwordGroup = new QWidget(this);
-    QtBindLangText(passwordGroup, IDG_PASSWORD, "Password", true);
+    QtBindLocalText(passwordGroup, "ArchivePassword",
+                    QT_TRANSLATE_NOOP("ArchivePassword", "Password"), true);
     _passwordEnable = new QCheckBox(this);
     _passwordEnable->setObjectName("extractPasswordEnabled");
     QtBindLocalText(_passwordEnable, "ArchiveRedesign",
@@ -153,11 +161,13 @@ void CExtractDialog::BuildPresentation() {
     password->setAttribute(Qt::WA_LayoutUsesWidgetRect);
     _passwordControl = password;
     _passwordControl->setObjectName("extractPassword");
-    QtBindLangText(_passwordControl, IDG_PASSWORD, "Password", true);
+    QtBindLocalText(_passwordControl, "ArchivePassword",
+                    QT_TRANSLATE_NOOP("ArchivePassword", "Password"), true);
     passwordLayout->addWidget(_passwordControl);
     _showPassword = new QCheckBox(passwordGroup);
     _showPassword->setAttribute(Qt::WA_LayoutUsesWidgetRect);
-    QtBindResourceText(_showPassword, IDX_PASSWORD_SHOW, "Show Password");
+    QtBindLocalText(_showPassword, "ExtractionDialog",
+                    QT_TRANSLATE_NOOP("ExtractionDialog", "Show Password"));
     _showPassword->setObjectName("extractShowPassword");
     password->BindRevealControl(*_showPassword);
     passwordLayout->addWidget(_showPassword);
@@ -175,7 +185,8 @@ void CExtractDialog::BuildPresentation() {
     });
     _ntSecurity = new QCheckBox(this);
     _ntSecurity->setObjectName("extractNtSecurity");
-    QtBindResourceText(_ntSecurity, IDX_EXTRACT_NT_SECUR, "Restore file security");
+    QtBindLocalText(_ntSecurity, "ExtractionDialog",
+                    QT_TRANSLATE_NOOP("ExtractionDialog", "Restore file security"));
 #ifndef Q_OS_WIN
     _ntSecurity->setEnabled(false);
     _ntSecurity->hide();

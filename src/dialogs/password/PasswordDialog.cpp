@@ -30,7 +30,8 @@ bool CPasswordDialog::OnInit(const QString &archive, bool opening) {
     QtUseContextDialogModality(*this);
     setObjectName("passwordDialog");
     setWindowFlag(Qt::WindowContextHelpButtonHint, false);
-    QtBindResourceText(this, IDD_PASSWORD, "Enter password");
+    QtBindLocalText(this, "ArchivePassword",
+                    QT_TRANSLATE_NOOP("ArchivePassword", "Enter password"));
     auto *buttons = new QtLangButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     buttons->setObjectName("passwordButtons");
     buttons->SetAcceptText("DialogRedesign", opening
@@ -48,18 +49,21 @@ bool CPasswordDialog::OnInit(const QString &archive, bool opening) {
     }
     auto *label = new QtWrappingLabel(this);
     label->setWordWrap(true);
-    QtBindResourceText(label, IDT_PASSWORD_ENTER, "&Enter password:");
+    QtBindLocalText(label, "ArchivePassword",
+                    QT_TRANSLATE_NOOP("ArchivePassword", "&Enter password:"));
     label->setObjectName("passwordPrompt");
     layout->addWidget(label);
     auto *password = new QtSecretEdit(this);
     _passwordEdit = password;
     _passwordEdit->setObjectName("passwordEdit");
-    QtBindLangText(_passwordEdit, IDT_PASSWORD_ENTER, "Enter password:", true);
+    QtBindLocalText(_passwordEdit, "ArchivePassword",
+                    QT_TRANSLATE_NOOP("ArchivePassword", "Enter password:"), true);
     label->setBuddy(_passwordEdit);
     layout->addWidget(_passwordEdit);
     layout->addSpacing(4);
     _showPassword = new QCheckBox(this);
-    QtBindResourceText(_showPassword, IDX_PASSWORD_SHOW, "&Show password");
+    QtBindLocalText(_showPassword, "ArchivePassword",
+                    QT_TRANSLATE_NOOP("ArchivePassword", "&Show password"));
     _showPassword->setObjectName("passwordShow");
     layout->addWidget(_showPassword);
     _showPassword->setChecked(ShowPassword);

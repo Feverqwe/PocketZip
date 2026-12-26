@@ -2,6 +2,7 @@
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 // Source binding/parent-stack bodies. History still uses an explicit app-state
 // service; the remaining list-load/presentation stage is recorded in the audit.
+#include "localization/qttranslationcatalog.h"
 #include "7zip/PropID.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "7zip/UI/GUI/ExtractRes.h"
@@ -405,7 +406,11 @@ HRESULT CPanel::BindToPath(const UString &fullPath, const UString &arcFormat,
             }
             if (res == S_FALSE && openRes.Encrypted) {
                 if (openRes.ErrorMessage.IsEmpty())
-                    openRes.ErrorMessage = MyFormatNew(IDS_CANT_OPEN_ENCRYPTED_ARCHIVE, sysPath);
+                    openRes.ErrorMessage = QtTranslatedUString(
+                        "PocketZipDiagnostics",
+                        QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                                          "Cannot open encrypted archive '%1'. Wrong password?"),
+                        sysPath);
                 return E_FAIL;
             }
             if (res == S_FALSE)

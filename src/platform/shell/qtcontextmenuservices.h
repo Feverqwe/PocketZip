@@ -17,5 +17,4 @@ class IQtContextMenuServices {
                                bool showDialog, bool waitFinish) = 0;
     virtual void CalcChecksum(const UStringVector &paths, const UString &method) = 0;
     virtual void ShowErrorMessage(const UString &message) = 0;
-    virtual void ShowErrorMessageRes(UInt32 resourceID) = 0;
 };

@@ -16,7 +16,6 @@ void AddSizeValue(UString &s, UInt64 value);
 UString NumberToString(UInt64 number);
 
 UString MyFormatNew(const UString &format, const UString &argument);
-UString MyFormatNew(UINT resourceID, const UString &argument);
-UString MyFormatNew(UINT resourceID, UInt64 count);
+QString QtByteSizeText(UInt64 count);
 
 #endif

@@ -1,3 +1,4 @@
+#include "localization/qttranslationcatalog.h"
 #include "7zip/UI/FileManager/PasswordDialogRes.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "7zip/UI/GUI/CompressDialogRes.h"
@@ -150,7 +151,10 @@ QString CreateArchiveDialog::validateDestination(bool singleVolume) {
 #ifdef Q_OS_UNIX
         if (pathError.isEmpty() && (!target.isFile() || !target.isReadable())) {
             occupiedName = true;
-            pathError = ToQString(MyFormatNew(IDS_CANT_OPEN_ARCHIVE, nativePath));
+            pathError = ToQString(QtTranslatedUString(
+                "PocketZipDiagnostics",
+                QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Cannot open file '%1' as archive"),
+                nativePath));
         }
 #endif
     }
@@ -239,7 +243,9 @@ void CreateArchiveDialog::validateAndAccept() {
     if (password_) {
         const bool protect = password_->isEnabled();
         if (protect && password_->text().isEmpty()) {
-            ShowErrorMessageHwndResQt(this, IDD_PASSWORD);
+            ShowErrorMessageQt(
+                this, QtTranslatedUString("ArchivePassword",
+                                          QT_TRANSLATE_NOOP("ArchivePassword", "Enter password")));
             revealField(*password_);
             return;
         }
@@ -248,10 +254,15 @@ void CreateArchiveDialog::validateAndAccept() {
             protect ? passwordConfirmation_->text() : QString(), showPassword_->isChecked(),
             format_->currentText(), GetEncryptionMethodSpec());
         if (error != CCompressDialog::kPasswordOK) {
-            const UInt32 id = error == CCompressDialog::kPasswordUseAscii  ? IDS_PASSWORD_USE_ASCII
-                              : error == CCompressDialog::kPasswordTooLong ? IDS_PASSWORD_TOO_LONG
-                                                                           : IDS_PASSWORD_NOT_MATCH;
-            ShowErrorMessageHwndResQt(this, id);
+            const char *message =
+                error == CCompressDialog::kPasswordUseAscii
+                    ? QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                                        "Use only English letters, numbers and special characters "
+                                        "(!, #, $, ...) for password")
+                : error == CCompressDialog::kPasswordTooLong
+                    ? QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Password is too long")
+                    : QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Passwords do not match");
+            ShowErrorMessageQt(this, QtTranslatedUString("PocketZipDiagnostics", message));
             auto *field =
                 error == CCompressDialog::kPasswordNotMatch ? passwordConfirmation_ : password_;
             revealField(*field);

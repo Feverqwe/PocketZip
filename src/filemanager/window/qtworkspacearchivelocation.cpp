@@ -1,3 +1,4 @@
+#include "localization/qttranslationcatalog.h"
 #include "7zip/PropID.h"
 #include "7zip/UI/GUI/ExtractRes.h"
 #include "Windows/FileName.h"
@@ -172,7 +173,11 @@ HRESULT QtWindowWorkspace::OpenArchiveLocation(unsigned panel, const QtArchiveLo
         if (failure && result != E_ABORT) {
             *failure = ToQString(
                 physical.Encrypted && !physical.ArchiveIsOpened
-                    ? MyFormatNew(IDS_CANT_OPEN_ENCRYPTED_ARCHIVE, ToUString(location.physicalPath))
+                    ? QtTranslatedUString(
+                          "PocketZipDiagnostics",
+                          QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                                            "Cannot open encrypted archive '%1'. Wrong password?"),
+                          ToUString(location.physicalPath))
                     : physical.ErrorMessage);
         }
         return result;
@@ -184,8 +189,10 @@ HRESULT QtWindowWorkspace::OpenArchiveLocation(unsigned panel, const QtArchiveLo
         !GetFolderPath(source.GetFolder()).IsEmpty()) {
         if (failure) {
             if (QFileInfo::exists(location.physicalPath))
-                *failure =
-                    ToQString(MyFormatNew(IDS_CANT_OPEN_ARCHIVE, ToUString(location.physicalPath)));
+                *failure = ToQString(QtTranslatedUString(
+                    "PocketZipDiagnostics",
+                    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Cannot open file '%1' as archive"),
+                    ToUString(location.physicalPath)));
             else
                 *failure = QCoreApplication::translate("mainwindow_filelist", "Path not found: ") +
                            location.physicalPath;

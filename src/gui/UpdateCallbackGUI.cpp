@@ -2,6 +2,7 @@
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 // UpdateCallbackGUI.cpp
 
+#include "localization/qttranslationcatalog.h"
 #include "Common/IntToString.h"
 #include "Common/StringConvert.h"
 #include "archive/diagnostics/archiveerrormessages.h"
@@ -39,7 +40,8 @@ HRESULT CUpdateCallbackGUI::OpenResult(const CCodecs *codecs, const CArchiveLink
 
 HRESULT CUpdateCallbackGUI::StartScanning() {
     CProgressSync &sync = ProgressDialog->Sync;
-    sync.Set_Status(LangString(IDS_SCANNING));
+    sync.Set_Status(QtTranslatedUString("OperationProgress",
+                                        QT_TRANSLATE_NOOP("OperationProgress", "Scanning...")));
     return S_OK;
 }
 
@@ -63,7 +65,8 @@ HRESULT CUpdateCallbackGUI::FinishScanning(const CDirItemsStat &st) {
 
 HRESULT CUpdateCallbackGUI::StartArchive(const wchar_t *name, bool /* updating */) {
     CProgressSync &sync = ProgressDialog->Sync;
-    sync.Set_Status(LangString(IDS_PROGRESS_COMPRESSING));
+    sync.Set_Status(QtTranslatedUString("OperationProgress",
+                                        QT_TRANSLATE_NOOP("OperationProgress", "Compressing")));
     sync.Set_TitleFileName(name);
     return S_OK;
 }

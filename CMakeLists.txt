@@ -144,25 +144,6 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR (APPLE AND BUILD_TESTING))
     set_target_properties(pocketzip_linux_taskbar PROPERTIES AUTOMOC OFF AUTOUIC OFF)
 endif()
 
-set(property_name_resource "${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/UI/FileManager/PropertyName.rc")
-set(extract_resource "${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/UI/GUI/Extract.rc")
-set(file_manager_resource "${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/UI/FileManager/resource.rc")
-set(progress_resource "${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/UI/FileManager/ProgressDialog2.rc")
-set(update_resource "${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/UI/GUI/resource3.rc")
-set(overwrite_resource "${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/UI/FileManager/OverwriteDialog.rc")
-set(gui_resource "${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/UI/FileManager/resourceGui.rc")
-set(explorer_resource "${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/UI/Explorer/resource2.rc")
-set(language_resource "${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/UI/FileManager/LangPage.rc")
-set(codec_icon_resource "${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Bundles/Format7zF/resource.rc")
-set(resource_strings_header "${CMAKE_CURRENT_BINARY_DIR}/ResourceStrings.h")
-add_custom_command(OUTPUT "${resource_strings_header}"
-    COMMAND "${CMAKE_COMMAND}" "-DRESOURCE_FILES=${property_name_resource};${extract_resource};${file_manager_resource};${progress_resource};${update_resource};${overwrite_resource};${gui_resource};${explorer_resource};${language_resource};${codec_icon_resource}"
-        "-DMIXED_RESOURCE_FILES=${file_manager_resource};${progress_resource};${overwrite_resource};${explorer_resource};${language_resource};${codec_icon_resource}"
-        "-DOUTPUT_FILE=${resource_strings_header}" -P "${CMAKE_CURRENT_SOURCE_DIR}/scripts/lib/rc_strings.cmake"
-    DEPENDS "${property_name_resource}" "${extract_resource}" "${file_manager_resource}"
-        "${progress_resource}" "${update_resource}" "${overwrite_resource}" "${gui_resource}" "${explorer_resource}" "${language_resource}" "${codec_icon_resource}" scripts/lib/rc_strings.cmake
-    VERBATIM)
-
 qt_standard_project_setup()
 
 include(src/devices/module.cmake)
@@ -260,6 +241,9 @@ install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/qhexview/LICENSE"
     DESTINATION "${notices_destination}/qhexview")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/efsw/LICENSE"
     DESTINATION "${notices_destination}/efsw")
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/7zip-lang/License.txt"
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/7zip-lang/provenance.json"
+    DESTINATION "${notices_destination}/7zip-lang")
 file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/PackageInfo.json"
     CONTENT "{\"version\":\"${PROJECT_VERSION}\",\"display_version\":\"${POCKETZIP_DISPLAY_VERSION}\",\"upstream_version\":\"${POCKETZIP_UPSTREAM_VERSION}\",\"qt_version\":\"${Qt6_VERSION}\"}\n")
 

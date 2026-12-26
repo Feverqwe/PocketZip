@@ -344,21 +344,15 @@ if(WIN32)
     set_target_properties(pocketzip_shell PROPERTIES OUTPUT_NAME "pocketzip-shell" AUTOUIC OFF AUTOMOC OFF)
     target_compile_definitions(pocketzip_shell PRIVATE _UNICODE UNICODE)
     target_link_libraries(pocketzip_shell PRIVATE pocketzip_panel)
-    file(READ "${explorer_resource}" pocketzip_native_menu_resource)
-    string(REPLACE "\"resource.h\""
-        "\"${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/UI/Explorer/resource.h\""
-        pocketzip_native_menu_resource "${pocketzip_native_menu_resource}")
-    string(REPLACE "\"../../UI/Explorer/MenuLogo.bmp\""
-        "\"${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/UI/Explorer/MenuLogo.bmp\""
-        pocketzip_native_menu_resource "${pocketzip_native_menu_resource}")
-    # Keep the original icon resource ID for shell callers.
-    string(APPEND pocketzip_native_menu_resource
-        "\nIDI_ICON ICON \"${pocketzip_windows_icon}\"\n")
+    set(pocketzip_shell_bitmap "${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/UI/Explorer/MenuLogo.bmp")
     file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/native_context_menu.rc" CONTENT
-        "${pocketzip_native_menu_resource}" @ONLY)
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${explorer_resource}")
+        [=[#include "@POCKETZIP_7ZIP_SOURCE_DIR@/CPP/7zip/UI/Explorer/resource.h"
+#include "@POCKETZIP_7ZIP_SOURCE_DIR@/CPP/7zip/UI/FileManager/resourceGui.h"
+IDB_MENU_LOGO BITMAP "@pocketzip_shell_bitmap@"
+IDI_ICON ICON "@pocketzip_windows_icon@"
+]=] @ONLY)
     set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/native_context_menu.rc" PROPERTIES
-        OBJECT_DEPENDS "${pocketzip_windows_icon}")
+        OBJECT_DEPENDS "${pocketzip_windows_icon};${pocketzip_shell_bitmap}")
     target_sources(pocketzip_shell PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/native_context_menu.rc")
 endif()
 if(APPLE)

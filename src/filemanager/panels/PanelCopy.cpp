@@ -2,6 +2,7 @@
 
 // Adapted from 7-Zip PanelCopy.cpp (0766b733fe3e06dd2a7f9a3cfbf2108ac73abd17).
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
+#include "localization/qttranslationcatalog.h"
 #include "Common/StringConvert.h"
 #include "archive/password/archivepassword.h"
 #include "ui/progress/qtprogresstransport.h"
@@ -199,7 +200,9 @@ HRESULT CPanel::CopyTo(CCopyToOptions &options, const CRecordVector<UInt32> &ind
 
     if (!filePaths)
         if (!_folderOperations) {
-            const UString errorMessage = LangString(IDS_OPERATION_IS_NOT_SUPPORTED);
+            const UString errorMessage = QtTranslatedUString(
+                "PocketZipDiagnostics",
+                QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Operation is not supported."));
             if (options.showErrorMessages) {
                 MessageBox_Error(errorMessage);
                 if (report)
@@ -266,26 +269,27 @@ HRESULT CPanel::CopyTo(CCopyToOptions &options, const CRecordVector<UInt32> &ind
 
         UString title;
         {
-            UInt32 titleID = IDS_COPYING;
+            const char *titleSource = QT_TRANSLATE_NOOP("OperationProgress", "Copying...");
             if (options.moveMode)
-                titleID = IDS_MOVING;
+                titleSource = QT_TRANSLATE_NOOP("OperationProgress", "Moving...");
             else if (options.extractMode)
-                titleID = IDS_PROGRESS_EXTRACTING;
+                titleSource = QT_TRANSLATE_NOOP("OperationProgress", "Extracting");
             else if (!options.hashMethods.IsEmpty() && options.streamMode) {
-                titleID = IDS_CHECKSUM_CALCULATING;
+                titleSource = QT_TRANSLATE_NOOP("OperationProgress", "Checksum calculating...");
                 if (options.hashMethods.Size() == 1) {
                     const UString &s = options.hashMethods[0];
                     if (!s.IsEqualTo("*"))
                         title = s;
                 }
             } else if (options.testMode)
-                titleID = IDS_PROGRESS_TESTING;
+                titleSource = QT_TRANSLATE_NOOP("OperationProgress", "Testing");
 
             if (title.IsEmpty())
-                title = LangString(titleID);
+                title = QtTranslatedUString("OperationProgress", titleSource);
         }
 
-        const UString progressWindowTitle("PocketZip"); // LangString(IDS_APP_TITLE);
+        const UString progressWindowTitle("PocketZip");
+        ;
 
         extracter.MainWindow = GetParent();
         extracter.MainTitle = progressWindowTitle;
@@ -422,7 +426,8 @@ HRESULT CPanel::CopyFrom(bool moveMode, const UString &folderPrefix, const UStri
         updater.UpdateCallback->ProgressDialog = &updater;
         updater.MainWindow = GetParent();
         updater.MainTitle = L"PocketZip";
-        const UString title = LangString(IDS_COPYING);
+        const UString title = QtTranslatedUString(
+            "OperationProgress", QT_TRANSLATE_NOOP("OperationProgress", "Copying..."));
         updater.MainAddTitle = title + L' ';
         if (!_parentFolders.IsEmpty()) {
             const CFolderLink &fl = _parentFolders.Back();
@@ -452,7 +457,9 @@ HRESULT CPanel::CopyFrom(bool moveMode, const UString &folderPrefix, const UStri
         res = updater.Result;
     }
     if (res == E_NOINTERFACE) {
-        const UString errorMessage = LangString(IDS_OPERATION_IS_NOT_SUPPORTED);
+        const UString errorMessage = QtTranslatedUString(
+            "PocketZipDiagnostics",
+            QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Operation is not supported."));
         if (showErrorMessages)
             MessageBox_Error(errorMessage);
         else if (messages)

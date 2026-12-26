@@ -1,3 +1,4 @@
+#include "localization/qttranslationcatalog.h"
 #include "7zip/UI/GUI/ExtractRes.h"
 #include "archive/resources/archiveinputpath.h"
 #include "archive/resources/qtarchivefileresource.h"
@@ -108,10 +109,13 @@ HRESULT MainWindow::launchGuiArchiveExtract(const UStringVector &paths, const US
     for (const auto &path : archives) {
         const QFileInfo file(path);
         if (!IsArchiveFileOrPackage(file)) {
-            showStatusMessage(
-                file.exists() ? ToQString(MyFormatNew(IDS_CANT_OPEN_ARCHIVE,
-                                                      ToUString(QDir::toNativeSeparators(path))))
-                              : MissingInputMessage(path));
+            showStatusMessage(file.exists()
+                                  ? ToQString(QtTranslatedUString(
+                                        "PocketZipDiagnostics",
+                                        QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                                                          "Cannot open file '%1' as archive"),
+                                        ToUString(QDir::toNativeSeparators(path))))
+                                  : MissingInputMessage(path));
             return E_FAIL;
         }
     }

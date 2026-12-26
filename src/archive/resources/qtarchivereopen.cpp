@@ -1,4 +1,5 @@
 // Reopen the file-only engine metadata without creating another archive owner.
+#include "localization/qttranslationcatalog.h"
 #include "archive/resources/qtarchivereopen.h"
 #include "7zip/Archive/IArchive.h"
 #include "7zip/IPassword.h"
@@ -68,7 +69,8 @@ HRESULT ReOpenArchiveFolder(CAgentFolder &folder, const QString &settingsPath, Q
         if (resource)
             resource->SetUpdateProgress(nullptr);
     });
-    const UString title = LangString(IDS_OPENNING);
+    const UString title = QtTranslatedUString("OperationProgress",
+                                              QT_TRANSLATE_NOOP("OperationProgress", "Opening..."));
     NWindows::CThread thread;
     const WRes started = thread.Create(CThreadArchiveReOpen::Run, &request);
     if (started != 0)

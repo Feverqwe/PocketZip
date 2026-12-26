@@ -1306,6 +1306,42 @@ Are you sure you want to split archive into such volumes?</source>
             <source>Zone.Identifier propagation is available on Windows.</source>
             <translation>Перенос Zone.Identifier доступен в Windows.</translation>
         </message>
+        <message>
+            <source>&amp;Yes</source>
+            <translation>&amp;Да</translation>
+        </message>
+        <message>
+            <source>&amp;No</source>
+            <translation>&amp;Нет</translation>
+        </message>
+        <message>
+            <source>Integrate PocketZip to shell context menu</source>
+            <translation>Добавить PocketZip в контекстное меню Проводника</translation>
+        </message>
+        <message>
+            <source>Cascaded context menu</source>
+            <translation>Каскадное контекстное меню</translation>
+        </message>
+        <message>
+            <source>Context menu items:</source>
+            <translation>Элементы контекстного меню:</translation>
+        </message>
+        <message>
+            <source>Icons in context menu</source>
+            <translation>Иконки в контекстном меню</translation>
+        </message>
+        <message>
+            <source>Eliminate duplication of root folder</source>
+            <translation>Устранить дублирование корневой папки</translation>
+        </message>
+        <message>
+            <source>Propagate Zone.Id stream:</source>
+            <translation>Распространять поток Zone.Id:</translation>
+        </message>
+        <message>
+            <source>For Office files</source>
+            <translation>Для файлов Office</translation>
+        </message>
     </context>
     <context>
         <name>OptionsDialog</name>
@@ -1327,6 +1363,10 @@ Are you sure you want to split archive into such volumes?</source>
         <message>
             <source>No other installed application can open this file type. PocketZip remains the default.</source>
             <translation>Среди установленных приложений этот тип файлов может открыть только PocketZip. Он останется приложением по умолчанию.</translation>
+        </message>
+        <message>
+            <source>Options</source>
+            <translation>Настройки</translation>
         </message>
     </context>
     <context>
@@ -1675,2732 +1715,13 @@ Are you sure you want to split archive into such volumes?</source>
             <source>Advanced associations</source>
             <translation>Дополнительные параметры ассоциаций</translation>
         </message>
-    </context>
-    <context>
-        <name>PocketZip</name>
         <message>
-            <location filename="../src/localization/qtupstreamtranslations.h" line="+16" />
-            <source>PocketZip</source>
-            <comment>0</comment>
-            <translation>PocketZip</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>English</source>
-            <comment>1</comment>
-            <translation>Russian</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>English</source>
-            <comment>2</comment>
-            <translation>Русский</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>OK</source>
-            <comment>401</comment>
-            <translation>OK</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Cancel</source>
-            <comment>402</comment>
-            <translation>Отмена</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Yes</source>
-            <comment>406</comment>
-            <translation>&amp;Да</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;No</source>
-            <comment>407</comment>
-            <translation>&amp;Нет</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Close</source>
-            <comment>408</comment>
-            <translation>&amp;Закрыть</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Help</source>
-            <comment>409</comment>
-            <translation>Помощь</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Continue</source>
-            <comment>411</comment>
-            <translation>&amp;Продолжить</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Yes to &amp;All</source>
-            <comment>440</comment>
-            <translation>Да для &amp;всех</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>No to A&amp;ll</source>
-            <comment>441</comment>
-            <translation>Нет для в&amp;сех</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Stop</source>
-            <comment>442</comment>
-            <translation>Стоп</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Restart</source>
-            <comment>443</comment>
-            <translation>Перезапуск</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Background</source>
-            <comment>444</comment>
-            <translation>&amp;Фоном</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Foreground</source>
-            <comment>445</comment>
-            <translation>&amp;На передний план</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Pause</source>
-            <comment>446</comment>
-            <translation>&amp;Пауза</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Paused</source>
-            <comment>447</comment>
-            <translation>На паузе</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Are you sure you want to cancel?</source>
-            <comment>448</comment>
-            <translation>Вы действительно хотите прервать операцию?</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;File</source>
-            <comment>500</comment>
-            <translation>&amp;Файл</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Edit</source>
-            <comment>501</comment>
-            <translation>&amp;Правка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;View</source>
-            <comment>502</comment>
-            <translation>&amp;Вид</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>F&amp;avorites</source>
-            <comment>503</comment>
-            <translation>&amp;Избранное</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Tools</source>
-            <comment>504</comment>
-            <translation>С&amp;ервис</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Help</source>
-            <comment>505</comment>
-            <translation>&amp;Справка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Open</source>
-            <comment>540</comment>
-            <translation>&amp;Открыть</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Open &amp;Inside</source>
-            <comment>541</comment>
-            <translation>Открыть &amp;внутри</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Open O&amp;utside</source>
-            <comment>542</comment>
-            <translation>Открыть снару&amp;жи</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;View</source>
-            <comment>543</comment>
-            <translation>Просмотр</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Edit</source>
-            <comment>544</comment>
-            <translation>&amp;Редактировать</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Rena&amp;me</source>
-            <comment>545</comment>
-            <translation>Переи&amp;меновать</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Copy To...</source>
-            <comment>546</comment>
-            <translation>&amp;Копировать в...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Move To...</source>
-            <comment>547</comment>
-            <translation>&amp;Переместить в...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Delete</source>
-            <comment>548</comment>
-            <translation>&amp;Удалить</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Split file...</source>
-            <comment>549</comment>
-            <translation>Ра&amp;збить файл...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Com&amp;bine files...</source>
-            <comment>550</comment>
-            <translation>О&amp;бъединить файлы...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>P&amp;roperties</source>
-            <comment>551</comment>
-            <translation>Сво&amp;йства</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Comme&amp;nt...</source>
-            <comment>552</comment>
-            <translation>Комме&amp;нтарий...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Calculate checksum</source>
-            <comment>553</comment>
-            <translation>Контрольная сумма</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Diff</source>
-            <comment>554</comment>
-            <translation>Сравнить</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Create Folder</source>
-            <comment>555</comment>
-            <translation>&amp;Создать Папку</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Create File</source>
-            <comment>556</comment>
-            <translation>Созд&amp;ать Файл</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>E&amp;xit</source>
-            <comment>557</comment>
-            <translation>В&amp;ыход</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Link</source>
-            <comment>558</comment>
-            <translation>Ссылка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Alternate Streams</source>
-            <comment>559</comment>
-            <translation>&amp;Альтернативные Потоки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Select &amp;All</source>
-            <comment>600</comment>
-            <translation>Выделить в&amp;се</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Deselect All</source>
-            <comment>601</comment>
-            <translation>Убрать выделение</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Invert Selection</source>
-            <comment>602</comment>
-            <translation>&amp;Обратить в&amp;ыделение</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Select...</source>
-            <comment>603</comment>
-            <translation>Выделить...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Deselect...</source>
-            <comment>604</comment>
-            <translation>Убрать выделение...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Select by Type</source>
-            <comment>605</comment>
-            <translation>Выделить по типу</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Deselect by Type</source>
-            <comment>606</comment>
-            <translation>Убрать выделение по типу</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Lar&amp;ge Icons</source>
-            <comment>700</comment>
-            <translation>&amp;Крупные значки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>S&amp;mall Icons</source>
-            <comment>701</comment>
-            <translation>&amp;Мелкие значки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;List</source>
-            <comment>702</comment>
-            <translation>Спис&amp;ок</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Details</source>
-            <comment>703</comment>
-            <translation>&amp;Таблица</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Unsorted</source>
-            <comment>730</comment>
-            <translation>Без сортировки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Flat View</source>
-            <comment>731</comment>
-            <translation>Плоский режим</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;2 Panels</source>
-            <comment>732</comment>
-            <translation>&amp;2 Панели</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Toolbars</source>
-            <comment>733</comment>
-            <translation>&amp;Панели инструментов</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Open Root Folder</source>
-            <comment>734</comment>
-            <translation>Открыть корневую папку</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Up One Level</source>
-            <comment>735</comment>
-            <translation>Переход на один уровень вверх</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Folders History...</source>
-            <comment>736</comment>
-            <translation>История папок...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Refresh</source>
-            <comment>737</comment>
-            <translation>О&amp;бновить</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Auto Refresh</source>
-            <comment>738</comment>
-            <translation>Автообновление</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Archive Toolbar</source>
-            <comment>750</comment>
-            <translation>Панель кнопок архиватора</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Standard Toolbar</source>
-            <comment>751</comment>
-            <translation>Стандартная панель кнопок</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Large Buttons</source>
-            <comment>752</comment>
-            <translation>Большие кнопки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Show Buttons Text</source>
-            <comment>753</comment>
-            <translation>Надписи на кнопках</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Add folder to Favorites as</source>
-            <comment>800</comment>
-            <translation>Добавить папку в &amp;избранное как</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Bookmark</source>
-            <comment>801</comment>
-            <translation>Закладка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Options...</source>
-            <comment>900</comment>
-            <translation>Настройки...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Benchmark</source>
-            <comment>901</comment>
-            <translation>Тестирование производительности</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Delete Temporary Files...</source>
-            <comment>910</comment>
-            <translation>Удалить временные файлы...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Contents...</source>
-            <comment>960</comment>
-            <translation>&amp;Оглавление...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;About PocketZip...</source>
-            <comment>961</comment>
-            <translation>О &amp;программе...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Path</source>
-            <comment>1003</comment>
-            <translation>Путь</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Name</source>
-            <comment>1004</comment>
-            <translation>Имя</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Extension</source>
-            <comment>1005</comment>
-            <translation>Расширение</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Folder</source>
-            <comment>1006</comment>
-            <translation>Папка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Size</source>
-            <comment>1007</comment>
-            <translation>Размер</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Packed Size</source>
-            <comment>1008</comment>
-            <translation>Сжатый</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Attributes</source>
-            <comment>1009</comment>
-            <translation>Атрибуты</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Created</source>
-            <comment>1010</comment>
-            <translation>Создан</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Accessed</source>
-            <comment>1011</comment>
-            <translation>Открыт</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Modified</source>
-            <comment>1012</comment>
-            <translation>Изменен</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Solid</source>
-            <comment>1013</comment>
-            <translation>Непрерывный</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Commented</source>
-            <comment>1014</comment>
-            <translation>Комментарий</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Encrypted</source>
-            <comment>1015</comment>
-            <translation>Зашифрован</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Split Before</source>
-            <comment>1016</comment>
-            <translation>Разбит До</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Split After</source>
-            <comment>1017</comment>
-            <translation>Разбит После</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Dictionary</source>
-            <comment>1018</comment>
-            <translation>Словарь</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Type</source>
-            <comment>1020</comment>
-            <translation>Тип</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Anti</source>
-            <comment>1021</comment>
-            <translation>Анти</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Method</source>
-            <comment>1022</comment>
-            <translation>Метод</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Host OS</source>
-            <comment>1023</comment>
-            <translation>Система</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>File System</source>
-            <comment>1024</comment>
-            <translation>Файловая Система</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>User</source>
-            <comment>1025</comment>
-            <translation>Пользователь</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Group</source>
-            <comment>1026</comment>
-            <translation>Группа</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Block</source>
-            <comment>1027</comment>
-            <translation>Блок</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Comment</source>
-            <comment>1028</comment>
-            <translation>Комментарий</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Position</source>
-            <comment>1029</comment>
-            <translation>Позиция</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Path Prefix</source>
-            <comment>1030</comment>
-            <translation>Путь</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Folders</source>
-            <comment>1031</comment>
-            <translation>Папок</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Files</source>
-            <comment>1032</comment>
-            <translation>Файлов</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Version</source>
-            <comment>1033</comment>
-            <translation>Версия</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Volume</source>
-            <comment>1034</comment>
-            <translation>Том</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Multivolume</source>
-            <comment>1035</comment>
-            <translation>Многотомный</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Offset</source>
-            <comment>1036</comment>
-            <translation>Смещение</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Links</source>
-            <comment>1037</comment>
-            <translation>Ссылок</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Blocks</source>
-            <comment>1038</comment>
-            <translation>Блоков</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Volumes</source>
-            <comment>1039</comment>
-            <translation>Томов</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>64-bit</source>
-            <comment>1041</comment>
-            <translation>64-битный</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Big-endian</source>
-            <comment>1042</comment>
-            <translation>Big-endian</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>CPU</source>
-            <comment>1043</comment>
-            <translation>Процессор</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Physical Size</source>
-            <comment>1044</comment>
-            <translation>Физический Размер</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Headers Size</source>
-            <comment>1045</comment>
-            <translation>Размер Заголовков</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Checksum</source>
-            <comment>1046</comment>
-            <translation>Контрольная Сумма</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Characteristics</source>
-            <comment>1047</comment>
-            <translation>Характеристики</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Virtual Address</source>
-            <comment>1048</comment>
-            <translation>Виртуальный Адрес</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>ID</source>
-            <comment>1049</comment>
-            <translation>ID</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Short Name</source>
-            <comment>1050</comment>
-            <translation>Короткое Имя</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Creator Application</source>
-            <comment>1051</comment>
-            <translation>Создатель</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Sector Size</source>
-            <comment>1052</comment>
-            <translation>Размер Сектора</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Mode</source>
-            <comment>1053</comment>
-            <translation>Режим</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Symbolic Link</source>
-            <comment>1054</comment>
-            <translation>Символьная Ссылка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Error</source>
-            <comment>1055</comment>
-            <translation>Ошибка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Total Size</source>
-            <comment>1056</comment>
-            <translation>Емкость</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Free Space</source>
-            <comment>1057</comment>
-            <translation>Свободно</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Cluster Size</source>
-            <comment>1058</comment>
-            <translation>Размер кластера</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Label</source>
-            <comment>1059</comment>
-            <translation>Метка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Local Name</source>
-            <comment>1060</comment>
-            <translation>Локальное имя</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Provider</source>
-            <comment>1061</comment>
-            <translation>Провайдер</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>NT Security</source>
-            <comment>1062</comment>
-            <translation>NT Безопасность</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Alternate Stream</source>
-            <comment>1063</comment>
-            <translation>Альтернативный Поток</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Aux</source>
-            <comment>1064</comment>
-            <translation>Вспомогательный</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Deleted</source>
-            <comment>1065</comment>
-            <translation>Удаленный</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Is Tree</source>
-            <comment>1066</comment>
-            <translation>Дерево</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Error Type</source>
-            <comment>1069</comment>
-            <translation>Тип Ошибки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Errors</source>
-            <comment>1070</comment>
-            <translation>Ошибки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Errors</source>
-            <comment>1071</comment>
-            <translation>Ошибки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Warnings</source>
-            <comment>1072</comment>
-            <translation>Предупреждения</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Warning</source>
-            <comment>1073</comment>
-            <translation>Предупреждение</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Streams</source>
-            <comment>1074</comment>
-            <translation>Потоки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Alternate Streams</source>
-            <comment>1075</comment>
-            <translation>Альтернативные Потоки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Alternate Streams Size</source>
-            <comment>1076</comment>
-            <translation>Размер Альтернативных потоков</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Virtual Size</source>
-            <comment>1077</comment>
-            <translation>Виртуальный Размер</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Unpack Size</source>
-            <comment>1078</comment>
-            <translation>Распакованный Размер</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Total Physical Size</source>
-            <comment>1079</comment>
-            <translation>Общий Физический Размер</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Volume Index</source>
-            <comment>1080</comment>
-            <translation>Номер Тома</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>SubType</source>
-            <comment>1081</comment>
-            <translation>Подтип</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Short Comment</source>
-            <comment>1082</comment>
-            <translation>Короткий Комментарий</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Code Page</source>
-            <comment>1083</comment>
-            <translation>Кодовая Страница</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Tail Size</source>
-            <comment>1087</comment>
-            <translation>Размер Остатка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Embedded Stub Size</source>
-            <comment>1088</comment>
-            <translation>Размер Встроенного Блока</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Link</source>
-            <comment>1089</comment>
-            <translation>Ссылка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Hard Link</source>
-            <comment>1090</comment>
-            <translation>Жесткая Ссылка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>iNode</source>
-            <comment>1091</comment>
-            <translation>iNode</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Read-only</source>
-            <comment>1093</comment>
-            <translation>Только для чтения</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Copy Link</source>
-            <comment>1095</comment>
-            <translation>Ссылка копирования</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Metadata Changed</source>
-            <comment>1098</comment>
-            <translation>Изменены метаданные</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Options</source>
-            <comment>2100</comment>
-            <translation>Настройки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Language</source>
-            <comment>2101</comment>
-            <translation>Язык</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Language:</source>
-            <comment>2102</comment>
-            <translation>Язык:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Editor</source>
-            <comment>2103</comment>
-            <translation>Редактор</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Editor:</source>
-            <comment>2104</comment>
-            <translation>&amp;Редактор:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Diff:</source>
-            <comment>2105</comment>
-            <translation>&amp;Программа сравнения:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>System</source>
-            <comment>2200</comment>
-            <translation>Система</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Associate PocketZip with:</source>
-            <comment>2201</comment>
-            <translation>Ассоциировать PocketZip с файлами:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>All users</source>
-            <comment>2202</comment>
-            <translation>Все пользователи</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Integrate PocketZip to shell context menu</source>
-            <comment>2301</comment>
-            <translation>Добавить PocketZip в контекстное меню Проводника</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Cascaded context menu</source>
-            <comment>2302</comment>
-            <translation>Каскадное контекстное меню</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Context menu items:</source>
-            <comment>2303</comment>
-            <translation>Элементы контекстного меню:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Icons in context menu</source>
-            <comment>2304</comment>
-            <translation>Иконки в контекстном меню</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&lt;Folder&gt;</source>
-            <comment>2320</comment>
-            <translation>&lt;Папка&gt;</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&lt;Archive&gt;</source>
-            <comment>2321</comment>
-            <translation>&lt;Архив&gt;</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Open archive</source>
-            <comment>2322</comment>
-            <translation>Открыть архив</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Extract files...</source>
-            <comment>2323</comment>
-            <translation>Распаковать</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Add to archive...</source>
-            <comment>2324</comment>
-            <translation>Добавить к архиву...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Test archive</source>
-            <comment>2325</comment>
-            <translation>Тестировать</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Extract Here</source>
-            <comment>2326</comment>
-            <translation>Распаковать здесь</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Extract to %1</source>
-            <comment>2327</comment>
-            <translation>Распаковать в %1</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Add to %1</source>
-            <comment>2328</comment>
-            <translation>Добавить к %1</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Compress and email...</source>
-            <comment>2329</comment>
-            <translation>Сжать и отправить по email...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Compress to %1 and email</source>
-            <comment>2330</comment>
-            <translation>Сжать в %1 и отправить по email</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Folders</source>
-            <comment>2400</comment>
-            <translation>Папки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Working folder</source>
-            <comment>2401</comment>
-            <translation>&amp;Рабочая папка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;System temp folder</source>
-            <comment>2402</comment>
-            <translation>&amp;Системная временная папка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Current</source>
-            <comment>2403</comment>
-            <translation>&amp;Текущая</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Specified:</source>
-            <comment>2404</comment>
-            <translation>&amp;Задать:</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>Specify a location for temporary archive files.</source>
-            <comment>2406</comment>
-            <translation>Укажите положение для временных архивов.</translation>
-        </message>
-        <message>
-            <location line="+1" />
             <source>Settings</source>
-            <comment>2500</comment>
             <translation>Настройки</translation>
         </message>
         <message>
-            <location line="+1" />
-            <source>Show ".." item</source>
-            <comment>2501</comment>
-            <translation>Показывать элемент ".."</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>About PocketZip</source>
-            <comment>2900</comment>
-            <translation>О программе PocketZip</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>PocketZip is free software</source>
-            <comment>2901</comment>
-            <translation>PocketZip является свободно распространяемой программой.</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>The system cannot allocate the required amount of memory</source>
-            <comment>3000</comment>
-            <translation>Недостаточно свободной памяти</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>There are no errors</source>
-            <comment>3001</comment>
-            <translation>Ошибок не найдено</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>%1 object(s) selected</source>
-            <comment>3002</comment>
-            <translation>Выделено объектов: %1</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Cannot create folder '%1'</source>
-            <comment>3003</comment>
-            <translation>Не удалось создать папку '%1'</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Update operations are not supported for this archive.</source>
-            <comment>3004</comment>
-            <translation>Операции изменения не поддерживаются для этого архива.</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>Cannot open file '%1' as archive</source>
-            <comment>3005</comment>
-            <translation>Не удалось открыть файл '%1' как архив</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>Cannot open encrypted archive '%1'. Wrong password?</source>
-            <comment>3006</comment>
-            <translation>Не удалось открыть зашифрованный архив '%1'. Неверный пароль?</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Unsupported archive type</source>
-            <comment>3007</comment>
-            <translation>Неподдерживаемый тип архива</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>File %1 is already exist</source>
-            <comment>3008</comment>
-            <translation>Файл %1 уже существует</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>File '%1' was modified.
-Do you want to update it in the archive?</source>
-            <comment>3009</comment>
-            <translation>Файл '%1' был изменен.
-Вы хотите обновить его в архиве?</translation>
-        </message>
-        <message>
-            <location line="+3" />
-            <source>Cannot update file
-'%1'</source>
-            <comment>3010</comment>
-            <translation>Не удалось обновить файл
-'%1'</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Cannot start editor.</source>
-            <comment>3011</comment>
-            <translation>Не удалось запустить редактор</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>The file looks like a virus (the file name contains long spaces in name).</source>
-            <comment>3012</comment>
-            <translation>Файл похож на вирус (имя файла содержит длинную последовательность пробелов).</translation>
-        </message>
-        <message>
-            <location line="+3" />
-            <source>The operation cannot be called from a folder that has a long path.</source>
-            <comment>3013</comment>
-            <translation>Операция не может быть исполнена из папки, которая имеет длинный путь.</translation>
-        </message>
-        <message>
-            <location line="+3" />
-            <source>You must select one file</source>
-            <comment>3014</comment>
-            <translation>Вы должны выделить один файл</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>You must select one or more files</source>
-            <comment>3015</comment>
-            <translation>Вы должны выделить один или несколько файлов</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Too many items</source>
-            <comment>3016</comment>
-            <translation>Слишком много элементов</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Cannot open the file as %1 archive</source>
-            <comment>3017</comment>
-            <translation>Не удалось открыть файл как %1 архив</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>The file is open as %1 archive</source>
-            <comment>3018</comment>
-            <translation>Файл открыт как %1 архив</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>The archive is open with offset</source>
-            <comment>3019</comment>
-            <translation>Архив открыт со смещением</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Extracting</source>
-            <comment>3300</comment>
-            <translation>Распаковка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Compressing</source>
-            <comment>3301</comment>
-            <translation>Упаковка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Testing</source>
-            <comment>3302</comment>
-            <translation>Тестирование</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Opening...</source>
-            <comment>3303</comment>
-            <translation>Открытие...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Scanning...</source>
-            <comment>3304</comment>
-            <translation>Сканирование...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Removing</source>
-            <comment>3305</comment>
-            <translation>Удаление</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Adding</source>
-            <comment>3320</comment>
-            <translation>Добавление</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Updating</source>
-            <comment>3321</comment>
-            <translation>Обновление</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Analyzing</source>
-            <comment>3322</comment>
-            <translation>Анализ</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Replicating</source>
-            <comment>3323</comment>
-            <translation>Копирование</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Repacking</source>
-            <comment>3324</comment>
-            <translation>Перепаковка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Skipping</source>
-            <comment>3325</comment>
-            <translation>Пропуск</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Deleting</source>
-            <comment>3326</comment>
-            <translation>Удаление</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Header creating</source>
-            <comment>3327</comment>
-            <translation>Создание заголовков</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Extract</source>
-            <comment>3400</comment>
-            <translation>Извлечь</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>E&amp;xtract to:</source>
-            <comment>3401</comment>
-            <translation>&amp;Распаковать в:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Specify a location for extracted files.</source>
-            <comment>3402</comment>
-            <translation>Укажите положение для извлекаемых файлов.</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Path mode:</source>
-            <comment>3410</comment>
-            <translation>Пути к файлам:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Full pathnames</source>
-            <comment>3411</comment>
-            <translation>Полные пути</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>No pathnames</source>
-            <comment>3412</comment>
-            <translation>Без путей</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Absolute pathnames</source>
-            <comment>3413</comment>
-            <translation>Абсолютные пути</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Relative pathnames</source>
-            <comment>3414</comment>
-            <translation>Относительные пути</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Overwrite mode:</source>
-            <comment>3420</comment>
-            <translation>Перезапись:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Ask before overwrite</source>
-            <comment>3421</comment>
-            <translation>С подтверждением</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Overwrite without prompt</source>
-            <comment>3422</comment>
-            <translation>Без подтверждения</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Skip existing files</source>
-            <comment>3423</comment>
-            <translation>Пропускать</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Auto rename</source>
-            <comment>3424</comment>
-            <translation>Переименовать автоматически</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Auto rename existing files</source>
-            <comment>3425</comment>
-            <translation>Переименовать существующие</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Eliminate duplication of root folder</source>
-            <comment>3430</comment>
-            <translation>Устранить дублирование корневой папки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Restore file security</source>
-            <comment>3431</comment>
-            <translation>Устанавливать права доступа</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Propagate Zone.Id stream:</source>
-            <comment>3440</comment>
-            <translation>Распространять поток Zone.Id:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>For Office files</source>
-            <comment>3441</comment>
-            <translation>Для файлов Office</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Confirm File Replace</source>
-            <comment>3500</comment>
-            <translation>Подтверждение замены файла</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>Destination folder already contains processed file.</source>
-            <comment>3501</comment>
-            <translation>Папка уже содержит обрабатываемый файл.</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Would you like to replace the existing file</source>
-            <comment>3502</comment>
-            <translation>Заменить существующий файл</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>with this one?</source>
-            <comment>3503</comment>
-            <translation>следующим файлом?</translation>
-        </message>
-        <message numerus="yes">
-            <location line="+1" />
-            <source>%Ln bytes</source>
-            <comment>3504</comment>
-            <translation>
-                <numerusform>%Ln байт</numerusform>
-                <numerusform>%Ln байта</numerusform>
-                <numerusform>%Ln байт</numerusform>
-            </translation>
-        </message>
-        <message numerus="yes">
-            <location line="+112" />
-            <source>Are you sure you want to delete these %Ln items?</source>
-            <comment>6105</comment>
-            <translation>
-                <numerusform>Вы действительно хотите удалить этот %Ln объект?</numerusform>
-                <numerusform>Вы действительно хотите удалить эти %Ln объекта?</numerusform>
-                <numerusform>Вы действительно хотите удалить эти %Ln объектов?</numerusform>
-            </translation>
-        </message>
-        <message numerus="yes">
-            <location line="+39" />
-            <source>Are you sure you want to split file into %Ln volumes?</source>
-            <comment>7305</comment>
-            <translation>
-                <numerusform>Вы действительно хотите разбить файл на %Ln часть?</numerusform>
-                <numerusform>Вы действительно хотите разбить файл на %Ln части?</numerusform>
-                <numerusform>Вы действительно хотите разбить файл на %Ln частей?</numerusform>
-            </translation>
-        </message>
-        <message numerus="yes">
-            <location line="+5" />
-            <source>Specified volume size: %Ln bytes.
-Are you sure you want to split archive into such volumes?</source>
-            <comment>7308</comment>
-            <translation>
-                <numerusform>Указанный размер тома: %Ln байт.
-Вы действительно хотите разбить архив на такие тома?</numerusform>
-                <numerusform>Указанный размер тома: %Ln байта.
-Вы действительно хотите разбить архив на такие тома?</numerusform>
-                <numerusform>Указанный размер тома: %Ln байт.
-Вы действительно хотите разбить архив на такие тома?</numerusform>
-            </translation>
-        </message>
-        <message>
-            <location line="-155" />
-            <source>A&amp;uto Rename</source>
-            <comment>3505</comment>
-            <translation>Переименовать автом.</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Unsupported compression method for '%1'.</source>
-            <comment>3700</comment>
-            <translation>Неподдерживаемый метод сжатия для файла '%1'.</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Data error in '%1'. File is broken.</source>
-            <comment>3701</comment>
-            <translation>Ошибка в данных в '%1'. Файл испорчен.</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>CRC failed in '%1'. File is broken.</source>
-            <comment>3702</comment>
-            <translation>Ошибка CRC в '%1'. Файл испорчен.</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>Data error in encrypted file '%1'. Wrong password?</source>
-            <comment>3703</comment>
-            <translation>Ошибка в данных зашифрованного файла '%1'. Неверный пароль?</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>CRC failed in encrypted file '%1'. Wrong password?</source>
-            <comment>3704</comment>
-            <translation>Ошибка CRC для зашифрованного файла '%1'. Неверный пароль?</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Wrong password?</source>
-            <comment>3710</comment>
-            <translation>Неверный пароль?</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Unsupported compression method</source>
-            <comment>3721</comment>
-            <translation>Неподдерживаемый метод сжатия</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Data error</source>
-            <comment>3722</comment>
-            <translation>Ошибка в данных</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>CRC failed</source>
-            <comment>3723</comment>
-            <translation>Ошибка CRC</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Unavailable data</source>
-            <comment>3724</comment>
-            <translation>Недоступные данные</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Unexpected end of data</source>
-            <comment>3725</comment>
-            <translation>Неожиданный конец данных</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>There are some data after the end of the payload data</source>
-            <comment>3726</comment>
-            <translation>Есть данные после конца блока полезных данных</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>Is not archive</source>
-            <comment>3727</comment>
-            <translation>Не является архивом</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Headers Error</source>
-            <comment>3728</comment>
-            <translation>Ошибка в заголовках</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Wrong password</source>
-            <comment>3729</comment>
-            <translation>Неверный пароль</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Unavailable start of archive</source>
-            <comment>3763</comment>
-            <translation>Недоступно начало архива</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Unconfirmed start of archive</source>
-            <comment>3764</comment>
-            <translation>Неподтвержденное начало архива</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Unsupported feature</source>
-            <comment>3768</comment>
-            <translation>Неподдерживаемая функциональность</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Enter password</source>
-            <comment>3800</comment>
-            <translation>Ввод пароля</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Enter password:</source>
-            <comment>3801</comment>
-            <translation>&amp;Введите пароль:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Reenter password:</source>
-            <comment>3802</comment>
-            <translation>Повторите пароль:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Show password</source>
-            <comment>3803</comment>
-            <translation>&amp;Показать пароль</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Passwords do not match</source>
-            <comment>3804</comment>
-            <translation>Пароли не совпадают</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>Use only English letters, numbers and special characters (!, #, $, ...) for password</source>
-            <comment>3805</comment>
-            <translation>Для пароля используйте только символы латинского алфавита, цифры и специальные символы (!, #, $, ...)</translation>
-        </message>
-        <message>
-            <location line="+4" />
-            <source>Password is too long</source>
-            <comment>3806</comment>
-            <translation>Пароль слишком длинный</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Password</source>
-            <comment>3807</comment>
-            <translation>&amp;Пароль</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Elapsed time:</source>
-            <comment>3900</comment>
-            <translation>Прошло:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Remaining time:</source>
-            <comment>3901</comment>
-            <translation>Осталось:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Total size:</source>
-            <comment>3902</comment>
-            <translation>Всего:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Speed:</source>
-            <comment>3903</comment>
-            <translation>Скорость:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Processed:</source>
-            <comment>3904</comment>
-            <translation>Размер:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Compression ratio:</source>
-            <comment>3905</comment>
-            <translation>Степень сжатия:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Errors:</source>
-            <comment>3906</comment>
-            <translation>Ошибок:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Archives:</source>
-            <comment>3907</comment>
-            <translation>Архивов:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Add to archive</source>
-            <comment>4000</comment>
-            <translation>Добавить к архиву</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Archive:</source>
-            <comment>4001</comment>
-            <translation>&amp;Архив:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Update mode:</source>
-            <comment>4002</comment>
-            <translation>&amp;Режим изменения:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Archive &amp;format:</source>
-            <comment>4003</comment>
-            <translation>&amp;Формат архива:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Compression &amp;level:</source>
-            <comment>4004</comment>
-            <translation>&amp;Уровень сжатия:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Compression &amp;method:</source>
-            <comment>4005</comment>
-            <translation>&amp;Метод сжатия:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Dictionary size:</source>
-            <comment>4006</comment>
-            <translation>Размер &amp;словаря:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Word size:</source>
-            <comment>4007</comment>
-            <translation>Размер с&amp;лова:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Solid block size:</source>
-            <comment>4008</comment>
-            <translation>Размер блока:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Number of CPU threads:</source>
-            <comment>4009</comment>
-            <translation>Число потоков:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Parameters:</source>
-            <comment>4010</comment>
-            <translation>&amp;Параметры:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Options</source>
-            <comment>4011</comment>
-            <translation>&amp;Опции</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Create SF&amp;X archive</source>
-            <comment>4012</comment>
-            <translation>Создать SF&amp;X-архив</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Compress shared files</source>
-            <comment>4013</comment>
-            <translation>Сжимать открытые для записи файлы</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Encryption</source>
-            <comment>4014</comment>
-            <translation>Шифрование</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Encryption method:</source>
-            <comment>4015</comment>
-            <translation>Метод шифрования:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Encrypt file &amp;names</source>
-            <comment>4016</comment>
-            <translation>&amp;Шифровать имена файлов</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Memory usage for Compressing:</source>
-            <comment>4017</comment>
-            <translation>Объем памяти для упаковки:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Memory usage for Decompressing:</source>
-            <comment>4018</comment>
-            <translation>Объем памяти для распаковки:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Delete files after compression</source>
-            <comment>4019</comment>
-            <translation>Удалять файлы после сжатия</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Store symbolic links</source>
-            <comment>4040</comment>
-            <translation>Сохранять символьные ссылки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Store hard links</source>
-            <comment>4041</comment>
-            <translation>Сохранять жесткие ссылки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Store alternate data streams</source>
-            <comment>4042</comment>
-            <translation>Сохранять альтернативные потоки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Store file security</source>
-            <comment>4043</comment>
-            <translation>Сохранять права доступа</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Store</source>
-            <comment>4050</comment>
-            <translation>Без сжатия</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Fastest</source>
-            <comment>4051</comment>
-            <translation>Скоростной</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Fast</source>
-            <comment>4052</comment>
-            <translation>Быстрый</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Normal</source>
-            <comment>4053</comment>
-            <translation>Нормальный</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Maximum</source>
-            <comment>4054</comment>
-            <translation>Максимальный</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Ultra</source>
-            <comment>4055</comment>
-            <translation>Ультра</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Add and replace files</source>
-            <comment>4060</comment>
-            <translation>Добавить и заменить</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Update and add files</source>
-            <comment>4061</comment>
-            <translation>Обновить и добавить</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Freshen existing files</source>
-            <comment>4062</comment>
-            <translation>Обновить</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Synchronize files</source>
-            <comment>4063</comment>
-            <translation>Синхронизировать</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Browse</source>
-            <comment>4070</comment>
-            <translation>Пролистать</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>All Files</source>
-            <comment>4071</comment>
-            <translation>Все файлы</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Non-solid</source>
-            <comment>4072</comment>
-            <translation>По размеру файла</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Solid</source>
-            <comment>4073</comment>
-            <translation>Непрерывный</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Time</source>
-            <comment>4080</comment>
-            <translation>Время</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Timestamp precision:</source>
-            <comment>4081</comment>
-            <translation>Точность отметок времени:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Store modification time</source>
-            <comment>4082</comment>
-            <translation>Сохранять время изменения файлов</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Store creation time</source>
-            <comment>4083</comment>
-            <translation>Сохранять время создания файлов</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Store last access time</source>
-            <comment>4084</comment>
-            <translation>Сохранять время последнего доступа к файлам</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Set archive time to latest file time</source>
-            <comment>4085</comment>
-            <translation>Уcтановить время архива по времени самого нового файла</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Do not change source files last access time</source>
-            <comment>4086</comment>
-            <translation>Не изменять время доступа у исходных файлов</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>sec</source>
-            <comment>4090</comment>
-            <translation>сек</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>ns</source>
-            <comment>4091</comment>
-            <translation>нс</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Copy</source>
-            <comment>6000</comment>
-            <translation>Копировать</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Move</source>
-            <comment>6001</comment>
-            <translation>Переместить</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Copy to:</source>
-            <comment>6002</comment>
-            <translation>Копировать в:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Move to:</source>
-            <comment>6003</comment>
-            <translation>Переместить в:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Copying...</source>
-            <comment>6004</comment>
-            <translation>Копирование...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Moving...</source>
-            <comment>6005</comment>
-            <translation>Перемещение...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Renaming...</source>
-            <comment>6006</comment>
-            <translation>Переименование...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Select destination folder.</source>
-            <comment>6007</comment>
-            <translation>Укажите папку.</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>The operation is not supported for this folder.</source>
-            <comment>6008</comment>
-            <translation>Операция не поддерживается для этой папки.</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Error Renaming File or Folder</source>
-            <comment>6009</comment>
-            <translation>Ошибка при переименовании файла или папки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Confirm File Copy</source>
-            <comment>6010</comment>
-            <translation>Подтверждение копирования файлов</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>Are you sure you want to copy files to archive</source>
-            <comment>6011</comment>
-            <translation>Вы действительно хотите скопировать эти файлы в архив</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Confirm File Delete</source>
-            <comment>6100</comment>
-            <translation>Подтверждение удаления файла</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Confirm Folder Delete</source>
-            <comment>6101</comment>
-            <translation>Подтверждение удаления папки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Confirm Multiple File Delete</source>
-            <comment>6102</comment>
-            <translation>Подтверждение удаления группы файлов</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Are you sure you want to delete '%1'?</source>
-            <comment>6103</comment>
-            <translation>Вы действительно хотите удалить "%1"?</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Are you sure you want to delete the folder '%1' and all its contents?</source>
-            <comment>6104</comment>
-            <translation>Вы действительно хотите удалить папку "%1" и все ее содержимое?</translation>
-        </message>
-        <message>
-            <location line="+5" />
-            <source>Deleting...</source>
-            <comment>6106</comment>
-            <translation>Удаление...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Error Deleting File or Folder</source>
-            <comment>6107</comment>
-            <translation>Ошибка при удалении файла или папки</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>The system cannot move a file with long path to the Recycle Bin</source>
-            <comment>6108</comment>
-            <translation>Система не поддерживает операцию удаления файлов с длинными путями в корзину</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>Create Folder</source>
-            <comment>6300</comment>
-            <translation>Создать папку</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Create File</source>
-            <comment>6301</comment>
-            <translation>Создать файл</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Folder name:</source>
-            <comment>6302</comment>
-            <translation>Имя папки:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>File Name:</source>
-            <comment>6303</comment>
-            <translation>Имя файла:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>New Folder</source>
-            <comment>6304</comment>
-            <translation>Новая папка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>New File</source>
-            <comment>6305</comment>
-            <translation>Новый файл</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Error Creating Folder</source>
-            <comment>6306</comment>
-            <translation>Ошибка при создании папки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Error Creating File</source>
-            <comment>6307</comment>
-            <translation>Ошибка при создании файла</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Comment</source>
-            <comment>6400</comment>
-            <translation>Комментарий</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Comment:</source>
-            <comment>6401</comment>
-            <translation>&amp;Комментарий:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Select</source>
-            <comment>6402</comment>
-            <translation>Выделить</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Deselect</source>
-            <comment>6403</comment>
-            <translation>Убрать выделение</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Mask:</source>
-            <comment>6404</comment>
-            <translation>Маска:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Properties</source>
-            <comment>6600</comment>
-            <translation>Свойства</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Folders History</source>
-            <comment>6601</comment>
-            <translation>История папок</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Diagnostic messages</source>
-            <comment>6602</comment>
-            <translation>Сообщения</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Message</source>
-            <comment>6603</comment>
-            <translation>Сообщение</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Computer</source>
-            <comment>7100</comment>
-            <translation>Компьютер</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Network</source>
-            <comment>7101</comment>
-            <translation>Сеть</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Documents</source>
-            <comment>7102</comment>
-            <translation>Документы</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>System</source>
-            <comment>7103</comment>
-            <translation>Система</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Add</source>
-            <comment>7200</comment>
-            <translation>Добавить</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Extract</source>
-            <comment>7201</comment>
-            <translation>Извлечь</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Test</source>
-            <comment>7202</comment>
-            <translation>Тестировать</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Copy</source>
-            <comment>7203</comment>
-            <translation>Копировать</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Move</source>
-            <comment>7204</comment>
-            <translation>Переместить</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Delete</source>
-            <comment>7205</comment>
-            <translation>Удалить</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Info</source>
-            <comment>7206</comment>
-            <translation>Информация</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Split File</source>
-            <comment>7300</comment>
-            <translation>Разбить файл</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Split to:</source>
-            <comment>7301</comment>
-            <translation>&amp;Разбить в:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Split to &amp;volumes, bytes:</source>
-            <comment>7302</comment>
-            <translation>Разбить на &amp;тома размером (в байтах):</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Splitting...</source>
-            <comment>7303</comment>
-            <translation>Разбиение...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Confirm Splitting</source>
-            <comment>7304</comment>
-            <translation>Подтверждение разбиения</translation>
-        </message>
-        <message>
-            <location line="+3" />
-            <source>Volume size must be smaller than size of original file</source>
-            <comment>7306</comment>
-            <translation>Размер тома должен быть меньше размера исходного файла</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>Incorrect volume size</source>
-            <comment>7307</comment>
-            <translation>Ошибка в поле для задания размера томов</translation>
-        </message>
-        <message>
-            <location line="+5" />
-            <source>Combine Files</source>
-            <comment>7400</comment>
-            <translation>Объединить файлы</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Combine to:</source>
-            <comment>7401</comment>
-            <translation>&amp;Объединить в:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Combining...</source>
-            <comment>7402</comment>
-            <translation>Объединение...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Select only first part of split file</source>
-            <comment>7403</comment>
-            <translation>Необходимо выделить только первую часть разбитого файла</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Cannot detect file as part of split file</source>
-            <comment>7404</comment>
-            <translation>Не удалось распознать разбитый файл</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Cannot find more than one part of split file</source>
-            <comment>7405</comment>
-            <translation>Не удалось найти более одной части разбитого файла</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Checksum calculating...</source>
-            <comment>7500</comment>
-            <translation>Вычисление контрольной суммы...</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Checksum information</source>
-            <comment>7501</comment>
-            <translation>Контрольная сумма</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>CRC checksum for data:</source>
-            <comment>7502</comment>
-            <translation>Сумма CRC для данных:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>CRC checksum for data and names:</source>
-            <comment>7503</comment>
-            <translation>Сумма CRC для данных и имен:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Benchmark</source>
-            <comment>7600</comment>
-            <translation>Тестирование производительности</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Memory usage:</source>
-            <comment>7601</comment>
-            <translation>Объем памяти:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Compressing</source>
-            <comment>7602</comment>
-            <translation>Упаковка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Decompressing</source>
-            <comment>7603</comment>
-            <translation>Распаковка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Rating</source>
-            <comment>7604</comment>
-            <translation>Рейтинг</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Total Rating</source>
-            <comment>7605</comment>
-            <translation>Общий рейтинг</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Current</source>
-            <comment>7606</comment>
-            <translation>Текущий</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Resulting</source>
-            <comment>7607</comment>
-            <translation>Итоговый</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>CPU Usage</source>
-            <comment>7608</comment>
-            <translation>Нагрузка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Rating / Usage</source>
-            <comment>7609</comment>
-            <translation>Рейтинг / Нагр.</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Passes:</source>
-            <comment>7610</comment>
-            <translation>Проходов:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Link</source>
-            <comment>7700</comment>
-            <translation>Ссылка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Link</source>
-            <comment>7701</comment>
-            <translation>Связать</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Link from:</source>
-            <comment>7702</comment>
-            <translation>Источник:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Link to:</source>
-            <comment>7703</comment>
-            <translation>Цель:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Link Type</source>
-            <comment>7710</comment>
-            <translation>Тип ссылки</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Hard Link</source>
-            <comment>7711</comment>
-            <translation>Жесткая ссылка</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>File Symbolic Link</source>
-            <comment>7712</comment>
-            <translation>Символьная ссылка (Файл)</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Directory Symbolic Link</source>
-            <comment>7713</comment>
-            <translation>Символьная ссылка (Папка)</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Directory Junction</source>
-            <comment>7714</comment>
-            <translation>Точка соединения (Junction)</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Memory usage request</source>
-            <comment>7800</comment>
-            <translation>Запрос на использование памяти</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Change allowed limit for next operations</source>
-            <comment>7801</comment>
-            <translation>Изменить разрешенный лимит для следующих операций</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Repeat selected action for current operation</source>
-            <comment>7802</comment>
-            <translation>Повторять выбранное действие для текущей операции</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Action</source>
-            <comment>7803</comment>
-            <translation>Действие</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>The operation was blocked by PocketZip.</source>
-            <comment>7810</comment>
-            <translation>PocketZip заблокировал операцию.</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>The operation requires big amount of memory (RAM).</source>
-            <comment>7811</comment>
-            <translation>Операция требует большой объем оперативной памяти (RAM).</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>required memory usage size</source>
-            <comment>7812</comment>
-            <translation>требуемый объем оперативной памяти</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>allowed memory usage limit</source>
-            <comment>7813</comment>
-            <translation>разрешенный лимит использования оперативной памяти</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>memory usage limit set by PocketZip</source>
-            <comment>7814</comment>
-            <translation>лимит использования памяти, установленный PocketZip</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>RAM size</source>
-            <comment>7815</comment>
-            <translation>объем оперативной памяти (RAM)</translation>
-        </message>
-        <message>
-            <location line="+2" />
             <source>Maximum amount of RAM memory usage allowed to unpack archives:</source>
-            <comment>7816</comment>
             <translation>Разрешенный лимит использования оперативной памяти (RAM) для распаковки:</translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>&amp;Allow archive unpacking</source>
-            <comment>7820</comment>
-            <translation>Разрешить распаковку архива</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>&amp;Skip archive unpacking</source>
-            <comment>7821</comment>
-            <translation>Пропустить распаковку архива</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Archive unpacking was skipped.</source>
-            <comment>7822</comment>
-            <translation>Распаковка архива была пропущена.</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Is not archive type</source>
-            <comment>1084</comment>
-            <translation>Не является архивом указанного типа</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Physical Size can't be detected</source>
-            <comment>1085</comment>
-            <translation>Не удалось определить физический размер</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Zeros Tail Is Allowed</source>
-            <comment>1086</comment>
-            <translation>Допустимы нули в конце</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Stream ID</source>
-            <comment>1092</comment>
-            <translation>ID потока</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Out Name</source>
-            <comment>1094</comment>
-            <translation>Выходное имя</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>ArcFileName</source>
-            <comment>1096</comment>
-            <translation>Имя файла архива</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>IsHash</source>
-            <comment>1097</comment>
-            <translation>Контрольная сумма</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>User ID</source>
-            <comment>1099</comment>
-            <translation>ID пользователя</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Group ID</source>
-            <comment>1100</comment>
-            <translation>ID группы</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Device Major</source>
-            <comment>1101</comment>
-            <translation>Основной номер устройства</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Device Minor</source>
-            <comment>1102</comment>
-            <translation>Дополнительный номер устройства</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Dev Major</source>
-            <comment>1103</comment>
-            <translation>Основной номер устройства</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Dev Minor</source>
-            <comment>1104</comment>
-            <translation>Дополнительный номер устройства</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>CRC checksum for streams and names:</source>
-            <comment>7504</comment>
-            <translation>Контрольная сумма CRC потоков и имён:</translation>
         </message>
     </context>
     <context>
@@ -5648,6 +2969,182 @@ Use `Revert` to recover timestamp.</source>
             <location line="+1" />
             <source>16-bit overflow for number of files in headers</source>
             <translation>16-разрядное переполнение количества файлов в заголовках</translation>
+        </message>
+        <message>
+            <source>Update operations are not supported for this archive.</source>
+            <translation>Операции изменения не поддерживаются для этого архива.</translation>
+        </message>
+        <message>
+            <source>Unsupported archive type</source>
+            <translation>Неподдерживаемый тип архива</translation>
+        </message>
+        <message>
+            <source>You must select one or more files</source>
+            <translation>Вы должны выделить один или несколько файлов</translation>
+        </message>
+        <message>
+            <source>File '%1' was modified.
+Do you want to update it in the archive?</source>
+            <translation>Файл '%1' был изменен.
+Вы хотите обновить его в архиве?</translation>
+        </message>
+        <message>
+            <source>Cannot update file
+'%1'</source>
+            <translation>Не удалось обновить файл
+'%1'</translation>
+        </message>
+        <message>
+            <source>The operation requires big amount of memory (RAM).</source>
+            <translation>Операция требует большой объем оперативной памяти (RAM).</translation>
+        </message>
+        <message>
+            <source>The file looks like a virus (the file name contains long spaces in name).</source>
+            <translation>Файл похож на вирус (имя файла содержит длинную последовательность пробелов).</translation>
+        </message>
+        <message>
+            <source>The operation was blocked by PocketZip.</source>
+            <translation>PocketZip заблокировал операцию.</translation>
+        </message>
+        <message>
+            <source>Cannot open the file as %1 archive</source>
+            <translation>Не удалось открыть файл как %1 архив</translation>
+        </message>
+        <message>
+            <source>The file is open as %1 archive</source>
+            <translation>Файл открыт как %1 архив</translation>
+        </message>
+        <message>
+            <source>Archive extraction was skipped.</source>
+            <translation>Распаковка архива была пропущена.</translation>
+        </message>
+        <message>
+            <source>Operation is not supported.</source>
+            <translation>Операция не поддерживается для этой папки.</translation>
+        </message>
+        <message>
+            <source>The system cannot allocate the required amount of memory</source>
+            <translation>Недостаточно свободной памяти</translation>
+        </message>
+        <message>
+            <source>There are no errors</source>
+            <translation>Ошибок не найдено</translation>
+        </message>
+        <message>
+            <source>Cannot open file '%1' as archive</source>
+            <translation>Не удалось открыть файл '%1' как архив</translation>
+        </message>
+        <message>
+            <source>Cannot open encrypted archive '%1'. Wrong password?</source>
+            <translation>Не удалось открыть зашифрованный архив '%1'. Неверный пароль?</translation>
+        </message>
+        <message>
+            <source>Passwords do not match</source>
+            <translation>Пароли не совпадают</translation>
+        </message>
+        <message>
+            <source>required memory usage size</source>
+            <translation>требуемый объем оперативной памяти</translation>
+        </message>
+        <message>
+            <source>allowed memory usage limit</source>
+            <translation>разрешенный лимит использования оперативной памяти</translation>
+        </message>
+        <message>
+            <source>memory usage limit set by PocketZip</source>
+            <translation>лимит использования памяти, установленный PocketZip</translation>
+        </message>
+        <message>
+            <source>RAM size</source>
+            <translation>объем оперативной памяти (RAM)</translation>
+        </message>
+        <message>
+            <source>Too many items</source>
+            <translation>Слишком много элементов</translation>
+        </message>
+        <message>
+            <source>Use only English letters, numbers and special characters (!, #, $, ...) for password</source>
+            <translation>Для пароля используйте только символы латинского алфавита, цифры и специальные символы (!, #, $, ...)</translation>
+        </message>
+        <message>
+            <source>Password is too long</source>
+            <translation>Пароль слишком длинный</translation>
+        </message>
+        <message>
+            <source>Unsupported compression method</source>
+            <translation>Неподдерживаемый метод сжатия</translation>
+        </message>
+        <message>
+            <source>Data error</source>
+            <translation>Ошибка в данных</translation>
+        </message>
+        <message>
+            <source>CRC failed</source>
+            <translation>Ошибка CRC</translation>
+        </message>
+        <message>
+            <source>Unavailable data</source>
+            <translation>Недоступные данные</translation>
+        </message>
+        <message>
+            <source>Unexpected end of data</source>
+            <translation>Неожиданный конец данных</translation>
+        </message>
+        <message>
+            <source>There are some data after the end of the payload data</source>
+            <translation>Есть данные после конца блока полезных данных</translation>
+        </message>
+        <message>
+            <source>Is not archive</source>
+            <translation>Не является архивом</translation>
+        </message>
+        <message>
+            <source>Headers Error</source>
+            <translation>Ошибка в заголовках</translation>
+        </message>
+        <message>
+            <source>Wrong password</source>
+            <translation>Неверный пароль</translation>
+        </message>
+        <message>
+            <source>Unavailable start of archive</source>
+            <translation>Недоступно начало архива</translation>
+        </message>
+        <message>
+            <source>Unconfirmed start of archive</source>
+            <translation>Неподтвержденное начало архива</translation>
+        </message>
+        <message>
+            <source>Unsupported feature</source>
+            <translation>Неподдерживаемая функциональность</translation>
+        </message>
+        <message>
+            <source>The archive is open with offset</source>
+            <translation>Архив открыт со смещением</translation>
+        </message>
+        <message>
+            <source>Unsupported compression method for '%1'.</source>
+            <translation>Неподдерживаемый метод сжатия для файла '%1'.</translation>
+        </message>
+        <message>
+            <source>Data error in '%1'. File is broken</source>
+            <translation>Ошибка в данных в '%1'. Файл испорчен.</translation>
+        </message>
+        <message>
+            <source>CRC failed in '%1'. File is broken.</source>
+            <translation>Ошибка CRC в '%1'. Файл испорчен.</translation>
+        </message>
+        <message>
+            <source>Data error in encrypted file '%1'. Wrong password?</source>
+            <translation>Ошибка в данных зашифрованного файла '%1'. Неверный пароль?</translation>
+        </message>
+        <message>
+            <source>CRC failed in encrypted file '%1'. Wrong password?</source>
+            <translation>Ошибка CRC для зашифрованного файла '%1'. Неверный пароль?</translation>
+        </message>
+        <message>
+            <source>Wrong password?</source>
+            <translation>Неверный пароль?</translation>
         </message>
     </context>
     <context>
@@ -7772,5 +5269,1101 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
         <message><source>Move within the same folder…</source><translation>Переместить в той же папке…</translation></message>
         <message><source>Open current folder in other panel</source><translation>Открыть текущую папку в другой панели</translation></message>
         <message><source>Open selected folder in other panel</source><translation>Открыть выбранную папку в другой панели</translation></message>
+    </context>
+    <context>
+        <name>ShellMenu</name>
+        <message>
+            <source>&lt;Folder&gt;</source>
+            <translation>&lt;Папка&gt;</translation>
+        </message>
+        <message>
+            <source>&lt;Archive&gt;</source>
+            <translation>&lt;Архив&gt;</translation>
+        </message>
+        <message>
+            <source>Open archive</source>
+            <translation>Открыть архив</translation>
+        </message>
+        <message>
+            <source>Extract files...</source>
+            <translation>Распаковать</translation>
+        </message>
+        <message>
+            <source>Add to archive...</source>
+            <translation>Добавить к архиву...</translation>
+        </message>
+        <message>
+            <source>Test archive</source>
+            <translation>Тестировать</translation>
+        </message>
+        <message>
+            <source>Extract Here</source>
+            <translation>Распаковать здесь</translation>
+        </message>
+        <message>
+            <source>Extract to %1</source>
+            <translation>Распаковать в %1</translation>
+        </message>
+        <message>
+            <source>Add to %1</source>
+            <translation>Добавить к %1</translation>
+        </message>
+        <message>
+            <source>Compress and email...</source>
+            <translation>Сжать и отправить по email...</translation>
+        </message>
+        <message>
+            <source>Compress to %1 and email</source>
+            <translation>Сжать в %1 и отправить по email</translation>
+        </message>
+    </context>
+    <context>
+        <name>FileDrag</name>
+        <message>
+            <source>Cancel</source>
+            <translation>Отмена</translation>
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>Копировать</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Переместить</translation>
+        </message>
+        <message>
+            <source>Copy to:</source>
+            <translation>Копировать в:</translation>
+        </message>
+        <message>
+            <source>Move to:</source>
+            <translation>Переместить в:</translation>
+        </message>
+        <message>
+            <source>Confirm File Copy</source>
+            <translation>Подтверждение копирования файлов</translation>
+        </message>
+        <message>
+            <source>Are you sure you want to copy files to archive</source>
+            <translation>Вы действительно хотите скопировать эти файлы в архив</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArchiveProperties</name>
+        <message>
+            <source>Path</source>
+            <translation>Путь</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Имя</translation>
+        </message>
+        <message>
+            <source>Extension</source>
+            <translation>Расширение</translation>
+        </message>
+        <message>
+            <source>Folder</source>
+            <translation>Папка</translation>
+        </message>
+        <message>
+            <source>Size</source>
+            <translation>Размер</translation>
+        </message>
+        <message>
+            <source>Packed Size</source>
+            <translation>Сжатый</translation>
+        </message>
+        <message>
+            <source>Attributes</source>
+            <translation>Атрибуты</translation>
+        </message>
+        <message>
+            <source>Created</source>
+            <translation>Создан</translation>
+        </message>
+        <message>
+            <source>Accessed</source>
+            <translation>Открыт</translation>
+        </message>
+        <message>
+            <source>Modified</source>
+            <translation>Изменен</translation>
+        </message>
+        <message>
+            <source>Solid</source>
+            <translation>Непрерывный</translation>
+        </message>
+        <message>
+            <source>Commented</source>
+            <translation>Комментарий</translation>
+        </message>
+        <message>
+            <source>Encrypted</source>
+            <translation>Зашифрован</translation>
+        </message>
+        <message>
+            <source>Split Before</source>
+            <translation>Разбит До</translation>
+        </message>
+        <message>
+            <source>Split After</source>
+            <translation>Разбит После</translation>
+        </message>
+        <message>
+            <source>Dictionary</source>
+            <translation>Словарь</translation>
+        </message>
+        <message>
+            <source>Type</source>
+            <translation>Тип</translation>
+        </message>
+        <message>
+            <source>Anti</source>
+            <translation>Анти</translation>
+        </message>
+        <message>
+            <source>Method</source>
+            <translation>Метод</translation>
+        </message>
+        <message>
+            <source>Host OS</source>
+            <translation>Система</translation>
+        </message>
+        <message>
+            <source>File System</source>
+            <translation>Файловая Система</translation>
+        </message>
+        <message>
+            <source>User</source>
+            <translation>Пользователь</translation>
+        </message>
+        <message>
+            <source>Group</source>
+            <translation>Группа</translation>
+        </message>
+        <message>
+            <source>Block</source>
+            <translation>Блок</translation>
+        </message>
+        <message>
+            <source>Comment</source>
+            <translation>Комментарий</translation>
+        </message>
+        <message>
+            <source>Position</source>
+            <translation>Позиция</translation>
+        </message>
+        <message>
+            <source>Path Prefix</source>
+            <translation>Путь</translation>
+        </message>
+        <message>
+            <source>Folders</source>
+            <translation>Папок</translation>
+        </message>
+        <message>
+            <source>Files</source>
+            <translation>Файлов</translation>
+        </message>
+        <message>
+            <source>Version</source>
+            <translation>Версия</translation>
+        </message>
+        <message>
+            <source>Volume</source>
+            <translation>Том</translation>
+        </message>
+        <message>
+            <source>Multivolume</source>
+            <translation>Многотомный</translation>
+        </message>
+        <message>
+            <source>Offset</source>
+            <translation>Смещение</translation>
+        </message>
+        <message>
+            <source>Links</source>
+            <translation>Ссылок</translation>
+        </message>
+        <message>
+            <source>Blocks</source>
+            <translation>Блоков</translation>
+        </message>
+        <message>
+            <source>Volumes</source>
+            <translation>Томов</translation>
+        </message>
+        <message>
+            <source>64-bit</source>
+            <translation>64-битный</translation>
+        </message>
+        <message>
+            <source>Big-endian</source>
+            <translation>Big-endian</translation>
+        </message>
+        <message>
+            <source>CPU</source>
+            <translation>Процессор</translation>
+        </message>
+        <message>
+            <source>Physical Size</source>
+            <translation>Физический Размер</translation>
+        </message>
+        <message>
+            <source>Headers Size</source>
+            <translation>Размер Заголовков</translation>
+        </message>
+        <message>
+            <source>Checksum</source>
+            <translation>Контрольная Сумма</translation>
+        </message>
+        <message>
+            <source>Characteristics</source>
+            <translation>Характеристики</translation>
+        </message>
+        <message>
+            <source>Virtual Address</source>
+            <translation>Виртуальный Адрес</translation>
+        </message>
+        <message>
+            <source>ID</source>
+            <translation>ID</translation>
+        </message>
+        <message>
+            <source>Short Name</source>
+            <translation>Короткое Имя</translation>
+        </message>
+        <message>
+            <source>Creator Application</source>
+            <translation>Создатель</translation>
+        </message>
+        <message>
+            <source>Sector Size</source>
+            <translation>Размер Сектора</translation>
+        </message>
+        <message>
+            <source>Mode</source>
+            <translation>Режим</translation>
+        </message>
+        <message>
+            <source>Symbolic Link</source>
+            <translation>Символьная Ссылка</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>Ошибка</translation>
+        </message>
+        <message>
+            <source>Total Size</source>
+            <translation>Емкость</translation>
+        </message>
+        <message>
+            <source>Free Space</source>
+            <translation>Свободно</translation>
+        </message>
+        <message>
+            <source>Cluster Size</source>
+            <translation>Размер кластера</translation>
+        </message>
+        <message>
+            <source>Label</source>
+            <translation>Метка</translation>
+        </message>
+        <message>
+            <source>Local Name</source>
+            <translation>Локальное имя</translation>
+        </message>
+        <message>
+            <source>Provider</source>
+            <translation>Провайдер</translation>
+        </message>
+        <message>
+            <source>NT Security</source>
+            <translation>NT Безопасность</translation>
+        </message>
+        <message>
+            <source>Alternate Stream</source>
+            <translation>Альтернативный Поток</translation>
+        </message>
+        <message>
+            <source>Aux</source>
+            <translation>Вспомогательный</translation>
+        </message>
+        <message>
+            <source>Deleted</source>
+            <translation>Удаленный</translation>
+        </message>
+        <message>
+            <source>Is Tree</source>
+            <translation>Дерево</translation>
+        </message>
+        <message>
+            <source>Error Type</source>
+            <translation>Тип Ошибки</translation>
+        </message>
+        <message>
+            <source>Errors</source>
+            <translation>Ошибки</translation>
+        </message>
+        <message>
+            <source>Warnings</source>
+            <translation>Предупреждения</translation>
+        </message>
+        <message>
+            <source>Warning</source>
+            <translation>Предупреждение</translation>
+        </message>
+        <message>
+            <source>Streams</source>
+            <translation>Потоки</translation>
+        </message>
+        <message>
+            <source>Alternate Streams</source>
+            <translation>Альтернативные Потоки</translation>
+        </message>
+        <message>
+            <source>Alternate Streams Size</source>
+            <translation>Размер Альтернативных потоков</translation>
+        </message>
+        <message>
+            <source>Virtual Size</source>
+            <translation>Виртуальный Размер</translation>
+        </message>
+        <message>
+            <source>Unpack Size</source>
+            <translation>Распакованный Размер</translation>
+        </message>
+        <message>
+            <source>Total Physical Size</source>
+            <translation>Общий Физический Размер</translation>
+        </message>
+        <message>
+            <source>Volume Index</source>
+            <translation>Номер Тома</translation>
+        </message>
+        <message>
+            <source>SubType</source>
+            <translation>Подтип</translation>
+        </message>
+        <message>
+            <source>Short Comment</source>
+            <translation>Короткий Комментарий</translation>
+        </message>
+        <message>
+            <source>Code Page</source>
+            <translation>Кодовая Страница</translation>
+        </message>
+        <message>
+            <source>Is not archive type</source>
+            <translation>Не является архивом указанного типа</translation>
+        </message>
+        <message>
+            <source>Physical Size can't be detected</source>
+            <translation>Не удалось определить физический размер</translation>
+        </message>
+        <message>
+            <source>Zeros Tail Is Allowed</source>
+            <translation>Допустимы нули в конце</translation>
+        </message>
+        <message>
+            <source>Tail Size</source>
+            <translation>Размер Остатка</translation>
+        </message>
+        <message>
+            <source>Embedded Stub Size</source>
+            <translation>Размер Встроенного Блока</translation>
+        </message>
+        <message>
+            <source>Link</source>
+            <translation>Ссылка</translation>
+        </message>
+        <message>
+            <source>Hard Link</source>
+            <translation>Жесткая Ссылка</translation>
+        </message>
+        <message>
+            <source>iNode</source>
+            <translation>iNode</translation>
+        </message>
+        <message>
+            <source>Stream ID</source>
+            <translation>ID потока</translation>
+        </message>
+        <message>
+            <source>Read-only</source>
+            <translation>Только для чтения</translation>
+        </message>
+        <message>
+            <source>Out Name</source>
+            <translation>Выходное имя</translation>
+        </message>
+        <message>
+            <source>Copy Link</source>
+            <translation>Ссылка копирования</translation>
+        </message>
+        <message>
+            <source>ArcFileName</source>
+            <translation>Имя файла архива</translation>
+        </message>
+        <message>
+            <source>IsHash</source>
+            <translation>Контрольная сумма</translation>
+        </message>
+        <message>
+            <source>Metadata Changed</source>
+            <translation>Изменены метаданные</translation>
+        </message>
+        <message>
+            <source>User ID</source>
+            <translation>ID пользователя</translation>
+        </message>
+        <message>
+            <source>Group ID</source>
+            <translation>ID группы</translation>
+        </message>
+        <message>
+            <source>Device Major</source>
+            <translation>Основной номер устройства</translation>
+        </message>
+        <message>
+            <source>Device Minor</source>
+            <translation>Дополнительный номер устройства</translation>
+        </message>
+        <message>
+            <source>Dev Major</source>
+            <translation>Основной номер устройства</translation>
+        </message>
+        <message>
+            <source>Dev Minor</source>
+            <translation>Дополнительный номер устройства</translation>
+        </message>
+        <message>
+            <source>Properties</source>
+            <translation>Свойства</translation>
+        </message>
+    </context>
+    <context>
+        <name>ExtractionReport</name>
+        <message>
+            <source>Archives:</source>
+            <translation>Архивов:</translation>
+        </message>
+    </context>
+    <context>
+        <name>LanguageSettings</name>
+        <message>
+            <source>Language:</source>
+            <translation>Язык:</translation>
+        </message>
+    </context>
+    <context>
+        <name>WorkingFolders</name>
+        <message>
+            <source>&amp;Working folder</source>
+            <translation>&amp;Рабочая папка</translation>
+        </message>
+        <message>
+            <source>&amp;System temp folder</source>
+            <translation>&amp;Системная временная папка</translation>
+        </message>
+        <message>
+            <source>Specified:</source>
+            <translation>&amp;Задать:</translation>
+        </message>
+        <message>
+            <source>Specify a location for temporary archive files.</source>
+            <translation>Укажите положение для временных архивов.</translation>
+        </message>
+    </context>
+    <context>
+        <name>SystemSettings</name>
+        <message>
+            <source>Associate PocketZip with:</source>
+            <translation>Ассоциировать PocketZip с файлами:</translation>
+        </message>
+        <message>
+            <source>All users</source>
+            <translation>Все пользователи</translation>
+        </message>
+    </context>
+    <context>
+        <name>DialogButtons</name>
+        <message>
+            <source>OK</source>
+            <translation>OK</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Отмена</translation>
+        </message>
+        <message>
+            <source>&amp;Yes</source>
+            <translation>&amp;Да</translation>
+        </message>
+        <message>
+            <source>&amp;No</source>
+            <translation>&amp;Нет</translation>
+        </message>
+        <message>
+            <source>&amp;Close</source>
+            <translation>&amp;Закрыть</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Помощь</translation>
+        </message>
+    </context>
+    <context>
+        <name>OperationProgress</name>
+        <message>
+            <source>Extracting</source>
+            <translation>Распаковка</translation>
+        </message>
+        <message>
+            <source>Compressing</source>
+            <translation>Упаковка</translation>
+        </message>
+        <message>
+            <source>Testing</source>
+            <translation>Тестирование</translation>
+        </message>
+        <message>
+            <source>Opening...</source>
+            <translation>Открытие...</translation>
+        </message>
+        <message>
+            <source>Scanning...</source>
+            <translation>Сканирование...</translation>
+        </message>
+        <message>
+            <source>Removing</source>
+            <translation>Удаление</translation>
+        </message>
+        <message>
+            <source>Checksum calculating...</source>
+            <translation>Вычисление контрольной суммы...</translation>
+        </message>
+        <message>
+            <source>Copying...</source>
+            <translation>Копирование...</translation>
+        </message>
+        <message>
+            <source>Moving...</source>
+            <translation>Перемещение...</translation>
+        </message>
+        <message>
+            <source>Renaming...</source>
+            <translation>Переименование...</translation>
+        </message>
+        <message>
+            <source>Deleting...</source>
+            <translation>Удаление...</translation>
+        </message>
+        <message>
+            <source>Skipping</source>
+            <translation>Пропуск</translation>
+        </message>
+        <message>
+            <source>&amp;Pause</source>
+            <translation>&amp;Пауза</translation>
+        </message>
+        <message>
+            <source>Paused</source>
+            <translation>На паузе</translation>
+        </message>
+        <message>
+            <source>&amp;Continue</source>
+            <translation>&amp;Продолжить</translation>
+        </message>
+        <message>
+            <source>Adding</source>
+            <translation>Добавление</translation>
+        </message>
+        <message>
+            <source>Updating</source>
+            <translation>Обновление</translation>
+        </message>
+        <message>
+            <source>Analyzing</source>
+            <translation>Анализ</translation>
+        </message>
+        <message>
+            <source>Replicating</source>
+            <translation>Копирование</translation>
+        </message>
+        <message>
+            <source>Repacking</source>
+            <translation>Перепаковка</translation>
+        </message>
+        <message>
+            <source>Deleting</source>
+            <translation>Удаление</translation>
+        </message>
+        <message>
+            <source>Header creating</source>
+            <translation>Создание заголовков</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArchiveChecksums</name>
+        <message>
+            <source>Checksum information</source>
+            <translation>Контрольная сумма</translation>
+        </message>
+        <message>
+            <source>CRC checksum for streams and names:</source>
+            <translation>Контрольная сумма CRC потоков и имён:</translation>
+        </message>
+        <message>
+            <source>CRC checksum for data:</source>
+            <translation>Сумма CRC для данных:</translation>
+        </message>
+        <message>
+            <source>CRC checksum for data and names:</source>
+            <translation>Сумма CRC для данных и имен:</translation>
+        </message>
+    </context>
+    <context>
+        <name>FileOperations</name>
+        <message>
+            <source>Error Renaming File or Folder</source>
+            <translation>Ошибка при переименовании файла или папки</translation>
+        </message>
+        <message>
+            <source>Error Creating Folder</source>
+            <translation>Ошибка при создании папки</translation>
+        </message>
+        <message>
+            <source>Error Deleting File or Folder</source>
+            <translation>Ошибка при удалении файла или папки</translation>
+        </message>
+        <message>
+            <source>Create Folder</source>
+            <translation>Создать папку</translation>
+        </message>
+    </context>
+    <context>
+        <name>FileLocations</name>
+        <message>
+            <source>Computer</source>
+            <translation>Компьютер</translation>
+        </message>
+        <message>
+            <source>Network</source>
+            <translation>Сеть</translation>
+        </message>
+        <message>
+            <source>Documents</source>
+            <translation>Документы</translation>
+        </message>
+        <message>
+            <source>System</source>
+            <translation>Система</translation>
+        </message>
+    </context>
+    <context>
+        <name>CompressionDialog</name>
+        <message>
+            <source>&amp;Archive:</source>
+            <translation>&amp;Архив:</translation>
+        </message>
+        <message>
+            <source>Browse</source>
+            <translation>Пролистать</translation>
+        </message>
+        <message>
+            <source>All Files</source>
+            <translation>Все файлы</translation>
+        </message>
+        <message>
+            <source>Non-solid</source>
+            <translation>По размеру файла</translation>
+        </message>
+        <message>
+            <source>Solid</source>
+            <translation>Непрерывный</translation>
+        </message>
+        <message>
+            <source>Memory usage for Compressing:</source>
+            <translation>Объем памяти для упаковки:</translation>
+        </message>
+        <message>
+            <source>sec</source>
+            <translation>сек</translation>
+        </message>
+        <message>
+            <source>ns</source>
+            <translation>нс</translation>
+        </message>
+        <message>
+            <source>Add to Archive</source>
+            <translation>Добавить к архиву</translation>
+        </message>
+        <message>
+            <source>&amp;Update mode:</source>
+            <translation>&amp;Режим изменения:</translation>
+        </message>
+        <message>
+            <source>Archive &amp;format:</source>
+            <translation>&amp;Формат архива:</translation>
+        </message>
+        <message>
+            <source>Compression &amp;level:</source>
+            <translation>&amp;Уровень сжатия:</translation>
+        </message>
+        <message>
+            <source>Compression &amp;method:</source>
+            <translation>&amp;Метод сжатия:</translation>
+        </message>
+        <message>
+            <source>&amp;Dictionary size:</source>
+            <translation>Размер &amp;словаря:</translation>
+        </message>
+        <message>
+            <source>&amp;Word size:</source>
+            <translation>Размер с&amp;лова:</translation>
+        </message>
+        <message>
+            <source>&amp;Solid Block size:</source>
+            <translation>Размер блока:</translation>
+        </message>
+        <message>
+            <source>Number of CPU &amp;threads:</source>
+            <translation>Число потоков:</translation>
+        </message>
+        <message>
+            <source>Parameters:</source>
+            <translation>&amp;Параметры:</translation>
+        </message>
+        <message>
+            <source>Compress shared files</source>
+            <translation>Сжимать открытые для записи файлы</translation>
+        </message>
+        <message>
+            <source>&amp;Encryption method:</source>
+            <translation>Метод шифрования:</translation>
+        </message>
+        <message>
+            <source>Encrypt file &amp;names</source>
+            <translation>&amp;Шифровать имена файлов</translation>
+        </message>
+        <message>
+            <source>Path mode:</source>
+            <translation>Пути к файлам:</translation>
+        </message>
+        <message>
+            <source>Fastest</source>
+            <translation>Скоростной</translation>
+        </message>
+        <message>
+            <source>Store</source>
+            <translation>Без сжатия</translation>
+        </message>
+        <message>
+            <source>Full pathnames</source>
+            <translation>Полные пути</translation>
+        </message>
+        <message>
+            <source>Maximum</source>
+            <translation>Максимальный</translation>
+        </message>
+        <message>
+            <source>Fast</source>
+            <translation>Быстрый</translation>
+        </message>
+        <message>
+            <source>Ultra</source>
+            <translation>Ультра</translation>
+        </message>
+        <message>
+            <source>Relative pathnames</source>
+            <translation>Относительные пути</translation>
+        </message>
+        <message>
+            <source>Absolute pathnames</source>
+            <translation>Абсолютные пути</translation>
+        </message>
+        <message>
+            <source>Show Password</source>
+            <translation>&amp;Показать пароль</translation>
+        </message>
+        <message>
+            <source>Add and replace files</source>
+            <translation>Добавить и заменить</translation>
+        </message>
+        <message>
+            <source>Normal</source>
+            <translation>Нормальный</translation>
+        </message>
+        <message>
+            <source>Freshen existing files</source>
+            <translation>Обновить</translation>
+        </message>
+        <message>
+            <source>Update and add files</source>
+            <translation>Обновить и добавить</translation>
+        </message>
+        <message>
+            <source>Incorrect volume size</source>
+            <translation>Ошибка в поле для задания размера томов</translation>
+        </message>
+        <message numerus="yes">
+            <source>Specified volume size: %Ln bytes.
+Are you sure you want to split archive into such volumes?</source>
+            <translation>
+                <numerusform>Указанный размер тома: %Ln байт.
+Вы действительно хотите разбить архив на такие тома?</numerusform>
+                <numerusform>Указанный размер тома: %Ln байта.
+Вы действительно хотите разбить архив на такие тома?</numerusform>
+                <numerusform>Указанный размер тома: %Ln байт.
+Вы действительно хотите разбить архив на такие тома?</numerusform>
+            </translation>
+        </message>
+    </context>
+    <context>
+        <name>ArchivePassword</name>
+        <message>
+            <source>Enter password</source>
+            <translation>Ввод пароля</translation>
+        </message>
+        <message>
+            <source>Enter password:</source>
+            <translation>&amp;Введите пароль:</translation>
+        </message>
+        <message>
+            <source>&amp;Show password</source>
+            <translation>&amp;Показать пароль</translation>
+        </message>
+        <message>
+            <source>Password</source>
+            <translation>&amp;Пароль</translation>
+        </message>
+        <message>
+            <source>&amp;Enter password:</source>
+            <translation>&amp;Введите пароль:</translation>
+        </message>
+    </context>
+    <context>
+        <name>OverwriteDialog</name>
+        <message>
+            <source>Confirm File Replace</source>
+            <translation>Подтверждение замены файла</translation>
+        </message>
+    </context>
+    <context>
+        <name>ExtractionDialog</name>
+        <message>
+            <source>Eliminate duplication of root folder</source>
+            <translation>Устранить дублирование корневой папки</translation>
+        </message>
+        <message>
+            <source>Restore file security</source>
+            <translation>Устанавливать права доступа</translation>
+        </message>
+        <message>
+            <source>Extract</source>
+            <translation>Извлечь</translation>
+        </message>
+        <message>
+            <source>E&amp;xtract to:</source>
+            <translation>&amp;Распаковать в:</translation>
+        </message>
+        <message>
+            <source>Path mode:</source>
+            <translation>Пути к файлам:</translation>
+        </message>
+        <message>
+            <source>Overwrite mode:</source>
+            <translation>Перезапись:</translation>
+        </message>
+        <message>
+            <source>Auto rename</source>
+            <translation>Переименовать автоматически</translation>
+        </message>
+        <message>
+            <source>Specify a location for extracted files.</source>
+            <translation>Укажите положение для извлекаемых файлов.</translation>
+        </message>
+        <message>
+            <source>Full pathnames</source>
+            <translation>Полные пути</translation>
+        </message>
+        <message>
+            <source>No pathnames</source>
+            <translation>Без путей</translation>
+        </message>
+        <message>
+            <source>Show Password</source>
+            <translation>&amp;Показать пароль</translation>
+        </message>
+        <message>
+            <source>Ask before overwrite</source>
+            <translation>С подтверждением</translation>
+        </message>
+        <message>
+            <source>Overwrite without prompt</source>
+            <translation>Без подтверждения</translation>
+        </message>
+        <message>
+            <source>Skip existing files</source>
+            <translation>Пропускать</translation>
+        </message>
+    </context>
+    <context>
+        <name>MainMenu</name>
+        <message>
+            <source>Select &amp;All</source>
+            <translation>Выделить в&amp;се</translation>
+        </message>
+        <message>
+            <source>&amp;File</source>
+            <translation>&amp;Файл</translation>
+        </message>
+        <message>
+            <source>&amp;Edit</source>
+            <translation>&amp;Правка</translation>
+        </message>
+        <message>
+            <source>&amp;View</source>
+            <translation>&amp;Вид</translation>
+        </message>
+        <message>
+            <source>F&amp;avorites</source>
+            <translation>&amp;Избранное</translation>
+        </message>
+        <message>
+            <source>&amp;Tools</source>
+            <translation>С&amp;ервис</translation>
+        </message>
+        <message>
+            <source>Deselect All</source>
+            <translation>Убрать выделение</translation>
+        </message>
+        <message>
+            <source>Lar&amp;ge Icons</source>
+            <translation>&amp;Крупные значки</translation>
+        </message>
+        <message>
+            <source>&amp;Details</source>
+            <translation>&amp;Таблица</translation>
+        </message>
+    </context>
+    <context>
+        <name>FileCommands</name>
+        <message>
+            <source>Add</source>
+            <translation>Добавить</translation>
+        </message>
+        <message>
+            <source>Extract</source>
+            <translation>Извлечь</translation>
+        </message>
+        <message>
+            <source>Test</source>
+            <translation>Тестировать</translation>
+        </message>
+        <message>
+            <source>Rena&amp;me</source>
+            <translation>Переи&amp;меновать</translation>
+        </message>
+        <message>
+            <source>&amp;Delete</source>
+            <translation>&amp;Удалить</translation>
+        </message>
+        <message>
+            <source>&amp;Refresh</source>
+            <translation>О&amp;бновить</translation>
+        </message>
+        <message>
+            <source>&amp;Options...</source>
+            <translation>Настройки...</translation>
+        </message>
+        <message>
+            <source>P&amp;roperties</source>
+            <translation>Сво&amp;йства</translation>
+        </message>
+        <message>
+            <source>Create Folder</source>
+            <translation>&amp;Создать Папку</translation>
+        </message>
+        <message>
+            <source>E&amp;xit</source>
+            <translation>В&amp;ыход</translation>
+        </message>
+        <message>
+            <source>&amp;Open</source>
+            <translation>&amp;Открыть</translation>
+        </message>
+        <message>
+            <source>Open &amp;Inside</source>
+            <translation>Открыть &amp;внутри</translation>
+        </message>
+        <message>
+            <source>Open O&amp;utside</source>
+            <translation>Открыть снару&amp;жи</translation>
+        </message>
+        <message>
+            <source>&amp;View</source>
+            <translation>Просмотр</translation>
+        </message>
+    </context>
+    <context>
+        <name>CompressionOptions</name>
+        <message>
+            <source>Store symbolic links</source>
+            <translation>Сохранять символьные ссылки</translation>
+        </message>
+        <message>
+            <source>Store hard links</source>
+            <translation>Сохранять жесткие ссылки</translation>
+        </message>
+        <message>
+            <source>Store alternate data streams</source>
+            <translation>Сохранять альтернативные потоки</translation>
+        </message>
+        <message>
+            <source>Store file security</source>
+            <translation>Сохранять права доступа</translation>
+        </message>
+        <message>
+            <source>Time</source>
+            <translation>Время</translation>
+        </message>
+        <message>
+            <source>Timestamp precision:</source>
+            <translation>Точность отметок времени:</translation>
+        </message>
+        <message>
+            <source>Store modification time</source>
+            <translation>Сохранять время изменения файлов</translation>
+        </message>
+        <message>
+            <source>Store creation time</source>
+            <translation>Сохранять время создания файлов</translation>
+        </message>
+        <message>
+            <source>Store last access time</source>
+            <translation>Сохранять время последнего доступа к файлам</translation>
+        </message>
+        <message>
+            <source>Set archive time to latest file time</source>
+            <translation>Уcтановить время архива по времени самого нового файла</translation>
+        </message>
+        <message>
+            <source>Do not change source files last access time</source>
+            <translation>Не изменять время доступа у исходных файлов</translation>
+        </message>
+    </context>
+    <context>
+        <name>ByteSizes</name>
+        <message numerus="yes">
+            <source>%Ln bytes</source>
+            <translation>
+                <numerusform>%Ln байт</numerusform>
+                <numerusform>%Ln байта</numerusform>
+                <numerusform>%Ln байт</numerusform>
+            </translation>
+        </message>
     </context>
 </TS>

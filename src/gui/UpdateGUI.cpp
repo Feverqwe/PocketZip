@@ -1,5 +1,6 @@
 // Adapted from 7-Zip CPP/7zip/UI/GUI/UpdateGUI.cpp at 0766b73.
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
+#include "localization/qttranslationcatalog.h"
 #include "gui/UpdateGUI.h"
 #include "platform/temp/WorkDir.h"
 
@@ -64,12 +65,15 @@ HRESULT UpdateGUI(CCodecs *codecs, const CObjectVector<COpenType> &formatIndices
     tu.UpdateCallbackGUI = callback;
     tu.UpdateCallbackGUI->ProgressDialog = &tu;
     tu.UpdateCallbackGUI->Init();
-    UString title = LangString(IDS_PROGRESS_COMPRESSING);
+    UString title = QtTranslatedUString("OperationProgress",
+                                        QT_TRANSLATE_NOOP("OperationProgress", "Compressing"));
     if (!formatIndices.IsEmpty()) {
         const int fin = formatIndices[0].FormatIndex;
         if (fin >= 0)
             if (codecs->Formats[fin].Flags_HashHandler())
-                title = LangString(IDS_CHECKSUM_CALCULATING);
+                title = QtTranslatedUString(
+                    "OperationProgress",
+                    QT_TRANSLATE_NOOP("OperationProgress", "Checksum calculating..."));
     }
     tu.WildcardCensor = &censor;
     tu.Options = &options;

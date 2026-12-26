@@ -2,6 +2,7 @@
 // 9128b80e3a471108678e2b3ec3c985861c8d7b0f, Igor Pavlov, LGPL-2.1-or-later.
 // See third_party/7zip/License.txt. Qt owns the native GetStream worker boundary.
 // The original handler's factory may read its parent while building mappings.
+#include "localization/qttranslationcatalog.h"
 #include "archive/resources/qtarchiveitemopen.h"
 #include "7zip/UI/FileManager/resourceGui.h"
 #include "Common/ComTry.h"
@@ -56,7 +57,8 @@ HRESULT GetArchiveItemStream(IFolderFolder *folder, UInt32 index, ISequentialInS
     request.UI.ProgressDialog.MainWindow = parent;
     request.UI.ProgressDialog.MainTitle = L"PocketZip";
     request.UI.ProgressDialog.WaitMode = true;
-    const UString title = LangString(IDS_OPENNING);
+    const UString title = QtTranslatedUString("OperationProgress",
+                                              QT_TRANSLATE_NOOP("OperationProgress", "Opening..."));
     NWindows::CThread thread;
     const WRes started = thread.Create(CItemOpen::Run, &request);
     if (started != 0)

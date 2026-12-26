@@ -1,5 +1,6 @@
 // Archive-layer lifetime adapted from 7-Zip PanelItemOpen.cpp and PanelFolderChange.cpp.
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
+#include "localization/qttranslationcatalog.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "7zip/UI/GUI/ExtractRes.h"
 #include "Common/StringConvert.h"
@@ -167,11 +168,18 @@ HRESULT CPanel::OpenAsArc_Msg(IInStream *inStream, const CTempFileInfo &tempFile
     if (opRes.Encrypted || res != S_FALSE || reportUnrecognized) {
         UString message;
         if (res == S_FALSE)
-            message = MyFormatNew(opRes.Encrypted ? IDS_CANT_OPEN_ENCRYPTED_ARCHIVE
-                                                  : IDS_CANT_OPEN_ARCHIVE,
-                                  virtualFilePath);
+            message = QtTranslatedUString(
+                "PocketZipDiagnostics",
+                opRes.Encrypted
+                    ? QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                                        "Cannot open encrypted archive '%1'. Wrong password?")
+                    : QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Cannot open file '%1' as archive"),
+                virtualFilePath);
         else {
-            message = MyFormatNew(IDS_CANT_OPEN_ARCHIVE, virtualFilePath);
+            message = QtTranslatedUString(
+                "PocketZipDiagnostics",
+                QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Cannot open file '%1' as archive"),
+                virtualFilePath);
             message.Add_LF();
             message += opRes.ErrorMessage.IsEmpty() ? HResultToMessage(res) : opRes.ErrorMessage;
         }
@@ -204,7 +212,11 @@ bool CPanel::CloseOneLevel(bool allowCancel) {
     NFind::CFileInfo current;
     if (nested && !_archiveContextOutdated && current.Find(link.FilePath) &&
         link.WasChanged_from_FolderLink(current)) {
-        const UString message = MyFormatNew(IDS_WANT_UPDATE_MODIFIED_FILE, link.RelPath);
+        const UString message = QtTranslatedUString(
+            "PocketZipDiagnostics",
+            QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                              "File '%1' was modified.\nDo you want to update it in the archive?"),
+            link.RelPath);
         const auto buttons = allowCancel ? QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel
                                          : QMessageBox::Yes | QMessageBox::Discard;
         QMessageBox box(QMessageBox::Question, QStringLiteral("PocketZip"),
@@ -242,7 +254,10 @@ bool CPanel::CloseOneLevel(bool allowCancel) {
             if (!removeCopy) {
                 if (current.Find(link.FilePath))
                     RetainNestedArchiveCopy(link, current);
-                MessageBox_Error(MyFormatNew(IDS_CANNOT_UPDATE_FILE, fs2us(link.FilePath)));
+                MessageBox_Error(QtTranslatedUString(
+                    "PocketZipDiagnostics",
+                    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Cannot update file\n'%1'"),
+                    fs2us(link.FilePath)));
             }
         }
         if (removeCopy)

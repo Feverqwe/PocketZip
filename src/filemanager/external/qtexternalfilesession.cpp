@@ -1,8 +1,9 @@
 // Adapted from 7-Zip CPP/7zip/UI/FileManager/PanelItemOpen.cpp (0766b73).
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 // Joined external-file launch, process discovery, changed-file update and shutdown.
+#include "localization/qttranslationcatalog.h"
+#include "filemanager/PropertyName.h"
 #include "filemanager/external/qtexternalfilesession.h"
-#include "7zip/UI/FileManager/PropertyNameRes.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "Common/AutoPtr.h"
 #include "Common/StringConvert.h"
@@ -207,18 +208,26 @@ static int ShowExternalUpdateMessage(CTmpProcessInfo &tpi, const UString &text,
 static bool UpdateChangedExternalFile(CTmpProcessInfo &tpi) {
     if (tpi.Session)
         return CallExternalUpdateGui(tpi, [&] { return tpi.Session->Update() ? 1 : 0; }) == 1;
-    const UString error = MyFormatNew(IDS_CANNOT_UPDATE_FILE, fs2us(tpi.FilePath));
+    const UString error = QtTranslatedUString(
+        "PocketZipDiagnostics",
+        QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Cannot update file\n'%1'"), fs2us(tpi.FilePath));
     if (tpi.ReadOnly) {
         UString message = error;
         message.Add_LF();
-        AddLangString(message, IDS_PROP_READ_ONLY);
+        message += GetNameOfProperty(kpidReadOnly);
         message.Add_LF();
         message += tpi.FullPathFolderPrefix;
         ShowExternalUpdateMessage(tpi, message);
         return false;
     }
     const int answer = ShowExternalUpdateMessage(
-        tpi, MyFormatNew(IDS_WANT_UPDATE_MODIFIED_FILE, tpi.RelPath), true);
+        tpi,
+        QtTranslatedUString(
+            "PocketZipDiagnostics",
+            QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                              "File '%1' was modified.\nDo you want to update it in the archive?"),
+            tpi.RelPath),
+        true);
     if (tpi.Launcher->Exiting())
         return false;
     // Declining publication does not authorize discarding the edited copy.

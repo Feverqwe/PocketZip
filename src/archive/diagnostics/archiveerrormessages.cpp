@@ -9,7 +9,8 @@
 #include "archive/opening/OpenArchive.h"
 #include "filemanager/FormatUtils.h"
 #include "filemanager/PropertyName.h"
-#include "localization/LangUtils.h"
+#include "localization/qttranslationcatalog.h"
+#include <QTranslator>
 #include "ui/diagnostics/qtdiagnostictext.h"
 #include "ui/progress/ProgressDialog2.h"
 
@@ -19,99 +20,86 @@ void SetExtractErrorMessage(Int32 opRes, Int32 encrypted, const wchar_t *fileNam
     if (opRes == NArchive::NExtract::NOperationResult::kOK)
         return;
 
-#if !defined(Z7_SFX) && defined(Z7_LANG)
-    UINT messageID = 0;
-#endif
-    UINT id = 0;
-
+    const char *reason = nullptr;
+    const char *fileDiagnostic = nullptr;
     switch (opRes) {
     case NArchive::NExtract::NOperationResult::kUnsupportedMethod:
-#if !defined(Z7_SFX) && defined(Z7_LANG)
-        messageID = IDS_EXTRACT_MESSAGE_UNSUPPORTED_METHOD;
-#endif
-        id = IDS_EXTRACT_MSG_UNSUPPORTED_METHOD;
+        fileDiagnostic =
+            QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Unsupported compression method for '%1'.");
+        reason = QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Unsupported compression method");
         break;
     case NArchive::NExtract::NOperationResult::kDataError:
-#if !defined(Z7_SFX) && defined(Z7_LANG)
-        messageID =
-            encrypted ? IDS_EXTRACT_MESSAGE_DATA_ERROR_ENCRYPTED : IDS_EXTRACT_MESSAGE_DATA_ERROR;
-#endif
-        id = IDS_EXTRACT_MSG_DATA_ERROR;
+        fileDiagnostic =
+            encrypted
+                ? QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                                    "Data error in encrypted file '%1'. Wrong password?")
+                : QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Data error in '%1'. File is broken");
+        reason = QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Data error");
         break;
     case NArchive::NExtract::NOperationResult::kCRCError:
-#if !defined(Z7_SFX) && defined(Z7_LANG)
-        messageID =
-            encrypted ? IDS_EXTRACT_MESSAGE_CRC_ERROR_ENCRYPTED : IDS_EXTRACT_MESSAGE_CRC_ERROR;
-#endif
-        id = IDS_EXTRACT_MSG_CRC_ERROR;
+        fileDiagnostic =
+            encrypted
+                ? QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                                    "CRC failed in encrypted file '%1'. Wrong password?")
+                : QT_TRANSLATE_NOOP("PocketZipDiagnostics", "CRC failed in '%1'. File is broken.");
+        reason = QT_TRANSLATE_NOOP("PocketZipDiagnostics", "CRC failed");
         break;
     case NArchive::NExtract::NOperationResult::kUnavailable:
-        id = IDS_EXTRACT_MSG_UNAVAILABLE_DATA;
+        reason = QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Unavailable data");
         break;
     case NArchive::NExtract::NOperationResult::kUnexpectedEnd:
-        id = IDS_EXTRACT_MSG_UEXPECTED_END;
+        reason = QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Unexpected end of data");
         break;
     case NArchive::NExtract::NOperationResult::kDataAfterEnd:
-        id = IDS_EXTRACT_MSG_DATA_AFTER_END;
+        reason = QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                                   "There are some data after the end of the payload data");
         break;
     case NArchive::NExtract::NOperationResult::kIsNotArc:
-        id = IDS_EXTRACT_MSG_IS_NOT_ARC;
+        reason = QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Is not archive");
         break;
     case NArchive::NExtract::NOperationResult::kHeadersError:
-        id = IDS_EXTRACT_MSG_HEADERS_ERROR;
+        reason = QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Headers Error");
         break;
     case NArchive::NExtract::NOperationResult::kWrongPassword:
-        id = IDS_EXTRACT_MSG_WRONG_PSW_CLAIM;
+        reason = QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Wrong password");
         break;
-        /*
-        default:
-          messageID = IDS_EXTRACT_MESSAGE_UNKNOWN_ERROR;
-          break;
-        */
     }
 
-    UString msg;
+    auto *translator = QtApplicationTranslator();
+    if (fileDiagnostic &&
+        (!reason || translator->translate("PocketZipDiagnostics", reason).isEmpty())) {
+        const auto translated = translator->translate("PocketZipDiagnostics", fileDiagnostic);
+        if (!translated.isEmpty()) {
+            s = UString(translated.arg(QString::fromWCharArray(fileName)).toStdWString().c_str());
+            return;
+        }
+    }
 
-#ifndef Z7_SFX
-    UString msgOld;
-#ifdef Z7_LANG
-    if (id != 0)
-        LangString_OnlyFromLangFile(id, msg);
-    if (messageID != 0 && msg.IsEmpty())
-        LangString_OnlyFromLangFile(messageID, msgOld);
-#endif
-    if (msg.IsEmpty() && !msgOld.IsEmpty())
-        s = MyFormatNew(msgOld, fileName);
+    if (reason)
+        s = QtDiagnosticText(reason);
     else
-#endif
-    {
-        if (msg.IsEmpty() && id != 0)
-            LangString(id, msg);
-        if (!msg.IsEmpty())
-            s += msg;
-        else {
-            s += QtDiagnosticText(QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Error #%1"),
-                                  (UInt32)opRes);
-        }
-
-        if (encrypted && opRes != NArchive::NExtract::NOperationResult::kWrongPassword) {
-            // s += " : ";
-            // AddLangString(s, IDS_EXTRACT_MSG_ENCRYPTED);
-            s += " : ";
-            AddLangString(s, IDS_EXTRACT_MSG_WRONG_PSW_GUESS);
-        }
+        s = QtDiagnosticText(QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Error #%1"), (UInt32)opRes);
+    if (encrypted && opRes != NArchive::NExtract::NOperationResult::kWrongPassword) {
         s += " : ";
-        s += fileName;
+        s += QtDiagnosticText(QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Wrong password?"));
     }
+    s += " : ";
+    s += fileName;
 }
 
-static const UInt32 k_ErrorFlagsIds[] = {
-    IDS_EXTRACT_MSG_IS_NOT_ARC,       IDS_EXTRACT_MSG_HEADERS_ERROR,
-    IDS_EXTRACT_MSG_HEADERS_ERROR,    IDS_OPEN_MSG_UNAVAILABLE_START,
-    IDS_OPEN_MSG_UNCONFIRMED_START,   IDS_EXTRACT_MSG_UEXPECTED_END,
-    IDS_EXTRACT_MSG_DATA_AFTER_END,   IDS_EXTRACT_MSG_UNSUPPORTED_METHOD,
-    IDS_OPEN_MSG_UNSUPPORTED_FEATURE, IDS_EXTRACT_MSG_DATA_ERROR,
-    IDS_EXTRACT_MSG_CRC_ERROR};
+static const char *const errorFlagCaptions[] = {
+    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Is not archive"),
+    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Headers Error"),
+    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Headers Error"),
+    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Unavailable start of archive"),
+    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Unconfirmed start of archive"),
+    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Unexpected end of data"),
+    QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                      "There are some data after the end of the payload data"),
+    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Unsupported compression method"),
+    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Unsupported feature"),
+    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Data error"),
+    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "CRC failed")};
 
 static void AddNewLineString(UString &s, const UString &m) {
     s += m;
@@ -121,17 +109,16 @@ static void AddNewLineString(UString &s, const UString &m) {
 UString GetOpenArcErrorMessage(UInt32 errorFlags) {
     UString s;
 
-    for (unsigned i = 0; i < Z7_ARRAY_SIZE(k_ErrorFlagsIds); i++) {
+    for (unsigned i = 0; i < Z7_ARRAY_SIZE(errorFlagCaptions); i++) {
         const UInt32 f = (UInt32)1 << i;
         if ((errorFlags & f) == 0)
             continue;
-        const UInt32 id = k_ErrorFlagsIds[i];
-        UString m = LangString(id);
+        UString m = QtDiagnosticText(errorFlagCaptions[i]);
         if (m.IsEmpty())
             continue;
         if (f == kpv_ErrorFlags_EncryptedHeadersError) {
             m += " : ";
-            AddLangString(m, IDS_EXTRACT_MSG_WRONG_PSW_GUESS);
+            m += QtDiagnosticText(QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Wrong password?"));
         }
         if (!s.IsEmpty())
             s.Add_LF();
@@ -207,14 +194,21 @@ void OpenResult_GUI(UString &s, const CCodecs *codecs, const CArchiveLink &arcLi
         if (er.ErrorFormatIndex >= 0) {
             AddNewLineString(s, GetNameOfProperty(kpidWarning, L"Warning"));
             if (arc.FormatIndex == er.ErrorFormatIndex) {
-                AddNewLineString(s, LangString(IDS_IS_OPEN_WITH_OFFSET));
+                AddNewLineString(
+                    s, QtDiagnosticText(QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                                                          "The archive is open with offset")));
             } else {
-                AddNewLineString(
-                    s, MyFormatNew(IDS_CANT_OPEN_AS_TYPE,
-                                   GetBracedType(codecs->GetFormatNamePtr(er.ErrorFormatIndex))));
-                AddNewLineString(
-                    s, MyFormatNew(IDS_IS_OPEN_AS_TYPE,
-                                   GetBracedType(codecs->GetFormatNamePtr(arc.FormatIndex))));
+                AddNewLineString(s,
+                                 QtTranslatedUString(
+                                     "PocketZipDiagnostics",
+                                     QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                                                       "Cannot open the file as %1 archive"),
+                                     GetBracedType(codecs->GetFormatNamePtr(er.ErrorFormatIndex))));
+                AddNewLineString(s, QtTranslatedUString(
+                                        "PocketZipDiagnostics",
+                                        QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                                                          "The file is open as %1 archive"),
+                                        GetBracedType(codecs->GetFormatNamePtr(arc.FormatIndex))));
             }
         }
     }
@@ -226,16 +220,19 @@ void OpenResult_GUI(UString &s, const CCodecs *codecs, const CArchiveLink &arcLi
             AddNewLineString(s, arcLink.NonOpen_ArcPath);
 
         if (arcLink.NonOpen_ErrorInfo.ErrorFormatIndex >= 0 || result == S_FALSE) {
-            UINT id = IDS_CANT_OPEN_ARCHIVE;
+            const char *source =
+                QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Cannot open file '%1' as archive");
             UString param;
             if (arcLink.PasswordWasAsked)
-                id = IDS_CANT_OPEN_ENCRYPTED_ARCHIVE;
+                source = QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                                           "Cannot open encrypted archive '%1'. Wrong password?");
             else if (arcLink.NonOpen_ErrorInfo.ErrorFormatIndex >= 0) {
-                id = IDS_CANT_OPEN_AS_TYPE;
+                source =
+                    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Cannot open the file as %1 archive");
                 param = GetBracedType(
                     codecs->GetFormatNamePtr(arcLink.NonOpen_ErrorInfo.ErrorFormatIndex));
             }
-            UString s2 = MyFormatNew(id, param);
+            UString s2 = QtTranslatedUString("PocketZipDiagnostics", source, param);
             s2.Replace(L" ''", L"");
             s2.Replace(L"''", L"");
             s += s2;

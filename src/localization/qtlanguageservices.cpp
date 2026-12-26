@@ -1,6 +1,5 @@
 #include "localization/qtlanguageservices.h"
 #include "localization/qttranslationcatalog.h"
-#include "localization/qtupstreamtranslations.h"
 #include <QDir>
 #include <QFileInfo>
 #include <QLocale>
@@ -21,12 +20,6 @@ QString QtSelectionStatusText(int selected, int total) {
 }
 
 namespace {
-const QtUpstreamTranslation *Resource(UInt32 id) {
-    for (const auto &entry : kQtUpstreamTranslations)
-        if (entry.id == id)
-            return &entry;
-    return nullptr;
-}
 QString NormalizedCode(QString code) { return code.replace('_', '-').toLower(); }
 } // namespace
 
@@ -71,45 +64,19 @@ QList<QtLanguageInfo> QtAvailableLanguages(const QString &directory) {
     return languages;
 }
 
-UString QtEnglishLanguageString(UInt32 id) {
-    const auto *entry = Resource(id);
-    return entry ? UString(QString::fromUtf8(entry->text.source).toStdWString().c_str())
-                 : UString();
-}
+QString QtTranslatedQuantity(const char *context, const char *source, const char *largeSource,
+                             quint64 count) {
+    // Qt's numerus selector takes an int. For larger counts use the exact
+    // localized number in a caption that does not require inflection.
+    if (count > quint64(std::numeric_limits<int>::max()))
+        return QtTranslatedApplicationText("LargeQuantity", largeSource)
+            .arg(QLocale().toString(count));
 
-QString QtTranslatedResourceString(UInt32 id) {
-    const auto *entry = Resource(id);
-    auto *translator = QtApplicationTranslator();
-    return entry && translator
-               ? translator->translate("PocketZip", entry->text.source, entry->text.comment)
-               : QString();
-}
-
-QString QtTranslatedResourceCount(UInt32 id, quint64 count) {
-    const auto *entry = Resource(id);
-    if (!entry)
-        return {};
-    // QTranslator's numerus argument is signed int. Keep larger source
-    // quantities exact with a complete, non-inflected quantity label.
-    if (count > quint64(std::numeric_limits<int>::max())) {
-        const char *source =
-            id == 3504   ? QT_TRANSLATE_NOOP("LargeQuantity", "%1 B")
-            : id == 6105 ? QT_TRANSLATE_NOOP("LargeQuantity", "Delete this number of items: %1?")
-            : id == 7308
-                ? QT_TRANSLATE_NOOP("LargeQuantity", "Specified volume size: %1 B.\nAre you sure "
-                                                     "you want to split archive into such volumes?")
-                : QT_TRANSLATE_NOOP("LargeQuantity", "Split file into this number of volumes: %1?");
-        return QtTranslatedApplicationText("LargeQuantity", source).arg(QLocale().toString(count));
-    }
-    QString text = QtApplicationTranslator()->translate("PocketZip", entry->text.source,
-                                                        entry->text.comment, int(count));
+    QString text = QtApplicationTranslator()->translate(context, source, nullptr, int(count));
     if (text.isNull())
-        text = QtSourcePluralTranslator()->translate("PocketZip", entry->text.source,
-                                                     entry->text.comment, int(count));
+        text = QtSourcePluralTranslator()->translate(context, source, nullptr, int(count));
     if (text.isNull())
-        text = QString::fromUtf8(entry->text.source);
-    // Direct translator lookup also serves Explorer without QCoreApplication;
-    // Qt's application-level substitution is therefore performed here.
+        text = QString::fromUtf8(source);
     return text.replace("%Ln", QLocale().toString(count)).replace("%n", QString::number(count));
 }
 

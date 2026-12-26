@@ -2,20 +2,19 @@
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 // Source menu state/list/apply bodies; Qt replaces property-page services.
 // Shell discovery and registration use IQtMenuPageServices.
+#include "filemanager/PropertyName.h"
 #include "settings/MenuPage.h"
 
 #include "7zip/UI/Explorer/ContextMenuFlags.h"
 #include "7zip/UI/Explorer/resource.h"
 #include "7zip/UI/FileManager/MenuPageRes.h"
-#include "7zip/UI/FileManager/PropertyNameRes.h"
 #include "7zip/UI/GUI/ExtractDialogRes.h"
 #include "Common/StringConvert.h"
 #include "archive/operations/ZipRegistry.h"
-#include "filemanager/FormatUtils.h"
-#include "localization/LangUtils.h"
 #include "localization/qtlangcontrols.h"
 #include "platform/shell/qtmenupageservices.h"
 #include "platform/shell/qtnativemenupageservices.h"
+#include "platform/shell/qtshellmenutext.h"
 #include "platform/shell/qtshellregistryservices.h"
 #include <QCheckBox>
 #include <QComboBox>
@@ -24,23 +23,23 @@
 using namespace NContextMenuFlags;
 
 struct CContextMenuItem {
-    unsigned ControlID;
+    const char *Caption;
     UInt32 Flag;
 };
 static const CContextMenuItem kMenuItems[] = {
-    {IDS_CONTEXT_OPEN, kOpen},
-    {IDS_CONTEXT_OPEN, kOpenAs},
-    {IDS_CONTEXT_EXTRACT, kExtract},
-    {IDS_CONTEXT_EXTRACT_HERE, kExtractHere},
-    {IDS_CONTEXT_EXTRACT_TO, kExtractTo},
-    {IDS_CONTEXT_TEST, kTest},
-    {IDS_CONTEXT_COMPRESS, kCompress},
-    {IDS_CONTEXT_COMPRESS_TO, kCompressTo7z | kCompressToZip},
-    {IDS_CONTEXT_COMPRESS_EMAIL, kCompressEmail},
-    {IDS_CONTEXT_COMPRESS_TO_EMAIL, kCompressTo7zEmail},
-    {IDS_CONTEXT_COMPRESS_TO_EMAIL, kCompressToZipEmail},
-    {IDS_PROP_CHECKSUM, kCRC},
-    {IDS_PROP_CHECKSUM, kCRC_Cascaded},
+    {QtShellMenuText::Open, kOpen},
+    {QtShellMenuText::Open, kOpenAs},
+    {QtShellMenuText::Extract, kExtract},
+    {QtShellMenuText::ExtractHere, kExtractHere},
+    {QtShellMenuText::ExtractTo, kExtractTo},
+    {QtShellMenuText::Test, kTest},
+    {QtShellMenuText::Add, kCompress},
+    {nullptr, kCompressTo7z | kCompressToZip},
+    {QtShellMenuText::CompressEmail, kCompressEmail},
+    {QtShellMenuText::CompressToEmail, kCompressTo7zEmail},
+    {QtShellMenuText::CompressToEmail, kCompressToZipEmail},
+    {nullptr, kCRC},
+    {nullptr, kCRC_Cascaded},
 };
 
 bool IsZonePropagationSupported() {
@@ -85,77 +84,54 @@ QCheckBox *CMenuPage::ShellControl(unsigned id) const {
                                                                      : "shellIntegration32");
 }
 
-static void LoadLang_Spec(UString &s, UInt32 id, const char *eng) {
-    LangString(id, s);
-    if (s.IsEmpty())
-        s = eng;
-    s.RemoveChar(L'&');
+static QString GetZoneItemText(unsigned val) {
+    switch (val) {
+    case 0:
+        return "* " + QCoreApplication::translate("MenuPage", "&No").remove('&');
+    case 1:
+        return QCoreApplication::translate("MenuPage", "&Yes").remove('&');
+    case 2:
+        return QCoreApplication::translate("MenuPage", "For Office files");
+    default:
+        return QString::number(val);
+    }
 }
 
-static UString GetZoneItemText(unsigned val) {
-    UString s;
-    if (val == 0)
-        LoadLang_Spec(s, 407, "No");
-    else if (val == 1)
-        LoadLang_Spec(s, 406, "Yes");
-    else if (val == 2)
-        LangString(IDT_ZONE_FOR_OFFICE, s);
-    if (s.IsEmpty())
-        s.Add_UInt32(val);
-    if (val == 0)
-        s.Insert(0, L"* ");
-    return s;
-}
-
-static UString GetMenuItemText(const CContextMenuItem &menuItem) {
-    if (menuItem.Flag == (kCompressTo7z | kCompressToZip))
-        return UString(QCoreApplication::translate("SettingsRedesign", "Compress in default format")
-                           .toStdWString()
-                           .c_str());
-    UString s = LangString(menuItem.ControlID);
-    if (menuItem.Flag == kCRC)
-        s = "CRC SHA";
-    else if (menuItem.Flag == kCRC_Cascaded)
-        s = "PocketZip > CRC SHA";
-    if (menuItem.Flag == kOpenAs || menuItem.Flag == kCRC || menuItem.Flag == kCRC_Cascaded)
-        s += " >";
-    switch (menuItem.ControlID) {
-    case IDS_CONTEXT_EXTRACT_TO:
-        s = MyFormatNew(s, LangString(IDS_CONTEXT_FOLDER));
-        break;
-    case IDS_CONTEXT_COMPRESS_TO:
-    case IDS_CONTEXT_COMPRESS_TO_EMAIL: {
-        UString s2 = LangString(IDS_CONTEXT_ARCHIVE);
-        switch (menuItem.Flag) {
-        case kCompressTo7z:
-        case kCompressTo7zEmail:
-            s2 += ".7z";
-            break;
-        case kCompressToZip:
-        case kCompressToZipEmail:
-            s2 += ".zip";
-            break;
-        }
-        s = MyFormatNew(s, s2);
-        break;
+static QString GetMenuItemText(const CContextMenuItem &menuItem) {
+    switch (menuItem.Flag) {
+    case kCompressTo7z | kCompressToZip:
+        return QCoreApplication::translate("SettingsRedesign", "Compress in default format");
+    case kCRC:
+        return QStringLiteral("CRC SHA >");
+    case kCRC_Cascaded:
+        return QStringLiteral("PocketZip > CRC SHA >");
+    case kOpenAs:
+        return QtShellMenuText::Translate(menuItem.Caption) + " >";
+    case kExtractTo:
+        return QtShellMenuText::Translate(menuItem.Caption)
+            .arg(QtShellMenuText::Translate(QtShellMenuText::Folder));
+    case kCompressTo7zEmail:
+    case kCompressToZipEmail:
+        return QtShellMenuText::Translate(menuItem.Caption)
+            .arg(QtShellMenuText::Translate(QtShellMenuText::Archive) +
+                 (menuItem.Flag == kCompressTo7zEmail ? ".7z" : ".zip"));
+    default:
+        return QtShellMenuText::Translate(menuItem.Caption);
     }
-    }
-    return s;
 }
 
 void CMenuPage::ReloadLangItems() {
-    QString bitness = QtLangText(IDS_PROP_BIT64, QStringLiteral("64-bit"));
+    QString bitness = QString::fromWCharArray(GetNameOfProperty(kpidBit64));
     if (_services ? _services->Is64Bit() : sizeof(void *) == 8)
         bitness.replace("64", "32");
     ShellControl(IDX_SYSTEM_INTEGRATE_TO_MENU_2)
         ->setProperty("languageSuffix", QStringLiteral(" (%1)").arg(bitness));
     QtReloadLangTexts(*this);
     for (unsigned i = 0; i < Z7_ARRAY_SIZE(kMenuItems); i++)
-        _listView->item(int(i))->setText(QString::fromWCharArray(GetMenuItemText(kMenuItems[i])));
+        _listView->item(int(i))->setText(GetMenuItemText(kMenuItems[i]));
     for (int i = 0; i < _zoneCombo->count(); i++) {
         const unsigned val = _zoneCombo->itemData(i).toUInt();
-        const UString zoneText = GetZoneItemText(val);
-        _zoneCombo->setItemText(i, QString::fromWCharArray(zoneText));
+        _zoneCombo->setItemText(i, GetZoneItemText(val));
     }
 }
 
@@ -208,17 +184,15 @@ void CMenuPage::LoadSettings() {
                     break;
                 val = wz;
             }
-            const UString s = GetZoneItemText(val);
             const int index = _zoneCombo->count();
-            _zoneCombo->addItem(QString::fromWCharArray(s), val);
+            _zoneCombo->addItem(GetZoneItemText(val), val);
             if (val == wz)
                 _zoneCombo->setCurrentIndex(index);
         }
     }
     for (unsigned i = 0; i < Z7_ARRAY_SIZE(kMenuItems); i++) {
         const CContextMenuItem &menuItem = kMenuItems[i];
-        UString s = GetMenuItemText(menuItem);
-        auto *item = new QListWidgetItem(QString::fromWCharArray(s), _listView);
+        auto *item = new QListWidgetItem(GetMenuItemText(menuItem), _listView);
         item->setData(Qt::UserRole, menuItem.Flag);
         item->setCheckState((ci.Flags & menuItem.Flag) != 0 ? Qt::Checked : Qt::Unchecked);
         item->setData(Qt::UserRole + 1, item->checkState());

@@ -1,4 +1,3 @@
-#include "7zip/UI/FileManager/SettingsPageRes.h"
 #include "dialogs/browse/BrowseDialog.h"
 #include "localization/qtlangcontrols.h"
 #include "settings/SettingsPage.h"
@@ -17,7 +16,7 @@
 
 void CSettingsPage::BuildControls() {
     setObjectName("settingsPage");
-    QtBindResourceText(this, IDD_SETTINGS, "Settings");
+    QtBindLocalText(this, "SettingsRedesign", QT_TRANSLATE_NOOP("SettingsRedesign", "Settings"));
     auto *layout = new QVBoxLayout(this);
     const auto group = [this, layout](QWidget *&content) {
         content = new QWidget(this);
@@ -78,8 +77,9 @@ void CSettingsPage::BuildControls() {
     connect(_hideSystemFiles, &QCheckBox::toggled, this, &CSettingsPage::OnButtonClicked);
     auto *memoryLayout = group(_memoryControls);
     auto *memoryLabel = new QLabel(this);
-    QtBindResourceText(memoryLabel, IDT_MEM_USAGE_EXTRACT,
-                       "Maximum amount of RAM memory usage allowed to unpack archives:");
+    constexpr auto memoryLimitCaption = QT_TRANSLATE_NOOP(
+        "SettingsRedesign", "Maximum amount of RAM memory usage allowed to unpack archives:");
+    QtBindLocalText(memoryLabel, "SettingsRedesign", memoryLimitCaption);
     memoryLabel->setObjectName("extractMemoryLabel");
     memoryLabel->setWordWrap(true);
     memoryLayout->addWidget(memoryLabel);
@@ -87,10 +87,10 @@ void CSettingsPage::BuildControls() {
     memoryRow->setSpacing(12);
     _memSet = new QCheckBox(":", this);
     _memSet->setObjectName("extractMemorySet");
-    QtBindLangText(_memSet, IDT_MEM_USAGE_EXTRACT, {}, true);
+    QtBindLocalText(_memSet, "SettingsRedesign", memoryLimitCaption, true);
     _memSpin = new QtMemoryLimitSpin(this);
     _memSpin->setObjectName("extractMemorySpin");
-    QtBindLangText(_memSpin, IDT_MEM_USAGE_EXTRACT, {}, true);
+    QtBindLocalText(_memSpin, "SettingsRedesign", memoryLimitCaption, true);
     _memSpin->setFixedWidth(90);
     setFocusProxy(_memSpin);
     auto *ramLabel = new QLabel(this);

@@ -1,8 +1,9 @@
 // Adapted from 7-Zip CPP/7zip/UI/FileManager/PanelMenu.cpp (0766b73).
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 // Qt supplies menus; native shell invocation remains a separate service.
+#include "localization/qttranslationcatalog.h"
+#include "filemanager/PropertyName.h"
 #include "7zip/PropID.h"
-#include "7zip/UI/FileManager/PropertyNameRes.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "Common/StringConvert.h"
 #include "Windows/PropVariant.h"
@@ -185,7 +186,7 @@ bool CPanel::IsThereReadOnlyFolder() const {
     return false;
 }
 
-bool CPanel::CheckBeforeUpdate(UINT resourceID) {
+bool CPanel::CheckBeforeUpdate(const char *caption) {
     if (!_folderOperations) {
         MessageBox_Error_UnsupportOperation();
         return false;
@@ -199,16 +200,18 @@ bool CPanel::CheckBeforeUpdate(UINT resourceID) {
         if (!IsReadOnlyFolder(folder))
             continue;
         UString s;
-        AddLangString(s, resourceID);
+        s = QtTranslatedUString("FileOperations", caption);
         s.Add_LF();
-        AddLangString(s, IDS_OPERATION_IS_NOT_SUPPORTED);
+        s += QtTranslatedUString(
+            "PocketZipDiagnostics",
+            QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Operation is not supported."));
         s.Add_LF();
         if (i == 0)
             s += GetFolderPath(folder);
         else
             s += _parentFolders[i - 1].VirtualPath;
         s.Add_LF();
-        AddLangString(s, IDS_PROP_READ_ONLY);
+        s += GetNameOfProperty(kpidReadOnly);
         MessageBox_Error(s);
         return false;
     }

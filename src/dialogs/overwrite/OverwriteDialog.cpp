@@ -1,13 +1,11 @@
 // Adapted from 7-Zip OverwriteDialog.cpp (0766b733fe3e06dd2a7f9a3cfbf2108ac73abd17).
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 #include "dialogs/overwrite/OverwriteDialog.h"
-#include "7zip/UI/FileManager/PropertyNameRes.h"
 #include "Common/IntToString.h"
 #include "Windows/PropVariantConv.h"
 #include "archive/callbacks/IFileExtractCallback.h"
 #include "filemanager/FormatUtils.h"
-#include "localization/LangUtils.h"
-#include "localization/qtlangcontrols.h"
+#include "filemanager/PropertyName.h"
 #include "ui/dialogs/qtdialoglayout.h"
 #include "ui/dialogs/qtdialogscreenservices.h"
 #include "ui/lifecycle/qttaskpresentation.h"
@@ -19,8 +17,6 @@
 #include <QPushButton>
 #include <QTextDocument>
 #include <QVBoxLayout>
-
-using namespace NWindows;
 
 namespace {
 
@@ -90,23 +86,20 @@ void COverwriteDialog::SetFileInfoControl(const NOverwriteDialog::CFileInfo &fil
         s.Add_LF();
         if (fileInfo.Size_IsDefined)
             AddSizeValue(s, fileInfo.Size);
-        else
-            s += UString((QtLangText(IDS_PROP_SIZE) + ": " +
-                          QCoreApplication::translate("ConflictRedesign", "Unknown"))
-                             .toStdWString()
-                             .c_str());
-        s.Add_LF();
-        if (fileInfo.Time_IsDefined) {
-            AddLangString(s, IDS_PROP_MTIME);
+        else {
+            s += GetNameOfProperty(kpidSize);
             s += ": ";
+            s += QCoreApplication::translate("ConflictRedesign", "Unknown").toStdWString().c_str();
+        }
+        s.Add_LF();
+        s += GetNameOfProperty(kpidMTime);
+        s += ": ";
+        if (fileInfo.Time_IsDefined) {
             char t[64];
             ConvertUtcFileTimeToString(fileInfo.Time, t);
             s += t;
         } else
-            s += UString((QtLangText(IDS_PROP_MTIME) + ": " +
-                          QCoreApplication::translate("ConflictRedesign", "Unknown"))
-                             .toStdWString()
-                             .c_str());
+            s += QCoreApplication::translate("ConflictRedesign", "Unknown").toStdWString().c_str();
         SetItemText(textID, s);
     }
     const auto path = QString::fromWCharArray(fileInfo.Path);

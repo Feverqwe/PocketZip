@@ -1,6 +1,7 @@
 // Adapted from 7-Zip CPP/7zip/UI/GUI/CompressDialog.cpp (0766b73).
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 // Qt presentation adapters retain upstream format, naming decisions.
+#include "localization/qttranslationcatalog.h"
 #include "dialogs/compress/CompressDialog.h"
 #include "7zip/UI/FileManager/resourceGui.h"
 #include "7zip/UI/GUI/CompressDialogRes.h"
@@ -18,6 +19,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QLocale>
+#include <QTranslator>
 #include <QMessageBox>
 
 
@@ -96,27 +98,37 @@ static void AddSize_MB(UString &s, UInt64 size) {
                      .c_str());
 }
 
-static void AddSize_MB_id(UString &s, UInt64 size, UInt32 id) {
+static void AddLabeledMegabytes(UString &s, UInt64 size, const char *label) {
     AddSize_MB(s, size);
-    AddLangString(s, id);
+    s += QtTranslatedUString("PocketZipDiagnostics", label);
 }
 
 void SetErrorMessage_MemUsage(UString &s, UInt64 reqSize, UInt64 ramSize, UInt64 ramLimit,
                               const UString &usageString) {
-    AddLangString(s, IDS_MEM_OPERATION_BLOCKED);
+    s += QtTranslatedUString(
+        "PocketZipDiagnostics",
+        QT_TRANSLATE_NOOP("PocketZipDiagnostics", "The operation was blocked by PocketZip."));
     s.Add_LF();
-    AddLangString(s, IDS_MEM_REQUIRES_BIG_MEM);
+    s += QtTranslatedUString(
+        "PocketZipDiagnostics",
+        QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                          "The operation requires big amount of memory (RAM)."));
     s.Add_LF();
     AddSize_MB(s, reqSize);
     s += usageString;
-    AddSize_MB_id(s, ramSize, IDS_MEM_RAM_SIZE);
+    AddLabeledMegabytes(s, ramSize, QT_TRANSLATE_NOOP("PocketZipDiagnostics", "RAM size"));
     // if (ramLimit != 0)
     {
-        AddSize_MB_id(s, ramLimit, IDS_MEM_USAGE_LIMIT_SET_BY_7ZIP);
+        AddLabeledMegabytes(
+            s, ramLimit,
+            QT_TRANSLATE_NOOP("PocketZipDiagnostics", "memory usage limit set by PocketZip"));
     }
     s.Add_LF();
     s.Add_LF();
-    AddLangString(s, IDS_MEM_ERROR);
+    s += QtTranslatedUString(
+        "PocketZipDiagnostics",
+        QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                          "The system cannot allocate the required amount of memory"));
 }
 
 static bool IsAsciiString(const UString &s) {
@@ -234,9 +246,16 @@ bool CCompressDialog::OnOK(UInt64 memUsage, const NCompressDialog::CSystemInfo &
         const UInt64 limit = NCompressDialog::Get_MemUse_Bytes(memUse, system);
         if (memUsage > limit) {
             UString usage;
-            LangString_OnlyFromLangFile(IDS_MEM_REQUIRED_MEM_SIZE, usage);
+            usage = UString(QtApplicationTranslator()
+                                ->translate("PocketZipDiagnostics",
+                                            QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                                                              "required memory usage size"))
+                                .toStdWString()
+                                .c_str());
             if (usage.IsEmpty()) {
-                usage = LangString(IDT_COMPRESS_MEMORY);
+                usage = QtTranslatedUString(
+                    "CompressionDialog",
+                    QT_TRANSLATE_NOOP("CompressionDialog", "Memory usage for Compressing:"));
                 usage.RemoveChar(L':');
             }
             SetErrorMessage_MemUsage(message, memUsage, system.RamSize, limit, usage);
@@ -317,7 +336,8 @@ bool CCompressDialog::OnButtonSetArchive(QWidget *parent, const BrowseFileHandle
         desc += ai.GetMainExt();
     }
     CBrowseFilterInfo &f = filters.AddNew();
-    f.Description = LangString(IDT_COMPRESS_ARCHIVE);
+    f.Description = QtTranslatedUString("CompressionDialog",
+                                        QT_TRANSLATE_NOOP("CompressionDialog", "&Archive:"));
     if (f.Description.IsEmpty())
         f.Description = "Archive:";
     f.Description.RemoveChar(L'&');
@@ -325,10 +345,14 @@ bool CCompressDialog::OnButtonSetArchive(QWidget *parent, const BrowseFileHandle
     f.Description += desc;
     f.Description += ")";
     f.Masks = masks;
-    AddFilter(filters, LangString(IDS_OPEN_TYPE_ALL_FILES), UString("*"));
+    AddFilter(filters,
+              QtTranslatedUString("CompressionDialog",
+                                  QT_TRANSLATE_NOOP("CompressionDialog", "All Files")),
+              UString("*"));
     if (filterIndex < 0)
         filterIndex = int(filters.Size()) - 1;
-    const UString title = LangString(IDS_COMPRESS_SET_ARCHIVE_BROWSE);
+    const UString title =
+        QtTranslatedUString("CompressionDialog", QT_TRANSLATE_NOOP("CompressionDialog", "Browse"));
     CBrowseInfo bi;
     bi.lpstrTitle = title;
     bi.SaveMode = true;

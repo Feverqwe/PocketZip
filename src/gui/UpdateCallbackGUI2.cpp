@@ -2,6 +2,7 @@
 // Adapted from 7-Zip 0766b733fe3e06dd2a7f9a3cfbf2108ac73abd17.
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 
+#include "localization/qttranslationcatalog.h"
 #include "archive/callbacks/qtcallbackpassword.h"
 #include "archive/password/archivepassword.h"
 #include "localization/LangUtils.h"
@@ -16,19 +17,27 @@
 
 using namespace NWindows;
 
-static const UINT k_UpdNotifyLangs[] = {
-    IDS_PROGRESS_ADD,    IDS_PROGRESS_UPDATE,   IDS_PROGRESS_ANALYZE, IDS_PROGRESS_REPLICATE,
-    IDS_PROGRESS_REPACK, IDS_PROGRESS_SKIPPING, IDS_PROGRESS_DELETE,  IDS_PROGRESS_HEADER};
+static const char *const operationCaptions[] = {
+    QT_TRANSLATE_NOOP("OperationProgress", "Adding"),
+    QT_TRANSLATE_NOOP("OperationProgress", "Updating"),
+    QT_TRANSLATE_NOOP("OperationProgress", "Analyzing"),
+    QT_TRANSLATE_NOOP("OperationProgress", "Replicating"),
+    QT_TRANSLATE_NOOP("OperationProgress", "Repacking"),
+    QT_TRANSLATE_NOOP("OperationProgress", "Skipping"),
+    QT_TRANSLATE_NOOP("OperationProgress", "Deleting"),
+    QT_TRANSLATE_NOOP("OperationProgress", "Header creating")};
 
 void CUpdateCallbackGUI2::Init() {
     NumFiles = 0;
     PasswordArchivePath.Empty();
 
-    LangString(IDS_PROGRESS_REMOVE, _lang_Removing);
-    LangString(IDS_MOVING, _lang_Moving);
+    _lang_Removing = QtTranslatedUString("OperationProgress",
+                                         QT_TRANSLATE_NOOP("OperationProgress", "Removing"));
+    _lang_Moving = QtTranslatedUString("OperationProgress",
+                                       QT_TRANSLATE_NOOP("OperationProgress", "Moving..."));
     _lang_Ops.Clear();
-    for (unsigned i = 0; i < Z7_ARRAY_SIZE(k_UpdNotifyLangs); i++)
-        _lang_Ops.Add(LangString(k_UpdNotifyLangs[i]));
+    for (const char *caption : operationCaptions)
+        _lang_Ops.Add(QtTranslatedUString("OperationProgress", caption));
 }
 
 HRESULT CUpdateCallbackGUI2::SetOperation_Base(UInt32 notifyOp, const wchar_t *name, bool isDir) {

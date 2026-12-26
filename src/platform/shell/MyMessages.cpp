@@ -45,20 +45,12 @@ void ShowErrorMessageQt(QWidget *parent, const wchar_t *message) {
     report.exec();
 }
 
-void ShowErrorMessageHwndResQt(QWidget *parent, UInt32 resID) {
-    UString s = LangString(resID);
-    if (s.IsEmpty())
-        s.Add_UInt32(resID);
-    ShowErrorMessageQt(parent, s);
-}
-
 #ifdef _WIN32
 #include "Common/MyWindows.h"
 
 #include "7zip/UI/Explorer/MyMessages.h"
 
 #include "Windows/ErrorMsg.h"
-#include "localization/ResourceString.h"
 
 using namespace NWindows;
 
@@ -66,15 +58,6 @@ void ShowErrorMessage(HWND window, LPCWSTR message) {
     if (!g_DisableUserQuestions)
         ::MessageBoxW(window, message, L"PocketZip", MB_OK | MB_ICONSTOP);
 }
-
-void ShowErrorMessageHwndRes(HWND window, UInt32 resID) {
-    UString s = LangString(resID);
-    if (s.IsEmpty())
-        s.Add_UInt32(resID);
-    ShowErrorMessage(window, s);
-}
-
-void ShowErrorMessageRes(UInt32 resID) { ShowErrorMessageHwndRes(NULL, resID); }
 
 static void ShowErrorMessageDWORD(HWND window, DWORD errorCode) {
     ShowErrorMessage(window, NError::MyFormatMessage(errorCode));

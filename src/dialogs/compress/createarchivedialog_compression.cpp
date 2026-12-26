@@ -1,3 +1,4 @@
+#include "localization/qttranslationcatalog.h"
 #include "7zip/UI/GUI/CompressDialogRes.h"
 #include "dialogs/compress/CompressDialog.h"
 #include "dialogs/compress/createarchivedialog.h"
@@ -193,9 +194,12 @@ void CreateArchiveDialog::SetSolidBlockSize2(UInt32 defaultBlockSize) {
         solidBlock_->addItem(
             NCompressDialog::Modify_Auto(NCompressDialog::Add_Size(options.AutoSolid)), UInt32(-1));
     for (UInt32 log : options.Values) {
-        const QString label = log == 0    ? QtLangText(IDS_COMPRESS_NON_SOLID)
-                              : log == 64 ? QtLangText(IDS_COMPRESS_SOLID)
-                                          : NCompressDialog::Add_Size(UInt64(1) << log);
+        const QString label =
+            log == 0 ? QtTranslatedApplicationText(
+                           "CompressionDialog", QT_TRANSLATE_NOOP("CompressionDialog", "Non-solid"))
+            : log == 64 ? QtTranslatedApplicationText(
+                              "CompressionDialog", QT_TRANSLATE_NOOP("CompressionDialog", "Solid"))
+                        : NCompressDialog::Add_Size(UInt64(1) << log);
         solidBlock_->addItem(label, log);
     }
     solidBlock_->setCurrentIndex(options.Selected);

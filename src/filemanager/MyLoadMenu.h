@@ -7,8 +7,6 @@ class IQtFileMenuServices;
 class QMenuBar;
 class QAction;
 class CPanel;
-void MyLoadMenu(QMenuBar &menu, bool needResetMenu);
-void MyReloadFileMenu(const QList<QAction *> &sourceActions);
 unsigned GetSortControlID(PROPID propID);
 
 struct CFileMenu {

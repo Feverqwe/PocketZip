@@ -1,5 +1,4 @@
 #include "localization/qtlangbuttonbox.h"
-#include "localization/LangUtils.h"
 #include <QCoreApplication>
 #include <QEvent>
 #include <QLayout>
@@ -7,8 +6,8 @@
 #include <QStyle>
 #include <utility>
 
-QtLangButtonBox::QtLangButtonBox(StandardButtons buttons, QWidget *parent, UInt32 acceptID)
-    : QDialogButtonBox(buttons, parent), acceptID_(acceptID) {
+QtLangButtonBox::QtLangButtonBox(StandardButtons buttons, QWidget *parent)
+    : QDialogButtonBox(buttons, parent) {
     ReloadText();
 }
 
@@ -18,43 +17,16 @@ void QtLangButtonBox::SetAcceptText(const char *context, const char *source) {
     ReloadText();
 }
 
-QPushButton *QtLangButtonBox::Control(UInt32 controlID) const {
-    if (controlID == acceptID_)
-        return button(Ok);
-    switch (controlID) {
-    case IDCANCEL:
-        return button(Cancel);
-    case IDYES:
-        return button(Yes);
-    case IDNO:
-        return button(No);
-    case IDCLOSE:
-        return button(Close);
-    case IDHELP:
-        return button(Help);
-    default:
-        return nullptr;
-    }
-}
-
-bool QtLangButtonBox::HasItem(UInt32 controlID) const { return Control(controlID) != nullptr; }
-
-void QtLangButtonBox::SetItemText(UInt32 controlID, const wchar_t *text) {
-    if (auto *control = Control(controlID))
-        control->setText(QString::fromWCharArray(text));
-}
-
 void QtLangButtonBox::ReloadText() {
-    // GuiCommon.rc captions survive when the selected language has no entry.
-    if (auto *control = button(Ok))
-        control->setText(acceptID_ == IDCONTINUE ? QStringLiteral("Continue")
-                                                 : QStringLiteral("OK"));
-    for (const auto &entry :
-         {std::pair{Cancel, "Cancel"}, std::pair{Yes, "&Yes"}, std::pair{No, "&No"},
-          std::pair{Close, "&Close"}, std::pair{Help, "Help"}})
-        if (auto *control = button(entry.first))
-            control->setText(QString::fromLatin1(entry.second));
-    LangSetDlgItems(*this, nullptr, 0);
+    for (const auto &[standard, source] :
+         {std::pair{Ok, QT_TRANSLATE_NOOP("DialogButtons", "OK")},
+          std::pair{Cancel, QT_TRANSLATE_NOOP("DialogButtons", "Cancel")},
+          std::pair{Yes, QT_TRANSLATE_NOOP("DialogButtons", "&Yes")},
+          std::pair{No, QT_TRANSLATE_NOOP("DialogButtons", "&No")},
+          std::pair{Close, QT_TRANSLATE_NOOP("DialogButtons", "&Close")},
+          std::pair{Help, QT_TRANSLATE_NOOP("DialogButtons", "Help")}})
+        if (auto *control = button(standard))
+            control->setText(QCoreApplication::translate("DialogButtons", source));
     if (auto *control = button(Ok); control && !acceptSource_.isEmpty())
         control->setText(
             QCoreApplication::translate(acceptContext_.constData(), acceptSource_.constData()));

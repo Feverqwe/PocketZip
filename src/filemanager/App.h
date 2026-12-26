@@ -25,7 +25,6 @@ struct QtArchiveTransferResult {
     bool Published = false;
 };
 
-void SetButtonText(int commandID, UString &s);
 
 class CApp;
 class CDropTarget;

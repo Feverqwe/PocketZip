@@ -2,6 +2,7 @@
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 // Ordinary filesystem binding prerequisite for PanelFolderChange.
 // Network/ADS/device-image namespace and icon presentation remain P1-11.2/P0-07/P0-09.
+#include "localization/qttranslationcatalog.h"
 #include "filemanager/providers/RootFolder.h"
 #ifdef _WIN32
 #include "filemanager/SysIconUtils.h"
@@ -56,7 +57,7 @@ UString RootFolder_GetName_Computer(int &iconIndex) {
 #else
     iconIndex = -1;
 #endif
-    return LangString(IDS_COMPUTER);
+    return QtTranslatedUString("FileLocations", QT_TRANSLATE_NOOP("FileLocations", "Computer"));
 }
 UString RootFolder_GetName_Network(int &iconIndex) {
 #ifdef USE_WIN_PATHS
@@ -64,7 +65,7 @@ UString RootFolder_GetName_Network(int &iconIndex) {
 #else
     iconIndex = -1;
 #endif
-    return LangString(IDS_NETWORK);
+    return QtTranslatedUString("FileLocations", QT_TRANSLATE_NOOP("FileLocations", "Network"));
 }
 UString RootFolder_GetName_Documents(int &iconIndex) {
 #ifdef USE_WIN_PATHS
@@ -72,7 +73,7 @@ UString RootFolder_GetName_Documents(int &iconIndex) {
 #else
     iconIndex = -1;
 #endif
-    return LangString(IDS_DOCUMENTS);
+    return QtTranslatedUString("FileLocations", QT_TRANSLATE_NOOP("FileLocations", "Documents"));
 }
 
 void CRootFolder::Init() {

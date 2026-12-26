@@ -5,7 +5,6 @@
 #include "platform/shell/ContextMenu.h"
 #include "7zip/UI/Common/ArchiveName.h"
 #include "7zip/UI/Explorer/ContextMenuFlags.h"
-#include "7zip/UI/Explorer/resource.h"
 #include "Common/ComTry.h"
 #include "Common/StringConvert.h"
 #include "Windows/FileName.h"
@@ -14,6 +13,7 @@
 #include "fileops/native/FileDir.h"
 #include "localization/LangUtils.h"
 #include "operations/CompressCall.h"
+#include "platform/shell/qtshellmenutext.h"
 #include "ui/diagnostics/qtdiagnostictext.h"
 #ifdef _WIN32
 #include "platform/loader/DLL.h"
@@ -65,23 +65,24 @@ struct CContextMenuCommand {
     UInt32 flag;
     CZipContextMenu::enum_CommandInternalID CommandInternalID;
     LPCSTR Verb;
-    UINT ResourceID;
+    const char *Caption;
 };
 
-#define CMD_REC(cns, verb, ids) {NContextMenuFlags::cns, CZipContextMenu::cns, verb, ids}
+#define CMD_REC(cns, verb, caption)                                                                \
+    {NContextMenuFlags::cns, CZipContextMenu::cns, verb, QtShellMenuText::caption}
 
 static const CContextMenuCommand g_Commands[] = {
-    CMD_REC(kOpen, "Open", IDS_CONTEXT_OPEN),
-    CMD_REC(kExtract, "Extract", IDS_CONTEXT_EXTRACT),
-    CMD_REC(kExtractHere, "ExtractHere", IDS_CONTEXT_EXTRACT_HERE),
-    CMD_REC(kExtractTo, "ExtractTo", IDS_CONTEXT_EXTRACT_TO),
-    CMD_REC(kTest, "Test", IDS_CONTEXT_TEST),
-    CMD_REC(kCompress, "Compress", IDS_CONTEXT_COMPRESS),
-    CMD_REC(kCompressEmail, "CompressEmail", IDS_CONTEXT_COMPRESS_EMAIL),
-    CMD_REC(kCompressTo7z, "CompressTo7z", IDS_CONTEXT_COMPRESS_TO),
-    CMD_REC(kCompressTo7zEmail, "CompressTo7zEmail", IDS_CONTEXT_COMPRESS_TO_EMAIL),
-    CMD_REC(kCompressToZip, "CompressToZip", IDS_CONTEXT_COMPRESS_TO),
-    CMD_REC(kCompressToZipEmail, "CompressToZipEmail", IDS_CONTEXT_COMPRESS_TO_EMAIL)};
+    CMD_REC(kOpen, "Open", Open),
+    CMD_REC(kExtract, "Extract", Extract),
+    CMD_REC(kExtractHere, "ExtractHere", ExtractHere),
+    CMD_REC(kExtractTo, "ExtractTo", ExtractTo),
+    CMD_REC(kTest, "Test", Test),
+    CMD_REC(kCompress, "Compress", Add),
+    CMD_REC(kCompressEmail, "CompressEmail", CompressEmail),
+    CMD_REC(kCompressTo7z, "CompressTo7z", AddTo),
+    CMD_REC(kCompressTo7zEmail, "CompressTo7zEmail", CompressToEmail),
+    CMD_REC(kCompressToZip, "CompressToZip", AddTo),
+    CMD_REC(kCompressToZipEmail, "CompressToZipEmail", CompressToEmail)};
 
 struct CHashCommand {
     CZipContextMenu::enum_CommandInternalID CommandInternalID;
@@ -119,7 +120,7 @@ void CZipContextMenu::FillCommand(enum_CommandInternalID id, UString &mainString
     cmi.Verb = kMainVerb;
     cmi.Verb += command.Verb;
     // cmi.HelpString = cmi.Verb;
-    LangString(command.ResourceID, mainString);
+    mainString = QtShellMenuText::Translate(command.Caption).toStdWString().c_str();
     cmi.UserString = mainString;
 }
 
@@ -497,9 +498,11 @@ HRESULT CZipContextMenu::QueryContextMenu(CMenuHandle *hMenu, UINT indexMenu, UI
                     if (!hMenu || subMenu.CreatePopup()) {
                         CMenuDestroyer subMenuDestroyer;
                         subMenuDestroyer.Attach(subMenu);
+                        const UString title(QtShellMenuText::Translate(QtShellMenuText::Open)
+                                                .toStdWString()
+                                                .c_str());
                         MyAddSubMenu(_commandMap, kOpenCascadedVerb, popupMenu, subIndex++,
-                                     currentCommandID++, LangString(IDS_CONTEXT_OPEN), subMenu,
-                                     bitmap);
+                                     currentCommandID++, title, subMenu, bitmap);
                         subMenuDestroyer.Disable();
                         _commandMap.Back().CtxCommandType = CtxCommandType_OpenRoot;
 
@@ -905,7 +908,8 @@ HRESULT CZipContextMenu::InvokeCommandCommon(const CCommandMapItem &cmi) {
             if (_fileNames.Size() != 1)
                 return E_INVALIDARG;
             if (_attribs.FirstDirIndex != -1) {
-                _services->ShowErrorMessageRes(IDS_SELECT_FILES);
+                _services->ShowErrorMessage(QtDiagnosticText(QT_TRANSLATE_NOOP(
+                    "PocketZipDiagnostics", "You must select one or more files")));
                 break;
             }
             _services->ExtractArchives(_fileNames, cmi.Folder,

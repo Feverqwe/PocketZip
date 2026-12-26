@@ -3,6 +3,8 @@
 // Adapted from 7-Zip 0766b733fe3e06dd2a7f9a3cfbf2108ac73abd17.
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 
+#include "localization/qttranslationcatalog.h"
+#include "filemanager/PropertyName.h"
 #include "Common/IntToString.h"
 #include "Common/StringConvert.h"
 
@@ -10,7 +12,6 @@
 
 #include "7zip/UI/FileManager/OverwriteDialogRes.h"
 #include "7zip/UI/FileManager/ProgressDialog2Res.h"
-#include "7zip/UI/FileManager/PropertyNameRes.h"
 #include "7zip/UI/FileManager/resourceGui.h"
 #include "dialogs/taskresult/qttaskresultdialog.h"
 #include "filemanager/FormatUtils.h"
@@ -56,23 +57,24 @@ class CHashCallbackGUI Z7_final : public CProgressThreadVirt, public IHashCallba
     }
 };
 
-void AddValuePair(CPropNameValPairs &pairs, UINT resourceID, UInt64 value) {
+void AddValuePair(CPropNameValPairs &pairs, const UString &name, UInt64 value) {
     CProperty &pair = pairs.AddNew();
-    AddLangString(pair.Name, resourceID);
+    pair.Name = name;
     char sz[32];
     ConvertUInt64ToString(value, sz);
     pair.Value = sz;
 }
 
-void AddSizeValuePair(CPropNameValPairs &pairs, UINT resourceID, UInt64 value) {
+void AddSizeValuePair(CPropNameValPairs &pairs, const UString &name, UInt64 value) {
     CProperty &pair = pairs.AddNew();
-    LangString(resourceID, pair.Name);
+    pair.Name = name;
     AddSizeValue(pair.Value, value);
 }
 
 HRESULT CHashCallbackGUI::StartScanning() {
     CProgressSync &sync = Sync;
-    sync.Set_Status(LangString(IDS_SCANNING));
+    sync.Set_Status(QtTranslatedUString("OperationProgress",
+                                        QT_TRANSLATE_NOOP("OperationProgress", "Scanning...")));
     return CheckBreak();
 }
 
@@ -161,10 +163,10 @@ void AddCompletedFileHashes(CPropNameValPairs &rows, const UString &path, const 
 }
 
 static void AddHashResString(CPropNameValPairs &s, const CHasherState &h, unsigned digestIndex,
-                             UInt32 resID) {
+                             const char *caption) {
     CProperty &pair = s.AddNew();
     UString &s2 = pair.Name;
-    LangString(resID, s2);
+    s2 = QtTranslatedUString("ArchiveChecksums", caption);
     UString name(h.Name);
     s2.Replace(L"CRC", name);
     s2.Replace(L":", L"");
@@ -173,28 +175,28 @@ static void AddHashResString(CPropNameValPairs &s, const CHasherState &h, unsign
 
 void AddHashBundleRes(CPropNameValPairs &s, const CHashBundle &hb) {
     if (hb.NumErrors != 0)
-        AddValuePair(s, IDS_PROP_NUM_ERRORS, hb.NumErrors);
+        AddValuePair(s, GetNameOfProperty(kpidNumErrors), hb.NumErrors);
 
     if (hb.NumFiles == 1 && hb.NumDirs == 0 && !hb.FirstFileName.IsEmpty()) {
         CProperty &pair = s.AddNew();
-        LangString(IDS_PROP_NAME, pair.Name);
+        pair.Name = GetNameOfProperty(kpidName);
         pair.Value = hb.FirstFileName;
     } else {
         if (!hb.MainName.IsEmpty()) {
             CProperty &pair = s.AddNew();
-            LangString(IDS_PROP_NAME, pair.Name);
+            pair.Name = GetNameOfProperty(kpidName);
             pair.Value = hb.MainName;
         }
         if (hb.NumDirs != 0)
-            AddValuePair(s, IDS_PROP_FOLDERS, hb.NumDirs);
-        AddValuePair(s, IDS_PROP_FILES, hb.NumFiles);
+            AddValuePair(s, GetNameOfProperty(kpidNumSubDirs), hb.NumDirs);
+        AddValuePair(s, GetNameOfProperty(kpidNumSubFiles), hb.NumFiles);
     }
 
-    AddSizeValuePair(s, IDS_PROP_SIZE, hb.FilesSize);
+    AddSizeValuePair(s, GetNameOfProperty(kpidSize), hb.FilesSize);
 
     if (hb.NumAltStreams != 0) {
-        AddValuePair(s, IDS_PROP_NUM_ALT_STREAMS, hb.NumAltStreams);
-        AddSizeValuePair(s, IDS_PROP_ALT_STREAMS_SIZE, hb.AltStreamsSize);
+        AddValuePair(s, GetNameOfProperty(kpidNumAltStreams), hb.NumAltStreams);
+        AddSizeValuePair(s, GetNameOfProperty(kpidAltStreamsSize), hb.AltStreamsSize);
     }
 
     FOR_VECTOR(i, hb.Hashers) {
@@ -204,11 +206,16 @@ void AddHashBundleRes(CPropNameValPairs &s, const CHashBundle &hb) {
             pair.Name += h.Name;
             AddHashString(pair, h, k_HashCalc_Index_DataSum);
         } else {
-            AddHashResString(s, h, k_HashCalc_Index_DataSum, IDS_CHECKSUM_CRC_DATA);
-            AddHashResString(s, h, k_HashCalc_Index_NamesSum, IDS_CHECKSUM_CRC_DATA_NAMES);
+            AddHashResString(s, h, k_HashCalc_Index_DataSum,
+                             QT_TRANSLATE_NOOP("ArchiveChecksums", "CRC checksum for data:"));
+            AddHashResString(
+                s, h, k_HashCalc_Index_NamesSum,
+                QT_TRANSLATE_NOOP("ArchiveChecksums", "CRC checksum for data and names:"));
         }
         if (hb.NumAltStreams != 0) {
-            AddHashResString(s, h, k_HashCalc_Index_StreamsSum, IDS_CHECKSUM_CRC_STREAMS_NAMES);
+            AddHashResString(
+                s, h, k_HashCalc_Index_StreamsSum,
+                QT_TRANSLATE_NOOP("ArchiveChecksums", "CRC checksum for streams and names:"));
         }
     }
 }
@@ -227,7 +234,8 @@ void AddHashBundleRes(UString &s, const CHashBundle &hb) {
 
     if (hb.NumErrors == 0 && hb.Hashers.IsEmpty()) {
         s.Add_LF();
-        AddLangString(s, IDS_MESSAGE_NO_ERRORS);
+        s += QtTranslatedUString("PocketZipDiagnostics",
+                                 QT_TRANSLATE_NOOP("PocketZipDiagnostics", "There are no errors"));
         s.Add_LF();
     }
 }
@@ -245,7 +253,6 @@ HRESULT CHashCallbackGUI::AfterLastFile(CHashBundle &hb) {
 
     // CProgressMessageBoxPair &pair = GetMessagePair(hb.NumErrors != 0);
     // pair.Message = s;
-    // LangString(IDS_CHECKSUM_INFORMATION, pair.Title);
 
     return S_OK;
 }
@@ -266,10 +273,11 @@ HRESULT HashCalcGUI(DECL_EXTERNAL_CODECS_LOC_VARS const NWildcard::CCensor &cens
     t.censor = &censor;
     t.options = &options;
 
+    const UString title = QtTranslatedUString(
+        "OperationProgress", QT_TRANSLATE_NOOP("OperationProgress", "Checksum calculating..."));
 
-    const UString title = LangString(IDS_CHECKSUM_CALCULATING);
-
-    t.MainTitle = "PocketZip"; // LangString(IDS_APP_TITLE);
+    t.MainTitle = "PocketZip";
+    ;
     t.MainAddTitle = title;
     t.MainAddTitle.Add_Space();
 

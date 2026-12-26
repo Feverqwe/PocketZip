@@ -19,13 +19,12 @@ void CMenuPage::BuildPresentation(bool zoneSupported) {
     // MenuPage2.rc separates 10-DLU checkboxes by 4 DLU. Pixel spacing
     // compresses their native Cocoa widget frames into each other.
     layout->setSpacing(QtDialogUnits(font()).pixels(QSize(0, 4)).height());
-    auto addCheck = [&](const QString &text, const char *name, unsigned id) {
-        auto *check = new QCheckBox(text, this);
+    auto addCheck = [&](const char *text, const char *name, unsigned id) {
+        auto *check = new QCheckBox(this);
         check->setObjectName(name);
         check->setProperty("languageWrapWidth", 380);
         check->setProperty("sourceControlID", id);
-        QtBindResourceText(
-            check, id == IDX_SYSTEM_INTEGRATE_TO_MENU_2 ? IDX_SYSTEM_INTEGRATE_TO_MENU : id, text);
+        QtBindLocalText(check, "MenuPage", text);
         check->setEnabled(false);
         QtBindLocalToolTip(
             check, "MenuPage",
@@ -34,14 +33,16 @@ void CMenuPage::BuildPresentation(bool zoneSupported) {
         connect(check, &QCheckBox::clicked, this, [this, id] { OnButtonClicked(id); });
         return check;
     };
-    addCheck("Integrate PocketZip to shell context menu", "shellIntegration",
-             IDX_SYSTEM_INTEGRATE_TO_MENU);
-    addCheck("Integrate PocketZip to shell context menu", "shellIntegration32",
-             IDX_SYSTEM_INTEGRATE_TO_MENU_2);
-    _cascaded = addCheck("Cascaded context menu", "cascadedMenu", IDX_SYSTEM_CASCADED_MENU);
-    _menuIcons = addCheck("Icons in context menu", "menuIcons", IDX_SYSTEM_ICON_IN_MENU);
-    _elimDup =
-        addCheck("Eliminate duplication of root folder", "menuElimDup", IDX_EXTRACT_ELIM_DUP);
+    constexpr auto integration =
+        QT_TRANSLATE_NOOP("MenuPage", "Integrate PocketZip to shell context menu");
+    addCheck(integration, "shellIntegration", IDX_SYSTEM_INTEGRATE_TO_MENU);
+    addCheck(integration, "shellIntegration32", IDX_SYSTEM_INTEGRATE_TO_MENU_2);
+    _cascaded = addCheck(QT_TRANSLATE_NOOP("MenuPage", "Cascaded context menu"), "cascadedMenu",
+                         IDX_SYSTEM_CASCADED_MENU);
+    _menuIcons = addCheck(QT_TRANSLATE_NOOP("MenuPage", "Icons in context menu"), "menuIcons",
+                          IDX_SYSTEM_ICON_IN_MENU);
+    _elimDup = addCheck(QT_TRANSLATE_NOOP("MenuPage", "Eliminate duplication of root folder"),
+                        "menuElimDup", IDX_EXTRACT_ELIM_DUP);
     const bool commandsAvailable = _services && _services->CommandsAvailable();
     for (auto *control : {_cascaded, _menuIcons, _elimDup}) {
         control->setEnabled(commandsAvailable);
@@ -52,7 +53,8 @@ void CMenuPage::BuildPresentation(bool zoneSupported) {
     zoneLabel->setObjectName("menuZoneLabel");
     zoneLabel->setWordWrap(true);
     zoneLabel->setProperty("sourceControlID", IDT_SYSTEM_ZONE);
-    QtBindResourceText(zoneLabel, IDT_SYSTEM_ZONE, "Propagate Zone.Id stream:");
+    QtBindLocalText(zoneLabel, "MenuPage",
+                    QT_TRANSLATE_NOOP("MenuPage", "Propagate Zone.Id stream:"));
     _zoneCombo = new QtFormComboBox(this);
     _zoneCombo->setObjectName("menuZone");
     _zoneCombo->setProperty("sourceControlID", IDC_SYSTEM_ZONE);
@@ -69,7 +71,7 @@ void CMenuPage::BuildPresentation(bool zoneSupported) {
     auto *itemsLabel = new QLabel("Context menu items:", this);
     itemsLabel->setObjectName("menuItemsLabel");
     itemsLabel->setProperty("sourceControlID", IDT_SYSTEM_CONTEXT_MENU_ITEMS);
-    QtBindResourceText(itemsLabel, IDT_SYSTEM_CONTEXT_MENU_ITEMS, "Context menu items:");
+    QtBindLocalText(itemsLabel, "MenuPage", QT_TRANSLATE_NOOP("MenuPage", "Context menu items:"));
     layout->addWidget(itemsLabel);
     _listView = new QListWidget(this);
     _listView->setObjectName("menuItems");

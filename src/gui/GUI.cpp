@@ -20,6 +20,7 @@
 #include "gui/UpdateGUI.h"
 #include "gui/qtguicommand.h"
 #include "localization/LangUtils.h"
+#include "localization/qttranslationcatalog.h"
 #include "platform/shell/qtshellarchiveservices.h"
 #include "ui/diagnostics/qtdiagnostictext.h"
 #ifndef _WIN32
@@ -43,13 +44,15 @@ static void ErrorMessage(LPCWSTR message) {
 
 static void ErrorMessage(const char *s) { ErrorMessage(QtDiagnosticText(s)); }
 
-static void ErrorLangMessage(UINT resourceID) { ErrorMessage(LangString(resourceID)); }
 
 static const char *const kNoFormats = QT_TRANSLATE_NOOP(
     "PocketZipDiagnostics", "PocketZip cannot find the code that works with archives.");
 
 static int ShowMemErrorMessage() {
-    ErrorLangMessage(IDS_MEM_ERROR);
+    ErrorMessage(QtTranslatedUString(
+        "PocketZipDiagnostics",
+        QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                          "The system cannot allocate the required amount of memory")));
     return NExitCode::kMemoryError;
 }
 
@@ -143,7 +146,9 @@ static int Main2(const QtGUIServiceFactory &factory, const QtGUICommandSource &c
 
     CObjectVector<COpenType> formatIndices;
     if (!ParseOpenTypes(*codecs, options.ArcType, formatIndices)) {
-        ErrorLangMessage(IDS_UNSUPPORTED_ARCHIVE_TYPE);
+        ErrorMessage(QtTranslatedUString(
+            "PocketZipDiagnostics",
+            QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Unsupported archive type")));
         return NExitCode::kFatalError;
     }
 
@@ -152,7 +157,9 @@ static int Main2(const QtGUIServiceFactory &factory, const QtGUICommandSource &c
         CIntVector tempIndices;
         if (!codecs->FindFormatForArchiveType(options.ExcludedArcTypes[k], tempIndices) ||
             tempIndices.Size() != 1) {
-            ErrorLangMessage(IDS_UNSUPPORTED_ARCHIVE_TYPE);
+            ErrorMessage(QtTranslatedUString(
+                "PocketZipDiagnostics",
+                QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Unsupported archive type")));
             return NExitCode::kFatalError;
         }
         excludedFormats.AddToUniqueSorted(tempIndices[0]);
@@ -258,7 +265,10 @@ static int Main2(const QtGUIServiceFactory &factory, const QtGUICommandSource &c
 
         if (!options.UpdateOptions.InitFormatIndex(codecs, formatIndices, options.ArchiveName) ||
             !options.UpdateOptions.SetArcPath(codecs, options.ArchiveName)) {
-            ErrorLangMessage(IDS_UPDATE_NOT_SUPPORTED);
+            ErrorMessage(QtTranslatedUString(
+                "PocketZipDiagnostics",
+                QT_TRANSLATE_NOOP("PocketZipDiagnostics",
+                                  "Update operations are not supported for this archive.")));
             return NExitCode::kFatalError;
         }
         bool messageWasDisplayed = false;

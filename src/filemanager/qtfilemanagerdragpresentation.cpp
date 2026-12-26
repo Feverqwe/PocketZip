@@ -1,10 +1,7 @@
-#include "7zip/UI/Explorer/resource.h"
-#include "7zip/UI/FileManager/resource.h"
 #include "filemanager/qtfilemanagerdrag.h"
 #include "filemanager/window/mainwindow.h"
-#include "localization/LangUtils.h"
-#include "localization/qtlangcontrols.h"
 #include "operations/qtoperationlauncher.h"
+#include "platform/shell/qtshellmenutext.h"
 #include <QEventLoop>
 #include <QFileInfo>
 #include <QScopedValueRollback>
@@ -48,29 +45,31 @@ QtFileManagerDrag::ChooseDroppedPathAction(const QString &path, const QString &a
 }
 
 bool QtFileManagerDrag::ConfirmCopyToArchive(CPanel &panel, DWORD effect) {
-    UString s = LangString(effect == DROPEFFECT_MOVE ? IDS_MOVE_TO : IDS_COPY_TO);
-    s.Add_LF();
-    s += panel.GetFsPath();
-    s.Add_LF();
-    AddLangString(s, IDS_WANT_TO_COPY_FILES);
-    s += " ?";
-    QMessageBox dialog(QMessageBox::Question, ToQString(LangString(IDS_CONFIRM_FILE_COPY)),
-                       ToQString(s), QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel,
-                       &window_);
+    const QString destination = effect == DROPEFFECT_MOVE
+                                    ? QCoreApplication::translate("FileDrag", "Move to:")
+                                    : QCoreApplication::translate("FileDrag", "Copy to:");
+    const QString question =
+        QCoreApplication::translate("FileDrag", "Are you sure you want to copy files to archive");
+    const QString text = destination + '\n' + ToQString(panel.GetFsPath()) + '\n' + question + " ?";
+    QMessageBox dialog(QMessageBox::Question,
+                       QCoreApplication::translate("FileDrag", "Confirm File Copy"), text,
+                       QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel, &window_);
     dialog.setTextFormat(Qt::PlainText);
     return dialog.exec() == QMessageBox::Yes;
 }
 UInt32 QtFileManagerDrag::Drag_OnContextMenu(int x, int y, UInt32 mask, DWORD allowedEffects) {
     struct Pair {
         UInt32 command;
-        unsigned language;
+        const char *caption;
     };
-    const Pair pairs[] = {
-        {NDragMenu::k_Copy_Base | NDragMenu::k_MenuFlag_Copy, IDS_COPY},
-        {NDragMenu::k_Copy_Base | NDragMenu::k_MenuFlag_Move, IDS_MOVE},
-        {NDragMenu::k_Copy_ToArc | NDragMenu::k_MenuFlag_Copy, IDS_COPY_TO},
-        {NDragMenu::k_AddToArc | NDragMenu::k_MenuFlag_Copy, IDS_CONTEXT_COMPRESS},
-        {NDragMenu::k_Cancel, 402}};
+    const Pair pairs[] = {{NDragMenu::k_Copy_Base | NDragMenu::k_MenuFlag_Copy,
+                           QT_TRANSLATE_NOOP("FileDrag", "Copy")},
+                          {NDragMenu::k_Copy_Base | NDragMenu::k_MenuFlag_Move,
+                           QT_TRANSLATE_NOOP("FileDrag", "Move")},
+                          {NDragMenu::k_Copy_ToArc | NDragMenu::k_MenuFlag_Copy,
+                           QT_TRANSLATE_NOOP("FileDrag", "Copy to:")},
+                          {NDragMenu::k_AddToArc | NDragMenu::k_MenuFlag_Copy, nullptr},
+                          {NDragMenu::k_Cancel, QT_TRANSLATE_NOOP("FileDrag", "Cancel")}};
     QMenu menu(&window_);
     menu.setObjectName("dragContextMenu");
     for (const auto &pair : pairs) {
@@ -81,20 +80,14 @@ UInt32 QtFileManagerDrag::Drag_OnContextMenu(int x, int y, UInt32 mask, DWORD al
             if (!(mask & (UInt32(1) << cmd)) || !(allowedEffects & effect))
                 continue;
         }
-        UString name = LangString(pair.language);
-        if (name.IsEmpty()) {
-            if (cmd == NDragMenu::k_Cancel)
-                name = "Cancel";
-            else
-                name.Add_UInt32(pair.language);
-        }
-        if (cmd == NDragMenu::k_Copy_ToArc) {
-            name.Add_Space();
-            AddLangString(name, IDS_CONTEXT_ARCHIVE);
-        }
+        QString name = cmd == NDragMenu::k_AddToArc
+                           ? QtShellMenuText::Translate(QtShellMenuText::Add)
+                           : QCoreApplication::translate("FileDrag", pair.caption);
+        if (cmd == NDragMenu::k_Copy_ToArc)
+            name += ' ' + QtShellMenuText::Translate(QtShellMenuText::Archive);
         if (cmd == NDragMenu::k_Cancel)
             menu.addSeparator();
-        menu.addAction(ToQString(name))->setData(pair.command);
+        menu.addAction(name)->setData(pair.command);
     }
     QAction *chosen = menu.exec({x, y});
     return chosen ? chosen->data().toUInt() : UInt32(NDragMenu::k_Cancel);

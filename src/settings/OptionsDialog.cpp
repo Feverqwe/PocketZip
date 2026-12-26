@@ -2,7 +2,6 @@
 // Adapted from 7-Zip OptionsDialog.cpp (0766b733fe3e06dd2a7f9a3cfbf2108ac73abd17).
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 // Qt task pages retain the source state/apply owners.
-#include "7zip/UI/FileManager/resource.h"
 #include "localization/LangUtils.h"
 #include "localization/qtlangbuttonbox.h"
 #include "localization/qtlangcontrols.h"
@@ -37,7 +36,7 @@ QtFmOptionsDialog::QtFmOptionsDialog(const QString &settingsPath, QWidget *paren
     : QDialog(parent) {
     setObjectName("settingsDialog");
     ReloadLang(settingsPath);
-    QtBindLangText(this, IDS_OPTIONS, "Options");
+    QtBindLocalText(this, "OptionsDialog", QT_TRANSLATE_NOOP("OptionsDialog", "Options"));
     auto *pages = new QtOptionsPages(this);
     _sections = pages;
     pages->setObjectName("optionsPages");

@@ -78,7 +78,6 @@ class QtShellArchiveServices final : public IQtCompressCallServices, public IQtU
                               bool showDialog, bool waitFinish) override;
     void CalcChecksum(const UStringVector &paths, const UString &method) override;
     void ShowErrorMessage(const UString &message) override;
-    void ShowErrorMessageRes(UInt32 resourceID) override;
     void ErrorMessageHRESULT(HRESULT result) override;
 
   private:

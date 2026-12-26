@@ -1,3 +1,4 @@
+#include "localization/qttranslationcatalog.h"
 #include "7zip/PropID.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "dialogs/about/AboutDialog.h"
@@ -114,11 +115,14 @@ void QtFileManagerCommands::MoveToTrash() {
     if (review) {
         window_.workspace_->WhenReady(
             [this, directory, result, moved, diagnostics = std::move(*review)] {
-                CProgressDialog::PresentResult(&window_, {.title = QtLangText(IDS_DELETING),
-                                                          .result = result,
-                                                          .diagnostics = diagnostics,
-                                                          .source = directory,
-                                                          .partial = moved != 0});
+                CProgressDialog::PresentResult(
+                    &window_, {.title = QtTranslatedApplicationText(
+                                   "OperationProgress",
+                                   QT_TRANSLATE_NOOP("OperationProgress", "Deleting...")),
+                               .result = result,
+                               .diagnostics = diagnostics,
+                               .source = directory,
+                               .partial = moved != 0});
             },
             {}, true);
     }

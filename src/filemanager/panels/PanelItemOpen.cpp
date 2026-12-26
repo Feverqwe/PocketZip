@@ -1,6 +1,7 @@
 // Adapted from 7-Zip CPP/7zip/UI/FileManager/PanelItemOpen.cpp (0766b73).
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 // Item launch policy, warnings and changed-file update presentation.
+#include "localization/qttranslationcatalog.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "7zip/UI/GUI/ExtractRes.h"
 #include "Common/StringConvert.h"
@@ -35,7 +36,9 @@ QWidget *CPanel::GetParent() const {
 }
 
 void CPanel::MessageBox_Error_UnsupportOperation() const {
-    MessageBox_Error(LangString(IDS_OPERATION_IS_NOT_SUPPORTED));
+    MessageBox_Error(QtTranslatedUString(
+        "PocketZipDiagnostics",
+        QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Operation is not supported.")));
 }
 
 #ifdef _WIN32
@@ -152,7 +155,10 @@ void CPanel::OpenItem(unsigned index, bool tryInternal, bool tryExternal, const 
                 return;
             }
             if (!tryExternal)
-                MessageBox_Error(MyFormatNew(IDS_CANT_OPEN_ARCHIVE, fullPath));
+                MessageBox_Error(QtTranslatedUString(
+                    "PocketZipDiagnostics",
+                    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Cannot open file '%1' as archive"),
+                    fullPath));
         }
     if (tryExternal) {
         if (_externalFileServices)
@@ -240,7 +246,11 @@ bool CPanel::IsVirus_Message(const UString &name) {
     if (!isVirus)
         return false;
 
-    UString s = LangString(IDS_VIRUS);
+    UString s = QtTranslatedUString(
+        "PocketZipDiagnostics",
+        QT_TRANSLATE_NOOP(
+            "PocketZipDiagnostics",
+            "The file looks like a virus (the file name contains long spaces in name)."));
 
     if (!isSpaceError) {
         const int pos1 = s.Find(L'(');

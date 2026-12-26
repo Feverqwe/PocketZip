@@ -1,6 +1,7 @@
 // Native folder creation and inline rename, extracted from PanelOperations.cpp.
 // Adapted from 7-Zip 0766b733fe3e06dd2a7f9a3cfbf2108ac73abd17.
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
+#include "localization/qttranslationcatalog.h"
 #include "7zip/UI/Common/StdAfx.h"
 #include "7zip/UI/FileManager/resource.h"
 #include "Windows/FileName.h"
@@ -154,8 +155,11 @@ HRESULT CPanel::CreateFolder(UString name, QString &error, const CFmSettings &li
     op.FolderOperations = _folderOperations;
     op.Name = name;
     op.DeferResultReview = true;
-    const HRESULT res =
-        op.DoOperation(*this, LangString(IDS_CREATE_FOLDER), LangString(IDS_CREATE_FOLDER_ERROR));
+    const HRESULT res = op.DoOperation(
+        *this,
+        QtTranslatedUString("FileOperations", QT_TRANSLATE_NOOP("FileOperations", "Create Folder")),
+        QtTranslatedUString("FileOperations",
+                            QT_TRANSLATE_NOOP("FileOperations", "Error Creating Folder")));
     error = ToQString(op.Sync.FinalMessage.ErrorMessage.Message);
     if (FAILED(res) && res != E_ABORT && !op.Sync.Messages.IsEmpty()) {
         QStringList diagnostics;
@@ -192,7 +196,7 @@ bool CPanel::OnBeginLabelEdit(int row) {
 }
 
 void CPanel::RenameFile() {
-    if (!CheckBeforeUpdate(IDS_ERROR_RENAMING))
+    if (!CheckBeforeUpdate(QT_TRANSLATE_NOOP("FileOperations", "Error Renaming File or Folder")))
         return;
     int index = _selectionList.GetFocusedItem();
     if (index >= 0)
@@ -202,7 +206,7 @@ void CPanel::RenameFile() {
 HRESULT CPanel::OnEndLabelEdit(UInt32 realIndex, const UString &enteredName,
                                QString *destinationDirectory, QString *publishedArchive) {
     CDisableTimerProcessing disableTimerProcessing2(*this);
-    if (!CheckBeforeUpdate(IDS_ERROR_RENAMING))
+    if (!CheckBeforeUpdate(QT_TRANSLATE_NOOP("FileOperations", "Error Renaming File or Folder")))
         return E_ABORT;
     if (enteredName.IsEmpty() || !IsCorrectFsName(enteredName)) {
         MessageBox_Error_HRESULT(E_INVALIDARG);
@@ -225,8 +229,12 @@ HRESULT CPanel::OnEndLabelEdit(UInt32 realIndex, const UString &enteredName,
     op.Name = newName;
     if (IsFSFolder())
         op.RenameDestination = us2fs(GetFsPath() + prefix + newName);
-    const HRESULT result =
-        op.DoOperation(*this, LangString(IDS_RENAMING), LangString(IDS_ERROR_RENAMING));
+    const HRESULT result = op.DoOperation(
+        *this,
+        QtTranslatedUString("OperationProgress",
+                            QT_TRANSLATE_NOOP("OperationProgress", "Renaming...")),
+        QtTranslatedUString("FileOperations",
+                            QT_TRANSLATE_NOOP("FileOperations", "Error Renaming File or Folder")));
     SetPublishedArchive(*this, op, publishedArchive);
     if (result == S_OK) {
         state.FocusedName = RenamedItemInView(*this, prefix + newName);

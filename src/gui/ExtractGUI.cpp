@@ -2,6 +2,7 @@
 // Adapted from 7-Zip 0766b733fe3e06dd2a7f9a3cfbf2108ac73abd17.
 // Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 
+#include "localization/qttranslationcatalog.h"
 #include "7zip/UI/Common/StdAfx.h"
 
 #include "Common/IntToString.h"
@@ -16,6 +17,7 @@
 #include "7zip/UI/FileManager/resourceGui.h"
 #include "filemanager/ExtractCallback.h"
 #include "filemanager/FormatUtils.h"
+#include "filemanager/PropertyName.h"
 #include "localization/LangUtils.h"
 
 #include "7zip/UI/Common/PropIDUtils.h"
@@ -26,11 +28,10 @@
 #include "dialogs/extract/ExtractDialog.h"
 #include "gui/ExtractGUI.h"
 #include "gui/HashGUI.h"
+#include <QCoreApplication>
 #include <QDir>
 
-#include "7zip/UI/FileManager/PropertyNameRes.h"
 #include "archive/callbacks/qtguimessages.h"
-#include "gui/resource2.h"
 #include "settings/ViewSettings.h"
 #include "ui/diagnostics/qtdiagnostictext.h"
 
@@ -43,8 +44,8 @@ static const char *const kIncorrectOutDir =
 
 #ifndef Z7_SFX
 
-static void AddValuePair(UString &s, UINT resourceID, UInt64 value, bool addColon = true) {
-    AddLangString(s, resourceID);
+static void AddValuePair(UString &s, const UString &name, UInt64 value, bool addColon = true) {
+    s += name;
     if (addColon)
         s.Add_Colon();
     s.Add_Space();
@@ -52,8 +53,8 @@ static void AddValuePair(UString &s, UINT resourceID, UInt64 value, bool addColo
     s.Add_LF();
 }
 
-static void AddSizePair(UString &s, UINT resourceID, UInt64 value) {
-    AddLangString(s, resourceID);
+static void AddSizePair(UString &s, const UString &name, UInt64 value) {
+    s += name;
     s += ": ";
     AddSizeValue(s, value);
     s.Add_LF();
@@ -129,27 +130,31 @@ if (HashBundle)
         ExtractCallback->SomeItemsSkipped ||
         (ExtractCallback->ExtractReport.Status && !ExtractCallback->ExtractReport.Status->Complete);
     if (res == S_OK && ExtractCallback->IsOK()) {
+        const auto archiveCountLabel =
+            ToUString(QCoreApplication::translate("ExtractionReport", "Archives:"));
         if (HashBundle) {
-            AddValuePair(Pairs, IDS_ARCHIVES_COLON, Stat.NumArchives);
-            AddSizeValuePair(Pairs, IDS_PROP_PACKED_SIZE, Stat.PackSize);
+            AddValuePair(Pairs, archiveCountLabel, Stat.NumArchives);
+            AddSizeValuePair(Pairs, GetNameOfProperty(kpidPackSize), Stat.PackSize);
             AddHashBundleRes(Pairs, *HashBundle);
         } else if (Options->TestMode) {
             UString s;
 
-            AddValuePair(s, IDS_ARCHIVES_COLON, Stat.NumArchives, false);
-            AddSizePair(s, IDS_PROP_PACKED_SIZE, Stat.PackSize);
+            AddValuePair(s, archiveCountLabel, Stat.NumArchives, false);
+            AddSizePair(s, GetNameOfProperty(kpidPackSize), Stat.PackSize);
 
             if (Stat.NumFolders != 0)
-                AddValuePair(s, IDS_PROP_FOLDERS, Stat.NumFolders);
-            AddValuePair(s, IDS_PROP_FILES, Stat.NumFiles);
-            AddSizePair(s, IDS_PROP_SIZE, Stat.UnpackSize);
+                AddValuePair(s, GetNameOfProperty(kpidNumSubDirs), Stat.NumFolders);
+            AddValuePair(s, GetNameOfProperty(kpidNumSubFiles), Stat.NumFiles);
+            AddSizePair(s, GetNameOfProperty(kpidSize), Stat.UnpackSize);
             if (Stat.NumAltStreams != 0) {
                 s.Add_LF();
-                AddValuePair(s, IDS_PROP_NUM_ALT_STREAMS, Stat.NumAltStreams);
-                AddSizePair(s, IDS_PROP_ALT_STREAMS_SIZE, Stat.AltStreams_UnpackSize);
+                AddValuePair(s, GetNameOfProperty(kpidNumAltStreams), Stat.NumAltStreams);
+                AddSizePair(s, GetNameOfProperty(kpidAltStreamsSize), Stat.AltStreams_UnpackSize);
             }
             s.Add_LF();
-            AddLangString(s, IDS_MESSAGE_NO_ERRORS);
+            s += QtTranslatedUString(
+                "PocketZipDiagnostics",
+                QT_TRANSLATE_NOOP("PocketZipDiagnostics", "There are no errors"));
             FinalMessage.OkMessage.Title = Title;
             FinalMessage.OkMessage.Message = s;
         }
@@ -246,25 +251,12 @@ HRESULT ExtractGUI(
             return E_FAIL;
         }
         NName::NormalizeDirPathPrefix(options.OutputDir);
-
-        /*
-        if (!CreateComplexDirectory(options.OutputDir))
-        {
-          UString s = GetUnicodeString(NError::MyFormatMessage(GetLastError()));
-          UString s2 = MyFormatNew(IDS_CANNOT_CREATE_FOLDER,
-          #ifdef Z7_LANG
-          0x02000603,
-          #endif
-          options.OutputDir);
-          s2.Add_LF();
-          s2 += s;
-          MyMessageBox(s2);
-          return E_FAIL;
-        }
-        */
     }
 
-    UString title = LangString(options.TestMode ? IDS_PROGRESS_TESTING : IDS_PROGRESS_EXTRACTING);
+    UString title = QtTranslatedUString("OperationProgress",
+                                        options.TestMode
+                                            ? QT_TRANSLATE_NOOP("OperationProgress", "Testing")
+                                            : QT_TRANSLATE_NOOP("OperationProgress", "Extracting"));
 
     extracter.Title = title;
     extractCallback->ProgressDialog = &extracter;

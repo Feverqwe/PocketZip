@@ -1,6 +1,4 @@
 #include "localization/qtlangcontrols.h"
-#include "localization/LangUtils.h"
-#include "localization/qtlangdialogcontrols.h"
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
@@ -12,11 +10,6 @@
 #include <QTextLayout>
 #include <QVariant>
 #include <QWidget>
-
-QString QtLangText(UInt32 id, const QString &englishFallback) {
-    const UString s = LangString(id);
-    return s.IsEmpty() ? englishFallback : QString::fromWCharArray(s);
-}
 
 void QtBindMemoryLimitUnitText(QObject *object, bool ramDefined, quint64 ramGB) {
     if (ramDefined)
@@ -48,21 +41,6 @@ QString QtWrapControlText(const QWidget &widget, const QString &text) {
 }
 
 namespace {
-class QtLangCaption final : public IQtLangDialogControls, public IQtLangWindowText {
-    UInt32 id_;
-    QString text_;
-
-  public:
-    QtLangCaption(UInt32 id, const QString &fallback) : id_(id), text_(fallback) {}
-    bool HasItem(UInt32 id) const override { return id == id_; }
-    void SetItemText(UInt32 id, const wchar_t *text) override {
-        if (HasItem(id))
-            SetText(text);
-    }
-    void SetText(const wchar_t *text) override { text_ = QString::fromWCharArray(text); }
-    const QString &Text() const { return text_; }
-};
-
 QString TranslateProperty(QObject *object, const char *property, const char *contextProperty,
                           bool withArguments) {
     const QByteArray context = object->property(contextProperty).toByteArray();
@@ -74,42 +52,16 @@ QString TranslateProperty(QObject *object, const char *property, const char *con
     return text;
 }
 
-QString ControlCaption(QObject *object, const QVariant &id) {
-    QString text = id.isValid()
-                       ? QtLangText(id.toUInt(), object->property("languageFallback").toString())
-                       : TranslateProperty(object, "languageLocalEnglish", "languageContext", true);
-    if (id.isValid()) {
-        const UInt32 languageID = id.toUInt();
-        const QVariant resource = object->property("languageResourceCaption");
-        const QVariant standard = object->property("languageStandardControl");
-        QtLangCaption caption(standard.isValid() ? standard.toUInt() : languageID,
-                              resource.isValid() ? resource.toString() : text);
-        if (standard.isValid())
-            LangSetDlgItems(caption, nullptr, 0);
-        else if (object->property("languageColon").toBool())
-            LangSetDlgItems_Colon(caption, &languageID, 1);
-        else if (object->property("languageRemoveColon").toBool())
-            LangSetDlgItems_RemoveColon(caption, &languageID, 1);
-        else if (auto *widget = qobject_cast<QWidget *>(object); widget && widget->isWindow())
-            LangSetWindowText(caption, languageID);
-        else if (resource.isValid())
-            LangSetDlgItemText(caption, languageID, languageID);
-        text = caption.Text();
-    }
-    return text;
-}
-
 void SetText(QObject *object) {
     auto *widget = qobject_cast<QWidget *>(object);
     if (widget && object->property("languageToolTipEnglish").isValid())
         widget->setToolTip(TranslateProperty(object, "languageToolTipEnglish",
                                              "languageToolTipContext", false) +
                            object->property("languageToolTipSuffix").toString());
-    const QVariant id = object->property("languageID");
     const QVariant local = object->property("languageLocalEnglish");
-    if (!id.isValid() && !local.isValid())
+    if (!local.isValid())
         return;
-    QString text = ControlCaption(object, id);
+    QString text = TranslateProperty(object, "languageLocalEnglish", "languageContext", true);
     text += object->property("languageSuffix").toString();
     if (widget) {
         text = QtWrapControlText(*widget, text);
@@ -160,41 +112,13 @@ void InstallLanguageFilter(QObject *object) {
             new QtLangTextFilter(window);
     }
 }
-void BindTextProperties(QObject *object, UInt32 id, const QString &fallback, bool resource,
-                        bool accessibleOnly) {
-    object->setProperty("languageID", id);
-    object->setProperty("languageResourceCaption", resource ? QVariant(fallback) : QVariant());
-    object->setProperty("languageFallback", fallback);
-    object->setProperty("languageAccessibleOnly", accessibleOnly);
-    object->setProperty("languageStandardControl", QVariant());
-    InstallLanguageFilter(object);
-}
 } // namespace
-
-void QtBindLangText(QObject *object, UInt32 id, const QString &englishFallback,
-                    bool accessibleOnly) {
-    BindTextProperties(object, id, englishFallback, false, accessibleOnly);
-    SetText(object);
-}
-
-void QtBindResourceText(QObject *object, UInt32 id, const QString &resourceCaption,
-                        bool accessibleOnly) {
-    BindTextProperties(object, id, resourceCaption, true, accessibleOnly);
-    SetText(object);
-}
-
-void QtBindStandardResourceText(QObject *object, UInt32 controlID, const QString &resourceCaption) {
-    BindTextProperties(object, controlID, resourceCaption, true, false);
-    object->setProperty("languageStandardControl", controlID);
-    SetText(object);
-}
 
 void QtBindLocalText(QObject *object, const char *context, const char *sourceText,
                      bool accessibleOnly, const QStringList &arguments) {
     object->setProperty("languageLocalEnglish", QByteArray(sourceText));
     object->setProperty("languageContext", QByteArray(context));
     object->setProperty("languageArguments", arguments);
-    object->setProperty("languageID", QVariant());
     object->setProperty("languageAccessibleOnly", accessibleOnly);
     InstallLanguageFilter(object);
     SetText(object);
