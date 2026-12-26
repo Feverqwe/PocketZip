@@ -759,11 +759,17 @@ def verify_reference(data, upstream, root=ROOT):
     files = data.get("files", {})
     if not isinstance(files, dict) or not files:
         raise ValueError("Reference requires original-file SHA256 values")
+    overrides = data.get("overrides", {})
+    if not isinstance(overrides, dict) or set(overrides) - set(files) or any(
+        not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{40}", value)
+        for value in overrides.values()
+    ):
+        raise ValueError("Reference revision overrides require recorded files and full hashes")
     for path, expected in files.items():
         relative = pathlib.PurePosixPath(path)
         if relative.is_absolute() or ".." in relative.parts or not re.fullmatch(r"[0-9a-f]{64}", expected):
             raise ValueError("Invalid reference path/hash: " + path)
-        original = git(upstream, "show", revision + ":" + path)
+        original = git(upstream, "show", overrides.get(path, revision) + ":" + path)
         if hashlib.sha256(original).hexdigest() != expected:
             raise ValueError("Reference source hash mismatch: " + path)
     # Linux baselines also use lists of adapted paths. Explicit maps additionally
@@ -783,7 +789,8 @@ def verify_reference(data, upstream, root=ROOT):
     for path in data.get("adapted_edits", {}):
         if path not in files:
             raise ValueError("Reference edit absent from original inventory")
-        reference_edited_source(data, path, git(upstream, "show", revision + ":" + path), root)
+        original = git(upstream, "show", overrides.get(path, revision) + ":" + path)
+        reference_edited_source(data, path, original, root)
     return len(files)
 
 
@@ -794,14 +801,18 @@ def review_reference(data, upstream, new_revision, paths, root=ROOT):
     selected = paths or sorted(data["files"])
     if set(selected) - set(data["files"]):
         raise ValueError("Review path absent from reference baseline")
-    old = data["revision"]
+    baseline = data["revision"]
+    overrides = data.get("overrides", {})
     source_inputs = SourceArchives(root)
     rows = ["# Reference update review", "", "Repository: " + data["repository"],
-            "Baseline: " + old, "Proposed: " + new, "",
+            "Baseline: " + baseline, "Proposed: " + new, "",
             "Review dependencies, omitted scope and local fixes before updating the baseline.",
             "No source or baseline is modified. Partial adaptations require manual transfer.", ""]
     for path in selected:
         rows += ["## " + path, ""]
+        old = overrides.get(path, baseline)
+        if old != baseline:
+            rows += ["File baseline: " + old, ""]
         diff = git(upstream, "diff", "--no-ext-diff", "--no-textconv", old, new, "--", path).decode()
         rows += ["```diff", diff.rstrip(), "```", ""] if diff else ["Upstream unchanged.", ""]
         adapted = data.get("owners", data.get("adapted", {}))
@@ -869,7 +880,10 @@ def main():
                 print("Wrote " + str(args.output))
             else:
                 count = verify_reference(data, args.upstream)
-                print(f"Verified {count} original reference files at {data['revision']}")
+                revisions = {data["revision"], *data.get("overrides", {}).values()}
+                scope = (f"at {data['revision']}" if len(revisions) == 1
+                         else f"across {len(revisions)} revisions")
+                print(f"Verified {count} original reference files {scope}")
             return 0
         data = load_manifest(args.manifest)
         if args.command == "header-snapshot":

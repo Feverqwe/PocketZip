@@ -65,9 +65,19 @@ typedef void (*smb2_client_connection)(struct smb2_context *smb2, void *cb_data)
  */
 struct smb2_oplock_or_lease_break_reply;
 
-typedef void (*smb2_oplock_or_lease_break_cb)(struct smb2_context *smb2, int status,
-                                              struct smb2_oplock_or_lease_break_reply *rep,
-                                              uint8_t *new_oplock_level, uint32_t *new_lease_state);
+/*
+ * An smb2_oplock_or_lease_break_cb callback can store this in
+ * *new_lease_state to stop libsmb2 acknowledging a lease break itself.
+ * The app must then send the acknowledgement explicitly with
+ * smb2_cmd_lease_break_async().
+ */
+#define SMB2_LEASE_STATE_NO_AUTO_ACK 0xFFFFFFFFu
+
+typedef void (*smb2_oplock_or_lease_break_cb)(struct smb2_context *smb2,
+           int status,
+           struct smb2_oplock_or_lease_break_reply *rep,
+           uint8_t *new_oplock_level,
+           uint32_t *new_lease_state);
 
 /* Stat structure */
 #define SMB2_TYPE_FILE 0x00000000
@@ -191,13 +201,15 @@ void smb2_close_context(struct smb2_context *smb2);
 void smb2_destroy_context(struct smb2_context *smb2);
 
 /*
- * Get the list of currently allocated contexts
+ * Get the list of the contexts smb2_serve_port() has accepted and not yet
+ * destroyed. Client contexts are not on it.
  */
 struct smb2_context *smb2_active_contexts(void);
 
 /*
- * Determine of the context is currently active.  This lets
- * code know if the context was destroyed in a callback for example
+ * Is this context on the smb2_active_contexts() list, i.e. a context
+ * smb2_serve_port() accepted that has not been destroyed yet? Always 0 for
+ * a client context.
  */
 int smb2_context_active(struct smb2_context *smb2);
 
@@ -341,8 +353,8 @@ void smb2_set_version(struct smb2_context *smb2, enum smb2_negotiate_version ver
 
 /*
  * Sets which version libsmb2 uses.
- */
-#define LIBSMB2_MAJOR_VERSION 4
+*/
+#define LIBSMB2_MAJOR_VERSION 7
 #define LIBSMB2_MINOR_VERSION 0
 #define LIBSMB2_PATCH_VERSION 0
 
@@ -413,9 +425,10 @@ void smb2_set_seal(struct smb2_context *smb2, int val);
 void smb2_set_sign(struct smb2_context *smb2, int val);
 
 enum smb2_sec {
-    SMB2_SEC_UNDEFINED = 0,
-    SMB2_SEC_NTLMSSP,
-    SMB2_SEC_KRB5,
+        SMB2_SEC_UNDEFINED = 0,
+        SMB2_SEC_NTLMSSP,
+        SMB2_SEC_KRB5,
+        SMB2_SEC_IAKERB,
 };
 
 /*
@@ -423,6 +436,13 @@ enum smb2_sec {
  * SMB2_SEC_UNDEFINED (use KRB if available or NTLM if not)
  * SMB2_SEC_NTLMSSP
  * SMB2_SEC_KRB5
+ * SMB2_SEC_IAKERB
+ *     IAKerb (Initial and Pass-Through Authentication Using Kerberos).
+ *     The client builds the Kerberos exchange locally and the SMB server
+ *     proxies it to a KDC the client cannot reach. The domain is the
+ *     Kerberos realm. The password is required, as for sec=krb5cc.
+ *     URL query: sec=iakerb
+ *     smb2_set_authentication(SMB2_SEC_IAKERB) selects the same path.
  */
 void smb2_set_authentication(struct smb2_context *smb2, int val);
 
@@ -437,6 +457,13 @@ void smb2_set_user(struct smb2_context *smb2, const char *user);
  * returns NULL if none
  */
 const char *smb2_get_user(struct smb2_context *smb2);
+
+/*
+ * Server: the local account a Kerberos client's principal maps to, as
+ * krb5's auth_to_local rules and localauth plugins (sssd, winbind) say.
+ * returns NULL for NTLMSSP sessions or when the principal has no mapping.
+ */
+const char *smb2_get_local_user(struct smb2_context *smb2);
 
 /*
  * Set the password that we will try to authenticate as.
@@ -728,6 +755,19 @@ void smb2_set_pdu_message_id(struct smb2_context *smb2, struct smb2_pdu *pdu, ui
 uint64_t smb2_get_pdu_message_id(struct smb2_context *smb2, struct smb2_pdu *pdu);
 uint64_t smb2_get_last_request_message_id(struct smb2_context *smb2);
 uint64_t smb2_get_last_reply_message_id(struct smb2_context *smb2);
+/*
+ * The tree id of the request being handled, 0 if it is an async request
+ * (which names no tree), and its async id, 0 if it is not async. A
+ * CANCEL of a request that got STATUS_PENDING names it by async id.
+ */
+uint32_t smb2_get_last_request_tree_id(struct smb2_context *smb2);
+uint64_t smb2_get_last_request_async_id(struct smb2_context *smb2);
+/*
+ * The async id of the outstanding request with this message id: the one
+ * a server gave it with its STATUS_PENDING reply, or a client got for it
+ * in one. 0 if there is no such request or it is not async.
+ */
+uint64_t smb2_get_async_id(struct smb2_context *smb2, uint64_t message_id);
 int smb2_pdu_is_compound(struct smb2_context *smb2);
 
 /*
@@ -1459,9 +1499,13 @@ void free_smb2_file_notify_change_information(struct smb2_context *smb2,
 int smb2_notify_change_async(struct smb2_context *smb2, const char *path, uint16_t flags,
                              uint32_t filter, int loop, smb2_command_cb cb, void *cb_data);
 
-int smb2_notify_change_filehandle_async(struct smb2_context *smb2, struct smb2fh *smb2_dir_fh,
-                                        uint16_t flags, uint32_t filter, int loop,
-                                        smb2_command_cb cb, void *cb_data);
+/*
+ * As smb2_notify_change_async() but on a directory handle the caller has
+ * opened. The handle stays the caller's: it is not closed when the watch
+ * ends, and the caller must not close it while a watch is outstanding.
+ */
+int smb2_notify_change_filehandle_async(struct smb2_context *smb2, struct smb2fh *smb2_dir_fh, uint16_t flags, uint32_t filter, int loop,
+                       smb2_command_cb cb, void *cb_data);
 
 /*
  * Sync notify_change()
@@ -1498,6 +1542,24 @@ struct smb2_server;
  *      other negative results retain the original NOT_IMPLEMENTED mapping.
  * == 0 on OK, and the library should use the reply struct (if needed) to create a reply
  * > 0  if the handler created and queued a reply itself
+ *
+ * A handler that queues its own reply has to give it the request's
+ * message id, smb2_set_pdu_message_id(smb2, pdu,
+ * smb2_get_last_request_message_id(smb2)), or the reply is dropped.
+ * Queueing the reply frees the request: the handler must not touch req,
+ * or anything it points to, after that. A handler that replies later
+ * keeps req valid until then, but has to save that message id now.
+ * Pointers into the received data (a create's create_context, an
+ * ioctl's input outside FSCTL_VALIDATE_NEGOTIATE_INFO) are only valid
+ * during the call.
+ *
+ * Ioctl input and output buffers are only passed through for
+ * FSCTL_PIPE_TRANSCEIVE, or for any ioctl when the context runs in
+ * passthrough mode (smb2_set_passthrough()).
+ *
+ * cancel_cmd is told of a CANCEL (smb2_get_last_request_message_id()
+ * is the id of the request to cancel). A CANCEL has no reply of its
+ * own, and the library frees it once cancel_cmd returns.
  */
 struct smb2_server_request_handlers {
     int (*destruction_event)(struct smb2_server *srvr, struct smb2_context *smb2);
@@ -1555,50 +1617,61 @@ struct smb2_server_request_handlers {
 };
 
 struct smb2_server {
-    uint8_t guid[16];
-    char hostname[128];
-    char domain[128];
-    int fd;
-    uint16_t port;
-    uint64_t session_counter;
-    struct smb2_server_request_handlers *handlers;
-    uint32_t max_transact_size;
-    uint32_t max_read_size;
-    uint32_t max_write_size;
-    int signing_enabled;
-    int allow_anonymous;
-    /* this can be set non-0 to delegate client authentication to
-     * another client and allow any authentication to this server */
-    int proxy_authentication;
-    /* saved from negotiate to be used in validate negotiate info */
-    uint32_t capabilities;
-    uint32_t security_mode;
-    /* for kerberos, credential context */
-    char keytab_path[256];
-    char error[128];
-    void *auth_data;
-    /*
-     * Optional hooks so applications can fold extra sockets into
-     * smb2_serve_port()'s select loop (e.g. dcerpcd control UDS).
-     * extra_fdset: add FDs to rfds/wfds and update *maxfd.
-     * extra_service: handle ready FDs after the SMB clients.
-     */
-    void (*extra_fdset)(struct smb2_server *server, fd_set *rfds, fd_set *wfds, int *maxfd);
-    void (*extra_service)(struct smb2_server *server, fd_set *rfds, fd_set *wfds);
-    /*
-     * Set this from another thread, an RTOS task or a signal handler
-     * to make smb2_serve_port() finish its current pass through the
-     * loop, tear the connections down and return 0. Without it there
-     * is no way to stop the server short of killing the process.
-     */
-    volatile int stop_requested;
-    /*
-     * Set by smb2_serve_port() once the listening socket is bound and
-     * listening, and cleared again when it returns, so that whoever
-     * started the server can tell when it is actually reachable
-     * instead of having to sleep and hope.
-     */
-    volatile int listener_ready;
+        uint8_t guid[16];
+        char hostname[128];
+        char domain[128];
+        int fd;
+        uint16_t port;
+        uint64_t session_counter;
+        struct smb2_server_request_handlers *handlers;
+        uint32_t max_transact_size;
+        uint32_t max_read_size;
+        uint32_t max_write_size;
+        int signing_enabled;
+        int allow_anonymous;
+        /* this can be set non-0 to delegate client authentication to
+         * another client and allow any authentication to this server */
+        int proxy_authentication;
+        /* saved from negotiate to be used in validate negotiate info */
+        uint32_t capabilities;
+        uint32_t security_mode;
+        /* for kerberos, credential context */
+        char keytab_path[256];
+        char error[128];
+        void *auth_data;
+        /*
+         * Optional hooks so applications can fold extra sockets into
+         * smb2_serve_port()'s select loop (e.g. dcerpcd control UDS).
+         * extra_fdset: add FDs to rfds/wfds and update *maxfd.
+         * extra_service: handle ready FDs after the SMB clients.
+         */
+        void (*extra_fdset)(struct smb2_server *server,
+                            fd_set *rfds, fd_set *wfds, int *maxfd);
+        void (*extra_service)(struct smb2_server *server,
+                              fd_set *rfds, fd_set *wfds);
+        /*
+         * Set this from another thread, an RTOS task or a signal handler
+         * to make smb2_serve_port() finish its current pass through the
+         * loop, tear the connections down and return 0. Without it there
+         * is no way to stop the server short of killing the process.
+         */
+        volatile int stop_requested;
+        /*
+         * Set by smb2_serve_port() once the listening socket is bound and
+         * listening, and cleared again when it returns, so that whoever
+         * started the server can tell when it is actually reachable
+         * instead of having to sleep and hope.
+         */
+        volatile int listener_ready;
+        /*
+         * SMB2 over QUIC instead of TCP, when built with libquic: listen
+         * on UDP port "port", 443 if 0. quic_cert_file is the PEM
+         * certificate chain the server presents, quic_key_file its PEM
+         * private key.
+         */
+        int quic;
+        char quic_cert_file[256];
+        char quic_key_file[256];
 };
 
 int smb2_bind_and_listen(const uint16_t port, const int max_connections, int *out_fd);

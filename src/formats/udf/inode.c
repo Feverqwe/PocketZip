@@ -442,13 +442,20 @@ reread:
 	if (S_ISCHR(inode->i_mode) || S_ISBLK(inode->i_mode)) {
 		struct deviceSpec *dsea =
 			(struct deviceSpec *)udf_get_extendedattr(inode, 12, 1);
-		if (dsea && le32_to_cpu(dsea->attrLength) >= sizeof(*dsea)) {
-			init_special_inode(inode, inode->i_mode,
-				MKDEV(le32_to_cpu(dsea->majorDeviceIdent),
-				      le32_to_cpu(dsea->minorDeviceIdent)));
-			/* Developer ID ??? */
-		} else
+		if (IS_ERR(dsea)) {
+			ret = PTR_ERR(dsea);
 			goto out;
+		}
+		if (!dsea || le32_to_cpu(dsea->attrLength) < sizeof(*dsea))
+			goto out;
+		const u32 impl_len = le32_to_cpu(dsea->impUseLength);
+		/* Preserve device metadata from images that omit the implementation ID. */
+		if ((impl_len && impl_len < sizeof(struct regid)) ||
+		    impl_len > le32_to_cpu(dsea->attrLength) - sizeof(*dsea))
+			goto out;
+		init_special_inode(inode, inode->i_mode,
+			MKDEV(le32_to_cpu(dsea->majorDeviceIdent),
+			      le32_to_cpu(dsea->minorDeviceIdent)));
 	}
 	ret = 0;
 out:

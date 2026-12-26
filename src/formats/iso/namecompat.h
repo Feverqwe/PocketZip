@@ -8,7 +8,6 @@
 #define __attribute__(value)
 #endif
 #include "compat/linux/include/uapi/linux/iso_fs.h"
-#define PAGE_SIZE 4096
 typedef uint16_t __be16;
 #define be16_to_cpu __be16_to_cpu
 static inline __be16 isofs_get_unaligned(const void *p) {
@@ -35,5 +34,5 @@ struct inode {
 #define ISOFS_SB(sb) (sb)
 int isofs_name_translate(struct iso_directory_record *, char *, struct inode *);
 int get_acorn_filename(struct iso_directory_record *, char *, struct inode *);
-int get_joliet_filename(struct iso_directory_record *, unsigned char *, struct inode *);
+int get_joliet_filename(struct iso_directory_record *, unsigned char *, int, struct inode *);
 #endif

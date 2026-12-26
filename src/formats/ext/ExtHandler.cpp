@@ -3201,7 +3201,7 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
 
     CMyComPtr2_Create<ICompressProgressInfo, CLocalProgress> lps;
     lps->Init(extractCallback, false);
-    CMyComPtr2_Create<ICompressCoder, NCompress::CCopyCoder> copyCoder;
+    NCompress::CCopyCoderBase copyCoder;
 
     for (i = 0;; i++) {
         lps->InSize = totalPackSize;
@@ -3277,11 +3277,10 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
                         RINOK(InStream_GetSize_SeekToBegin(target, unpackSize))
                     }
                     RINOK(hres) {
-                        hres = copyCoder.Interface()->Code(inSeqStream, outStream ? io : NULL, NULL,
-                                                           NULL, lps);
+                        hres = copyCoder.Code(inSeqStream, outStream ? io : NULL, NULL, lps);
                         RINOK(io->OutputResult)
                         if (hres == S_OK) {
-                            if (copyCoder->TotalSize == unpackSize && !mappingIncomplete)
+                            if (copyCoder.TotalSize == unpackSize && !mappingIncomplete)
                                 opRes = NExtract::NOperationResult::kOK;
                         } else if (hres == E_NOTIMPL) {
                             opRes = NExtract::NOperationResult::kUnsupportedMethod;

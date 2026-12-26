@@ -202,8 +202,8 @@ static int rock_check_overflow(struct rock_state *rs, int sig)
 /*
  * return length of name field; 0: not found, -1: to be ignored
  */
-int get_rock_ridge_filename(struct iso_directory_record *de,
-			    char *retname, struct inode *inode)
+static int get_rock_ridge_filename(struct iso_directory_record *de,
+			    char *retname, int retname_size, struct inode *inode)
 {
 	struct rock_state rs;
 	struct rock_ridge *rr;
@@ -278,7 +278,7 @@ repeat:
 				break;
 			}
 			len = rr->len - 5;
-			if (retnamlen + len > NAME_MAX) {
+			if (retnamlen + len >= retname_size) {
 				truncate = 1;
 				break;
 			}
@@ -804,7 +804,7 @@ static int read_rock_record(struct pocketzip_iso_state *state,
     name[0] = link[0] = 0;
     res = parse_rock_ridge_inode(&de, output, relocated);
     if (!res && capture_name) {
-        res = get_rock_ridge_filename(&de, name, output);
+        res = get_rock_ridge_filename(&de, name, NAME_MAX + 1, output);
         if (res > 0) res = 0;
         if (!res && (output->i_mode & 0170000) == 0120000)
             res = rock_ridge_symlink_read_folio(&de, output, link);
@@ -839,7 +839,7 @@ int pocketzip_iso_rock_name(struct pocketzip_iso_state *state,
     node.i_sb = &sb;
     while ((1U << node.i_blkbits) < state->block_size) node.i_blkbits++;
     name[0] = 0;
-    result = get_rock_ridge_filename(&de, name, &node);
+    result = get_rock_ridge_filename(&de, name, NAME_MAX + 1, &node);
     state->rock = sb.s_rock;
     state->rock_offset = sb.s_rock_offset;
     return sb.error ? sb.error : result;

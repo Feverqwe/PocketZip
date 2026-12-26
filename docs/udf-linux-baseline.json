@@ -10,9 +10,9 @@
     "fs/udf/ecma_167.h": "51e4ed9ebb7d0266ea6c58dda0afb48acbc682e63ff39722bc0fe54bb23eeb7e",
     "fs/udf/file.c": "52009e9c6d4e89cc8929ea8ff6f9c2d77f47933bab4b9cbf236c69b1acf6efc7",
     "fs/udf/ialloc.c": "f67e1001a22d672a98cfb0f40a178ae7a96a6e497ebb61504642f221b8640114",
-    "fs/udf/inode.c": "cf521e3bc1b31e0e13d241087846a6896336687d5e09685707520f4e1f7ad514",
+    "fs/udf/inode.c": "5afe5cb14f57b8c7399b08ee3c33059c3950bc86dc7daa077180ca6de008e50d",
     "fs/udf/lowlevel.c": "813356293ad0c39d35a1b4f2ca590206a6fc962c1eabd0f0ba1e0ace421df1e5",
-    "fs/udf/misc.c": "1f38037d1c7e090429ecfd48b48233374cf58fe51716bd4f294b5688c561206f",
+    "fs/udf/misc.c": "fe85c424bf182f968b539a002cc12f661a9d80831d119095d04f4f25841e2d10",
     "fs/udf/namei.c": "c3582c1b7b6c2587420edac4540ed3c4aac8c5cbf38d12ab062f278a2534a6a9",
     "fs/udf/osta_udf.h": "e6876c86d56206c9cecbfe48ce04a7359cf760ae1c98cc31ae59dc0879aee497",
     "fs/udf/partition.c": "310669dd4d9707b07d6f7fe4c82703ba9249b04ff062f46b7d534501e0ae979a",
@@ -73,5 +73,9 @@
     "kernel/time/time.c": "src/compat/linux/time/time.c",
     "fs/udf/ecma_167.h": "third_party/linux/fs/udf/ecma_167.h",
     "fs/udf/osta_udf.h": "third_party/linux/fs/udf/osta_udf.h"
+  },
+  "overrides": {
+    "fs/udf/inode.c": "87b69755cfd30f028f8f8822a7f1ea88036f7d88",
+    "fs/udf/misc.c": "87b69755cfd30f028f8f8822a7f1ea88036f7d88"
   }
 }

@@ -2,12 +2,19 @@
 /* Copyright (C) Qu Wenruo 2017. All rights reserved. */
 /* Linux read-time validation, with kernel diagnostics returned as errors. */
 #include "formats/btrfs/volumes.h"
+
+struct saved_inode_info {
+    u64 ino;
+    u32 mode;
+};
+
 static int check_leaf_item_read(struct extent_buffer *, struct btrfs_key *, int,
-                                struct btrfs_key *);
+                                struct btrfs_key *, struct saved_inode_info *);
 
 /* Structural part of Linux __btrfs_check_leaf. Consumers validate their
  * item bodies before interpreting variable-length inode/directory data. */
 int btrfs_check_leaf(struct extent_buffer *leaf) {
+    struct saved_inode_info inode_info = {0};
     struct btrfs_key prev_key = {0, 0, 0}, key;
     const u32 nritems = btrfs_header_nritems(leaf);
     const u32 data_size = leaf->len - sizeof(struct btrfs_header);
@@ -35,7 +42,7 @@ int btrfs_check_leaf(struct extent_buffer *leaf) {
             btrfs_item_ptr_offset(leaf, slot) <
                 sizeof(struct btrfs_header) + (size_t)nritems * sizeof(struct btrfs_item))
             return -EUCLEAN;
-        int ret = check_leaf_item_read(leaf, &key, slot, &prev_key);
+        int ret = check_leaf_item_read(leaf, &key, slot, &prev_key, &inode_info);
         if (ret)
             return ret;
         prev_key = key;
@@ -296,7 +303,8 @@ static u64 file_extent_end(struct extent_buffer *leaf, struct btrfs_key *key,
 }
 
 static int check_extent_data_item(struct extent_buffer *leaf, struct btrfs_key *key, int slot,
-                                  struct btrfs_key *prev_key) {
+                                  struct btrfs_key *prev_key,
+                                  const struct saved_inode_info *inode_info) {
     struct btrfs_fs_info *fs_info = leaf->fs_info;
     struct btrfs_file_extent_item *fi;
     u32 sectorsize = fs_info->sectorsize;
@@ -330,9 +338,16 @@ static int check_extent_data_item(struct extent_buffer *leaf, struct btrfs_key *
                         BTRFS_FILE_EXTENT_INLINE_DATA_START, SZ_4K);
         return -EUCLEAN;
     }
-    if (unlikely(btrfs_file_extent_type(leaf, fi) >= BTRFS_NR_FILE_EXTENT_TYPES)) {
+    const u8 extent_type = btrfs_file_extent_type(leaf, fi);
+    if (unlikely(extent_type >= BTRFS_NR_FILE_EXTENT_TYPES)) {
         file_extent_err(leaf, slot, "invalid type for file extent, have %u expect range [0, %u]",
-                        btrfs_file_extent_type(leaf, fi), BTRFS_NR_FILE_EXTENT_TYPES - 1);
+                        extent_type, BTRFS_NR_FILE_EXTENT_TYPES - 1);
+        return -EUCLEAN;
+    }
+    if (inode_info->ino == key->objectid && !S_ISREG(inode_info->mode) &&
+        !(S_ISLNK(inode_info->mode) && extent_type == BTRFS_FILE_EXTENT_INLINE)) {
+        file_extent_err(leaf, slot, "unexpected file extent type %u for inode mode 0%o",
+                        extent_type, inode_info->mode);
         return -EUCLEAN;
     }
 
@@ -351,7 +366,7 @@ static int check_extent_data_item(struct extent_buffer *leaf, struct btrfs_key *
                         btrfs_file_extent_encryption(leaf, fi));
         return -EUCLEAN;
     }
-    if (btrfs_file_extent_type(leaf, fi) == BTRFS_FILE_EXTENT_INLINE) {
+    if (extent_type == BTRFS_FILE_EXTENT_INLINE) {
         /* Inline extent must have 0 as key offset */
         if (unlikely(key->offset)) {
             file_extent_err(leaf, slot,
@@ -718,7 +733,8 @@ static int check_dir_item(struct extent_buffer *leaf, struct btrfs_key *key,
     return 0;
 }
 
-static int check_inode_item(struct extent_buffer *leaf, struct btrfs_key *key, int slot) {
+static int check_inode_item(struct extent_buffer *leaf, struct btrfs_key *key, int slot,
+                            struct saved_inode_info *inode_info) {
     struct btrfs_fs_info *fs_info = leaf->fs_info;
     struct btrfs_inode_item *iitem;
     u64 super_gen = btrfs_super_generation(&fs_info->super_copy);
@@ -791,6 +807,8 @@ static int check_inode_item(struct extent_buffer *leaf, struct btrfs_key *key, i
                        ro_flags);
         return -EUCLEAN;
     }
+    inode_info->ino = key->objectid;
+    inode_info->mode = mode;
     return 0;
 }
 
@@ -883,14 +901,14 @@ static int check_root_item(struct extent_buffer *leaf, struct btrfs_key *key, in
 }
 
 static int check_leaf_item_read(struct extent_buffer *leaf, struct btrfs_key *key, int slot,
-                                struct btrfs_key *prev) {
+                                struct btrfs_key *prev, struct saved_inode_info *inode_info) {
     switch (key->type) {
     case BTRFS_EXTENT_DATA_KEY:
-        return check_extent_data_item(leaf, key, slot, prev);
+        return check_extent_data_item(leaf, key, slot, prev, inode_info);
     case BTRFS_EXTENT_CSUM_KEY:
         return check_csum_item(leaf, key, slot, prev);
     case BTRFS_INODE_ITEM_KEY:
-        return check_inode_item(leaf, key, slot);
+        return check_inode_item(leaf, key, slot, inode_info);
     case BTRFS_ROOT_ITEM_KEY:
         return check_root_item(leaf, key, slot);
     case BTRFS_DIR_ITEM_KEY:

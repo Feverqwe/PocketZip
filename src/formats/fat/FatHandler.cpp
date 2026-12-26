@@ -1188,7 +1188,7 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
 
     CMyComPtr2_Create<ICompressProgressInfo, CLocalProgress> lps;
     lps->Init(extractCallback, false);
-    CMyComPtr2_Create<ICompressCoder, NCompress::CCopyCoder> copyCoder;
+    NCompress::CCopyCoderBase copyCoder;
 
     UInt64 totalPackSize;
     totalSize = totalPackSize = 0;
@@ -1240,11 +1240,11 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
                 RINOK(hres)
                 if (inStream) {
                     const HRESULT copyResult =
-                        copyCoder.Interface()->Code(inStream, copyOutput, NULL, NULL, lps);
+                        copyCoder.Code(inStream, copyOutput, NULL, lps);
                     RINOK(io->OutputResult)
                     if (!(copyResult == S_FALSE && io->SourceError))
                         RINOK(copyResult)
-                    if (copyResult == S_OK && copyCoder->TotalSize == item.Size &&
+                    if (copyResult == S_OK && copyCoder.TotalSize == item.Size &&
                         !item.FileCrossLinked)
                         res = NExtract::NOperationResult::kOK;
                 }

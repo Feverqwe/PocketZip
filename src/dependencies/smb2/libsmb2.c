@@ -138,6 +138,9 @@ const smb2_file_id compound_file_id = {
         0xff, 0xff, 0xff, 0xff,  0xff, 0xff, 0xff, 0xff
 };
 
+/* NTLMSSP takes 2 or 3, Kerberos 1 or 2 */
+#define SMB2_MAX_SESSION_SETUP_LEGS 16
+
 struct connect_data {
         smb2_command_cb cb;
         void *cb_data;
@@ -154,6 +157,15 @@ struct connect_data {
 
         /* if context is being served by our server */
         struct smb2_server *server_context;
+
+        /* Server: the initiator's SPNEGO MechTypeList, and the
+         * negTokenResp choosing NTLMSSP over its preferred mech. */
+        uint8_t *mech_types;
+        int mech_types_len;
+        int ntlm_counter_proposed;
+        void *select_ntlmssp;
+        /* SESSION_SETUP legs in the session setup going on */
+        int session_setup_legs;
 };
 
 struct smb2fh {
@@ -181,6 +193,11 @@ struct smb2fh {
          */
         struct smb2_pdu *cancel_pdu;
         void (*cancel_free_cb)(void *);
+
+        /* Tracked on the context so smb2_destroy_context() can free
+         * unclosed handles; doubly linked so cancellation can unlink
+         * without a context. */
+        struct smb2fh *next, **prev;
 };
 
 void
@@ -220,9 +237,38 @@ send_session_setup_request(struct smb2_context *smb2,
                            struct connect_data *c_data,
                            unsigned char *buf, int len);
 
+/* Track an open handle on its context for the destroy sweep. */
 static void
+smb2_track_fh(struct smb2_context *smb2, struct smb2fh *fh)
+{
+        fh->prev = &smb2->fhs;
+        fh->next = smb2->fhs;
+        if (fh->next) {
+                fh->next->prev = &fh->next;
+        }
+        smb2->fhs = fh;
+}
+
+static void
+smb2_track_dir(struct smb2_context *smb2, struct smb2dir *dir)
+{
+        dir->prev = &smb2->dirs;
+        dir->next = smb2->dirs;
+        if (dir->next) {
+                dir->next->prev = &dir->next;
+        }
+        smb2->dirs = dir;
+}
+
+void
 free_smb2dir(struct smb2_context *smb2, struct smb2dir *dir)
 {
+        if (dir->prev) {
+                *dir->prev = dir->next;
+        }
+        if (dir->next) {
+                dir->next->prev = dir->prev;
+        }
         while (dir->entries) {
                 struct smb2_dirent_internal *e = dir->entries->next;
 
@@ -379,14 +425,14 @@ decode_dirents(struct smb2_context *smb2, struct smb2dir *dir,
                 /* Make sure we do not go beyond end of vector */
                 if (offset >= vec->len) {
                         smb2_set_error(smb2, "Malformed query reply.");
-                        return -1;
+                        return -EIO;
                 }
 
                 ent = calloc(1, sizeof(struct smb2_dirent_internal));
                 if (ent == NULL) {
                         smb2_set_error(smb2, "Failed to allocate "
                                        "dirent_internal");
-                        return -1;
+                        return -ENOMEM;
                 }
                 SMB2_LIST_ADD(&dir->entries, ent);
 
@@ -394,8 +440,14 @@ decode_dirents(struct smb2_context *smb2, struct smb2dir *dir,
                 tmp_vec.buf = &vec->buf[offset];
                 tmp_vec.len = vec->len - offset;
 
-                smb2_decode_fileidfulldirectoryinformation(smb2, &fs,
-                                                           &tmp_vec);
+                memset(&fs, 0, sizeof(fs));
+                if (smb2_decode_fileidfulldirectoryinformation(smb2, &fs,
+                                                               &tmp_vec)) {
+                        /* fs holds nothing from this entry (or stale data
+                         * from the previous one): do not let two entries
+                         * own the same name, and stop the walk here. */
+                        return -EIO;
+                }
                 /* steal the name */
                 ent->dirent.name = fs.name;
                 /*
@@ -419,6 +471,18 @@ decode_dirents(struct smb2_context *smb2, struct smb2dir *dir,
                 ent->dirent.st.smb2_btime = fs.creation_time.tv_sec;
                 ent->dirent.st.smb2_btime_nsec = fs.creation_time.tv_usec * 1000;
 
+                /* NextEntryOffset is a uint32 from the wire: it must move
+                 * forward and stay inside the buffer, or the walk can wrap
+                 * back and allocate entries forever. A non-final entry is
+                 * at least the 80-byte fixed part of
+                 * FILE_ID_FULL_DIRECTORY_INFORMATION, so smaller steps only
+                 * overlap entries and amplify one heap allocation per few
+                 * wire bytes. */
+                if ((fs.next_entry_offset != 0 && fs.next_entry_offset < 80)
+                    || fs.next_entry_offset > vec->len - offset) {
+                        smb2_set_error(smb2, "Malformed query reply.");
+                        return -EIO;
+                }
                 offset += fs.next_entry_offset;
         } while (fs.next_entry_offset);
 
@@ -458,12 +522,14 @@ query_cb(struct smb2_context *smb2, int status,
                 struct smb2_iovec vec _U_;
                 struct smb2_query_directory_request req;
                 struct smb2_pdu *pdu;
+                int ret;
 
                 vec.buf = rep->output_buffer;
                 vec.len = rep->output_buffer_length;
 
-                if (decode_dirents(smb2, dir, &vec) < 0) {
-                        dir->cb(smb2, -ENOMEM, NULL, dir->cb_data);
+                ret = decode_dirents(smb2, dir, &vec);
+                if (ret < 0) {
+                        dir->cb(smb2, ret, NULL, dir->cb_data);
                         free_smb2dir(smb2, dir);
                         return;
                 }
@@ -483,6 +549,11 @@ query_cb(struct smb2_context *smb2, int status,
                         return;
                 }
                 smb2_queue_pdu(smb2, pdu);
+                if (smb2->queue_rejected) {
+                        dir->cb(smb2, -EIO, NULL, dir->cb_data);
+                        free_smb2dir(smb2, dir);
+                        return;
+                }
 
                 return;
         }
@@ -503,6 +574,11 @@ query_cb(struct smb2_context *smb2, int status,
                         return;
                 }
                 smb2_queue_pdu(smb2, pdu);
+                if (smb2->queue_rejected) {
+                        dir->cb(smb2, -EIO, NULL, dir->cb_data);
+                        free_smb2dir(smb2, dir);
+                        return;
+                }
 
                 return;
         }
@@ -566,6 +642,10 @@ opendir_cb(struct smb2_context *smb2, int status,
                 return;
         }
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                dir->cb(smb2, -EIO, NULL, dir->cb_data);
+                free_smb2dir(smb2, dir);
+        }
 }
 
 static struct smb2_pdu *
@@ -592,6 +672,7 @@ _smb2_opendir_async(struct smb2_context *smb2, const char *path,
         }
         dir->cb = cb;
         dir->cb_data = cb_data;
+        smb2_track_dir(smb2, dir);
 
         memset(&req, 0, sizeof(struct smb2_create_request));
         req.requested_oplock_level = SMB2_OPLOCK_LEVEL_NONE;
@@ -616,6 +697,16 @@ _smb2_opendir_async(struct smb2_context *smb2, const char *path,
         }
         pdu->caller_frees_pdu = caller_frees_pdu;
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                /* Same as a failed create: the callback does not run, and
+                 * free_cb is only for an explicit cancel of a returned pdu. */
+                if (caller_frees_pdu) {
+                        pdu->free_cb = NULL;
+                        smb2_free_pdu(smb2, pdu);
+                }
+                free_smb2dir(smb2, dir);
+                return NULL;
+        }
 
         return pdu;
 }
@@ -662,6 +753,8 @@ free_c_data(struct smb2_context *smb2, struct connect_data *c_data)
         free(discard_const(c_data->server));
         free(discard_const(c_data->share));
         free(discard_const(c_data->user));
+        free(c_data->mech_types);
+        free(c_data->select_ntlmssp);
         free(c_data);
 }
 
@@ -685,6 +778,34 @@ tree_connect_cb(struct smb2_context *smb2, int status,
         free_c_data(smb2, c_data);
 }
 
+/* SP800-108 counter mode KDF with HMAC-SHA256. ki_len bytes of the
+ * derivation key are used, zero padded to at least 16, and out_len (16 or
+ * 32) bytes are derived. */
+static void smb2_kdf(const uint8_t *derivation_key, uint32_t derivation_key_len, uint32_t ki_len,
+                     const char *label, uint32_t label_len, const char *context, uint32_t context_len,
+                     uint8_t *derived_key, uint32_t out_len)
+{
+        unsigned char nul = 0;
+        const uint32_t counter = htobe32(1);
+        const uint32_t keylen = htobe32(out_len * 8);
+        uint8_t input_key[SMB2_ENC_KEY_SIZE_MAX] = {0};
+        HMACContext ctx;
+        uint8_t digest[USHAMaxHashSize];
+
+        if (ki_len < SMB2_KEY_SIZE) {
+                ki_len = SMB2_KEY_SIZE;
+        }
+        memcpy(input_key, derivation_key, MIN(ki_len, derivation_key_len));
+        hmacReset(&ctx, SHA256, input_key, ki_len);
+        hmacInput(&ctx, (unsigned char *)&counter, sizeof(counter));
+        hmacInput(&ctx, (unsigned char *)label, label_len);
+        hmacInput(&ctx, &nul, 1);
+        hmacInput(&ctx, (unsigned char *)context, context_len);
+        hmacInput(&ctx, (unsigned char *)&keylen, sizeof(keylen));
+        hmacResult(&ctx, digest);
+        memcpy(derived_key, digest, out_len);
+}
+
 void smb2_derive_key(
     uint8_t     *derivation_key,
     uint32_t    derivation_key_len,
@@ -695,23 +816,8 @@ void smb2_derive_key(
     uint8_t     derived_key[SMB2_KEY_SIZE]
     )
 {
-        unsigned char nul = 0;
-        const uint32_t counter = htobe32(1);
-        const uint32_t keylen = htobe32(SMB2_KEY_SIZE * 8);
-        uint8_t input_key[SMB2_KEY_SIZE] = {0};
-        HMACContext ctx;
-        uint8_t digest[USHAMaxHashSize];
-
-        memcpy(input_key, derivation_key, MIN(sizeof(input_key),
-                                              derivation_key_len));
-        hmacReset(&ctx, SHA256, input_key, sizeof(input_key));
-        hmacInput(&ctx, (unsigned char *)&counter, sizeof(counter));
-        hmacInput(&ctx, (unsigned char *)label, label_len);
-        hmacInput(&ctx, &nul, 1);
-        hmacInput(&ctx, (unsigned char *)context, context_len);
-        hmacInput(&ctx, (unsigned char *)&keylen, sizeof(keylen));
-        hmacResult(&ctx, digest);
-        memcpy(derived_key, digest, SMB2_KEY_SIZE);
+        smb2_kdf(derivation_key, derivation_key_len, SMB2_KEY_SIZE, label, label_len,
+                 context, context_len, derived_key, SMB2_KEY_SIZE);
 }
 
 /* MS-SMB2 3.2.5.2 */
@@ -737,6 +843,17 @@ smb3_update_preauth_hash(struct smb2_context *smb2, int niov,
         USHAResult(&tctx, smb2->preauthhash);
 
         return 0;
+}
+
+/* MS-SMB2 3.2.4.2.2.2: a client that requires signing says so */
+static uint16_t
+smb2_request_security_mode(struct smb2_context *smb2)
+{
+        if (smb2->sign) {
+                return smb2->security_mode | SMB2_NEGOTIATE_SIGNING_ENABLED |
+                        SMB2_NEGOTIATE_SIGNING_REQUIRED;
+        }
+        return smb2->security_mode;
 }
 
 static void smb2_create_signing_key(struct smb2_context *smb2)
@@ -788,6 +905,13 @@ static void smb2_create_signing_key(struct smb2_context *smb2)
                                 sizeof(ServerOut),
                                 smb2->serverout_key);
         } else if (smb2->dialect > SMB2_VERSION_0302) {
+                /* MS-SMB2 3.2.5.3.1: AES-256 keys come from the full session key */
+                uint32_t ki_len = SMB2_KEY_SIZE, out_len = SMB2_KEY_SIZE;
+
+                if (smb2->cypher == SMB2_ENCRYPTION_AES_256_GCM) {
+                        ki_len = MIN(smb2->session_key_size, SMB2_ENC_KEY_SIZE_MAX);
+                        out_len = SMB2_ENC_KEY_SIZE_MAX;
+                }
                 smb2_derive_key(smb2->session_key,
                                 smb2->session_key_size,
                                 SMBSigningKey,
@@ -802,20 +926,14 @@ static void smb2_create_signing_key(struct smb2_context *smb2)
                                 (char *)smb2->preauthhash,
                                 SMB2_PREAUTH_HASH_SIZE,
                                 smb2->application_key);
-                smb2_derive_key(smb2->session_key,
-                                smb2->session_key_size,
-                                SMBC2SCipherKey,
-                                sizeof(SMBC2SCipherKey),
-                                (char *)smb2->preauthhash,
-                                SMB2_PREAUTH_HASH_SIZE,
-                                smb2->serverin_key);
-                smb2_derive_key(smb2->session_key,
-                                smb2->session_key_size,
-                                SMBS2CCipherKey,
-                                sizeof(SMBS2CCipherKey),
-                                (char *)smb2->preauthhash,
-                                SMB2_PREAUTH_HASH_SIZE,
-                                smb2->serverout_key);
+                smb2_kdf(smb2->session_key, smb2->session_key_size, ki_len,
+                         SMBC2SCipherKey, sizeof(SMBC2SCipherKey),
+                         (char *)smb2->preauthhash, SMB2_PREAUTH_HASH_SIZE,
+                         smb2->serverin_key, out_len);
+                smb2_kdf(smb2->session_key, smb2->session_key_size, ki_len,
+                         SMBS2CCipherKey, sizeof(SMBS2CCipherKey),
+                         (char *)smb2->preauthhash, SMB2_PREAUTH_HASH_SIZE,
+                         smb2->serverout_key, out_len);
         }
 }
 
@@ -831,6 +949,16 @@ session_setup_cb(struct smb2_context *smb2, int status,
 
         if (status == SMB2_STATUS_MORE_PROCESSING_REQUIRED &&
             rep->security_buffer) {
+                /* Every leg has a timeout of its own, so a server that
+                 * always wants another one would keep us here forever. */
+                if (++c_data->session_setup_legs > SMB2_MAX_SESSION_SETUP_LEGS) {
+                        smb2_close_context(smb2);
+                        smb2_set_error(smb2, "session setup needs more than %d legs",
+                                       SMB2_MAX_SESSION_SETUP_LEGS);
+                        c_data->cb(smb2, -EACCES, NULL, c_data->cb_data);
+                        free_c_data(smb2, c_data);
+                        return;
+                }
                 smb3_update_preauth_hash(smb2, smb2->in.niov - 1, &smb2->in.iov[1]);
                 if ((ret = send_session_setup_request(
                                 smb2, c_data, rep->security_buffer,
@@ -853,12 +981,22 @@ session_setup_cb(struct smb2_context *smb2, int status,
 
         if (smb2->seal_requested != SMB2_SEAL_NONE &&
             (rep->session_flags & SMB2_SESSION_FLAG_IS_ENCRYPT_DATA)) {
+                if (smb2->dialect < SMB2_VERSION_0300) {
+                        smb2_close_context(smb2);
+                        smb2_set_error(smb2, "Server requires encryption on "
+                                       "dialect 0x%04x, which has no "
+                                       "encryption", smb2->dialect);
+                        c_data->cb(smb2, -EACCES, NULL, c_data->cb_data);
+                        free_c_data(smb2, c_data);
+                        return;
+                }
                 smb2->seal = 1;
                 smb2->sign = 0;
         }
 
 #ifdef HAVE_LIBKRB5
-       if (smb2->sec == SMB2_SEC_KRB5) {
+       if (smb2->sec == SMB2_SEC_KRB5 ||
+           smb2->sec == SMB2_SEC_IAKERB) {
                 /* For NTLM the status will be
                  * SMB2_STATUS_MORE_PROCESSING_REQUIRED and a second call to
                  * gss_init_sec_context will complete the gss session.
@@ -868,9 +1006,16 @@ session_setup_cb(struct smb2_context *smb2, int status,
                  * At this point SMB2 layer reported success already, so we
                  * ignore krb5 errors.
                  */
-                krb5_session_request(smb2, c_data->auth_data,
+                if (krb5_session_request(smb2, c_data->auth_data,
                                          rep->security_buffer,
-                                         rep->security_buffer_length);
+                                         rep->security_buffer_length) < 0 &&
+                    smb2->sec == SMB2_SEC_IAKERB) {
+                        /* the acceptor's SPNEGO mechListMIC did not verify */
+                        smb2_close_context(smb2);
+                        c_data->cb(smb2, -EACCES, NULL, c_data->cb_data);
+                        free_c_data(smb2, c_data);
+                        return;
+                }
        }
 #endif
 
@@ -965,6 +1110,12 @@ session_setup_cb(struct smb2_context *smb2, int status,
                         return;
                 }
                 smb2_queue_pdu(smb2, pdu);
+                if (smb2->queue_rejected) {
+                        smb2_close_context(smb2);
+                        c_data->cb(smb2, -EIO, NULL, c_data->cb_data);
+                        free_c_data(smb2, c_data);
+                        return;
+                }
         }
         else {
                 /* if user wants raw data she probably doesnt want us to
@@ -986,7 +1137,7 @@ send_session_setup_request(struct smb2_context *smb2,
 
         /* Session setup request. */
         memset(&req, 0, sizeof(struct smb2_session_setup_request));
-        req.security_mode = (uint8_t)smb2->security_mode;
+        req.security_mode = (uint8_t)smb2_request_security_mode(smb2);
 
         if (smb2->sec == SMB2_SEC_NTLMSSP) {
                 if (ntlmssp_generate_blob(NULL, smb2, time(NULL), c_data->auth_data,
@@ -1019,6 +1170,9 @@ send_session_setup_request(struct smb2_context *smb2,
         }
         pdu->update_preauth_hash = 1;
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                return -EIO;
+        }
 
         return 0;
 }
@@ -1054,8 +1208,13 @@ negotiate_cb(struct smb2_context *smb2, int status,
         }
 
         smb2->max_transact_size = rep->max_transact_size;
-        smb2->max_read_size     = rep->max_read_size;
-        smb2->max_write_size    = rep->max_write_size;
+        /* A forged negotiate reply should not turn into 4 GiB caller
+         * buffers; clamp to the largest multi-credit charge (128 credits
+         * of 64 KiB). */
+        smb2->max_read_size     = rep->max_read_size < 8 * 1024 * 1024 ?
+                rep->max_read_size : 8 * 1024 * 1024;
+        smb2->max_write_size    = rep->max_write_size < 8 * 1024 * 1024 ?
+                rep->max_write_size : 8 * 1024 * 1024;
 #ifdef HAVE_LIBRDMACM
         if (smb2->rdma) {
                 smb2_rdma_cap_io_sizes(smb2);
@@ -1076,6 +1235,17 @@ negotiate_cb(struct smb2_context *smb2, int status,
          * sealed on the wire; we just no longer abort the connection based
          * on this bit alone.
          */
+
+        if (smb2->seal_requested == SMB2_SEAL_MUST &&
+            smb2->dialect < SMB2_VERSION_0300) {
+                smb2_set_error(smb2, "Encryption required but the server "
+                               "negotiated dialect 0x%04x, which has no "
+                               "encryption", smb2->dialect);
+                smb2_close_context(smb2);
+                c_data->cb(smb2, -EACCES, NULL, c_data->cb_data);
+                free_c_data(smb2, c_data);
+                return;
+        }
 
         if (smb2->sign &&
             !(rep->security_mode & SMB2_NEGOTIATE_SIGNING_ENABLED)) {
@@ -1151,6 +1321,7 @@ negotiate_cb(struct smb2_context *smb2, int status,
                  * after negotiate and never sends SessionSetup.
                  */
                 if (c_data->auth_data == NULL &&
+                    smb2->sec != SMB2_SEC_IAKERB &&
                     (spnego_mechs & SPNEGO_MECHANISM_NTLMSSP)) {
                         smb2_set_error(smb2, "");
                         smb2->sec = SMB2_SEC_NTLMSSP;
@@ -1213,7 +1384,7 @@ connect_cb(struct smb2_context *smb2, int status,
              smb2->version == SMB2_VERSION_0311)) {
                 req.capabilities |= SMB2_GLOBAL_CAP_ENCRYPTION;
         }
-        req.security_mode = smb2->security_mode;
+        req.security_mode = smb2_request_security_mode(smb2);
         switch (smb2->version) {
         case SMB2_VERSION_ANY:
 #ifdef HAVE_LIBRDMACM
@@ -1265,6 +1436,10 @@ connect_cb(struct smb2_context *smb2, int status,
         }
         pdu->update_preauth_hash = 1;
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                c_data->cb(smb2, -EIO, NULL, c_data->cb_data);
+                free_c_data(smb2, c_data);
+        }
 }
 
 int
@@ -1362,9 +1537,15 @@ smb2_connect_share_async(struct smb2_context *smb2,
         return 0;
 }
 
-static void
+void
 free_smb2fh(struct smb2_context *smb2 _U_, struct smb2fh *fh)
 {
+        if (fh->prev) {
+                *fh->prev = fh->next;
+        }
+        if (fh->next) {
+                fh->next->prev = fh->prev;
+        }
         free(fh->path);
         free(fh);
 }
@@ -1590,6 +1771,9 @@ open_retry(struct smb2_context *smb2, struct smb2fh *fh)
                 return -1;
         }
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                return -1;
+        }
 
         return 0;
 }
@@ -1687,6 +1871,7 @@ _smb2_open_async_with_oplock_or_lease(struct smb2_context *smb2, const char *pat
         fh->cb = cb;
         fh->cb_data = cb_data;
         fh->flags = flags;
+        smb2_track_fh(smb2, fh);
 
         /*
          * An open that asked for a lease can not be retried behind the
@@ -1737,6 +1922,16 @@ _smb2_open_async_with_oplock_or_lease(struct smb2_context *smb2, const char *pat
         }
         pdu->caller_frees_pdu = caller_frees_pdu;
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                /* Same as a failed create: the callback does not run, and
+                 * free_cb is only for an explicit cancel of a returned pdu. */
+                if (caller_frees_pdu) {
+                        pdu->free_cb = NULL;
+                        smb2_free_pdu(smb2, pdu);
+                }
+                free_smb2fh(smb2, fh);
+                return NULL;
+        }
 
         return pdu;
 }
@@ -1822,24 +2017,34 @@ smb2_close_async(struct smb2_context *smb2, struct smb2fh *fh,
                 return -ENOMEM;
         }
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                return -EIO;
+        }
 
         return 0;
 }
+
+struct fsync_data {
+        smb2_command_cb cb;
+        void *cb_data;
+};
 
 static void
 fsync_cb(struct smb2_context *smb2, int status,
          void *command_data, void *private_data)
 {
-        struct smb2fh *fh = private_data;
+        struct fsync_data *fsd = private_data;
 
         if (status != SMB2_STATUS_SUCCESS) {
                 smb2_set_nterror(smb2, status, "Flush failed with (0x%08x) %s",
                                status, nterror_to_str(status));
-                fh->cb(smb2, -nterror_to_errno(status), NULL, fh->cb_data);
+                fsd->cb(smb2, -nterror_to_errno(status), NULL, fsd->cb_data);
+                free(fsd);
                 return;
         }
 
-        fh->cb(smb2, 0, NULL, fh->cb_data);
+        fsd->cb(smb2, 0, NULL, fsd->cb_data);
+        free(fsd);
 }
 
 int
@@ -1847,6 +2052,7 @@ smb2_fsync_async(struct smb2_context *smb2, struct smb2fh *fh,
                  smb2_command_cb cb, void *cb_data)
 {
         struct smb2_flush_request req;
+        struct fsync_data *fsd;
         struct smb2_pdu *pdu;
 
         if (smb2 == NULL) {
@@ -1857,18 +2063,28 @@ smb2_fsync_async(struct smb2_context *smb2, struct smb2fh *fh,
             return -EINVAL;
         }
 
-        fh->cb = cb;
-        fh->cb_data = cb_data;
+        fsd = calloc(1, sizeof(struct fsync_data));
+        if (fsd == NULL) {
+                smb2_set_error(smb2, "Failed to allocate fsync_data");
+                return -ENOMEM;
+        }
+        fsd->cb = cb;
+        fsd->cb_data = cb_data;
 
         memset(&req, 0, sizeof(struct smb2_flush_request));
         memcpy(req.file_id, fh->file_id, SMB2_FD_SIZE);
 
-        pdu = smb2_cmd_flush_async(smb2, &req, fsync_cb, fh);
+        pdu = smb2_cmd_flush_async(smb2, &req, fsync_cb, fsd);
         if (pdu == NULL) {
                 smb2_set_error(smb2, "Failed to create flush command");
+                free(fsd);
                 return -ENOMEM;
         }
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                free(fsd);
+                return -EIO;
+        }
 
         return 0;
 }
@@ -1891,6 +2107,13 @@ read_cb(struct smb2_context *smb2, int status,
                 smb2_set_nterror(smb2, status, "Read/Write failed with (0x%08x) %s",
                                status, nterror_to_str(status));
                 rd->cb(smb2, -nterror_to_errno(status), &rd->read_cb_data, rd->cb_data);
+                free(rd);
+                return;
+        }
+
+        if (status == SMB2_STATUS_END_OF_FILE) {
+                /* The payload is an error reply, not a read reply */
+                rd->cb(smb2, 0, &rd->read_cb_data, rd->cb_data);
                 free(rd);
                 return;
         }
@@ -1934,25 +2157,27 @@ smb2_pread_async(struct smb2_context *smb2, struct smb2fh *fh,
         rd->read_cb_data.count = count;
         rd->read_cb_data.offset = offset;
 
-        if (count > smb2->max_read_size) {
-                count = smb2->max_read_size;
-        }
-        needed_credits = (count - 1) / 65536 + 1;
-
-        if (smb2->dialect > SMB2_VERSION_0202) {
-                if (needed_credits > MAX_CREDITS - 16) {
-                        count =  (MAX_CREDITS - 16) * 65536;
+        if (count > 0) {
+                if (count > smb2->max_read_size) {
+                        count = smb2->max_read_size;
                 }
                 needed_credits = (count - 1) / 65536 + 1;
-                if (needed_credits > smb2->credits) {
-                        count = smb2->credits * 65536;
+
+                if (smb2->dialect > SMB2_VERSION_0202) {
+                        if (needed_credits > MAX_CREDITS - 16) {
+                                count =  (MAX_CREDITS - 16) * 65536;
+                        }
+                        needed_credits = (count - 1) / 65536 + 1;
+                        if (needed_credits > smb2->credits) {
+                                count = smb2->credits * 65536;
+                        }
+                } else {
+                        if (count > 65536) {
+                                count = 65536;
+                        }
                 }
-        } else {
-                if (count > 65536) {
-                        count = 65536;
-                }
+                needed_credits = (count - 1) / 65536 + 1;
         }
-        needed_credits = (count - 1) / 65536 + 1;
 
         memset(&req, 0, sizeof(struct smb2_read_request));
         req.flags = 0;
@@ -1967,10 +2192,15 @@ smb2_pread_async(struct smb2_context *smb2, struct smb2fh *fh,
         pdu = smb2_cmd_read_async(smb2, &req, read_cb, rd);
         if (pdu == NULL) {
                 smb2_set_error(smb2, "Failed to create read command");
+                free(rd);
                 return -EINVAL;
         }
 
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                free(rd);
+                return -EIO;
+        }
 
         return 0;
 }
@@ -1997,6 +2227,8 @@ struct write_data {
         void *cb_data;
 
         struct smb2_write_cb_data write_cb_data;
+        /* Bytes queued. write_cb_data.count stays the caller's length. */
+        uint32_t sent;
 };
 
 static void
@@ -2010,6 +2242,26 @@ write_cb(struct smb2_context *smb2, int status,
                 smb2_set_nterror(smb2, status, "Read/Write failed with (0x%08x) %s",
                                status, nterror_to_str(status));
                 wd->cb(smb2, -nterror_to_errno(status), &wd->write_cb_data, wd->cb_data);
+                free(wd);
+                return;
+        }
+
+        if (status == SMB2_STATUS_END_OF_FILE) {
+                /* The payload is an error reply, not a write reply */
+                wd->cb(smb2, 0, &wd->write_cb_data, wd->cb_data);
+                free(wd);
+                return;
+        }
+
+        /*
+         * rep->count advances the file offset. A reply above the bytes
+         * queued skips the tail of a sequential write.
+         */
+        if (rep != NULL && rep->count > wd->sent) {
+                smb2_set_error(smb2, "Write reply counted %u bytes, "
+                               "%u were sent", rep->count,
+                               wd->sent);
+                wd->cb(smb2, -EIO, &wd->write_cb_data, wd->cb_data);
                 free(wd);
                 return;
         }
@@ -2053,25 +2305,37 @@ smb2_pwrite_async(struct smb2_context *smb2, struct smb2fh *fh,
         wr->write_cb_data.count = count;
         wr->write_cb_data.offset = offset;
 
-        if (count > smb2->max_write_size) {
-                count = smb2->max_write_size;
-        }
-        needed_credits = (count - 1) / 65536 + 1;
-
-        if (smb2->dialect > SMB2_VERSION_0202) {
-                if (needed_credits > MAX_CREDITS - 16) {
-                        count =  (MAX_CREDITS - 16) * 65536;
+        if (count > 0) {
+                if (count > smb2->max_write_size) {
+                        count = smb2->max_write_size;
                 }
                 needed_credits = (count - 1) / 65536 + 1;
-                if (needed_credits > smb2->credits) {
-                        count = smb2->credits * 65536;
+
+                if (smb2->dialect > SMB2_VERSION_0202) {
+                        if (needed_credits > MAX_CREDITS - 16) {
+                                count =  (MAX_CREDITS - 16) * 65536;
+                        }
+                        needed_credits = (count - 1) / 65536 + 1;
+                        if (needed_credits > smb2->credits) {
+                                count = smb2->credits * 65536;
+                        }
+                } else {
+                        if (count > 65536) {
+                                count = 65536;
+                        }
                 }
-        } else {
-                if (count > 65536) {
+                /*
+                 * smb2_encode_write_request() clamps !multi_credit
+                 * requests to 64 KiB; match it here so the reply
+                 * ceiling equals the on-wire amount.
+                 */
+                if (!smb2->supports_multi_credit && count > 65536) {
                         count = 65536;
                 }
+                needed_credits = (count - 1) / 65536 + 1;
         }
-        needed_credits = (count - 1) / 65536 + 1;
+
+        wr->sent = count;
 
         memset(&req, 0, sizeof(struct smb2_write_request));
         req.length = count;
@@ -2085,9 +2349,14 @@ smb2_pwrite_async(struct smb2_context *smb2, struct smb2fh *fh,
         pdu = smb2_cmd_write_async(smb2, &req, 0, write_cb, wr);
         if (pdu == NULL) {
                 smb2_set_error(smb2, "Failed to create write command");
+                free(wr);
                 return -EINVAL;
         }
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                free(wr);
+                return -EIO;
+        }
 
         return 0;
 }
@@ -2165,16 +2434,25 @@ smb2_lseek(struct smb2_context *smb2, struct smb2fh *fh,
 struct create_cb_data {
         smb2_command_cb cb;
         void *cb_data;
+        uint32_t status;
+        /*
+         * Number of compound PDUs that still hold a pointer to this
+         * structure. Every callback drops one reference on every exit
+         * path; the drop that reaches zero completes the command, so the
+         * user callback runs and the structure is freed exactly once no
+         * matter in which order the library fires the members (reply
+         * order, PDU timeout or context teardown).
+         */
+        int pending;
 };
 
 static void
-create_cb_2(struct smb2_context *smb2, int status,
-            void *command_data, void *private_data)
+create_complete(struct smb2_context *smb2, struct create_cb_data *create_data)
 {
-        struct create_cb_data *create_data = private_data;
+        int status = 0;
 
-        if (status != SMB2_STATUS_SUCCESS) {
-                status = -nterror_to_errno(status);
+        if (create_data->status != SMB2_STATUS_SUCCESS) {
+                status = -nterror_to_errno(create_data->status);
         }
 
         create_data->cb(smb2, status, NULL, create_data->cb_data);
@@ -2182,13 +2460,39 @@ create_cb_2(struct smb2_context *smb2, int status,
 }
 
 static void
+create_unref(struct smb2_context *smb2, struct create_cb_data *create_data)
+{
+        if (--create_data->pending == 0) {
+                create_complete(smb2, create_data);
+        }
+}
+
+static void
+create_cb_2(struct smb2_context *smb2, int status,
+            void *command_data, void *private_data)
+{
+        struct create_cb_data *create_data = private_data;
+
+        if (create_data->status == SMB2_STATUS_SUCCESS) {
+                create_data->status = status;
+        }
+        create_unref(smb2, create_data);
+}
+
+static void
 create_cb_1(struct smb2_context *smb2, int status,
             void *command_data, void *private_data)
 {
+        struct create_cb_data *create_data = private_data;
+
         if (status != SMB2_STATUS_SUCCESS) {
-                smb2_set_error(smb2, "Create failed with status %s.", nterror_to_str(status));
-                return;
+                smb2_set_nterror(smb2, status, "Create failed with status %s.",
+                                 nterror_to_str(status));
         }
+        if (create_data->status == SMB2_STATUS_SUCCESS) {
+                create_data->status = status;
+        }
+        create_unref(smb2, create_data);
 }
 
 static int
@@ -2240,6 +2544,7 @@ smb2_unlink_internal(struct smb2_context *smb2, const char *path,
         pdu = smb2_cmd_create_async(smb2, &cr_req, create_cb_1, create_data);
         if (pdu == NULL) {
                 smb2_set_error(smb2, "Failed to create create command");
+                free(create_data);
                 return -ENOMEM;
         }
 
@@ -2256,7 +2561,12 @@ smb2_unlink_internal(struct smb2_context *smb2, const char *path,
         }
         smb2_add_compound_pdu(smb2, pdu, next_pdu);
 
+        create_data->pending = 2;
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                free(create_data);
+                return -EIO;
+        }
 
         return 0;
 }
@@ -2310,6 +2620,7 @@ smb2_mkdir_async(struct smb2_context *smb2, const char *path,
         pdu = smb2_cmd_create_async(smb2, &cr_req, create_cb_1, create_data);
         if (pdu == NULL) {
                 smb2_set_error(smb2, "Failed to create create command");
+                free(create_data);
                 return -ENOMEM;
         }
 
@@ -2326,7 +2637,12 @@ smb2_mkdir_async(struct smb2_context *smb2, const char *path,
         }
         smb2_add_compound_pdu(smb2, pdu, next_pdu);
 
+        create_data->pending = 2;
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                free(create_data);
+                return -EIO;
+        }
 
         return 0;
 }
@@ -2345,7 +2661,46 @@ struct stat_cb_data {
          * here until we build the stat structure.
          */
         uint32_t reparse_tag;
+        /* Compound PDU references; see stat_cb_data. */
+        int pending;
 };
+
+static void
+stat_complete(struct smb2_context *smb2, struct stat_cb_data *stat_data)
+{
+        /*
+         * The attribute-tag query can complete after the info query: the
+         * fstat compound is unrelated, so the server may reorder the
+         * replies. Apply the final tag before reporting — reclassifying
+         * here is idempotent when the tag was already known at decode
+         * time.
+         */
+        if (stat_data->status == SMB2_STATUS_SUCCESS &&
+            stat_data->info_type == SMB2_0_INFO_FILE &&
+            stat_data->file_info_class == SMB2_FILE_ALL_INFORMATION) {
+                struct smb2_stat_64 *st = stat_data->st;
+
+                smb2_set_stat_type(st, st->smb2_attributes,
+                                   stat_data->reparse_tag);
+        }
+        if (stat_data->status != SMB2_STATUS_SUCCESS) {
+                smb2_set_nterror(smb2, stat_data->status, "Query info failed with "
+                                 "(0x%08x) %s", stat_data->status,
+                                 nterror_to_str(stat_data->status));
+        }
+
+        stat_data->cb(smb2, -nterror_to_errno(stat_data->status),
+                      stat_data->st, stat_data->cb_data);
+        free(stat_data);
+}
+
+static void
+stat_unref(struct smb2_context *smb2, struct stat_cb_data *stat_data)
+{
+        if (--stat_data->pending == 0) {
+                stat_complete(smb2, stat_data);
+        }
+}
 
 /*
  * FILE_ALL_INFORMATION does not contain the reparse tag, so stat and
@@ -2367,15 +2722,14 @@ stat_attribute_tag_cb(struct smb2_context *smb2, int status,
          * in which case we just report the reparse point as a link the
          * way we always used to.
          */
-        if (status != SMB2_STATUS_SUCCESS || rep == NULL) {
-                return;
+        if (status == SMB2_STATUS_SUCCESS && rep != NULL) {
+                tag = rep->output_buffer;
+                if (tag) {
+                        stat_data->reparse_tag = tag->reparse_tag;
+                        smb2_free_data(smb2, tag);
+                }
         }
-
-        tag = rep->output_buffer;
-        if (tag) {
-                stat_data->reparse_tag = tag->reparse_tag;
-                smb2_free_data(smb2, tag);
-        }
+        stat_unref(smb2, stat_data);
 }
 
 static void
@@ -2387,20 +2741,22 @@ fstat_cb_1(struct smb2_context *smb2, int status,
         struct smb2_file_all_info *fs;
         struct smb2_stat_64 *st = stat_data->st;
 
-        if (status != SMB2_STATUS_SUCCESS) {
-                smb2_set_nterror(smb2, status, "Query info failed with "
-                                 "(0x%08x) %s", status, nterror_to_str(status));
-                stat_data->cb(smb2, -nterror_to_errno(status),
-                       NULL, stat_data->cb_data);
-                free(stat_data);
+        if (stat_data->status == SMB2_STATUS_SUCCESS) {
+                stat_data->status = status;
+        }
+        if (stat_data->status != SMB2_STATUS_SUCCESS) {
+                smb2_set_nterror(smb2, stat_data->status, "Query info failed with "
+                                 "(0x%08x) %s", stat_data->status,
+                                 nterror_to_str(stat_data->status));
+                stat_unref(smb2, stat_data);
                 return;
         }
         fs = rep->output_buffer;
         /* A server can claim success and still send no output buffer */
         if (fs == NULL) {
                 smb2_set_error(smb2, "Query info reply has no data");
-                stat_data->cb(smb2, -EIO, NULL, stat_data->cb_data);
-                free(stat_data);
+                stat_data->status = SMB2_STATUS_DATA_ERROR;
+                stat_unref(smb2, stat_data);
                 return;
         }
 
@@ -2424,8 +2780,7 @@ fstat_cb_1(struct smb2_context *smb2, int status,
 
         smb2_free_data(smb2, fs);
 
-        stat_data->cb(smb2, 0, st, stat_data->cb_data);
-        free(stat_data);
+        stat_unref(smb2, stat_data);
 }
 
 int
@@ -2454,6 +2809,8 @@ smb2_fstat_async(struct smb2_context *smb2, struct smb2fh *fh,
         stat_data->cb = cb;
         stat_data->cb_data = cb_data;
         stat_data->st = st;
+        stat_data->info_type = SMB2_0_INFO_FILE;
+        stat_data->file_info_class = SMB2_FILE_ALL_INFORMATION;
 
         memset(&req, 0, sizeof(struct smb2_query_info_request));
         req.info_type = SMB2_0_INFO_FILE;
@@ -2482,13 +2839,19 @@ smb2_fstat_async(struct smb2_context *smb2, struct smb2fh *fh,
         next_pdu = smb2_cmd_query_info_async(smb2, &req, fstat_cb_1, stat_data);
         if (next_pdu == NULL) {
                 smb2_set_error(smb2, "Failed to create query command");
-                smb2_free_pdu(smb2, pdu);
                 free(stat_data);
+                smb2_free_pdu(smb2, pdu);
                 return -ENOMEM;
         }
         smb2_add_unrelated_compound_pdu(smb2, pdu, next_pdu);
 
+        /* attribute tag query + info query */
+        stat_data->pending = 2;
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                free(stat_data);
+                return -EIO;
+        }
 
         return 0;
 }
@@ -2502,15 +2865,7 @@ getinfo_cb_3(struct smb2_context *smb2, int status,
         if (stat_data->status == SMB2_STATUS_SUCCESS) {
                 stat_data->status = status;
         }
-        if (stat_data->status != SMB2_STATUS_SUCCESS) {
-                smb2_set_nterror(smb2, stat_data->status, "Query info failed with "
-                                 "(0x%08x) %s", stat_data->status,
-                                 nterror_to_str(stat_data->status));
-        }
-
-        stat_data->cb(smb2, -nterror_to_errno(stat_data->status),
-                      stat_data->st, stat_data->cb_data);
-        free(stat_data);
+        stat_unref(smb2, stat_data);
 }
 
 static void
@@ -2524,11 +2879,13 @@ getinfo_cb_2(struct smb2_context *smb2, int status,
                 stat_data->status = status;
         }
         if (stat_data->status != SMB2_STATUS_SUCCESS) {
+                stat_unref(smb2, stat_data);
                 return;
         }
         /* A server can claim success and still send no output buffer */
         if (rep->output_buffer == NULL) {
                 stat_data->status = SMB2_STATUS_DATA_ERROR;
+                stat_unref(smb2, stat_data);
                 return;
         }
 
@@ -2568,6 +2925,7 @@ getinfo_cb_2(struct smb2_context *smb2, int status,
                         vfs->caller_available_allocation_units;
         }
         smb2_free_data(smb2, rep->output_buffer);
+        stat_unref(smb2, stat_data);
 }
 
 static void
@@ -2579,6 +2937,7 @@ getinfo_cb_1(struct smb2_context *smb2, int status,
         if (stat_data->status == SMB2_STATUS_SUCCESS) {
                 stat_data->status = status;
         }
+        stat_unref(smb2, stat_data);
 }
 
 static int
@@ -2676,14 +3035,21 @@ smb2_getinfo_async(struct smb2_context *smb2, const char *path,
 
         next_pdu = smb2_cmd_close_async(smb2, &cl_req, getinfo_cb_3, stat_data);
         if (next_pdu == NULL) {
-                stat_data->cb(smb2, -ENOMEM, NULL, stat_data->cb_data);
                 free(stat_data);
                 smb2_free_pdu(smb2, pdu);
                 return -1;
         }
         smb2_add_compound_pdu(smb2, pdu, next_pdu);
 
+        /* create + [attribute tag query] + info query + close */
+        stat_data->pending =
+                (info_type == SMB2_0_INFO_FILE &&
+                 file_info_class == SMB2_FILE_ALL_INFORMATION) ? 4 : 3;
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                free(stat_data);
+                return -EIO;
+        }
 
         return 0;
 }
@@ -2716,17 +3082,16 @@ struct trunc_cb_data {
 
         uint32_t status;
         uint64_t length;
+        /*
+         * Number of compound PDUs that still hold a pointer to this
+         * structure; see create_cb_data.pending for the discipline.
+         */
+        int pending;
 };
 
 static void
-trunc_cb_3(struct smb2_context *smb2, int status,
-           void *command_data _U_, void *private_data)
+trunc_complete(struct smb2_context *smb2, struct trunc_cb_data *trunc_data)
 {
-        struct trunc_cb_data *trunc_data = private_data;
-
-        if (trunc_data->status == SMB2_STATUS_SUCCESS) {
-                trunc_data->status = status;
-        }
         if (trunc_data->status != SMB2_STATUS_SUCCESS) {
                 smb2_set_nterror(smb2, trunc_data->status, "Truncate failed with "
                                  "(0x%08x) %s", trunc_data->status,
@@ -2739,6 +3104,26 @@ trunc_cb_3(struct smb2_context *smb2, int status,
 }
 
 static void
+trunc_unref(struct smb2_context *smb2, struct trunc_cb_data *trunc_data)
+{
+        if (--trunc_data->pending == 0) {
+                trunc_complete(smb2, trunc_data);
+        }
+}
+
+static void
+trunc_cb_3(struct smb2_context *smb2, int status,
+           void *command_data _U_, void *private_data)
+{
+        struct trunc_cb_data *trunc_data = private_data;
+
+        if (trunc_data->status == SMB2_STATUS_SUCCESS) {
+                trunc_data->status = status;
+        }
+        trunc_unref(smb2, trunc_data);
+}
+
+static void
 trunc_cb_2(struct smb2_context *smb2, int status,
            void *command_data, void *private_data)
 {
@@ -2747,6 +3132,7 @@ trunc_cb_2(struct smb2_context *smb2, int status,
         if (trunc_data->status == SMB2_STATUS_SUCCESS) {
                 trunc_data->status = status;
         }
+        trunc_unref(smb2, trunc_data);
 }
 
 static void
@@ -2758,6 +3144,7 @@ trunc_cb_1(struct smb2_context *smb2, int status,
         if (trunc_data->status == SMB2_STATUS_SUCCESS) {
                 trunc_data->status = status;
         }
+        trunc_unref(smb2, trunc_data);
 }
 
 int
@@ -2831,14 +3218,19 @@ smb2_truncate_async(struct smb2_context *smb2, const char *path,
 
         next_pdu = smb2_cmd_close_async(smb2, &cl_req, trunc_cb_3, trunc_data);
         if (next_pdu == NULL) {
-                trunc_data->cb(smb2, -ENOMEM, NULL, trunc_data->cb_data);
                 free(trunc_data);
                 smb2_free_pdu(smb2, pdu);
                 return -EINVAL;
         }
         smb2_add_compound_pdu(smb2, pdu, next_pdu);
 
+        /* create + set info + close */
+        trunc_data->pending = 3;
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                free(trunc_data);
+                return -EIO;
+        }
 
         return 0;
 }
@@ -2849,6 +3241,11 @@ struct new_name_cb_data {
         smb2_command_cb cb;
         void *cb_data;
         uint32_t status;
+        /*
+         * Number of compound PDUs that still hold a pointer to this
+         * structure; see create_cb_data.pending for the discipline.
+         */
+        int pending;
 };
 
 static void free_new_name_data(struct new_name_cb_data *new_name_data)
@@ -2858,14 +3255,9 @@ static void free_new_name_data(struct new_name_cb_data *new_name_data)
 }
 
 static void
-new_name_cb_3(struct smb2_context *smb2, int status,
-           void *command_data _U_, void *private_data)
+new_name_complete(struct smb2_context *smb2,
+                  struct new_name_cb_data *new_name_data)
 {
-        struct new_name_cb_data *new_name_data = private_data;
-
-        if (new_name_data->status == SMB2_STATUS_SUCCESS) {
-                new_name_data->status = status;
-        }
         if (new_name_data->status != SMB2_STATUS_SUCCESS) {
                 smb2_set_nterror(smb2, new_name_data->status, "Rename failed with "
                                  "(0x%08x) %s", new_name_data->status,
@@ -2878,6 +3270,27 @@ new_name_cb_3(struct smb2_context *smb2, int status,
 }
 
 static void
+new_name_unref(struct smb2_context *smb2,
+               struct new_name_cb_data *new_name_data)
+{
+        if (--new_name_data->pending == 0) {
+                new_name_complete(smb2, new_name_data);
+        }
+}
+
+static void
+new_name_cb_3(struct smb2_context *smb2, int status,
+           void *command_data _U_, void *private_data)
+{
+        struct new_name_cb_data *new_name_data = private_data;
+
+        if (new_name_data->status == SMB2_STATUS_SUCCESS) {
+                new_name_data->status = status;
+        }
+        new_name_unref(smb2, new_name_data);
+}
+
+static void
 new_name_cb_2(struct smb2_context *smb2, int status,
            void *command_data _U_, void *private_data)
 {
@@ -2886,6 +3299,7 @@ new_name_cb_2(struct smb2_context *smb2, int status,
         if (new_name_data->status == SMB2_STATUS_SUCCESS) {
                 new_name_data->status = status;
         }
+        new_name_unref(smb2, new_name_data);
 }
 
 static void
@@ -2897,6 +3311,7 @@ new_name_cb_1(struct smb2_context *smb2, int status,
         if (new_name_data->status == SMB2_STATUS_SUCCESS) {
                 new_name_data->status = status;
         }
+        new_name_unref(smb2, new_name_data);
 }
 
 static int
@@ -2990,14 +3405,19 @@ smb2_new_name_async(struct smb2_context *smb2, const char *oldpath,
 
         next_pdu = smb2_cmd_close_async(smb2, &cl_req, new_name_cb_3, new_name_data);
         if (next_pdu == NULL) {
-                new_name_data->cb(smb2, -ENOMEM, NULL, new_name_data->cb_data);
                 free_new_name_data(new_name_data);
                 smb2_free_pdu(smb2, pdu);
                 return -EINVAL;
         }
         smb2_add_compound_pdu(smb2, pdu, next_pdu);
 
+        /* create + set info + close */
+        new_name_data->pending = 3;
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                free_new_name_data(new_name_data);
+                return -EIO;
+        }
 
         return 0;
 }
@@ -3079,9 +3499,14 @@ smb2_ftruncate_async(struct smb2_context *smb2, struct smb2fh *fh,
         pdu = smb2_cmd_set_info_async(smb2, &req, ftrunc_cb_1, create_data);
         if (pdu == NULL) {
                 smb2_set_error(smb2, "Failed to create set info command");
+                free(create_data);
                 return -ENOMEM;
         }
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                free(create_data);
+                return -EIO;
+        }
 
         return 0;
 }
@@ -3105,7 +3530,16 @@ struct symlink_cb_data {
         int is_dir;
         char *linkpath;
         char *error;
+        /*
+         * Number of compound PDUs that still hold a pointer to this
+         * structure; see create_cb_data.pending for the discipline. The
+         * failure-path cleanup unlink holds one reference too.
+         */
+        int pending;
 };
+
+static void symlink_cleanup_cb(struct smb2_context *smb2, int status,
+                               void *command_data, void *private_data);
 
 static void
 free_symlink_data(struct symlink_cb_data *cb_data)
@@ -3130,12 +3564,44 @@ symlink_finish(struct smb2_context *smb2, struct symlink_cb_data *cb_data)
 }
 
 static void
+symlink_complete(struct smb2_context *smb2, struct symlink_cb_data *cb_data)
+{
+        if (cb_data->status != SMB2_STATUS_SUCCESS && cb_data->created) {
+                /*
+                 * We created the placeholder but never got to turn it into
+                 * a symlink. Do not leave an empty file or directory
+                 * behind. Transfer our reference to the cleanup unlink;
+                 * its completion callback drops it again.
+                 */
+                cb_data->error = strdup(smb2_get_error(smb2));
+                cb_data->created = 0;
+                cb_data->pending = 1;
+                if (smb2_unlink_internal(smb2, cb_data->linkpath,
+                                         cb_data->is_dir,
+                                         symlink_cleanup_cb, cb_data) == 0) {
+                        return;
+                }
+                cb_data->pending = 0;
+        }
+
+        symlink_finish(smb2, cb_data);
+}
+
+static void
+symlink_unref(struct smb2_context *smb2, struct symlink_cb_data *cb_data)
+{
+        if (--cb_data->pending == 0) {
+                symlink_complete(smb2, cb_data);
+        }
+}
+
+static void
 symlink_cleanup_cb(struct smb2_context *smb2, int status _U_,
                    void *command_data _U_, void *private_data)
 {
         /* Whether or not we managed to remove the placeholder again, the
          * error we report is the one that made the symlink fail. */
-        symlink_finish(smb2, private_data);
+        symlink_unref(smb2, private_data);
 }
 
 static void
@@ -3149,7 +3615,10 @@ symlink_cb_1(struct smb2_context *smb2, int status,
         } else {
                 cb_data->created = 1;
         }
-        cb_data->status = status;
+        if (cb_data->status == SMB2_STATUS_SUCCESS) {
+                cb_data->status = status;
+        }
+        symlink_unref(smb2, cb_data);
 }
 
 static void
@@ -3166,6 +3635,7 @@ symlink_cb_2(struct smb2_context *smb2, int status,
         if (cb_data->status == SMB2_STATUS_SUCCESS) {
                 cb_data->status = status;
         }
+        symlink_unref(smb2, cb_data);
 }
 
 static void
@@ -3177,22 +3647,7 @@ symlink_cb_3(struct smb2_context *smb2, int status,
         if (cb_data->status == SMB2_STATUS_SUCCESS) {
                 cb_data->status = status;
         }
-
-        if (cb_data->status != SMB2_STATUS_SUCCESS && cb_data->created) {
-                /*
-                 * We created the placeholder but never got to turn it into
-                 * a symlink. Do not leave an empty file or directory
-                 * behind.
-                 */
-                cb_data->error = strdup(smb2_get_error(smb2));
-                if (smb2_unlink_internal(smb2, cb_data->linkpath,
-                                         cb_data->is_dir,
-                                         symlink_cleanup_cb, cb_data) == 0) {
-                        return;
-                }
-        }
-
-        symlink_finish(smb2, cb_data);
+        symlink_unref(smb2, cb_data);
 }
 
 /*
@@ -3384,7 +3839,13 @@ smb2_symlink_async(struct smb2_context *smb2, const char *target,
         }
         smb2_add_compound_pdu(smb2, pdu, next_pdu);
 
+        /* create + ioctl + close */
+        symlink_data->pending = 3;
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                free_symlink_data(symlink_data);
+                return -EIO;
+        }
 
         return 0;
 }
@@ -3395,6 +3856,11 @@ struct readlink_cb_data {
 
         uint32_t status;
         struct smb2_reparse_data_buffer *reparse;
+        /*
+         * Number of compound PDUs that still hold a pointer to this
+         * structure; see create_cb_data.pending for the discipline.
+         */
+        int pending;
 };
 
 /*
@@ -3411,10 +3877,8 @@ readlink_strip_nt_prefix(char *name)
 }
 
 static void
-readlink_cb_3(struct smb2_context *smb2, int status,
-            void *command_data _U_, void *private_data)
+readlink_complete(struct smb2_context *smb2, struct readlink_cb_data *cb_data)
 {
-        struct readlink_cb_data *cb_data = private_data;
         struct smb2_reparse_data_buffer *rp = cb_data->reparse;
         char *target = NULL;
         int rc;
@@ -3463,6 +3927,26 @@ readlink_cb_3(struct smb2_context *smb2, int status,
 }
 
 static void
+readlink_unref(struct smb2_context *smb2, struct readlink_cb_data *cb_data)
+{
+        if (--cb_data->pending == 0) {
+                readlink_complete(smb2, cb_data);
+        }
+}
+
+static void
+readlink_cb_3(struct smb2_context *smb2, int status,
+            void *command_data _U_, void *private_data)
+{
+        struct readlink_cb_data *cb_data = private_data;
+
+        if (cb_data->status == SMB2_STATUS_SUCCESS) {
+                cb_data->status = status;
+        }
+        readlink_unref(smb2, cb_data);
+}
+
+static void
 readlink_cb_2(struct smb2_context *smb2, int status,
             void *command_data, void *private_data)
 {
@@ -3478,6 +3962,7 @@ readlink_cb_2(struct smb2_context *smb2, int status,
         if (status == SMB2_STATUS_SUCCESS) {
                 cb_data->reparse = rep->output;
         }
+        readlink_unref(smb2, cb_data);
 }
 
 static void
@@ -3489,7 +3974,10 @@ readlink_cb_1(struct smb2_context *smb2, int status,
         if (status != SMB2_STATUS_SUCCESS) {
                 smb2_set_nterror(smb2, status, "%s", nterror_to_str(status));
         }
-        cb_data->status = status;
+        if (cb_data->status == SMB2_STATUS_SUCCESS) {
+                cb_data->status = status;
+        }
+        readlink_unref(smb2, cb_data);
 }
 
 int
@@ -3565,7 +4053,13 @@ smb2_readlink_async(struct smb2_context *smb2, const char *path,
         }
         smb2_add_compound_pdu(smb2, pdu, next_pdu);
 
+        /* create + ioctl + close */
+        readlink_data->pending = 3;
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                free(readlink_data);
+                return -EIO;
+        }
 
         return 0;
 }
@@ -3574,7 +4068,7 @@ struct smb2_ioctl_cb_data {
         smb2_command_cb cb;
         void *cb_data;
         uint8_t *input;
-        uint32_t ctl_code;
+        struct smb2_pdu *pdu;
 };
 
 static void
@@ -3591,14 +4085,12 @@ smb2_ioctl_output_cb(struct smb2_context *smb2, int status,
         /*
          * command_data is only a valid struct smb2_ioctl_reply* when the
          * reply used the IOCTL reply format. On success that is always the
-         * case; on error it is only true for the ctl codes/statuses that
-         * smb2_ioctl_status_uses_reply_format() recognizes (see
-         * smb2_is_error_response() in pdu.c, which decides the same thing
-         * when picking how to decode the reply). Any other error reply is
+         * case; on error only when pdu->ioctl_reply_format is set (see
+         * smb2_is_error_response() in pdu.c). Any other error reply is
          * struct smb2_error_reply* and must not be read as an ioctl reply.
          */
         if (status == SMB2_STATUS_SUCCESS ||
-            smb2_ioctl_status_uses_reply_format(ioctl_data->ctl_code, status)) {
+            ioctl_data->pdu->ioctl_reply_format) {
                 struct smb2_ioctl_reply *rep = command_data;
 
                 if (rep != NULL) {
@@ -3712,7 +4204,6 @@ smb2_copychunk_submit_async(struct smb2_context *smb2,
 
         ioctl_data->cb = cb;
         ioctl_data->cb_data = cb_data;
-        ioctl_data->ctl_code = ctl_code;
 
         memset(&req, 0, sizeof(req));
         req.ctl_code = ctl_code;
@@ -3728,7 +4219,13 @@ smb2_copychunk_submit_async(struct smb2_context *smb2,
                 free(ioctl_data);
                 return -EINVAL;
         }
+        ioctl_data->pdu = pdu;
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                free(ioctl_data->input);
+                free(ioctl_data);
+                return -EIO;
+        }
 
         return 0;
 }
@@ -3756,7 +4253,6 @@ smb2_request_resume_key_async(struct smb2_context *smb2, struct smb2fh *fh,
         }
         ioctl_data->cb = cb;
         ioctl_data->cb_data = cb_data;
-        ioctl_data->ctl_code = SMB2_FSCTL_SRV_REQUEST_RESUME_KEY;
 
         memset(&req, 0, sizeof(req));
         req.ctl_code = SMB2_FSCTL_SRV_REQUEST_RESUME_KEY;
@@ -3769,7 +4265,12 @@ smb2_request_resume_key_async(struct smb2_context *smb2, struct smb2fh *fh,
                 free(ioctl_data);
                 return -EINVAL;
         }
+        ioctl_data->pdu = pdu;
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                free(ioctl_data);
+                return -EIO;
+        }
 
         return 0;
 }
@@ -3932,6 +4433,10 @@ disconnect_cb_1(struct smb2_context *smb2, int status,
                 return;
         }
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                dc_data->cb(smb2, -EIO, NULL, dc_data->cb_data);
+                free(dc_data);
+        }
 }
 
 int
@@ -3965,6 +4470,10 @@ smb2_disconnect_share_async(struct smb2_context *smb2,
                 return -ENOMEM;
         }
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                free(dc_data);
+                return -EIO;
+        }
 
         return 0;
 }
@@ -4015,6 +4524,10 @@ smb2_echo_async(struct smb2_context *smb2,
                 return -ENOMEM;
         }
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                free(echo_data);
+                return -EIO;
+        }
 
         return 0;
 }
@@ -4047,6 +4560,9 @@ smb2_fh_from_file_id(struct smb2_context *smb2, smb2_file_id *fileid)
                 return NULL;
         }
         memcpy(fh->file_id, fileid, SMB2_FD_SIZE);
+        if (smb2) {
+                smb2_track_fh(smb2, fh);
+        }
 
         return fh;
 }
@@ -4060,6 +4576,14 @@ smb2_fd_event_callbacks(struct smb2_context *smb2,
         smb2->change_events = change_events;
 }
 
+/* The server answers the acknowledgement of a break (MS-SMB2 3.3.5.22)
+ * and nobody waits for that answer. */
+static void
+oplock_break_ack_cb(struct smb2_context *smb2 _U_, int status _U_,
+                    void *command_data _U_, void *private_data _U_)
+{
+}
+
 void
 smb2_oplock_break_notify(struct smb2_context *smb2, int status, void *command_data, void *cb_data)
 {
@@ -4067,8 +4591,8 @@ smb2_oplock_break_notify(struct smb2_context *smb2, int status, void *command_da
         struct smb2_oplock_break_reply rep_oplock;
         struct smb2_lease_break_reply rep_lease;
         struct smb2_pdu *pdu = NULL;
-        uint8_t new_oplock_level;
-        uint32_t new_lease_state;
+        uint8_t new_oplock_level = 0;
+        uint32_t new_lease_state = 0;
 
         rep= command_data;
 
@@ -4087,16 +4611,20 @@ smb2_oplock_break_notify(struct smb2_context *smb2, int status, void *command_da
                                 memset(&rep_oplock, 0, sizeof(rep_oplock));
                                 rep_oplock.oplock_level = new_oplock_level;
                                 memcpy(rep_oplock.file_id, rep->lock.oplock.file_id, SMB2_FD_SIZE);
-                                pdu = smb2_cmd_oplock_break_reply_async(smb2, &rep_oplock, NULL, cb_data);
+                                pdu = smb2_cmd_oplock_break_reply_async(smb2, &rep_oplock, oplock_break_ack_cb, cb_data);
                                 break;
                         case SMB2_BREAK_TYPE_OPLOCK_RESPONSE:
                                 break;
                         case SMB2_BREAK_TYPE_LEASE_NOTIFICATION:
-                                memset(&rep_lease, 0, sizeof(rep_oplock));
+                                if (new_lease_state == SMB2_LEASE_STATE_NO_AUTO_ACK) {
+                                        /* the app acknowledges explicitly */
+                                        break;
+                                }
+                                memset(&rep_lease, 0, sizeof(rep_lease));
                                 rep_lease.flags = rep->lock.lease.flags;
                                 rep_lease.lease_state = new_lease_state;
                                 memcpy(rep_lease.lease_key, rep->lock.lease.lease_key, SMB2_LEASE_KEY_SIZE);
-                                pdu = smb2_cmd_lease_break_reply_async(smb2, &rep_lease, NULL, cb_data);
+                                pdu = smb2_cmd_lease_break_reply_async(smb2, &rep_lease, oplock_break_ack_cb, cb_data);
                                 break;
                         case SMB2_BREAK_TYPE_LEASE_RESPONSE:
                                 break;
@@ -4120,31 +4648,56 @@ smb2_decode_filenotifychangeinformation(
 {
         uint32_t name_len, tmp;
 
-        if (next_entry_offset + 12 > vec->len) {
-                return 0;
-        }
-        smb2_get_uint32(vec, next_entry_offset+4, &fnc->action);
-        smb2_get_uint32(vec, next_entry_offset+8, &name_len);
-        fnc->name = smb2_utf16_to_utf8((uint16_t *)(void *)&vec->buf[next_entry_offset+12], name_len / 2);
+        for (;;) {
+                /* 12 byte fixed part, then FileNameLength bytes of name,
+                 * all inside the output buffer; no uint32 wrap */
+                if (next_entry_offset > vec->len ||
+                    vec->len - next_entry_offset < 12) {
+                        smb2_set_error(smb2, "Truncated notify entry");
+                        return -1;
+                }
+                smb2_get_uint32(vec, next_entry_offset+4, &fnc->action);
+                smb2_get_uint32(vec, next_entry_offset+8, &name_len);
+                if ((name_len & 1) ||
+                    name_len > vec->len - next_entry_offset - 12) {
+                        smb2_set_error(smb2, "FileNameLength %u runs past "
+                                       "the notify buffer", name_len);
+                        return -1;
+                }
+                fnc->name = smb2_utf16_to_utf8((uint16_t *)(void *)&vec->buf[next_entry_offset+12], name_len / 2);
 
-        smb2_get_uint32(vec, next_entry_offset, &tmp);
-        next_entry_offset += tmp;
-        if (tmp != 0) {
-                struct smb2_file_notify_change_information *next_fnc = calloc(1, sizeof(struct smb2_file_notify_change_information));
-                fnc->next = next_fnc;
-                smb2_decode_filenotifychangeinformation(smb2, next_fnc, vec, next_entry_offset);
+                smb2_get_uint32(vec, next_entry_offset, &tmp);
+                /* each entry must move strictly forward past its own
+                 * fixed part, so the walk always terminates */
+                if (tmp == 0) {
+                        return 0;
+                }
+                if (tmp < 12 || tmp > vec->len - next_entry_offset ||
+                    name_len > tmp - 12) {
+                        smb2_set_error(smb2, "Invalid notify entry offset");
+                        return -1;
+                }
+                next_entry_offset += tmp;
+                fnc->next = calloc(1, sizeof(struct smb2_file_notify_change_information));
+                if (fnc->next == NULL) {
+                        return -1;
+                }
+                fnc = fnc->next;
         }
-        return 0;
 }
 
 void
 free_smb2_file_notify_change_information(struct smb2_context *smb2, struct smb2_file_notify_change_information *fnc)
 {
-        if (fnc->next) {
-                free_smb2_file_notify_change_information(smb2, fnc->next);
+        /* Iterative: a server can chain enough entries to overflow the
+         * thread stack with one frame per entry. */
+        while (fnc) {
+                struct smb2_file_notify_change_information *next = fnc->next;
+
+                free(discard_const(fnc->name));
+                free(fnc);
+                fnc = next;
         }
-        free(discard_const(fnc->name));
-        free(fnc);
 }
 
 struct notify_change_cb_data {
@@ -4159,7 +4712,20 @@ struct notify_change_cb_data {
         // do a new notify_change request after each response if 1
         uint32_t loop;
         uint32_t status;
+        // fh was opened by smb2_notify_change_async() and is ours to close
+        int owns_fh;
 };
+
+static int
+notify_change_fh_async(struct smb2_context *smb2, struct smb2fh *smb2_dir_fh,
+                       uint16_t flags, uint32_t filter, int loop, int owns_fh,
+                       smb2_command_cb cb, void *cb_data);
+
+static void
+notify_close_cb(struct smb2_context *smb2 _U_, int status _U_,
+                void *command_data _U_, void *private_data _U_)
+{
+}
 
 static void
 notify_change_cb(struct smb2_context *smb2, int status,
@@ -4170,10 +4736,13 @@ notify_change_cb(struct smb2_context *smb2, int status,
         struct smb2_change_notify_reply *rep = command_data;
         struct smb2_iovec vec;
         struct smb2_file_notify_change_information *fnc = calloc(1, sizeof(struct smb2_file_notify_change_information));
+        int decode_status = 0;
 
-        if (status) {
+        if (status && (uint32_t)status != SMB2_STATUS_NOTIFY_ENUM_DIR &&
+            (uint32_t)status != SMB2_STATUS_NOTIFY_CLEANUP) {
                 smb2_set_error(smb2, "notify_change_cb failed (%s) %s\n",
-                               strerror(-status), smb2_get_error(smb2));
+                               nterror_to_str((uint32_t)status),
+                               smb2_get_error(smb2));
         }
 
         if (status || rep == NULL) {
@@ -4183,11 +4752,28 @@ notify_change_cb(struct smb2_context *smb2, int status,
                  * the unconditional rep->output dereference below SEGVs whenever a watcher
                  * is torn down with a notify request still outstanding. */
                 if (notify_change_data->cb) {
-                        notify_change_data->cb(smb2, status ? status : -EIO,
+                        uint32_t nt = (uint32_t)status;
+                        int cb_status;
+
+                        /* ENUM_DIR and CLEANUP are success-severity. Mapping
+                         * them through nterror_to_errno hides them as EIO.
+                         * Other statuses are NTSTATUS, including 0xffffffff
+                         * on teardown, which strerror() reported as EPERM. */
+                        if (nt == SMB2_STATUS_NOTIFY_ENUM_DIR ||
+                            nt == SMB2_STATUS_NOTIFY_CLEANUP) {
+                                cb_status = status;
+                        } else if (status) {
+                                cb_status = -nterror_to_errno(nt);
+                        } else {
+                                cb_status = -EIO;
+                        }
+                        notify_change_data->cb(smb2, cb_status,
                                                NULL, notify_change_data->cb_data);
                 }
                 free(fnc);
-                free_smb2fh(smb2, notify_change_data->fh);
+                if (notify_change_data->owns_fh) {
+                        free_smb2fh(smb2, notify_change_data->fh);
+                }
                 free(notify_change_data);
                 return;
         }
@@ -4195,28 +4781,44 @@ notify_change_cb(struct smb2_context *smb2, int status,
         vec.buf = rep->output;
         vec.len = rep->output_buffer_length;
 
-        if (smb2_decode_filenotifychangeinformation(smb2, fnc, &vec, 0)) {
-                smb2_set_error(smb2, "Failed to decode file notify change information\n");
+        /* An empty buffer carries no entries; that is not malformed */
+        if (fnc == NULL) {
+                decode_status = -ENOMEM;
+        } else if (vec.len &&
+                   smb2_decode_filenotifychangeinformation(smb2, fnc, &vec, 0)) {
+                decode_status = -EIO;
+                free_smb2_file_notify_change_information(smb2, fnc);
+                fnc = NULL;
         }
 
         if (notify_change_data->cb) {
                 notify_change_data->cb(
                         smb2,
+                        decode_status ? decode_status :
                         -nterror_to_errno(notify_change_data->status),
                         fnc,
                         notify_change_data->cb_data
                 );
         }
-        if (notify_change_data->loop) {
-                smb2_notify_change_filehandle_async(smb2, notify_change_data->fh, notify_change_data->flags, notify_change_data->filter,
-                        notify_change_data->loop, notify_change_data->cb, notify_change_data->cb_data);
-        } else {
-                smb2_close(smb2, notify_change_data->fh);
+        if (notify_change_data->loop && !decode_status &&
+            notify_change_fh_async(smb2, notify_change_data->fh, notify_change_data->flags, notify_change_data->filter,
+                        notify_change_data->loop, notify_change_data->owns_fh,
+                        notify_change_data->cb, notify_change_data->cb_data) == 0) {
+                /* re-armed, the new request has the handle now */
+        } else if (notify_change_data->owns_fh) {
+                /* we are inside smb2_service(): never block in the sync
+                 * smb2_close() here, it re-enters the receive path */
+                if (smb2_close_async(smb2, notify_change_data->fh,
+                                     notify_close_cb, NULL) < 0) {
+                        free_smb2fh(smb2, notify_change_data->fh);
+                }
         }
         free(notify_change_data);
 }
 
-int smb2_notify_change_filehandle_async(struct smb2_context *smb2, struct smb2fh *smb2_dir_fh, uint16_t flags, uint32_t filter, int loop,
+static int
+notify_change_fh_async(struct smb2_context *smb2, struct smb2fh *smb2_dir_fh,
+                       uint16_t flags, uint32_t filter, int loop, int owns_fh,
                        smb2_command_cb cb, void *cb_data)
 {
         struct notify_change_cb_data *notify_change_cb_data;
@@ -4236,6 +4838,7 @@ int smb2_notify_change_filehandle_async(struct smb2_context *smb2, struct smb2fh
         notify_change_cb_data->flags = flags;
         notify_change_cb_data->filter = filter;
         notify_change_cb_data->loop = loop;
+        notify_change_cb_data->owns_fh = owns_fh;
 
         /* CHANGE NOTIFY command */
         memset(&ch_req, 0, sizeof(struct smb2_change_notify_request));
@@ -4253,8 +4856,18 @@ int smb2_notify_change_filehandle_async(struct smb2_context *smb2, struct smb2fh
                 return -1;
         }
         smb2_queue_pdu(smb2, pdu);
+        if (smb2->queue_rejected) {
+                free(notify_change_cb_data);
+                return -EIO;
+        }
 
         return 0;
+}
+
+int smb2_notify_change_filehandle_async(struct smb2_context *smb2, struct smb2fh *smb2_dir_fh, uint16_t flags, uint32_t filter, int loop,
+                       smb2_command_cb cb, void *cb_data)
+{
+        return notify_change_fh_async(smb2, smb2_dir_fh, flags, filter, loop, 0, cb, cb_data);
 }
 
 int smb2_notify_change_async(struct smb2_context *smb2, const char *path, uint16_t flags, uint32_t filter, int loop,
@@ -4270,7 +4883,11 @@ int smb2_notify_change_async(struct smb2_context *smb2, const char *path, uint16
                 smb2_set_error(smb2, "smb2_open failed. %s\n", smb2_get_error(smb2));
                 return -1;
         }
-        return smb2_notify_change_filehandle_async(smb2, fh, flags, filter, loop, cb, cb_data);
+        if (notify_change_fh_async(smb2, fh, flags, filter, loop, 1, cb, cb_data) < 0) {
+                smb2_close(smb2, fh);
+                return -1;
+        }
+        return 0;
 
 }
 
@@ -4448,10 +5065,6 @@ smb2_create_request_cb(struct smb2_server *server, struct smb2_context *smb2, vo
                 }
         }
         if (pdu) {
-                if (req->name) {
-                        smb2_free_data(smb2, discard_const(req->name));
-                        req->name = NULL;
-                }
                 smb2_set_pdu_message_id(smb2, pdu, smb2->message_id);
                 smb2_queue_pdu(smb2, pdu);
         }
@@ -4586,18 +5199,24 @@ smb2_oplock_break_request_cb(struct smb2_server *server, struct smb2_context *sm
                                        &req->lock.oplock);
                         if (!ret) {
                                 memset(&rep_oplock, 0, sizeof(rep_oplock));
+                                rep_oplock.oplock_level = req->lock.oplock.oplock_level;
+                                memcpy(rep_oplock.file_id, req->lock.oplock.file_id,
+                                       SMB2_FD_SIZE);
                                 pdu = smb2_cmd_oplock_break_reply_async(smb2,
                                         &rep_oplock, NULL, cb_data);
                         }
                 }
         }
-        else if ((req->struct_size == SMB2_LEASE_BREAK_NOTIFICATION_SIZE) |
+        else if ((req->struct_size == SMB2_LEASE_BREAK_NOTIFICATION_SIZE) ||
                         (req->struct_size == SMB2_LEASE_BREAK_REPLY_SIZE)) {
                 if (server->handlers && server->handlers->lease_break_cmd) {
                         ret = server->handlers->lease_break_cmd(server, smb2,
                                        &req->lock.lease);
                         if (!ret) {
                                 memset(&rep_lease, 0, sizeof(rep_lease));
+                                rep_lease.lease_state = req->lock.lease.lease_state;
+                                memcpy(rep_lease.lease_key, req->lock.lease.lease_key,
+                                       SMB2_LEASE_KEY_SIZE);
                                 pdu = smb2_cmd_lease_break_reply_async(smb2,
                                         &rep_lease, NULL, cb_data);
                         }
@@ -4606,7 +5225,7 @@ smb2_oplock_break_request_cb(struct smb2_server *server, struct smb2_context *sm
         if(ret < 0) {
                 memset(&err, 0, sizeof(err));
                 pdu = smb2_cmd_error_reply_async(smb2,
-                                &err, SMB2_LOCK, smb2_server_handler_status(ret), NULL, cb_data);
+                                &err, SMB2_OPLOCK_BREAK, smb2_server_handler_status(ret), NULL, cb_data);
         }
         if (pdu != NULL) {
                 smb2_set_pdu_message_id(smb2, pdu, smb2->message_id);
@@ -4663,8 +5282,8 @@ smb2_ioctl_request_cb(struct smb2_server *server, struct smb2_context *smb2, voi
                 rep.output = (uint8_t*)&out_info;
                 rep.output_count = sizeof(out_info);
                 pdu = smb2_cmd_ioctl_reply_async(smb2, &rep, NULL, cb_data);
-                if (req->input) {
-                        smb2_free_data(smb2, discard_const(req->input));
+                if (pdu != NULL) {
+                        pdu->must_sign = 1;
                 }
         }
         else {
@@ -4692,8 +5311,10 @@ smb2_cancel_request_cb(struct smb2_server *server, struct smb2_context *smb2, vo
         if (server->handlers && server->handlers->cancel_cmd) {
                 server->handlers->cancel_cmd(server, smb2);
         }
-        /* MS-SMB2 3.3.5.16: cancellation is best effort, and the server MUST
-         * NOT send a response to the CANCEL request itself. */
+        /*
+         * The receive path frees CANCEL after dispatch. It never gets a
+         * reply (MS-SMB2 3.3.5.16) and shares the original MessageId.
+         */
 }
 
 static void
@@ -4748,17 +5369,13 @@ smb2_query_directory_request_cb(struct smb2_server *server, struct smb2_context 
                         pdu = smb2_cmd_error_reply_async(smb2,
                                         &err, SMB2_QUERY_DIRECTORY, SMB2_STATUS_NO_MORE_FILES, NULL, cb_data);
                 }
-                else if (rep.output_buffer_length < 0) {
+                else if (rep.output_buffer_length == (uint32_t)-1) {
                         pdu = smb2_cmd_error_reply_async(smb2,
                                         &err, SMB2_QUERY_DIRECTORY, SMB2_STATUS_NOT_SUPPORTED, NULL, cb_data);
                 }
                 else {
                         pdu = smb2_cmd_query_directory_reply_async(smb2, req, &rep, NULL, cb_data);
                 }
-        }
-        if (req->name) {
-                smb2_free_data(smb2, discard_const(req->name));
-                req->name = NULL;
         }
         if (pdu != NULL) {
                 smb2_set_pdu_message_id(smb2, pdu, smb2->message_id);
@@ -4818,7 +5435,7 @@ smb2_query_info_request_cb(struct smb2_server *server, struct smb2_context *smb2
                         pdu = smb2_cmd_error_reply_async(smb2,
                                         &err, SMB2_QUERY_INFO, SMB2_STATUS_NOT_SUPPORTED, NULL, cb_data);
                 }
-                else if (rep.output_buffer_length < 0) {
+                else if (rep.output_buffer_length == (uint32_t)-1) {
                         pdu = smb2_cmd_error_reply_async(smb2,
                                         &err, SMB2_QUERY_INFO, SMB2_STATUS_INVALID_INFO_CLASS, NULL, cb_data);
                 }
@@ -4893,20 +5510,82 @@ smb2_server_resolve_file_id(struct smb2_context *smb2, void *request)
         return SMB2_STATUS_SUCCESS;
 }
 
+/*
+ * A request for a session this connection no longer has, or never had: it
+ * is not executed, and it gets an unsigned STATUS_USER_SESSION_DELETED so
+ * its client logs that session on again. A CANCEL has no reply.
+ */
 static void
-smb2_deferred_create_free(struct smb2_context *smb2, void *payload)
+smb2_server_reply_session_deleted(struct smb2_context *smb2, void *cb_data)
 {
-        struct smb2_create_request *request = payload;
-        if (request && request->name)
-                smb2_free_data(smb2, discard_const(request->name));
+        struct smb2_error_reply err;
+        struct smb2_pdu *pdu;
+
+        if (smb2->pdu->header.command == SMB2_CANCEL) {
+                return;
+        }
+        memset(&err, 0, sizeof(err));
+        pdu = smb2_cmd_error_reply_async(smb2, &err, smb2->pdu->header.command,
+                                         SMB2_STATUS_USER_SESSION_DELETED, NULL, cb_data);
+        if (pdu != NULL) {
+                pdu->header.session_id = smb2->hdr.session_id;
+                pdu->never_sign = 1;
+                smb2_set_pdu_message_id(smb2, pdu, smb2->message_id);
+                smb2_queue_pdu(smb2, pdu);
+        }
 }
 
+/*
+ * The server keeps one session per connection. A new session on a
+ * connection that has one (Windows does that for every logon session on
+ * the client) retires the old one: the application is told as for a
+ * LOGOFF, the old session's keys and authentication are dropped, and its
+ * requests get STATUS_USER_SESSION_DELETED from then on, so its client
+ * logs it on again, retiring the other in turn. Fine for one user at a
+ * time; real support for several sessions on a connection needs a table
+ * of them, each with its own keys, swapped in by the request's SessionId.
+ *
+ * The old session goes when the new session setup starts, not when it
+ * succeeds: a login that then fails (Windows tries anonymous ones) still
+ * ends the session in use, and with it any transfer in progress, since
+ * there are no durable handles. Two logon sessions on the client using
+ * the server at once (the user's and SYSTEM's, say, more likely on a
+ * domain member) keep retiring each other. Keeping the old session until
+ * the new one has authenticated would fix the first.
+ */
 static void
-smb2_deferred_directory_free(struct smb2_context *smb2, void *payload)
+smb2_server_retire_session(struct smb2_server *server, struct smb2_context *smb2,
+                           struct connect_data *c_data)
 {
-        struct smb2_query_directory_request *request = payload;
-        if (request && request->name)
-                smb2_free_data(smb2, discard_const(request->name));
+        if (server->handlers && server->handlers->logoff_cmd) {
+                server->handlers->logoff_cmd(server, smb2);
+        }
+        if (c_data->auth_data) {
+                if (smb2->sec == SMB2_SEC_NTLMSSP) {
+                        ntlmssp_destroy_context(c_data->auth_data);
+                }
+#ifdef HAVE_LIBKRB5
+                else {
+                        krb5_free_auth_data(c_data->auth_data);
+                }
+#endif
+                c_data->auth_data = NULL;
+        }
+        free(c_data->mech_types);
+        c_data->mech_types = NULL;
+        c_data->mech_types_len = 0;
+        c_data->ntlm_counter_proposed = 0;
+        c_data->session_setup_legs = 0;
+        free(smb2->session_key);
+        smb2->session_key = NULL;
+        smb2->session_key_size = 0;
+        memset(smb2->signing_key, 0, SMB2_KEY_SIZE);
+        memset(smb2->application_key, 0, SMB2_KEY_SIZE);
+        memset(smb2->serverin_key, 0, sizeof(smb2->serverin_key));
+        memset(smb2->serverout_key, 0, sizeof(smb2->serverout_key));
+        smb2->enc_keys_ready = 0;
+        smb2->session_id = 0;
+        memcpy(smb2->preauthhash, smb2->negotiate_preauthhash, SMB2_PREAUTH_HASH_SIZE);
 }
 
 static void
@@ -4924,6 +5603,19 @@ smb2_general_client_request_cb(struct smb2_context *smb2, int status, void *comm
         }
         if (status == SMB2_STATUS_CANCELLED || status == SMB2_STATUS_SHUTDOWN) {
                 return;
+        }
+        /* MS-SMB2 3.3.5.3: only the first request may be a negotiate */
+        if (smb2->hdr.command == SMB1_NEGOTIATE) {
+                smb2_set_error(smb2, "SMB1 negotiate after the session setup");
+                smb2_close_context(smb2);
+                return;
+        }
+
+        if (smb2->hdr.session_id != smb2->session_id &&
+            !(smb2->pdu->header.command == SMB2_SESSION_SETUP && smb2->hdr.session_id == 0)) {
+                /* a request for a retired session, or one that never was */
+                smb2_server_reply_session_deleted(smb2, cb_data);
+                goto next_request;
         }
 
         /* CANCEL has no response, including when its related-operation flags
@@ -4957,10 +5649,6 @@ smb2_general_client_request_cb(struct smb2_context *smb2, int status, void *comm
                         }
                 }
                 if (count < 128) {
-                        if (smb2->pdu->header.command == SMB2_CREATE)
-                                smb2->pdu->free_payload = smb2_deferred_create_free;
-                        else if (smb2->pdu->header.command == SMB2_QUERY_DIRECTORY)
-                                smb2->pdu->free_payload = smb2_deferred_directory_free;
                         smb2->pdu->server_deferred = 1;
                         smb2->pdu->server_dependency_mid = smb2->server_chain_wait_mid;
                         smb2->server_chain_wait_mid = smb2->pdu->header.message_id;
@@ -4982,11 +5670,33 @@ smb2_general_client_request_cb(struct smb2_context *smb2, int status, void *comm
         }
 
         switch (smb2->pdu->header.command) {
-        case SMB2_SESSION_SETUP:
-                smb2_session_setup_request_cb(smb2, status, command_data, cb_data);
-                /* session setup cb allocs next_pdu itself */
-                next_cb = NULL;
+        case SMB2_SESSION_SETUP: {
+                if (smb2->hdr.session_id == 0) {
+                        /* a new session: it takes the place of the current one */
+                        smb2_server_retire_session(server, smb2, c_data);
+                        smb2_session_setup_request_cb(smb2, status, command_data, cb_data);
+                        /* session setup cb allocs next_pdu itself */
+                        next_cb = NULL;
+                        break;
+                }
+                /* A re-authentication of the current session: it would keep its id, which this
+                 * server's session setup cannot do yet. Refuse it; the session goes on. */
+                struct smb2_error_reply err;
+                struct smb2_pdu *pdu;
+
+                memset(&err, 0, sizeof(err));
+                pdu = smb2_cmd_error_reply_async(smb2, &err, SMB2_SESSION_SETUP,
+                                                 SMB2_STATUS_REQUEST_NOT_ACCEPTED, NULL, cb_data);
+                if (pdu != NULL) {
+                        /* the request's session id (0 for a new session), not the existing
+                         * session's: a client finds the reply's session by it, and an error
+                         * reply to a session setup is not signed */
+                        pdu->header.session_id = smb2->hdr.session_id;
+                        smb2_set_pdu_message_id(smb2, pdu, smb2->message_id);
+                        smb2_queue_pdu(smb2, pdu);
+                }
                 break;
+        }
         case SMB2_LOGOFF:
                 smb2_logoff_request_cb(server, smb2, command_data, cb_data);
                 /* prep for a new session setup req */
@@ -5069,6 +5779,7 @@ smb2_server_resume_compound(struct smb2_context *smb2, uint64_t message_id, uint
         for (request = smb2->waitqueue; request; request = request->next) {
                 if (request->server_deferred && request->server_dependency_mid == message_id) {
                         struct smb2_pdu *saved_pdu = smb2->pdu;
+                        struct smb2_header saved_header = smb2->hdr;
                         uint64_t saved_mid = smb2->message_id;
                         uint64_t saved_wait = smb2->server_chain_wait_mid;
                         uint64_t saved_session = smb2->server_chain_session;
@@ -5081,12 +5792,14 @@ smb2_server_resume_compound(struct smb2_context *smb2, uint64_t message_id, uint
                         memcpy(saved_file, smb2->last_file_id, SMB2_FD_SIZE);
                         request->server_deferred = 0;
                         smb2->pdu = request;
+                        smb2->hdr = request->header;
                         smb2->message_id = request->header.message_id;
                         smb2->server_request_related = 1;
                         smb2->server_chain_status = status;
                         smb2->server_replaying = 1;
                         request->cb(smb2, SMB2_STATUS_SUCCESS, request->payload, request->cb_data);
                         smb2->pdu = saved_pdu;
+                        smb2->hdr = saved_header;
                         smb2->message_id = saved_mid;
                         smb2->server_chain_wait_mid = saved_wait;
                         smb2->server_chain_session = saved_session;
@@ -5121,6 +5834,33 @@ smb2_session_setup_request_cb(struct smb2_context *smb2, int status, void *comma
         if (status) {
                 return;
         }
+        /* After a negotiate, whatever comes next lands here: a CANCEL has no payload (req is NULL) and
+         * any other command's payload is not a session setup request. Neither can be answered before
+         * a session exists; a client that sends one is dropped. */
+        if (req == NULL || smb2->hdr.command != SMB2_SESSION_SETUP) {
+                if (smb2->hdr.session_id != 0 && smb2->hdr.session_id != smb2->session_id) {
+                        /* the session a new one is replacing: answer it, and wait on for the next leg */
+                        smb2_server_reply_session_deleted(smb2, cb_data);
+                        smb2->next_pdu = smb2_allocate_pdu(smb2, SMB2_SESSION_SETUP,
+                                                           smb2_session_setup_request_cb, cb_data);
+                        if (!smb2->next_pdu) {
+                                smb2_close_context(smb2);
+                        }
+                        return;
+                }
+                smb2_set_error(smb2, "request %d before a session setup", smb2->hdr.command);
+                smb2_close_context(smb2);
+                return;
+        }
+
+        /* Every leg can make the server work, NTLMSSP and Kerberos keep
+         * state that grows, so a client gets a bounded number of them. */
+        if (++c_data->session_setup_legs > SMB2_MAX_SESSION_SETUP_LEGS) {
+                smb2_set_error(smb2, "session setup needs more than %d legs",
+                               SMB2_MAX_SESSION_SETUP_LEGS);
+                smb2_close_context(smb2);
+                return;
+        }
 
         rep.security_buffer_length = 0;
         rep.security_buffer_offset = 0;
@@ -5131,6 +5871,61 @@ smb2_session_setup_request_cb(struct smb2_context *smb2, int status, void *comma
         memset(&err, 0, sizeof(err));
 
         pdu = NULL;
+
+        if ((smb2->sec == SMB2_SEC_UNDEFINED || smb2->sec == SMB2_SEC_NTLMSSP) &&
+            c_data->mech_types == NULL) {
+                uint32_t first_mech, mechs;
+                const uint8_t *types;
+                int types_len, krb5_usable = 0;
+
+                if (smb2_spnego_parse_mech_types(smb2, req->security_buffer,
+                                                 req->security_buffer_length,
+                                                 &first_mech, &mechs,
+                                                 &types, &types_len) == 0) {
+                        c_data->mech_types = malloc(types_len);
+                        if (c_data->mech_types == NULL) {
+                                smb2_set_error(smb2, "Failed to allocate mechTypes");
+                                smb2_close_context(smb2);
+                                return;
+                        }
+                        memcpy(c_data->mech_types, types, types_len);
+                        c_data->mech_types_len = types_len;
+#ifdef HAVE_LIBKRB5
+                        krb5_usable = smb2->sec != SMB2_SEC_NTLMSSP;
+#endif
+                        /*
+                         * MIT's SPNEGO handles any list with krb5 in it.
+                         * Otherwise, if the preferred mech is one we lack,
+                         * choose NTLMSSP and wait for its NEGOTIATE.
+                         */
+                        if (first_mech != SPNEGO_MECHANISM_NTLMSSP &&
+                            (mechs & SPNEGO_MECHANISM_NTLMSSP) &&
+                            !(krb5_usable && (mechs & (SPNEGO_MECHANISM_KRB5 |
+                                                       SPNEGO_MECHANISM_IAKERB)))) {
+                                int len;
+
+                                free(c_data->select_ntlmssp);
+                                c_data->select_ntlmssp = NULL;
+                                len = smb2_spnego_select_ntlmssp(smb2, &c_data->select_ntlmssp);
+                                if (len < 0) {
+                                        smb2_close_context(smb2);
+                                        return;
+                                }
+                                smb2->sec = SMB2_SEC_NTLMSSP;
+                                c_data->ntlm_counter_proposed = 1;
+                                rep.security_buffer = c_data->select_ntlmssp;
+                                rep.security_buffer_length = len;
+                                if (!smb2->session_id) {
+                                        smb2->session_id = server->session_counter++;
+                                }
+                                smb2->connect_data = c_data;
+                                smb2->next_pdu = smb2_allocate_pdu(smb2, SMB2_SESSION_SETUP,
+                                               smb2_session_setup_request_cb, cb_data);
+                                more_processing_needed = 1;
+                                goto reply;
+                        }
+                }
+        }
 
         if (smb2->sec == SMB2_SEC_UNDEFINED || smb2->sec == SMB2_SEC_NTLMSSP) {
                 /* if we haven't set sec type yet, and the blob contains
@@ -5172,7 +5967,11 @@ smb2_session_setup_request_cb(struct smb2_context *smb2, int status, void *comma
                                         server->hostname,
                                         smb2->client_challenge
                                         );
-                        if (!c_data->auth_data) {
+                        if (!c_data->auth_data ||
+                            ntlmssp_set_spnego_mech_types(c_data->auth_data,
+                                                          c_data->mech_types,
+                                                          c_data->mech_types_len,
+                                                          c_data->ntlm_counter_proposed) < 0) {
                                 smb2_set_error(smb2, "can not init auth data %s", smb2_get_error(smb2));
                                 smb2_close_context(smb2);
                                 return;
@@ -5183,9 +5982,17 @@ smb2_session_setup_request_cb(struct smb2_context *smb2, int status, void *comma
                         smb2->next_pdu = smb2_allocate_pdu(smb2, SMB2_SESSION_SETUP,
                                        smb2_session_setup_request_cb, cb_data);
                         more_processing_needed = 1;
-                        smb2->session_id = server->session_counter++;
+                        if (!smb2->session_id) {
+                                smb2->session_id = server->session_counter++;
+                        }
                 }
                 else if (message_type == AUTHENTICATION_MESSAGE) {
+                        if (c_data->auth_data == NULL) {
+                                smb2_set_error(smb2, "NTLMSSP AUTHENTICATE "
+                                               "without a NEGOTIATE first");
+                                smb2_close_context(smb2);
+                                return;
+                        }
                         /* alloc a pdu for next request (not really required to get tree connect) */
                         smb2->next_pdu = smb2_allocate_pdu(smb2, SMB2_TREE_CONNECT,
                                        smb2_general_client_request_cb, cb_data);
@@ -5252,7 +6059,6 @@ smb2_session_setup_request_cb(struct smb2_context *smb2, int status, void *comma
                 if (more_processing_needed) {
                         smb2->next_pdu = smb2_allocate_pdu(smb2, SMB2_SESSION_SETUP,
                                                 smb2_session_setup_request_cb, cb_data);
-                        smb2->session_id = server->session_counter++;
                 } else {
                         smb2->next_pdu = smb2_allocate_pdu(smb2, SMB2_TREE_CONNECT,
                                                 smb2_general_client_request_cb, cb_data);
@@ -5262,11 +6068,13 @@ smb2_session_setup_request_cb(struct smb2_context *smb2, int status, void *comma
                 rep.security_buffer =
                         krb5_get_output_token_buffer(c_data->auth_data);
 
-                if (!krb5_session_get_session_key(smb2, c_data->auth_data)) {
+                if (!more_processing_needed &&
+                    !krb5_session_get_session_key(smb2, c_data->auth_data)) {
                         have_valid_session_key = 1;
                 }
         }
 #endif
+reply:
         if (smb2->sign && have_valid_session_key == 0) {
                 smb2_close_context(smb2);
                 smb2_set_error(smb2, "Signing required by server. Session "
@@ -5276,17 +6084,27 @@ smb2_session_setup_request_cb(struct smb2_context *smb2, int status, void *comma
                 return;
         }
 
-        if (smb2->sign)  {
-                /* Derive the signing key from session key
-                * This is based on negotiated protocol
-                */
+        /*
+         * There is no session key until the last leg. Derive the keys
+         * even when the session is not signed: some replies are signed
+         * regardless, and the application key is needed either way.
+         */
+        if (!more_processing_needed && have_valid_session_key &&
+            smb2->session_key_size) {
                 smb2_create_signing_key(smb2);
+                if (smb2->dialect >= SMB2_VERSION_0300) {
+                        smb2->enc_keys_ready = 1;
+                }
         }
 
-        if (server->allow_anonymous &&
-                         ((smb2->user == NULL || smb2->user[0] == '\0')||
-                         (smb2->password == NULL || smb2->password[0] == '\0'))) {
+        if (!more_processing_needed && server->allow_anonymous &&
+            smb2->sec == SMB2_SEC_NTLMSSP &&
+            (smb2->user == NULL || smb2->user[0] == '\0')) {
                 rep.session_flags |= SMB2_SESSION_FLAG_IS_GUEST;
+        }
+
+        if (!more_processing_needed) {
+                c_data->session_setup_legs = 0;
         }
 
         if (!pdu) {
@@ -5300,6 +6118,15 @@ smb2_session_setup_request_cb(struct smb2_context *smb2, int status, void *comma
                         pdu->header.status = SMB2_STATUS_MORE_PROCESSING_REQUIRED;
                 }
                 else {
+                        /* 3.1.1 always signs the final response of an
+                         * authenticated session, so the client can check
+                         * the preauth integrity hash (MS-SMB2 3.3.5.5.3) */
+                        if (smb2->dialect == SMB2_VERSION_0311 &&
+                            smb2->session_key_size &&
+                            !(rep.session_flags & (SMB2_SESSION_FLAG_IS_GUEST |
+                                                   SMB2_SESSION_FLAG_IS_NULL))) {
+                                pdu->must_sign = 1;
+                        }
                         if (server->handlers && server->handlers->session_established) {
                                 ret = server->handlers->session_established(server, smb2);
                                 if (ret) {
@@ -5348,6 +6175,12 @@ smb2_negotiate_request_cb(struct smb2_context *smb2, int status, void *command_d
 
         if (status != SMB2_STATUS_SUCCESS) {
                 /* context is being destroyed */
+                return;
+        }
+        /* the first request lands here whatever its command; only a negotiate's payload is one */
+        if (smb2->hdr.command != SMB2_NEGOTIATE && smb2->hdr.command != SMB1_NEGOTIATE) {
+                smb2_set_error(smb2, "request %d before a negotiate", smb2->hdr.command);
+                smb2_close_context(smb2);
                 return;
         }
 
@@ -5495,6 +6328,10 @@ smb2_negotiate_request_cb(struct smb2_context *smb2, int status, void *command_d
         rep.max_read_size      = smb2->max_read_size;
         rep.max_write_size     = smb2->max_write_size;
         rep.dialect_revision   = smb2->dialect;
+        /* only 3.1.1 negotiates a cipher, 3.0 and 3.0.2 always use AES-128-CCM */
+        if (smb2->dialect != SMB2_VERSION_0311) {
+                smb2->cypher = 0;
+        }
         rep.cypher             = smb2->cypher;
 
         /* remember negotiated capabilites and security mode */
@@ -5524,6 +6361,7 @@ smb2_negotiate_request_cb(struct smb2_context *smb2, int status, void *command_d
         smb2_set_pdu_message_id(smb2, pdu, smb2->message_id);
         pdu->update_preauth_hash = 1;
         smb2_queue_pdu(smb2, pdu);
+        memcpy(smb2->negotiate_preauthhash, smb2->preauthhash, SMB2_PREAUTH_HASH_SIZE);
 
         if (req) {
                 /* alloc a pdu for session request */
@@ -5616,7 +6454,24 @@ int smb2_serve_port(struct smb2_server *server, const int max_connections, smb2_
                 return err;
         }
 #endif
-        err = smb2_bind_and_listen(server->port, max_connections, &server->fd);
+        if (server->quic) {
+#ifdef HAVE_LIBQUIC
+                err = smb2_quic_listen(server->port, max_connections, &server->fd);
+                if (err != 0) {
+                        snprintf(server->error, sizeof(server->error),
+                                 "QUIC listen on port %u failed: %s, is the "
+                                 "quic kernel module loaded?",
+                                 server->port ? server->port : 443,
+                                 strerror(-err));
+                }
+#else
+                snprintf(server->error, sizeof(server->error),
+                         "built without libquic");
+                err = -EINVAL;
+#endif
+        } else {
+                err = smb2_bind_and_listen(server->port, max_connections, &server->fd);
+        }
         if (err != 0) {
                 return err;
         }
@@ -5716,6 +6571,7 @@ int smb2_serve_port(struct smb2_server *server, const int max_connections, smb2_
                                                 continue;
                                         }
 #endif
+                                        smb2_add_active_context(smb2);
                                         c_data = calloc(1, sizeof(struct connect_data));
                                         if (c_data == NULL) {
                                                 smb2_set_error(smb2, "Failed to allocate connect_data");
@@ -5741,6 +6597,14 @@ int smb2_serve_port(struct smb2_server *server, const int max_connections, smb2_
                                         if (cb) {
                                                 cb(smb2, cb_data);
                                         }
+#ifdef HAVE_LIBQUIC
+                                        if (server->quic &&
+                                            smb2_quic_server_handshake_start(smb2,
+                                                        server->quic_cert_file,
+                                                        server->quic_key_file) < 0) {
+                                                smb2_close_context(smb2);
+                                        }
+#endif
                                 }
                                 else if (err) {
                                         break;

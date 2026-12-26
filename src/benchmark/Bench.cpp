@@ -4096,6 +4096,7 @@ HRESULT Bench(DECL_EXTERNAL_CODECS_LOC_VARS IBenchPrintCallback *printCallback,
     // ---------- Threads loop ----------
     for (unsigned threadsPassIndex = 0; threadsPassIndex < 3; threadsPassIndex++) {
 
+        callback.Init();
         UInt32 numThreads = numThreadsSpecified;
 
         if (!multiThreadTests) {

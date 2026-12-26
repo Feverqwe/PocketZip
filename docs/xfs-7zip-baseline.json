@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/ip7z/7zip.git",
-  "revision": "b88c6bc09339de32f7d18bbab900686b244f42ba",
+  "revision": "d3296e39e1f1f92c7b41c0c3848e65640428d42d",
   "files": {
     "CPP/7zip/Archive/VhdxHandler.cpp": "2956f3c02e39b94db8a47e6321f1dde1244446022ba5c02e79733c35af736fe6",
     "DOC/copying.txt": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"

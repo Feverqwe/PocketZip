@@ -44,7 +44,7 @@ Z7_COM7F_IMF(CHandlerCont::Extract(const UInt32 *indices, UInt32 numItems, Int32
     lps->Init(extractCallback, false);
     CMyComPtr2_Create<ISequentialInStream, CLimitedSequentialInStream> streamSpec;
     streamSpec->SetStream(_stream);
-    CMyComPtr2_Create<ICompressCoder, NCompress::CCopyCoder> copyCoder;
+    NCompress::CCopyCoderBase copyCoder;
 
     totalSize = 0;
 
@@ -75,10 +75,10 @@ Z7_COM7F_IMF(CHandlerCont::Extract(const UInt32 *indices, UInt32 numItems, Int32
                 RINOK(InStream_SeekSet(_stream, pos))
                 streamSpec->Init(size);
 
-                RINOK(copyCoder.Interface()->Code(streamSpec, outStream, NULL, NULL, lps))
+                RINOK(copyCoder.Code(streamSpec, outStream, NULL, lps))
 
-                if (copyCoder->TotalSize != size)
-                    opRes = (copyCoder->TotalSize < size)
+                if (copyCoder.TotalSize != size)
+                    opRes = (copyCoder.TotalSize < size)
                                 ? NExtract::NOperationResult::kUnexpectedEnd
                                 : NExtract::NOperationResult::kDataError;
             }
@@ -253,11 +253,11 @@ Z7_COM7F_IMF(CHandlerImg::Extract(const UInt32 *indices, UInt32 numItems, Int32 
             progress = imgProgress;
         }
 
-        CMyComPtr2_Create<ICompressCoder, NCompress::CCopyCoder> copyCoder;
+        NCompress::CCopyCoderBase copyCoder;
 
-        hres = copyCoder.Interface()->Code(inStream, outStream, NULL, &_size, progress);
+        hres = copyCoder.Code(inStream, outStream, &_size, progress);
         if (hres == S_OK) {
-            if (copyCoder->TotalSize == _size)
+            if (copyCoder.TotalSize == _size)
                 opRes = NExtract::NOperationResult::kOK;
 
             if (_stream_unavailData)
@@ -266,7 +266,7 @@ Z7_COM7F_IMF(CHandlerImg::Extract(const UInt32 *indices, UInt32 numItems, Int32 
                 opRes = NExtract::NOperationResult::kUnsupportedMethod;
             else if (_stream_dataError)
                 opRes = NExtract::NOperationResult::kDataError;
-            else if (copyCoder->TotalSize < _size)
+            else if (copyCoder.TotalSize < _size)
                 opRes = NExtract::NOperationResult::kUnexpectedEnd;
         }
     }

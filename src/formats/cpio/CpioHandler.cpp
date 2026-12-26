@@ -1113,7 +1113,7 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
     }
     RINOK(extractCallback->SetTotal(totalSize))
 
-    CMyComPtr2_Create<ICompressCoder, NCompress::CCopyCoder> copyCoder;
+    NCompress::CCopyCoderBase copyCoder;
     CMyComPtr2_Create<ICompressProgressInfo, CLocalProgress> lps;
     lps->Init(extractCallback, false);
     CMyComPtr2_Create<ISequentialInStream, CLimitedSequentialInStream> inStream;
@@ -1153,10 +1153,10 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
         }
         RINOK(InStream_SeekSet(_stream, item.GetDataPosition()))
         inStream->Init(item.Size);
-        RINOK(copyCoder.Interface()->Code(inStream, outStreamSum, NULL, NULL, lps))
+        RINOK(copyCoder.Code(inStream, outStreamSum, NULL, lps))
         outStreamSum->ReleaseStream();
         Int32 res = NExtract::NOperationResult::kDataError;
-        if (copyCoder->TotalSize == item.Size) {
+        if (copyCoder.TotalSize == item.Size) {
             res = NExtract::NOperationResult::kOK;
             if (item.IsCrcFormat() && item.ChkSum != outStreamSum->GetChecksum())
                 res = NExtract::NOperationResult::kCRCError;
@@ -1167,9 +1167,9 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
             RINOK(InStream_SeekSet(_stream, item2.GetDataPosition()))
             inStream->Init(item2.Size);
             outStreamSum->Init(true);
-            RINOK(copyCoder.Interface()->Code(inStream, outStreamSum, NULL, NULL, lps))
+            RINOK(copyCoder.Code(inStream, outStreamSum, NULL, lps))
             total_UnpackSize += item2.Size;
-            if (copyCoder->TotalSize != item2.Size)
+            if (copyCoder.TotalSize != item2.Size)
                 res = NExtract::NOperationResult::kDataError;
             else if (item2.ChkSum != outStreamSum->GetChecksum())
                 res = NExtract::NOperationResult::kCRCError;

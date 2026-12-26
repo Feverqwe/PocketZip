@@ -361,8 +361,6 @@ Z7_COM7F_IMF(CHandler::GetNumberOfItems(UInt32 *numItems)) {
 }
 
 CHandler::CHandler() {
-    // copyCoder = new NCompress::CCopyCoder();
-    // copyCoder = copyCoder;
     _openCodePage = CP_UTF8;
     Close();
     Init();
@@ -374,9 +372,9 @@ HRESULT CHandler::SkipTo(UInt32 index, ICompressProgressInfo *progress) {
     while (_curIndex < index || !_latestIsRead) {
         if (_latestIsRead) {
             const UInt64 packSize = _latestItem.Get_PackSize_Aligned();
-            RINOK(copyCoder.Interface()->Code(_seqStream, NULL, &packSize, &packSize, progress))
-            _arc._phySize += copyCoder->TotalSize;
-            if (copyCoder->TotalSize != packSize) {
+            RINOK(copyCoder.Code(_seqStream, NULL, &packSize, progress))
+            _arc._phySize += copyCoder.TotalSize;
+            if (copyCoder.TotalSize != packSize) {
                 _arc._error = k_ErrorType_UnexpectedEnd;
                 return S_FALSE;
             }
@@ -853,14 +851,14 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
                 if (!seqMode) {
                     RINOK(InStream_SeekSet(_stream, item->Get_DataPos()))
                 }
-                RINOK(copyCoder.Interface()->Code(inStream2, outStreamSpec, NULL, NULL, lps))
+                RINOK(copyCoder.Code(inStream2, outStreamSpec, NULL, lps))
             }
             if (outStreamSpec->GetRem() != 0)
                 opRes = NExtract::NOperationResult::kDataError;
         }
         if (seqMode) {
             // Sparse reconstruction and links can leave physical padding unread.
-            RINOK(copyCoder.Interface()->Code(inStream, NULL, NULL, NULL, lps))
+            RINOK(copyCoder.Code(inStream, NULL, NULL, lps))
             _arc._phySize += inStream->GetSize();
             if (inStream->GetRem() != 0) {
                 _arc._error = k_ErrorType_UnexpectedEnd;

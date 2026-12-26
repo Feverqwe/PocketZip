@@ -49,7 +49,9 @@ int pocketzip_iso_name(const unsigned char *name, size_t name_size,
     if (system_size)
         memcpy(storage + std, system_use, system_size);
     if (joliet) {
-        length = get_joliet_filename(de, converted, &node);
+        length = get_joliet_filename(de, converted, sizeof(converted), &node);
+        if (length < 0)
+            return length;
         if (charset) {
             fat_wchar_t unicode[256];
             int i = 0, units = 0;

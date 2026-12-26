@@ -112,7 +112,7 @@
     "fs/btrfs/sysfs.h": "ae781a6ce5b0f9bf8413e54ef476f52f3e60f1cabc7be8e450dfd09077cc99d9",
     "fs/btrfs/transaction.c": "af80c3b1cffebe6e35298cdefba16350dd96c0f29607410389860cf5234d3132",
     "fs/btrfs/transaction.h": "c6e2edfbcf91078813dd0e610387c278961fa3ba899439d1619541022508075c",
-    "fs/btrfs/tree-checker.c": "56967daf4ffd8dce43a6527dad1020128b06843e5983de7db66b8eab61cd2911",
+    "fs/btrfs/tree-checker.c": "046937f1212e9fd5a589127481cb3025550e4e5eb5c00bba4541cf8421bd2a69",
     "fs/btrfs/tree-checker.h": "68cc2914d8974da754a11e8b40bcf09b732c57163af037e801bfe78ad742062e",
     "fs/btrfs/tree-log.c": "9b298de25e3e884517efeefb4169569d70a3ea62f9cd450e6303a52ffd21fde2",
     "fs/btrfs/tree-log.h": "320f4d89ffc1a15d18d50e6d44a62ded77e66bff33eca1f40efb8c78ae41145e",
@@ -566,5 +566,8 @@
     "fs/btrfs/btrfs_inode.h": "src/formats/btrfs/fs.h",
     "LICENSES/preferred/GPL-2.0": "third_party/linux/LICENSES/preferred/GPL-2.0",
     "LICENSES/exceptions/Linux-syscall-note": "third_party/linux/LICENSES/exceptions/Linux-syscall-note"
+  },
+  "overrides": {
+    "fs/btrfs/tree-checker.c": "87b69755cfd30f028f8f8822a7f1ea88036f7d88"
   }
 }

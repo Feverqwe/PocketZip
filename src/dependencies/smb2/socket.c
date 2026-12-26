@@ -106,6 +106,10 @@
 
 #include "compat.h"
 
+#if defined(__PS2__) && defined(_EE)
+#include <ps2sdkapi.h>
+#endif
+
 #include "slist.h"
 #include "dependencies/smb2/protocol.h"
 #include "dependencies/smb2/client_api.h"
@@ -237,6 +241,39 @@ smb2_get_fds(struct smb2_context *smb2, size_t *fd_count, int *timeout)
         }
 }
 
+/* A QUIC socket reports the peer closing as ENOTCONN or EPIPE where TCP
+ * returns 0 from a read. */
+static int
+smb2_peer_closed(int err)
+{
+#ifdef EPIPE
+        if (err == EPIPE) {
+                return 1;
+        }
+#endif
+#ifdef ENOTCONN
+        if (err == ENOTCONN) {
+                return 1;
+        }
+#endif
+#ifdef ECONNRESET
+        if (err == ECONNRESET) {
+                return 1;
+        }
+#endif
+#ifdef WSAENOTCONN
+        if (err == WSAENOTCONN) {
+                return 1;
+        }
+#endif
+#ifdef WSAECONNRESET
+        if (err == WSAECONNRESET) {
+                return 1;
+        }
+#endif
+        return 0;
+}
+
 int
 smb2_write_to_socket(struct smb2_context *smb2)
 {
@@ -271,6 +308,13 @@ smb2_write_to_socket(struct smb2_context *smb2)
                          */
                         for (tmp_pdu = pdu; tmp_pdu;
                              tmp_pdu = tmp_pdu->next_compound) {
+                                if (niov + tmp_pdu->out.niov > SMB2_MAX_VECTORS) {
+                                        smb2_set_error(smb2, "Compound too "
+                                                       "large: more than %d "
+                                                       "io vectors.",
+                                                       SMB2_MAX_VECTORS);
+                                        return -1;
+                                }
                                 for (i = 0; i < tmp_pdu->out.niov;
                                      i++, niov++) {
                                         iov[niov].iov_base = tmp_pdu->out.iov[i].buf;
@@ -321,9 +365,13 @@ smb2_write_to_socket(struct smb2_context *smb2)
                         if (errno == EAGAIN || errno == EWOULDBLOCK) {
                                 return 0;
                         }
+                        if (smb2_peer_closed(errno)) {
+                                smb2_set_error(smb2, "Write to socket failed, "
+                                               "remote closed connection.");
+                                return -1;
+                        }
                         smb2_set_error(smb2, "Error when writing to "
-                                       "socket :%d %s", errno,
-                                       smb2_get_error(smb2));
+                                       "socket :%d", errno);
                         return -1;
                 }
 
@@ -373,8 +421,49 @@ smb2_write_to_socket(struct smb2_context *smb2)
         return 0;
 }
 
+static int
+smb2_reply_matches_request(struct smb2_context *smb2, struct smb2_pdu *pdu)
+{
+        if (pdu->header.command != smb2->hdr.command) {
+                smb2_set_error(smb2, "Reply for command %d has the MessageId "
+                               "of a command %d request",
+                               smb2->hdr.command, pdu->header.command);
+                return -1;
+        }
+        return 0;
+}
+
+/*
+ * Bytes left to read in the current PDU, or in the current element of a
+ * compound chain. Returns -1 if NextCommand points past the end of the PDU.
+ */
+static int64_t
+smb2_pdu_bytes_left(struct smb2_context *smb2)
+{
+        int64_t left, elem;
+
+        left = (int64_t)smb2->spl + SMB2_SPL_SIZE - (int64_t)smb2->in.num_done;
+        /* We never read the SPL when handling decrypted payloads. */
+        if (smb2->enc) {
+                left -= SMB2_SPL_SIZE;
+        }
+        if (smb2->hdr.next_command == 0) {
+                return left;
+        }
+        elem = (int64_t)smb2->hdr.next_command -
+                (SMB2_HEADER_SIZE + (int64_t)smb2->in.num_done -
+                 (int64_t)smb2->payload_offset);
+        if (elem > left) {
+                return -1;
+        }
+        return elem;
+}
+
 typedef ssize_t (*read_func)(struct smb2_context *smb2,
                              const struct iovec *iov, int iovcnt);
+
+/* SMB1 header, WordCount and ByteCount */
+#define SMB1_NEGOTIATE_MIN_SIZE 35
 
 static int smb2_read_data(struct smb2_context *smb2, read_func func,
                           int has_xfrmhdr)
@@ -385,8 +474,10 @@ static int smb2_read_data(struct smb2_context *smb2, read_func func,
         size_t num_done;
         size_t iov_offset = 0;
         static char smb3tfrm[4] = {0xFD, 'S', 'M', 'B'};
+        static char smb1_magic[4] = {0xFF, 'S', 'M', 'B'};
         struct smb2_pdu *pdu = smb2->pdu;
         ssize_t count;
+        uint32_t hdr_len;
         int len;
 
 read_more_data:
@@ -443,6 +534,11 @@ read_more_data:
 #endif
                         return -EAGAIN;
                 }
+                if (smb2_peer_closed(err)) {
+                        smb2_set_error(smb2, "Read from socket failed, "
+                                       "remote closed connection.");
+                        return -1;
+                }
                 smb2_set_error(smb2, "Read from socket failed, "
                                "errno:%d. Closing socket.", err);
                 return -1;
@@ -471,7 +567,17 @@ read_more_data:
                  * bare SMB2 header, or that is large enough to be a memory
                  * exhaustion vector, before we act on it.
                  */
-                if (smb2->spl < SMB2_HEADER_SIZE ||
+                /*
+                 * A server must also take an SMB1 NEGOTIATE, which can be
+                 * shorter than an SMB2 header: a Windows client offering
+                 * only SMB2 dialects sends 58 bytes.
+                 */
+                hdr_len = SMB2_HEADER_SIZE;
+                if (smb2_is_server(smb2) && smb2->spl >= SMB1_NEGOTIATE_MIN_SIZE &&
+                    smb2->spl < SMB2_HEADER_SIZE) {
+                        hdr_len = smb2->spl;
+                }
+                if (smb2->spl < hdr_len ||
                     smb2->spl > smb2_recv_pdu_cap(smb2)) {
                         smb2_set_error(smb2, "Invalid session packet length "
                                        "%u in PDU", smb2->spl);
@@ -479,14 +585,20 @@ read_more_data:
                 }
                 smb2->recv_state = SMB2_RECV_HEADER;
                 if (smb2_add_iovector(smb2, &smb2->in, &smb2->header[0],
-                                  SMB2_HEADER_SIZE, NULL) == NULL) {
+                                  hdr_len, NULL) == NULL) {
                         smb2_set_error(smb2, "Too many I/O vectors when adding header");
                         return -1;
                 }
                 goto read_more_data;
         case SMB2_RECV_HEADER:
+                if (smb2->in.iov[smb2->in.niov - 1].len < SMB2_HEADER_SIZE &&
+                    memcmp(smb2->in.iov[smb2->in.niov - 1].buf, smb1_magic, 4)) {
+                        smb2_set_error(smb2, "Invalid session packet length "
+                                       "%u in PDU", smb2->spl);
+                        return -1;
+                }
                 if (!memcmp(smb2->in.iov[smb2->in.niov - 1].buf, smb3tfrm, 4)) {
-                        if (!smb2_is_server(smb2)) {
+                        {
                                 /* validate the transform header before allocating for its payload */
                                 const uint8_t *th = smb2->in.iov[smb2->in.niov - 1].buf;
                                 uint32_t orig_size;
@@ -566,6 +678,10 @@ read_more_data:
                                        "encrypted session");
                         return -1;
                 }
+                /* a server encrypts its responses once the client encrypts */
+                if (smb2_is_server(smb2) && smb2->enc != NULL) {
+                        smb2->seal = 1;
+                }
                 if (smb2_decode_header(smb2, &smb2->in.iov[smb2->in.niov - 1],
                                        &smb2->hdr) != 0) {
                         smb2_set_error(smb2, "Failed to decode smb2 "
@@ -577,6 +693,13 @@ read_more_data:
                 if (smb2_is_server(smb2) && smb2->hdr.command == SMB1_NEGOTIATE) {
                         uint8_t flusher[32];
                         struct iovec fiov;
+
+                        if (smb2->in.num_done != SMB2_SPL_SIZE +
+                            smb2->in.iov[smb2->in.niov - 1].len) {
+                                smb2_set_error(smb2, "SMB1 NEGOTIATE inside a "
+                                               "compound");
+                                return -1;
+                        }
                         fiov.iov_base = (char *)flusher;
                         fiov.iov_len = sizeof(flusher);
                         do {
@@ -663,6 +786,10 @@ read_more_data:
                                         pdu = smb2_find_pdu(smb2,
                                                         smb2->hdr.message_id);
                                         if (pdu != NULL &&
+                                            smb2_reply_matches_request(smb2, pdu)) {
+                                                return -1;
+                                        }
+                                        if (pdu != NULL &&
                                             (smb2->hdr.flags & SMB2_FLAGS_ASYNC_COMMAND)) {
                                                 /*
                                                  * Remember the AsyncId from this
@@ -718,7 +845,9 @@ read_more_data:
                          * any request from the client, so use the header's command
                          * not the pdu's command for the rest of input
                          */
-                        if (smb2->hdr.command > SMB2_SESSION_SETUP) {
+                        /* SESSION_SETUP too: once a session exists, a new one was parsed as the
+                         * TREE_CONNECT the placeholder pdu stands for, and the connection dropped */
+                        if (smb2->hdr.command >= SMB2_SESSION_SETUP) {
                                 pdu->header.command = smb2->hdr.command;
                         }
                         pdu->header.credit_charge = smb2->hdr.credit_charge;
@@ -770,10 +899,18 @@ read_more_data:
                                  * Unrelated compound requests are independent and
                                  * may receive replies in any order.
                                  */
+                                /* On these errors the pdu is still on the
+                                 * waitqueue, so leave it to be completed
+                                 * from there with the rest of its compound. */
                                 if (!pdu->unrelated_compound &&
                                     pdu->prev_compound_mid &&
                                     smb2_find_pdu(smb2, pdu->prev_compound_mid)) {
                                         smb2_set_error(smb2, "compound reply received out of order");
+                                        smb2->pdu = NULL;
+                                        return -1;
+                                }
+                                if (smb2_reply_matches_request(smb2, pdu)) {
+                                        smb2->pdu = NULL;
                                         return -1;
                                 }
 
@@ -792,6 +929,22 @@ read_more_data:
                                        return -1;
                                 }
                         }
+                }
+
+                /*
+                 * Servers differ in which copychunk errors they send in the
+                 * IOCTL reply format: Windows and chimera send
+                 * STATUS_ACCESS_DENIED as a plain error reply, Samba as an
+                 * IOCTL reply, and ksmbd uses STATUS_UNEXPECTED_IO_ERROR.
+                 * Only the size of the body tells them apart.
+                 */
+                if (!smb2_is_server(smb2) &&
+                    pdu->header.command == SMB2_IOCTL) {
+                        pdu->ioctl_reply_format =
+                                smb2_ioctl_errors_may_use_reply_format(
+                                        pdu->ctl_code) &&
+                                smb2_pdu_bytes_left(smb2) >=
+                                        (SMB2_IOCTL_REPLY_SIZE & 0xfffe);
                 }
 
                 len = smb2_get_fixed_size(smb2, pdu);
@@ -822,6 +975,11 @@ read_more_data:
                         smb2_set_error(smb2, "Failed to parse fixed part of "
                                        "command payload. %s",
                                        smb2_get_error(smb2));
+                        return -1;
+                }
+                if (len > smb2_pdu_bytes_left(smb2)) {
+                        smb2_set_error(smb2, "Variable part of command payload "
+                                       "extends beyond the end of the PDU");
                         return -1;
                 }
 
@@ -865,19 +1023,7 @@ read_more_data:
                 }
 
                 /* Check for padding */
-                if (smb2->hdr.next_command) {
-                        len = smb2->hdr.next_command - (SMB2_HEADER_SIZE +
-                                  smb2->in.num_done - smb2->payload_offset);
-                } else {
-                        len = smb2->spl + SMB2_SPL_SIZE - smb2->in.num_done;
-                        /*
-                         * We never read the SPL when handling decrypted
-                         * payloads.
-                         */
-                        if (smb2->enc) {
-                                len -= SMB2_SPL_SIZE;
-                        }
-                }
+                len = smb2_pdu_bytes_left(smb2);
                 if (len < 0) {
                         smb2_set_error(smb2, "Negative number of PAD bytes "
                                        "encountered during PDU decode of"
@@ -915,19 +1061,7 @@ read_more_data:
                 }
 
                 /* Check for padding */
-                if (smb2->hdr.next_command) {
-                        len = smb2->hdr.next_command - (SMB2_HEADER_SIZE +
-                                  smb2->in.num_done - smb2->payload_offset);
-                } else {
-                        len = smb2->spl + SMB2_SPL_SIZE - smb2->in.num_done;
-                        /*
-                         * We never read the SPL when handling decrypted
-                         * payloads.
-                         */
-                        if (smb2->enc) {
-                                len -= SMB2_SPL_SIZE;
-                        }
-                }
+                len = smb2_pdu_bytes_left(smb2);
                 if (len < 0) {
                         smb2_set_error(smb2, "Negative number of PAD bytes "
                                        "encountered during PDU decode of"
@@ -995,6 +1129,10 @@ read_more_data:
                 if (!smb2_is_server(smb2)) {
                         pdu = smb2_find_pdu(smb2, smb2->hdr.message_id);
                         if (pdu != NULL &&
+                            smb2_reply_matches_request(smb2, pdu)) {
+                                return -1;
+                        }
+                        if (pdu != NULL &&
                             (smb2->hdr.flags & SMB2_FLAGS_ASYNC_COMMAND)) {
                                 /*
                                  * Remember the AsyncId from this interim
@@ -1037,9 +1175,24 @@ read_more_data:
          * bypass signing entirely. MS-SMB2 3.2.5.1.3 requires us to drop
          * such a message instead.
          */
+        /*
+         * A server answers a request for a session it has retired (see
+         * smb2_general_client_request_cb()) with STATUS_USER_SESSION_DELETED
+         * and never executes it, so there is no key to check it with and
+         * nothing to protect.
+         */
+        uint64_t request_session_id = smb2->hdr.session_id;
+        if (smb2_is_server(smb2) && smb2->server_chain_active &&
+            (smb2->hdr.flags & SMB2_FLAGS_RELATED_OPERATIONS)) {
+                request_session_id = smb2->server_chain_session;
+        }
         if (smb2->sign &&
             (smb2->hdr.command != SMB2_NEGOTIATE) &&
             (smb2->hdr.command != SMB2_SESSION_SETUP) &&
+            !(smb2_is_server(smb2) && request_session_id != smb2->session_id) &&
+            /* a server that no longer has the session has no key to sign
+             * this with: the status is passed on (Samba does the same) */
+            !(!smb2_is_server(smb2) && smb2->hdr.status == SMB2_STATUS_USER_SESSION_DELETED) &&
             !smb2->enc) {
                 uint8_t signature[16] _U_;
 
@@ -1079,11 +1232,11 @@ read_more_data:
                 } else {
                         /* Verify the signature above against the original bytes,
                          * then expose the effective identifiers to handlers. */
-                        smb2->hdr.session_id = smb2->server_chain_session;
+                        smb2->hdr.session_id = request_session_id;
                         smb2->hdr.sync.tree_id = smb2->server_chain_tree;
                         pdu->header.sync.tree_id = smb2->server_chain_tree;
                 }
-                /* queue requests to correlate our replies we send back later */
+                pdu->header.session_id = smb2->hdr.session_id;
                 /* CANCEL reuses the outstanding request's MessageId and has
                  * no response of its own. Do not let it displace that request
                  * when a deferred reply is correlated later. */
@@ -1097,7 +1250,9 @@ read_more_data:
                 smb2->pdu = smb2->next_pdu;
                 smb2->next_pdu = NULL;
         } else {
-                pdu->cb(smb2, smb2->hdr.status, pdu->payload, pdu->cb_data);
+                if (pdu->cb) {
+                        pdu->cb(smb2, smb2->hdr.status, pdu->payload, pdu->cb_data);
+                }
                 if (!pdu->caller_frees_pdu) {
                         smb2_free_pdu(smb2, pdu);
                 }
@@ -1144,6 +1299,13 @@ smb2_read_from_socket(struct smb2_context *smb2)
         int count;
 
         while(1) {
+                /* A callback closed the connection: whoever did set the
+                 * error, do not replace it with that of a read on a closed
+                 * socket.
+                 */
+                if (!SMB2_VALID_SOCKET(smb2->fd)) {
+                        return -1;
+                }
                 /* initialize the input vectors to the spl and the header
                  * which are both static data in the smb2 context.
                  * additional vectors will be added when we can map this to
@@ -1353,6 +1515,54 @@ smb2_service_fd(struct smb2_context *smb2, t_socket fd, int revents)
                 goto out;
         }
         if (revents & POLLHUP) {
+                /*
+                 * macOS reports a refused non-blocking connect as POLLHUP
+                 * without POLLERR/POLLOUT. Complete a pending connect with
+                 * the real socket error, like the POLLERR branch —
+                 * including trying the next resolved address — instead of
+                 * leaving it for context teardown, which can only report
+                 * a generic cancellation.
+                 */
+                if (smb2->connect_cb) {
+                        int err = 0;
+                        socklen_t err_size = sizeof(err);
+
+                        if (getsockopt(fd, SOL_SOCKET, SO_ERROR,
+                                       (char *)&err, &err_size) != 0 && err == 0) {
+                                err = errno;
+                        }
+                        if (err != 0) {
+                                if (!SMB2_VALID_SOCKET(smb2->fd) &&
+                                    smb2->next_addrinfo != NULL) {
+                                        smb2_close_connecting_fd(smb2, fd);
+                                        err = smb2_connect_async_next_addr(
+                                                smb2, smb2->next_addrinfo);
+                                        if (err == 0) {
+                                                return 0;
+                                        }
+                                }
+                                smb2_set_error(smb2, "smb2_service: socket error "
+                                                "%s(%d).",
+                                                strerror(err), err);
+                                smb2->connect_cb(smb2, err, NULL,
+                                                 smb2->connect_data);
+                                smb2->connect_cb = NULL;
+                                ret = -1;
+                                goto out;
+                        }
+                }
+                /*
+                 * POLLIN may be set together with POLLHUP when a final
+                 * reply is still sitting in the socket buffer: process it
+                 * first so already-delivered replies complete their
+                 * callers before the failure is reported.
+                 */
+                if (revents & POLLIN && SMB2_VALID_SOCKET(smb2->fd)) {
+                        if (smb2_read_from_socket(smb2) != 0) {
+                                ret = -1;
+                                goto out;
+                        }
+                }
                 smb2_set_error(smb2, "smb2_service: POLLHUP, "
                                 "socket error.");
                 ret = -1;
@@ -1442,6 +1652,11 @@ set_nonblocking(t_socket fd)
 #elif (defined(__AMIGA__) || defined(__AROS__)) && !defined(__amigaos4__) && !defined(__amigaos3__)
         unsigned long opt = 0;
         IoctlSocket(fd, FIONBIO, (char *)&opt);
+#elif defined(__PS2__) && defined(_EE)
+        /* fcntl(F_SETFL, O_NONBLOCK) leaves a socket blocking here, and the
+         * EE has no ioctl(): the call ps2sdk's glue does have takes FIONBIO */
+        int one = 1;
+        _ps2sdk_ioctl(fd, FIONBIO, &one);
 #elif defined(__wii__) || defined(__gamecube__)
         /* net_fcntl(F_SETFL, O_NONBLOCK) is a dead end on this platform:
          * IOS's SO_FCNTL only recognises its own internal IOS_O_NONBLOCK
@@ -1902,6 +2117,19 @@ int smb2_accept_connection_async(const int fd, const int to_msec, smb2_accepted_
                 socklen = sizeof(client_addr);
                 clientfd = accept(fd, (struct sockaddr *)&client_addr, &socklen);
 
+#if defined(FD_SETSIZE) && !defined(_WIN32) && !defined(_XBOX)
+                if (clientfd >= FD_SETSIZE) {
+                        close(clientfd);
+                        return 0;
+                }
+                if (clientfd < 0 &&
+                    (errno == EMFILE || errno == ENFILE || errno == ENOBUFS ||
+                     errno == ENOMEM || errno == ECONNABORTED ||
+                     errno == EINTR || errno == EAGAIN ||
+                     errno == EWOULDBLOCK)) {
+                        return 0;
+                }
+#endif
                 if (clientfd >= 0) {
                         set_nonblocking(clientfd);
                         set_tcp_sockopt(clientfd, TCP_NODELAY, 1);

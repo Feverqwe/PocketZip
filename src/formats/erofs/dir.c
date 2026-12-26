@@ -63,9 +63,10 @@ int erofs_readdir(struct file *f, struct dir_context *ctx)
 
 		de = erofs_bread(&buf, dbstart);
 		if (IS_ERR(de)) {
-			erofs_err(sb, "failed to readdir of logical block %llu of nid %llu",
-				  erofs_blknr(sb, dbstart), EROFS_I(dir)->nid);
 			err = PTR_ERR(de);
+			if (err != -ECANCELED)
+				erofs_err(sb, "failed to readdir of logical block %llu of nid %llu: %d",
+					  erofs_blknr(sb, dbstart), EROFS_I(dir)->nid, err);
 			break;
 		}
 

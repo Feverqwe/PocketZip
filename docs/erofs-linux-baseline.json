@@ -15,14 +15,14 @@
     "fs/erofs/decompressor_deflate.c": "0ddb56c27cacc63aa9f7a10a55cfd76ee2ba0bab15cbac7f6d8684203fb2c67b",
     "fs/erofs/decompressor_lzma.c": "80ea3461ea2b681834584d11f518f55e1d0773681ff94871417c5f3b390c950d",
     "fs/erofs/decompressor_zstd.c": "4f8a4961fa6b4219fcfe91c04ba37179ec4dde296fcf9f91a5d5b27d8c272607",
-    "fs/erofs/dir.c": "4d0f4e687c5776719bc61454b648ff758acea6dee11f406bf8a38a605f58c763",
+    "fs/erofs/dir.c": "33c5f309896bf53489c3ea8bd67489fec2b11eb42a8fed3de706b467d15393f2",
     "fs/erofs/erofs_fs.h": "1b8c35a663ee1f5026acb59d4a35946e3a97454dcee2cd7702da6b0b2abcf177",
     "fs/erofs/fileio.c": "0410346d11892468efdfd0275354bb55ac5726227bf8742c908ed970d3a710c8",
     "fs/erofs/inode.c": "7e6f7f273b61b87ab76b0226001fd8451727cf57d4f2598c8fd84c1e072b9339",
     "fs/erofs/internal.h": "eb74402a7a33c9794952ce1e8c11d8ed3dd7c8292ae6185e4fdb0fca9a7ef2bb",
     "fs/erofs/ishare.c": "3ab8a35be077a465311090c08e47969a19f6b1699a3680d6355a7f61808156b4",
     "fs/erofs/namei.c": "d4433d224a81ad1c72ac1a94263aab228c252ee1dd6e45975897f31d85dafcdf",
-    "fs/erofs/super.c": "52702e89c8f4913bcd7245f8c53e6fa9c57ba33f6b007b28dafb3f9aba12fa53",
+    "fs/erofs/super.c": "6ee658dae71c0db4d41a75c82584c4fcb456c9240b13fd51625977d554a589d9",
     "fs/erofs/sysfs.c": "ba47d396650259477d0347045bdf1e2bf874c33f2b7e167089ca0a526d2bc3ca",
     "fs/erofs/xattr.c": "7ee3dfb34bdf42a890525d91af044e597c5376bdd102fb188b83532ea0dd3a34",
     "fs/erofs/xattr.h": "f5e7ca445136df2e6916d9accd6f350e7cfb227d8c4b88da22663747f1d3c648",
@@ -165,5 +165,9 @@
     "LICENSES/preferred/BSD-2-Clause": "third_party/linux/LICENSES/preferred/BSD-2-Clause",
     "LICENSES/preferred/BSD-3-Clause": "third_party/linux/LICENSES/preferred/BSD-3-Clause",
     "include/linux/crc32poly.h": "third_party/linux/include/linux/crc32poly.h"
+  },
+  "overrides": {
+    "fs/erofs/dir.c": "87b69755cfd30f028f8f8822a7f1ea88036f7d88",
+    "fs/erofs/super.c": "87b69755cfd30f028f8f8822a7f1ea88036f7d88"
   }
 }

@@ -7,7 +7,6 @@
 #include "Windows/PropVariant.h"
 #include "Windows/TimeUtils.h"
 
-#include "7zip/Common/LimitedStreams.h"
 #include "7zip/Common/ProgressUtils.h"
 #include "7zip/Common/RegisterArc.h"
 #include "7zip/Common/StreamObjects.h"
@@ -296,8 +295,7 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
 
     CMyComPtr2_Create<ICompressProgressInfo, CLocalProgress> lps;
     lps->Init(extractCallback, false);
-    CMyComPtr2_Create<ICompressCoder, NCompress::CCopyCoder> copyCoder;
-    CMyComPtr2_Create<ISequentialOutStream, CLimitedSequentialOutStream> outStream;
+    NCompress::CCopyCoderBase copyCoder;
 
     for (i = 0;; i++) {
         lps->InSize = lps->OutSize = currentTotalSize;
@@ -324,9 +322,6 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
             continue;
 
         RINOK(extractCallback->PrepareOperation(askMode))
-        outStream->SetStream(realOutStream);
-        realOutStream.Release();
-        outStream->Init(item.Size);
         Int32 opRes;
         {
             CMyComPtr<ISequentialInStream> udfInStream;
@@ -336,12 +331,12 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
             else if (res != S_OK)
                 opRes = NExtract::NOperationResult::kDataError;
             else {
-                RINOK(copyCoder.Interface()->Code(udfInStream, outStream, NULL, NULL, lps))
-                opRes = outStream->IsFinishedOK() ? NExtract::NOperationResult::kOK
-                                                  : NExtract::NOperationResult::kDataError;
+                RINOK(copyCoder.Code(udfInStream, realOutStream, &item.Size, lps))
+                opRes = copyCoder.TotalSize == item.Size ? NExtract::NOperationResult::kOK
+                                                         : NExtract::NOperationResult::kDataError;
             }
         }
-        outStream->ReleaseStream();
+        realOutStream.Release();
         RINOK(extractCallback->SetOperationResult(opRes))
     }
     return S_OK;

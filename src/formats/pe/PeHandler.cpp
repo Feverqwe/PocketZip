@@ -718,6 +718,7 @@ CObjectVector<CStringKeyValue> _versionKeys;
 CByteBuffer _buf;
 
 bool _oneLang;
+bool _isRepro;
 // bool _parseResources;
 bool _checksumError;
 bool _sectionsError;
@@ -768,7 +769,8 @@ enum {
     kpidStackReserve,
     kpidStackCommit,
     kpidHeapReserve,
-    kpidHeapCommit
+    kpidHeapCommit,
+    kpidRepro
     // , kpidImageBase
     // , kpidAddressOfEntryPoint
     // , kpidBaseOfCode
@@ -781,6 +783,7 @@ static const CStatProp kArcProps[] = {
     {NULL, kpidBit64, VT_BOOL},
     {NULL, kpidCharacts, VT_BSTR},
     {NULL, kpidCTime, VT_FILETIME},
+    {"Repro Hash", kpidRepro, VT_UI4},
     {NULL, kpidHeadersSize, VT_UI4},
     {NULL, kpidChecksum, VT_UI4},
     {NULL, kpidName, VT_BSTR},
@@ -897,9 +900,14 @@ Z7_COM7F_IMF(CHandler::GetArchiveProperty(PROPID propID, PROPVARIANT *value)) {
     case kpidCpu:
         PAIR_TO_PROP(g_MachinePairs, _header.Machine, prop);
         break;
+    case kpidRepro:
+        if (_isRepro)
+            prop = _header.Time;
+        break;
     case kpidMTime:
     case kpidCTime:
-        TimeToProp(_header.Time, prop);
+        if (!_isRepro)
+            TimeToProp(_header.Time, prop);
         break;
     case kpidCharacts:
         FLAGS_TO_PROP(g_HeaderCharacts, _header.Flags, prop);
@@ -1146,7 +1154,8 @@ Z7_COM7F_IMF(CHandler::GetProperty(UInt32 index, PROPID propID, PROPVARIANT *val
             break;
         case kpidMTime:
         case kpidCTime:
-            TimeToProp(item.IsDebug ? item.Time : _header.Time, prop);
+            if (!_isRepro)
+                TimeToProp(item.IsDebug ? item.Time : _header.Time, prop);
             break;
         case kpidCharacts:
             if (item.IsRealSect) {
@@ -1226,6 +1235,8 @@ HRESULT CHandler::LoadDebugSections(IInStream *stream, bool &thereIsSection) {
         const UInt64 totalSize = (UInt64)de.Pa + de.Size;
         if (totalSize > _fileSize)
             return S_FALSE;
+        if (de.Type == 0x10) // IMAGE_DEBUG_TYPE_REPRO
+            _isRepro = true;
         if (totalSize > _totalSize) {
             _totalSize = totalSize;
             thereIsSection = true;
@@ -2576,6 +2587,7 @@ Z7_COM7F_IMF(CHandler::Close()) {
     _fileSize = 0;
     _header = CHeader();
     _optHeader = COptHeader();
+    _isRepro = false;
     _checksumError = false;
     _sectionsError = false;
     _mainSubfile = -1;
@@ -2622,7 +2634,7 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
     }
     RINOK(extractCallback->SetTotal(totalSize))
 
-    CMyComPtr2_Create<ICompressCoder, NCompress::CCopyCoder> copyCoder;
+    NCompress::CCopyCoderBase copyCoder;
     CMyComPtr2_Create<ICompressProgressInfo, CLocalProgress> lps;
     lps->Init(extractCallback, false);
     CMyComPtr2_Create<ISequentialInStream, CLimitedSequentialInStream> inStream;
@@ -2687,8 +2699,8 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
             if (currentItemSize)
                 RINOK(InStream_SeekSet(_stream, sect.Pa))
             inStream->Init(currentItemSize);
-            RINOK(copyCoder.Interface()->Code(inStream, outStream, NULL, NULL, lps))
-            isOk = (copyCoder->TotalSize == currentItemSize);
+            RINOK(copyCoder.Code(inStream, outStream, NULL, lps))
+            isOk = (copyCoder.TotalSize == currentItemSize);
         }
 
         outStream.Release();
@@ -3067,7 +3079,7 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
         totalSize += _items[allFilesMode ? i : indices[i]].GetSize_Extract();
     RINOK(extractCallback->SetTotal(totalSize))
 
-    CMyComPtr2_Create<ICompressCoder, NCompress::CCopyCoder> copyCoder;
+    NCompress::CCopyCoderBase copyCoder;
     CMyComPtr2_Create<ICompressProgressInfo, CLocalProgress> lps;
     lps->Init(extractCallback, false);
     CMyComPtr2_Create<ISequentialInStream, CLimitedSequentialInStream> inStream;
@@ -3096,10 +3108,10 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
             RINOK(extractCallback->PrepareOperation(askMode))
             RINOK(InStream_SeekSet(_stream, item.Pa))
             inStream->Init(size);
-            RINOK(copyCoder.Interface()->Code(inStream, realOutStream, NULL, NULL, lps))
+            RINOK(copyCoder.Code(inStream, realOutStream, NULL, lps))
 
-            opRes = (copyCoder->TotalSize == size)  ? NExtract::NOperationResult::kOK
-                    : (copyCoder->TotalSize < size) ? NExtract::NOperationResult::kUnexpectedEnd
+            opRes = (copyCoder.TotalSize == size)  ? NExtract::NOperationResult::kOK
+                    : (copyCoder.TotalSize < size) ? NExtract::NOperationResult::kUnexpectedEnd
                                                     : NExtract::NOperationResult::kDataError;
         }
         RINOK(extractCallback->SetOperationResult(opRes))

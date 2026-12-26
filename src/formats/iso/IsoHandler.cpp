@@ -458,7 +458,7 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
 
     CMyComPtr2_Create<ICompressProgressInfo, CLocalProgress> lps;
     lps->Init(extractCallback, false);
-    CMyComPtr2_Create<ICompressCoder, NCompress::CCopyCoder> copyCoder;
+    NCompress::CCopyCoderBase copyCoder;
 
     for (i = 0;; i++, currentTotalSize += currentItemSize) {
         lps->InSize = lps->OutSize = currentTotalSize;
@@ -506,10 +506,10 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
                 else {
                     lps->InSize = lps->OutSize = currentTotalSize;
                     const HRESULT result =
-                        copyCoder.Interface()->Code(inStream, realOutStream, NULL, NULL, lps);
+                        copyCoder.Code(inStream, realOutStream, NULL, lps);
                     if (result != S_OK && result != S_FALSE)
                         return result;
-                    if (result != S_OK || copyCoder->TotalSize != currentItemSize)
+                    if (result != S_OK || copyCoder.TotalSize != currentItemSize)
                         opRes = NExtract::NOperationResult::kDataError;
                 }
             }

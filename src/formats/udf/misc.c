@@ -108,6 +108,8 @@ struct genericFormat *udf_get_extendedattr(struct inode *inode, uint32_t type,
 	uint32_t offset;
 	struct udf_inode_info *iinfo = UDF_I(inode);
 
+	if (iinfo->i_lenEAttr && iinfo->i_lenEAttr < sizeof(struct extendedAttrHeaderDesc))
+		return ERR_PTR(-EFSCORRUPTED);
 	ea = iinfo->i_data;
 
 	if (iinfo->i_lenEAttr >= sizeof(struct extendedAttrHeaderDesc)) {
@@ -119,7 +121,7 @@ struct genericFormat *udf_get_extendedattr(struct inode *inode, uint32_t type,
 				cpu_to_le16(TAG_IDENT_EAHD) ||
 		    le32_to_cpu(eahd->descTag.tagLocation) !=
 				iinfo->i_location.logicalBlockNum)
-			return NULL;
+			return ERR_PTR(-EFSCORRUPTED);
 
 		if (type < 2048)
 			offset = sizeof(struct extendedAttrHeaderDesc);
@@ -138,7 +140,7 @@ struct genericFormat *udf_get_extendedattr(struct inode *inode, uint32_t type,
 			/* Detect undersized elements and buffer overflows */
 			if ((attrLength < sizeof(*gaf)) ||
 			    (attrLength > (iinfo->i_lenEAttr - offset)))
-				break;
+				return ERR_PTR(-EFSCORRUPTED);
 
 			if (le32_to_cpu(gaf->attrType) == type &&
 					gaf->attrSubtype == subtype)

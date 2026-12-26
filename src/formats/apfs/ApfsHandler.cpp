@@ -4265,7 +4265,7 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems,
   CMyComPtr2_Create<ICompressProgressInfo, CLocalProgress> lps;
   lps->Init(extractCallback, false);
 
-  CMyComPtr2_Create<ICompressCoder, NCompress::CCopyCoder> copyCoder;
+  NCompress::CCopyCoderBase copyCoder;
 
   // We don't know if zlib without Adler is allowed in APFS.
   // But zlib without Adler is allowed in HFS.
@@ -4391,20 +4391,20 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems,
             }
           }
 
-          RINOK(copyCoder.Interface()->Code(inStream,
+          RINOK(copyCoder.Code(inStream,
               hashStream.IsDefined() ?
                   hashStream.Interface() :
                   realOutStream.Interface(),
-              NULL, NULL, lps))
+              NULL, lps))
           opRes = NExtract::NOperationResult::kDataError;
-          if (copyCoder->TotalSize == currentItemSize)
+          if (copyCoder.TotalSize == currentItemSize)
           {
             opRes = NExtract::NOperationResult::kOK;
             if (hashStream.IsDefined())
               if (!hashStream->FinalCheck())
                 opRes = NExtract::NOperationResult::kCRCError;
           }
-          else if (copyCoder->TotalSize < currentItemSize)
+          else if (copyCoder.TotalSize < currentItemSize)
             opRes = NExtract::NOperationResult::kUnexpectedEnd;
         }
       }

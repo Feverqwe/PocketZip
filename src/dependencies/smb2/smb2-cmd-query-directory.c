@@ -60,7 +60,7 @@ smb2_decode_fileidfulldirectoryinformation(
     struct smb2_fileidfulldirectoryinformation *fs,
     struct smb2_iovec *vec)
 {
-        uint32_t name_len;
+        uint32_t name_len = 0;
         uint64_t t;
 
         /* Make sure the name fits before end of vector.
@@ -188,7 +188,7 @@ smb2_cmd_query_directory_async(struct smb2_context *smb2,
         }
 
         /* Adjust credit charge for large payloads */
-        if (smb2->supports_multi_credit) {
+        if (smb2->supports_multi_credit && req->output_buffer_length > 0) {
                 pdu->header.credit_charge =
                         (req->output_buffer_length - 1) / 65536 + 1; /* 3.1.5.2 of [MS-SMB2] */
         }
@@ -255,7 +255,9 @@ smb2_encode_query_directory_reply(struct smb2_context *smb2,
                         rep->output_buffer_length = 0;
                         in_offset = 0;
                         in_remain = fslen;
-                        do {
+                        /* in_remain is signed; sizeof() is size_t, so
+                         * compare against a signed stride. */
+                        while (in_remain >= (int)sizeof(struct smb2_fileidbothdirectoryinformation)) {
                                 fs = (struct smb2_fileidbothdirectoryinformation*)(void *)(rep->output_buffer + in_offset);
                                 fname_len = 0;
                                 if (fs->name && fs->name[0]) {
@@ -275,7 +277,6 @@ smb2_encode_query_directory_reply(struct smb2_context *smb2,
                                 in_offset += PAD_TO_64BIT(sizeof(struct smb2_fileidbothdirectoryinformation));
                                 in_remain -= PAD_TO_64BIT(sizeof(struct smb2_fileidbothdirectoryinformation));
                         }
-                        while (in_remain >= sizeof(struct smb2_fileidbothdirectoryinformation));
                 }
         }
 
@@ -289,7 +290,7 @@ smb2_encode_query_directory_reply(struct smb2_context *smb2,
 
         len = rep->output_buffer_length;
         len = PAD_TO_32BIT(len);
-        buf = malloc(len);
+        buf = calloc(1, len);
         if (buf == NULL) {
                 smb2_set_error(smb2, "Failed to allocate output buf");
                 return -1;
@@ -315,10 +316,11 @@ smb2_encode_query_directory_reply(struct smb2_context *smb2,
         }
         else {
 
-                do {
+                while (entries_left > 0) {
                         fs = (struct smb2_fileidbothdirectoryinformation*)(void *)(rep->output_buffer + in_offset);
                         struct smb2_utf16 *name = NULL;
                         fname_len = 0;
+                        name = NULL;
                         if (fs->name && fs->name[0]) {
                                 name = smb2_utf8_to_utf16(fs->name);
                                 if (name == NULL) {
@@ -371,7 +373,6 @@ smb2_encode_query_directory_reply(struct smb2_context *smb2,
                         offset += fs_size;
                         entries_left--;
                 }
-                while (entries_left > 0);
         }
         return 0;
 }
@@ -434,7 +435,7 @@ smb2_process_query_directory_fixed(struct smb2_context *smb2,
                 return -1;
         }
 
-        rep = malloc(sizeof(*rep));
+        rep = calloc(1, sizeof(*rep));
         if (rep == NULL) {
                 smb2_set_error(smb2, "Failed to allocate query dir reply");
                 return -1;
@@ -505,7 +506,7 @@ smb2_process_query_directory_request_fixed(struct smb2_context *smb2,
                 return -1;
         }
 
-        req = malloc(sizeof(*req));
+        req = calloc(1, sizeof(*req));
         if (req == NULL) {
                 smb2_set_error(smb2, "Failed to allocate query dir request");
                 return -1;
@@ -549,6 +550,16 @@ smb2_process_query_directory_request_fixed(struct smb2_context *smb2,
         return IOVREQ_OFFSET_DIRECTORY + req->file_name_length;
 }
 
+static void
+free_query_directory_request(struct smb2_context *smb2, void *payload)
+{
+        struct smb2_query_directory_request *req = payload;
+
+        if (req && req->name) {
+                smb2_free_data(smb2, discard_const(req->name));
+        }
+}
+
 int
 smb2_process_query_directory_request_variable(struct smb2_context *smb2,
                                       struct smb2_pdu *pdu)
@@ -568,6 +579,9 @@ smb2_process_query_directory_request_variable(struct smb2_context *smb2,
                         }
                         free(discard_const(req->name));
                         req->name = ptr;
+                        if (ptr) {
+                                pdu->free_payload = free_query_directory_request;
+                        }
                         if (!ptr) {
                                 smb2_set_error(smb2, "can not alloc name buffer");
                                 return -1;

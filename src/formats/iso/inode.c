@@ -78,6 +78,7 @@ int isofs_read_level3_size(struct inode *inode, struct pocketzip_iso_section *se
 	struct buffer_head *bh = NULL;
 	unsigned long block, offset, block_saved, offset_saved;
 	int i = 0;
+	unsigned scanned = 0;
 	int more_entries = 0;
 	pocketzip_iso_disk_record *tmpde = NULL;
 	struct inode *ei = ISOFS_I(inode);
@@ -107,6 +108,8 @@ int isofs_read_level3_size(struct inode *inode, struct pocketzip_iso_section *se
 		de_len = *(unsigned char *) de;
 
 		if (de_len == 0) {
+			if (offset == 0 && ++scanned >= POCKETZIP_ISO_MAX_SECTIONS)
+				goto out_toomany;
 			brelse(bh);
 			bh = NULL;
 			++block;
@@ -163,7 +166,7 @@ int isofs_read_level3_size(struct inode *inode, struct pocketzip_iso_section *se
 		more_entries = isonum_711(de->flags) & 0x80;
 
 		i++;
-		if (i >= POCKETZIP_ISO_MAX_SECTIONS && more_entries)
+		if (++scanned >= POCKETZIP_ISO_MAX_SECTIONS && more_entries)
 			goto out_toomany;
 	} while (more_entries);
 	*count = (unsigned)i;
@@ -181,7 +184,7 @@ out_noread:
 	return -EIO;
 
 out_toomany:
-	printk(KERN_INFO "%s: More than 100 file sections ?!?, aborting...\n"
+	printk(KERN_INFO "%s: Too many file sections or empty blocks\n"
 		"isofs_read_level3_size: inode=%llu\n",
 		__func__, inode->i_ino);
 	goto out_corrupt;

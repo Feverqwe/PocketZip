@@ -196,12 +196,8 @@
     "third_party/zstd/lib/zstd_errors.h"
   ],
   "repository": "https://github.com/ip7z/7zip.git",
-  "revision": "b88c6bc09339de32f7d18bbab900686b244f42ba",
-  "overrides": {
-    "third_party/7zip/CPP/7zip/Archive/Zip/ZipUpdate.cpp": "d3296e39e1f1f92c7b41c0c3848e65640428d42d",
-    "third_party/7zip/CPP/7zip/Common/InBuffer.cpp": "d3296e39e1f1f92c7b41c0c3848e65640428d42d",
-    "third_party/7zip/CPP/7zip/Compress/LzxDecoder.cpp": "d3296e39e1f1f92c7b41c0c3848e65640428d42d"
-  },
+  "revision": "d3296e39e1f1f92c7b41c0c3848e65640428d42d",
+  "overrides": {},
   "runtime_adapted": [
     "src/archive/callbacks/ArchiveOpenCallback.cpp",
     "src/archive/callbacks/ArchiveOpenCallback.h",
@@ -240,6 +236,7 @@
     "src/formats/lzma/LzmaHandler.cpp",
     "src/formats/pe/PeHandler.cpp",
     "src/formats/qcow/QcowHandler.cpp",
+    "src/formats/split/SplitHandler.cpp",
     "src/formats/tar/TarHandler.cpp",
     "src/formats/tar/TarHandler.h",
     "src/formats/tar/TarIn.cpp",
@@ -578,7 +575,6 @@
     "third_party/7zip/CPP/7zip/Archive/Rar/StdAfx.h",
     "third_party/7zip/CPP/7zip/Archive/RpmHandler.cpp",
     "third_party/7zip/CPP/7zip/Archive/SparseHandler.cpp",
-    "third_party/7zip/CPP/7zip/Archive/SplitHandler.cpp",
     "third_party/7zip/CPP/7zip/Archive/StdAfx.h",
     "third_party/7zip/CPP/7zip/Archive/SwfHandler.cpp",
     "third_party/7zip/CPP/7zip/Archive/Tar/StdAfx.h",
@@ -1447,6 +1443,7 @@
     "src/formats/pe/PeHandler.cpp",
     "src/formats/qcow/QcowHandler.cpp",
     "src/formats/rar/Rar5Handler.cpp",
+    "src/formats/split/SplitHandler.cpp",
     "src/formats/squashfs/SquashfsHandler.cpp",
     "src/formats/tar/TarHandler.cpp",
     "src/formats/tar/TarHandler.h",
@@ -2363,6 +2360,7 @@
     "src/ui/theme/qtuitheme.h"
   ],
   "original_sha256": {
+    "src/formats/split/SplitHandler.cpp": "bce26d3a449401252e82889c7d386e07b5f407ac41240f351ca9b7dbfd9b0833",
     "src/platform/cpu/CpuArch.h": "259145c6f4b085f44284014574f39f3f562fc78466746bfb388efe06b4dd59b4",
     "src/platform/loader/DllSecur.c": "c8d2dd7123a5d7520398e188adffc2ed6bfa5f156edcefb6dd15bcfc9cd4c268",
     "src/codecs/lzma/LzFindOpt.c": "c8ac04141e38d825e74984e924842e76fc903d74472dd8354470f23ecbfd853a",
@@ -2370,7 +2368,7 @@
     "src/checksums/crc64/XzCrc64.c": "188d92f49d76a9acd4768e09f4f478caf109d15583c40cbb0660627c54611f8c",
     "src/checksums/crc64/XzCrc64Opt.c": "54aa33b09aa5cf1bf5661c226d30908499c89c0e345eb0b46a6d671ef9808a3f",
     "src/codecs/zstd/ZstdDec.c": "83e016b3e45b2d9a27abb91570ddc732eb1a596c74039f1acdecdac524971ab5",
-    "src/formats/common/HandlerCont.cpp": "2e0e38b0d5116c66fad75b624a6997c7bcf2b9a26bea16aa147796d5e884f820",
+    "src/formats/common/HandlerCont.cpp": "177dae30d85c53a9fe0df7e7c682be1841fd79b6cc43f14640b804896d462bbc",
     "src/formats/hfs/HfsHandler.h": "be3ed0a048123c8180f506f08ad775e850c59819411d69cfb451767a0ed0f011",
     "src/formats/vhdx/VhdxHandler.cpp": "2956f3c02e39b94db8a47e6321f1dde1244446022ba5c02e79733c35af736fe6",
     "src/formats/zip/ZipAddCommon.cpp": "78cf7d8b18a3e63d5a065ad56c8caa3e8be67d681bfb9e84c5768b14421c338a",
@@ -2385,12 +2383,12 @@
     "src/crypto/hmac/HmacSha1.cpp": "0a9c819a3e87cf9fec3417591d817aa7922bd6cf4ef15132482355935a191788",
     "src/ui/progress/ProgressDialog2.cpp": "7af000033b8bba197e7d1b1d13e5e25b6b72358730b718d764b02e3640e851cb",
     "src/common/collections/MyVector.h": "cd5d792c8e2e4127c0353cf500bee63d45ced7e83d002e65e33c46f881212915",
-    "src/formats/ext/ExtHandler.cpp": "7b42bbb825210e22e12e47ef7feac1b08dc74804a4f5fd51d592fbbbfeba2d11",
-    "src/formats/fat/FatHandler.cpp": "2c5dcfcd68eec2b56267f636e3c66e630ec2a3796668e30ee58952db8ae9fc87",
+    "src/formats/ext/ExtHandler.cpp": "7f4108f7b330b0a2daf8e48ec3e09ec211f2a2bfafa77d87f33adc9a25815227",
+    "src/formats/fat/FatHandler.cpp": "6c29f47c557b3be263bed00e29da87871830ec011d0f3dd770a7c8af26e0c335",
     "src/formats/hfs/HfsHandler.cpp": "b2623be823291c398136030722dcf566c663106445f13bf55ed693a0e926a50f",
     "src/formats/mbr/MbrHandler.cpp": "e87756d0ce49cc49ee51df22c62e1453dd83c1c401d49812bfb982032490528d",
-    "src/formats/ntfs/NtfsHandler.cpp": "e6217266a6dc51208c1a8420ab25ce4731e0c78a9e1984891bd7404334736cf9",
-    "third_party/7zip/C/7zVersion.h": "773aef68cc2d03e0a24b26422a4e220c2dc1ffa6c3c6c319e35a5502d748dc8e",
+    "src/formats/ntfs/NtfsHandler.cpp": "460933d382aad2d8d3df9bbbde2cc7439e63124f73bb1ac09386c72dd0aa9443",
+    "third_party/7zip/C/7zVersion.h": "0be10fdb4da77cf3799ebc68826375ce5fdd6ca1cf6133afff82d7c0c2191723",
     "third_party/7zip/C/Aes.c": "f9cd02c597bd27c87b39144911c75ae3f85e9956b2cbae66e532162be22be469",
     "third_party/7zip/C/Aes.h": "e9bd5009e4c316abd8fbee96b63fd17f9b97ce481738660dc1dec0ce87e2fa2e",
     "third_party/7zip/C/AesOpt.c": "65974526dac442b2da386dc39ed1827eb1c41f697f646445c47fc2517278927e",
@@ -2550,11 +2548,11 @@
     "third_party/7zip/CPP/7zip/Compress/BitlDecoder.h": "a6be574268a83d42393611326e4670fc2d47156b4261a0debfcfaaafa01ac433",
     "third_party/7zip/CPP/7zip/Compress/Codec.def": "0e4c4218711d4c219e34224f5c6564ccb4101260b7379a7233429e5104522c2c",
     "third_party/7zip/CPP/7zip/Compress/CodecExports.cpp": "4efd0603a316dddb900de91a4a203f6dcc8451afd9f02f12e2baac79f8aa1d48",
-    "third_party/7zip/CPP/7zip/Compress/CopyCoder.cpp": "9bc6c3589d448bfb233956f11549a5e3cda2f7571f8dadb8b16c668bf9b26ff7",
-    "third_party/7zip/CPP/7zip/Compress/CopyCoder.h": "75bb8b987774eb021b573f4c8ce609e6620a5fac2a57067871810b7f4b118377",
+    "third_party/7zip/CPP/7zip/Compress/CopyCoder.cpp": "acf71b7ffcd1c9c01790bd4c4302382709417edbbbf9f46c2bbd75a0edce2f8a",
+    "third_party/7zip/CPP/7zip/Compress/CopyCoder.h": "c07f737dde94bf6b81d2f374d3c2babed8fdb3ad249531e11e57af9eef0f4f1d",
     "third_party/7zip/CPP/7zip/Compress/DeflateConst.h": "959fc3c9c154b14457b0cf11ad8dcb334307b23ddf6b13b9bd1a35a50d96065a",
-    "third_party/7zip/CPP/7zip/Compress/DeflateDecoder.cpp": "286bb6e21316419b564d3f65c18fe16427c4c10d08d64755385f41e07ea855a4",
-    "third_party/7zip/CPP/7zip/Compress/DeflateDecoder.h": "306919f5c35f655fda2a1fee7e270974a3bcb14cf386cdac0d0cd0feafcc983f",
+    "third_party/7zip/CPP/7zip/Compress/DeflateDecoder.cpp": "8186347068e94bf232165d17a036f5aef91d2e6ff035f8022bf458035db95280",
+    "third_party/7zip/CPP/7zip/Compress/DeflateDecoder.h": "9a5856524661de3820ebcaebf5d1676da078dd8f0f1d08faf244afa718cec227",
     "third_party/7zip/CPP/7zip/Compress/DllExportsCompress.cpp": "b95b2ab1df4912b35067d833a83596536b734f9f74ba61bafc9f71c844ba7b27",
     "third_party/7zip/CPP/7zip/Compress/HuffmanDecoder.h": "7151598081265a0f87db65f918dadd9a4da096e36f14cac14855e56cc82a76da",
     "third_party/7zip/CPP/7zip/Compress/ImplodeDecoder.cpp": "b9960b13b9d2f9bb886fa534d411ab50baed6719ebfe5246930550446470be7a",
@@ -2751,7 +2749,7 @@
     "third_party/7zip/CPP/Common/XzCrc64Reg.cpp": "180ab525017ccd26c2c4a8dead5fb5170910404654d1c263cf0292ccdec69f3e",
     "third_party/7zip/CPP/Windows/COM.h": "3a7819858768466894c199c0b1070f695f8405fa89bc968bb63d2326f2ca9af4",
     "third_party/7zip/CPP/Windows/ErrorMsg.h": "6d2cfcfbf1e442cd1aa135f02921229a17bdec0fa23fdf693b9e0a635ea692a7",
-    "third_party/7zip/CPP/Windows/FileFind.cpp": "c7ebf3f657a5bf666e3c5e5af3ad699d1bc32f8769e30ebcb0c73a3aad85c9c4",
+    "third_party/7zip/CPP/Windows/FileFind.cpp": "28bb264b36cbd4282d65e2abf67397e5bb3f0a98536b22b14b84f233a442944e",
     "third_party/7zip/CPP/Windows/FileFind.h": "201fbeddd11bc85e3948fd0349dc1a7543eab9a96b3350052912a347750c02c0",
     "third_party/7zip/CPP/Windows/FileIO.h": "dc7b5f8515f28e1422b8c5e4383c63bfe89e5fb8098fa583c8dcd6f0ab4e40a3",
     "third_party/7zip/CPP/Windows/FileMapping.h": "49571d42105054b467ddf200c6789bc89ed776ca7838915e137901d840535108",
@@ -2782,7 +2780,7 @@
     "third_party/7zip/CPP/Windows/SecurityUtils.h": "24bbe25111da3857d88145c5e950f07d6d1d1b78c000f661a2d0a0e47e9861da",
     "third_party/7zip/CPP/Windows/StdAfx.h": "61e5e29dc24fea8908c6e0aaf50f5cfc212452222fec745a6d3f6dfe8d15c724",
     "third_party/7zip/CPP/Windows/Synchronization.cpp": "1b8d9f0df21b090f951b4c31997e7621ca0e4056a9736126a88ffc2c1bd54b83",
-    "third_party/7zip/CPP/Windows/Synchronization.h": "9051464a623f2ceff0947e21224723866a1cbb39b9e946efbfbb12ecc18bb243",
+    "third_party/7zip/CPP/Windows/Synchronization.h": "c5cf3bdd5ecd35b27a3306504fc1fbbdb071ffaffa5bc2a6561fc596b8c4dc86",
     "third_party/7zip/CPP/Windows/System.cpp": "c5e861d335bce454f7f7eb8f936f3b9d5a35df518fc7f9518ecbc4036a7900ae",
     "third_party/7zip/CPP/Windows/System.h": "69f4ad295ac22426b9561038742fb80d8d71cacf173c07f613817505f7acf444",
     "third_party/7zip/CPP/Windows/SystemInfo.cpp": "7604670e42064a36b0e668f5227384a0534b73338db450484220f74db9d1d7c7",
@@ -2797,25 +2795,25 @@
     "src/codecs/xz/XzDec.c": "a8fccfc039bc6852ad4333f291dac09e12911b82f13856caed65fa6fec9edbb3",
     "src/codecs/xz/XzIn.c": "4ea4d70feb1d9a99c56f5cd252e39c086a639062aa10a54e6af988ca311c976e",
     "src/formats/apm/ApmHandler.cpp": "d8cc51aeb7112931c2a283e8e9f6731018456e9ed20b33c05d967246c75ea5e6",
-    "src/formats/base64/Base64Handler.cpp": "e9331ee15b7916a03917818bbc4af4d93ea73be2b9466d54ec6397971430f057",
+    "src/formats/base64/Base64Handler.cpp": "093bc50ee97add15b6ce3a1b148cbfbacb285dc29901c64f67b629efbdb27bc9",
     "src/formats/bzip2/Bz2Handler.cpp": "79fc7ce2b8b7586e1bed54e71c6613a23b775261a57774309295448da5aa315f",
     "src/formats/common/HandlerOut.h": "6be19ff0573597b5a6e18761810104c3a6777ac8468be862efec14ca640ef77d",
-    "src/formats/elf/ElfHandler.cpp": "2ef77edc37968e2c47efffc788b46eec59c6470c0f4f9090e2e4e5ebd672467d",
+    "src/formats/elf/ElfHandler.cpp": "dcfcfbdc68e8879f73ba56babf105b0fc98d6a9f51ac0550b08a95d2826ef609",
     "src/formats/gpt/GptHandler.cpp": "117764c1e0b5e858e03104ae96282b61cc44f371ae824bd99763ada349100e32",
-    "src/formats/gzip/GzHandler.cpp": "715d1267ec2261593ea935a8eb698a32ec845f6bccff49ec3ac60d802335a5ee",
-    "src/formats/ihex/IhexHandler.cpp": "383810052ac7f14761f081c584f9df5844cea2c8f2df4adccb11c3d994587851",
-    "src/formats/lzma/LzmaHandler.cpp": "ef2b39ee490519fdf31b75d9d12bb403a83f5a0da5d9ced09fc02c672f93b56f",
-    "src/formats/pe/PeHandler.cpp": "ccf89a79629bbc020b2d88093ac910dade9c4dd18c622b88fd50365a66b4222d",
+    "src/formats/gzip/GzHandler.cpp": "a355f9c1f0516f36512d393e64976c91a60bbc644eb43c3e59dcd9797495b817",
+    "src/formats/ihex/IhexHandler.cpp": "5ce74a9f5b36109d91f1dc2a0d67b6ea04d81fc8e51be427d457401c62d9895c",
+    "src/formats/lzma/LzmaHandler.cpp": "bf131a6a5835cd4caf179f22a31188fe537d16ffaba5683b6165e9cc758e5c5a",
+    "src/formats/pe/PeHandler.cpp": "20a7eaf7c12a85fd3b7345c3ac514ae54eb3c025aa2cc1eb581c2a2c1fdf52f9",
     "src/formats/qcow/QcowHandler.cpp": "10c2785f383f7bea7c9ab866f966e0d908165ec332b4fb8d4fcfb7f3b87d7f40",
-    "src/formats/rar/Rar5Handler.cpp": "720dba4cc84540e5c6344eba144c87ee02edf3f9c1a9c0e7bd4b02fa2d7deba8",
-    "src/formats/tar/TarHandler.cpp": "37fbb582284e76cc6d9955ff20453407875f5e0705fa09b7a5f6ecca20e2b099",
-    "src/formats/tar/TarHandler.h": "85ed3979273dab71e1dbe1698c5402b160c5ce7b1d521e00e845896baf01c124",
+    "src/formats/rar/Rar5Handler.cpp": "0902ed4cdfc490afd9faa84e6393c9bef384f388b6633de24b839e0982cd08bd",
+    "src/formats/tar/TarHandler.cpp": "343ddfaa45b52d59a067efefd909440d6f0e7946fbf689235dca62a25079e996",
+    "src/formats/tar/TarHandler.h": "2ced34cbe7ed6df1b362b23afde0325c1b78fe3e53b7da4cf3a3f8d56a4d0b2b",
     "src/formats/tar/TarIn.cpp": "19c9c8ed18a54865519c16281d4ed1f47ef1e66065492be89a550ea06aa34be4",
     "src/formats/tar/TarIn.h": "0522d00d6e1fe5ff06b1141603b0a08605630f9efd8e103a476e5f813c247ad0",
-    "src/formats/uefi/UefiHandler.cpp": "1e7930670fb812f61ff96077a900624cba73553ede2bbf7732cf59c36ca0d16a",
+    "src/formats/uefi/UefiHandler.cpp": "817e147a727b7d9adf6a331c827cc10cfcc4100db16560001b8044b246b98c8a",
     "src/formats/xz/XzHandler.cpp": "0d11dbea18e8d968abbefafb283f8e87c526d2df004ef7b300030d8ee753b699",
     "src/formats/zip/ZipCompressionMode.h": "97f6edf37331a6e72a1e39d5801186db6d9f1372c60770f15954264d28de1481",
-    "src/formats/zstd/ZstdHandler.cpp": "c466c120dfe437b17a94ec6ab53a74f50983f38facd7eaf0af58061446c4982c",
+    "src/formats/zstd/ZstdHandler.cpp": "806b555472f9edfc324c82bbdea27d32ee63bf88ebf7a88b29abadd64b4305b6",
     "src/archive/streams/LimitedStreams.cpp": "616596b4e607c218e27b50407240e777b36e0cec0d5bae066472cc7e61f3a053",
     "src/archive/compression/MethodProps.cpp": "3d596067c7863690886c563e66bff60ef39349fe067821e6fe8a1b044d887dec",
     "src/archive/compression/MethodProps.h": "21d62ae1dd0109528ee2cc55ac61295a362a01e59387578468003538b5b0dd18",
@@ -2842,7 +2840,7 @@
     "src/archive/operations/ArchiveName.cpp": "e3113444617309197d7bbe74e49c19da1391a990635cbdf465017aef18e0f752",
     "src/archive/callbacks/ArchiveOpenCallback.cpp": "aaa3d13959827dee186f423e16cb0f2b0c1bc6d7e26fbfdf5d4596466b023778",
     "src/archive/callbacks/ArchiveOpenCallback.h": "15da5de93305841fcaa4738ebd8e4c4c2ca010e14e6f89e36f44d6147a055d7b",
-    "src/benchmark/Bench.cpp": "f051a1e1637f8ad90b7b600e2c8d7ce4af4252b7c9ec66d005dd1c4f58750f3e",
+    "src/benchmark/Bench.cpp": "02ff5080e4c08e936bc4140bb1ebb206ea2a21643d7492943da956bfc0d2dbbe",
     "src/benchmark/Bench.h": "61f96aaa18ef4a418ac03d7d7ddbed613fe98b9345cb1b27f0eea83001182dc7",
     "src/operations/CompressCall.cpp": "8947e8f12760495ec361b487d39de0d33d6cdaff733b2774c7c0f7acfed0c433",
     "src/operations/CompressCall.h": "0e667293e181ef3a16e67c4b1dedb0c734f9ded28d54da7c7cbdc4b09570144f",
@@ -2858,7 +2856,7 @@
     "src/archive/callbacks/IFileExtractCallback.h": "99b46c9ce124049edd6e68d7ad9a47cccdc052a70fb3622b7eb9d943517938b1",
     "src/archive/codecs/LoadCodecs.cpp": "db38827ad9acdbd124a0146c2415772eda6869992ae81c6cdf8616c4d0575e26",
     "src/archive/codecs/LoadCodecs.h": "0ae8686b7d4981dca1c6905ef3dc562bc4f0eb167e54092815b9a5d4410583cf",
-    "src/archive/opening/OpenArchive.cpp": "5e38a3e10cadf14d649bffb4dbd9fc5e3c9d3ef48340ecf6f0d8ee02b8110a53",
+    "src/archive/opening/OpenArchive.cpp": "bbf3043c79fa6a79d6adbcd552b5b5ccbf991b20a605d84e2d6159bfe3c706a4",
     "src/archive/opening/OpenArchive.h": "ce7668100d9423146eeff4581a56f3e2384595a4276741d8549ae086ee9f44a4",
     "src/archive/operations/SortUtils.cpp": "495064ae09943dd7397ab7eb127c9272b9fa721e27232ce02858d600c19eb4e7",
     "src/platform/temp/TempFiles.cpp": "d43ad2e7f09c00fd6a5a52596c5418ce1f3a27a999f76a69983cb8d8e554edd9",
@@ -2948,7 +2946,7 @@
     "src/filemanager/providers/RootFolder.h": "7869159255362d59784ed02377bed447e4f9b7ca80b2a105fb2ce1ba6eaaca89",
     "src/settings/SettingsPage.cpp": "261dc95f409b6618bab2d429ccfa551a2eb26f2bf6086e50897aa996194358ae",
     "src/settings/SettingsPage.h": "1978a7e9072b6838e52c3d1802188b30659ff598e06bf61bbf825cf62e3f2722",
-    "src/filemanager/SplitUtils.cpp": "cb71ec23c923d4c0c1cc2375d07a30bd0b8e76ada3952a0908edf0bdca2c5e7c",
+    "src/filemanager/SplitUtils.cpp": "1494ce674bba780aeda1617d94ab900d859ef9a650d58acadaea6a79a26b3382",
     "src/filemanager/SplitUtils.h": "39c2275f3084417a7293dc2bd5f35d3e80d79a7592d253cc8caf6e37f0ef9313",
     "src/filemanager/SysIconUtils.cpp": "87a1e4d3b16bf2e2c17a5ab3ddddd56cf3bc7da3cda69a1dfb27ffe21d85af75",
     "src/filemanager/SysIconUtils.h": "28f900a2ff611c2aa37d8e40bea73d25c3b48e1c4ab73cc4f1ee88b560a67d9b",
@@ -2993,15 +2991,15 @@
     "src/fileops/native/FileName.cpp": "fbbd1054ba9615f5b8b6e7cd06ba98975be1dd0aaab2f65934dd786e69d34637",
     "src/platform/shell/Shell.cpp": "02c02824e11890c6b7e2d34cda4238b632b2762ef129ee3c67db8cfcb03f3b31",
     "src/platform/shell/Shell.h": "ebf22381e295a162cbfb357aa9d9eefbae4ecf19fbecbb595e57513d3c6b57f7",
-    "src/formats/cpio/CpioHandler.cpp": "1a19e6e0041f4d369f7f6b7771138131f6cf7dda3047f2747adbadcc4427c511",
-    "src/formats/iso/IsoHandler.cpp": "d0c5de80890064825409ef070ab568c04f5016604867571564c46e74d486acc4",
+    "src/formats/cpio/CpioHandler.cpp": "9b9b19953f0e4c24b44335a3fdac72a2a24d24b300a0a8594bc4b1cb63ebe814",
+    "src/formats/iso/IsoHandler.cpp": "82df0acdc8bcef7aaeb86b134a5e3d4eb7eccbb4e80ecd2581b8bea3adf57a04",
     "src/formats/iso/IsoHandler.h": "089cf7344b7c7e430307d337431f102d2b58aee7c637bfd7d4eda962dc272e24",
     "src/formats/iso/IsoIn.cpp": "ba6c9742861a002dc29a8946e9da6d63b7887f65699227b2cf373c077cb73ca1",
     "src/formats/iso/IsoIn.h": "4777559ff21f8eda739e421b18724e17efc590d1f736e8bb2cd533e3018e6ae4",
     "src/formats/iso/IsoItem.h": "7ba40806aa105e73df160b82f11bb42ac53e07dd9459c61635b8cccf67b7dee5",
     "src/formats/iso/IsoRegister.cpp": "d7f4bd1fbf3c519f81671aadccd8a94358b8474da68ec82cea0e7038a377eb91",
-    "src/formats/squashfs/SquashfsHandler.cpp": "81641fe98d2b40a491f47a581106b93dd231c8e190aeb42ce3f68f97dd9f41be",
-    "src/formats/udf/UdfHandler.cpp": "200edffea56b57f118d4992c4ead6535dce3bc4823b9432ab078bda9428b17e2",
+    "src/formats/squashfs/SquashfsHandler.cpp": "1ad48cd822fcceecab07d0dd8728264e627e3730f71b72310645e07f2af58876",
+    "src/formats/udf/UdfHandler.cpp": "8e1633b9090b345aa884cb41fcd728c725179aacb8365b6301f8fc82204593a7",
     "src/formats/udf/UdfIn.cpp": "b7f7b4f785af15f029d76a5b07658d36011ccaa05141dab75989237adf2b999b",
     "src/formats/udf/UdfIn.h": "0fc9b9d696ff8ae055c1af35441528397cf477af130d907caee3a021eb5ffd44",
     "third_party/7zip/.gitattributes": "be71911b0aa2feae73dd30915ad2f5616f2a3aeb7a0b4f2b0d2b48de0697cfba",
@@ -3107,7 +3105,7 @@
     "third_party/7zip/C/var_gcc_arm64.mak": "92a6aad137fef8f42fb83c53b0e1d0704013855a1b8ac62737478ba401ac9bd4",
     "third_party/7zip/C/var_gcc_x64.mak": "656c77122714202f72a100b8518026d80061592fda6839dfec73fe623f35a8fe",
     "third_party/7zip/C/var_gcc_x86.mak": "9e9ff9b5a5f48850f69b3c12a29a3b2574b7e1bd01dfdba5500761a8e3717631",
-    "third_party/7zip/C/var_mac_arm64.mak": "d7f1415be6dbd3d6c4f1481eac4ef30c1fbb038ee5d2d85052500792cf0b8685",
+    "third_party/7zip/C/var_mac_arm64.mak": "f157a94a662a40bb59c31f5ed78b47d84ca67e69b59d7606b9167dc85c9041c1",
     "third_party/7zip/C/var_mac_x64.mak": "1ca7578046ac4ffd3a47e4e840b95c1351b0c84a89be8ca700d99df6cb7bfaa0",
     "third_party/7zip/C/warn_clang.mak": "3ef3a5b41177df142a196767fe35518d206f152762a6e50cad2c588adbbdc38b",
     "third_party/7zip/C/warn_clang_mac.mak": "1f9859c1af33fc57cc74d0c67dc98b4b74ed73c41d2bb523550578ceffd3d24c",
@@ -3141,47 +3139,47 @@
     "third_party/7zip/CPP/7zip/Archive/7z/7zRegister.cpp": "1f15f44a16ca3dbed01edc21c2b105296f5e4684a238b7c187ec5e486de9fe8f",
     "third_party/7zip/CPP/7zip/Archive/7z/7zSpecStream.cpp": "eb136cde35a623be7c75264f6fabfb926c164a74e1cf1b4478ef5cca4a5a03e3",
     "third_party/7zip/CPP/7zip/Archive/7z/7zSpecStream.h": "4a7de7ee551b924238656c7071b5254e9ae43becbeb80d01111a7d1cd40da622",
-    "third_party/7zip/CPP/7zip/Archive/7z/7zUpdate.cpp": "d8c7a91e9841fd7abbe17e2735398ce8c5a60e4807d63ec5eb313dfc0cb4daab",
+    "third_party/7zip/CPP/7zip/Archive/7z/7zUpdate.cpp": "4e6d1dbe0b8a44056b497c7afaaceb91231d0258b5f39f446a280e732fb6a83a",
     "third_party/7zip/CPP/7zip/Archive/7z/7zUpdate.h": "149a69d6953082ebce7593aafe3a67aa70a632f3cae8a1c3b5e9c96c021da75c",
     "third_party/7zip/CPP/7zip/Archive/7z/StdAfx.cpp": "155da93b09a3f105855419c4932d28dfac0cbeb06c8a942ec2e07ff8b815d6a6",
     "third_party/7zip/CPP/7zip/Archive/7z/StdAfx.h": "8de56d2017656281b63e053f17df368de1d0b64a5bd67207e4500fbabe5c3aab",
     "third_party/7zip/CPP/7zip/Archive/7z/makefile": "83ed039489429e722dc2b3e513f0bba1a2c5f36b8cc89abb96261e1607dd3e44",
     "third_party/7zip/CPP/7zip/Archive/7z/resource.rc": "446f21d760479e2ec8c58245866633967c3f801e1cfeb320c5cbc059dc28a328",
-    "third_party/7zip/CPP/7zip/Archive/ArHandler.cpp": "c2e3af21d131ff6d7e90465dca6a7d324cd15a4984742208414125cf69f95f77",
+    "third_party/7zip/CPP/7zip/Archive/ArHandler.cpp": "1f652d41d658a1a9c768bc41a34c3454fc5e1f85313c6201e2fca7fd3815e030",
     "third_party/7zip/CPP/7zip/Archive/Archive.def": "1d5d39d52b349ff6283d431b84a4e052e5b64286309026b03039b85b04701613",
     "third_party/7zip/CPP/7zip/Archive/Archive2.def": "ccc6522b042a880d25eab65c9f2344393cfbd8aad57d7e0251b44ba425e043d2",
-    "third_party/7zip/CPP/7zip/Archive/ArjHandler.cpp": "a4be718133f165e3f6dac5aad2dea91b006335226cd3befcfda8c56293d453d8",
+    "third_party/7zip/CPP/7zip/Archive/ArjHandler.cpp": "524e8c340ba0c2091a31fdde0621d638ad7a5c230962d68afeedcd606b346eed",
     "third_party/7zip/CPP/7zip/Archive/AvbHandler.cpp": "a49af2e86ec6356f7f3fd57f02525bb0b36211975ec5a865c9ada81ad272f9aa",
     "third_party/7zip/CPP/7zip/Archive/Cab/CabBlockInStream.cpp": "6accf817131fdeca3dcd186f1aff85887e43b79a9d892b4eb3fb69420ce4fa95",
     "third_party/7zip/CPP/7zip/Archive/Cab/CabBlockInStream.h": "07913c71480e7ca8b63b1940c3d901b1168441463db0ecd992dab8948e3829df",
-    "third_party/7zip/CPP/7zip/Archive/Cab/CabHandler.cpp": "d076ea5bed764affe9c9f31b83d047c8afff6bc7e899b5623909acef640ba100",
+    "third_party/7zip/CPP/7zip/Archive/Cab/CabHandler.cpp": "16836e6d4a4be139c39d7baa52a02d434c16f5d3b302b145ccd92295b2ae857d",
     "third_party/7zip/CPP/7zip/Archive/Cab/CabHandler.h": "a56de7818d3c2da669bedffbf077eb4f55dc01ff5a28e848f8fad97957353651",
     "third_party/7zip/CPP/7zip/Archive/Cab/CabHeader.cpp": "367c7486a226b265d479580c70f9f737153582a082a672d475ca893923802169",
     "third_party/7zip/CPP/7zip/Archive/Cab/CabHeader.h": "42c4202ef2310dac3f678fd0e87cf720d3ae6408a60b8c91e92792f817c81635",
-    "third_party/7zip/CPP/7zip/Archive/Cab/CabIn.cpp": "6a2eb03a33ef239c541914da91887e95eeddf724b5b6a86774e974410494cd75",
-    "third_party/7zip/CPP/7zip/Archive/Cab/CabIn.h": "b9d0ea1059cbda21da89210bf88d0c50985e727c1b8b3ce48c59d0f783bb5f1c",
-    "third_party/7zip/CPP/7zip/Archive/Cab/CabItem.h": "a97d6ae2c6536ec30b75ceea04b67cbf46517c207618dd6c321ddd658b386790",
-    "third_party/7zip/CPP/7zip/Archive/Cab/CabRegister.cpp": "7be6f1e8551a5e59b3c06e707cbe960b79cb43c4ee439c9b138d0b50998ca3c9",
+    "third_party/7zip/CPP/7zip/Archive/Cab/CabIn.cpp": "ff4b9cd9f3aa75e34ef99505f067638b782fa31b60d3dda4233e4f01124ee2ae",
+    "third_party/7zip/CPP/7zip/Archive/Cab/CabIn.h": "80994be247f67fffa7af1cde78b6aa0afd58b1b1b1fa28292b9a13f6324df9e9",
+    "third_party/7zip/CPP/7zip/Archive/Cab/CabItem.h": "fe4c5aa96d9b2487ea902d703395c60e8f30a506620fd3c9be5ea4ed3968cce0",
+    "third_party/7zip/CPP/7zip/Archive/Cab/CabRegister.cpp": "ff78865463bc2d291b38239570df39bcd0f613653ba0f093461cfcac2d74fcd0",
     "third_party/7zip/CPP/7zip/Archive/Cab/StdAfx.h": "8de56d2017656281b63e053f17df368de1d0b64a5bd67207e4500fbabe5c3aab",
-    "third_party/7zip/CPP/7zip/Archive/Chm/ChmHandler.cpp": "81314a3a66716efa052e5e798dc9f2780ffb554c05fffb20170800f3c651f13d",
+    "third_party/7zip/CPP/7zip/Archive/Chm/ChmHandler.cpp": "c39323da10cdc7a6f97a1f09945d496b00227641a60a9338d460df0c9fdb44aa",
     "third_party/7zip/CPP/7zip/Archive/Chm/ChmHandler.h": "224d7e83df19af23f2b504274a6dae9e1884fdeff1b13aacd4ae2f4c64c08c22",
     "third_party/7zip/CPP/7zip/Archive/Chm/ChmIn.cpp": "ea332fe7539f736c92bc70c446a475eb9ce6d501afbfb18dc116ab919ea8a597",
     "third_party/7zip/CPP/7zip/Archive/Chm/ChmIn.h": "794b3b6414e02b316e3bd93e1e0a78fcca4d95244181ee69ed7ee4e3db613b15",
     "third_party/7zip/CPP/7zip/Archive/Chm/StdAfx.h": "8de56d2017656281b63e053f17df368de1d0b64a5bd67207e4500fbabe5c3aab",
-    "third_party/7zip/CPP/7zip/Archive/ComHandler.cpp": "5a2871b0f441752b6e83a641e5a2b815efd21f0c8214c7d6cf4449a9be46e7fe",
+    "third_party/7zip/CPP/7zip/Archive/ComHandler.cpp": "492a247db81cb04ff483aa0647fef0b63360b064d6df5fad4ef6db4fcb6cd6b1",
     "third_party/7zip/CPP/7zip/Archive/Common/CoderMixer2.cpp": "042af03c76506eb0b5c4590ef42fdf64eff078b6b5af27113708a89c63eb4f0d",
     "third_party/7zip/CPP/7zip/Archive/Common/CoderMixer2.h": "1ec35380a28fe0cc8d525c9f2db2fc0f97e4595a76946fd4fa4ab4a37e899e20",
-    "third_party/7zip/CPP/7zip/Archive/Common/MultiStream.cpp": "a3b5748ec51c57b9b89f1b64a86fb08137f13a1d19795203130ffb51ff5de09f",
-    "third_party/7zip/CPP/7zip/Archive/Common/MultiStream.h": "e27048d36dd0884e1ec4a4701413e7819c3a3a21d2d55958dd956d4c8a79441b",
+    "third_party/7zip/CPP/7zip/Archive/Common/MultiStream.cpp": "1cda0f009bc288a050e788e03ddbf33ad5ce0e448d6163684a09d21941c31a30",
+    "third_party/7zip/CPP/7zip/Archive/Common/MultiStream.h": "386205840d1b01b9b10472f46c7edb6dd8abbab14790f527932d9ff99c61f14d",
     "third_party/7zip/CPP/7zip/Archive/Common/OutStreamWithSha1.cpp": "607994b3dc161008ab40beb70e36353351b81b09a2371bd4fe0a9725d7bba897",
     "third_party/7zip/CPP/7zip/Archive/Common/OutStreamWithSha1.h": "018dc6c333ad5d92545049e8c0b83108cb2a9bae1e45667d39ed42cbbe5fe68b",
-    "third_party/7zip/CPP/7zip/Archive/CramfsHandler.cpp": "fe7094c8edb5edeb4e1494665e9da72de49fe26f489cea9880dcd95933c877be",
+    "third_party/7zip/CPP/7zip/Archive/CramfsHandler.cpp": "f05e45da7da6274cca46d49ed792e646e4c5b6104c86fdcba7354c378bb36790",
     "third_party/7zip/CPP/7zip/Archive/DeflateProps.cpp": "1badd278d4864d75152a7d89a97feaf6005b1e412281d6c017113bcbd501e5f3",
     "third_party/7zip/CPP/7zip/Archive/DeflateProps.h": "50f685834d77454e17cca08cca9dc4ff4d56e9006e820d9638c502c4b35d2e65",
     "third_party/7zip/CPP/7zip/Archive/DllExports.cpp": "57192d5194c370ae5a7753285460a492fc81c465f759cc44e9091fd02f7fb751",
     "third_party/7zip/CPP/7zip/Archive/DllExports2.cpp": "49c007333470599cd50912bb9f5c18a2bc18598aab8cc7c8daa860f40df2ff1d",
-    "third_party/7zip/CPP/7zip/Archive/DmgHandler.cpp": "62ba133aef4962c0a624ac05b689d45a78562c395a3151db2e077340073b63fb",
-    "third_party/7zip/CPP/7zip/Archive/FlvHandler.cpp": "ae273f375e1a290bdd65cc451a23ac7f4bb0dad6128ed6d2756609755e332197",
+    "third_party/7zip/CPP/7zip/Archive/DmgHandler.cpp": "73b129461630c8d06907def8c3df470d5c60426596a0de2c77b17dd7cbbdbb52",
+    "third_party/7zip/CPP/7zip/Archive/FlvHandler.cpp": "00e7b8b78a50d876fdc689de2e4c4d4f30ff537ae748f6fc5fa2dcd1cfb80766",
     "third_party/7zip/CPP/7zip/Archive/Icons/7z.ico": "d9e63318dc7a95f76807cc2c181218479f05d5c13fabe418a0facdb294830c26",
     "third_party/7zip/CPP/7zip/Archive/Icons/apfs.ico": "94663045584aec51da1fe1b4619da8e25462843c2002453e7f08cc089c3c65e4",
     "third_party/7zip/CPP/7zip/Archive/Icons/arj.ico": "748c5beb9915ebd1d5998059d8482f0312cf02356df891150b033d1c2df08273",
@@ -3209,28 +3207,27 @@
     "third_party/7zip/CPP/7zip/Archive/Icons/z.ico": "90f2afce5a70300caf0417332d885d18ea6c4a98f20c3b3be4c75e3baf2ff04b",
     "third_party/7zip/CPP/7zip/Archive/Icons/zip.ico": "17e09af2789dd1993c6009a2afb393628046acdfe01b54251bfde9ec5c62349c",
     "third_party/7zip/CPP/7zip/Archive/Icons/zst.ico": "ba19088dce3decb495670edc879d46a5cdbcb5ccb11e7498b5021fef4afdeb00",
-    "third_party/7zip/CPP/7zip/Archive/LpHandler.cpp": "cb4ee9075a027b72cd4e6f1d65e2f111604c4cf592a487477dcbdd3ccb49b724",
+    "third_party/7zip/CPP/7zip/Archive/LpHandler.cpp": "f58e485fc11c3c0a20e6ed3eca632231da60d4f216adec06f08a8ca34cc2b037",
     "third_party/7zip/CPP/7zip/Archive/LvmHandler.cpp": "48fb8dcac16ed245571f27c226de2040ca026c4bf659fa934bf3ab3e4f6460de",
-    "third_party/7zip/CPP/7zip/Archive/LzhHandler.cpp": "d71aa5de7943854cdc4607ccd88d6c9b3e4f5829096c0f817fba648b363b13bb",
-    "third_party/7zip/CPP/7zip/Archive/MachoHandler.cpp": "2ca62a765170eb6a08e71bf2198574a67e7f5280428477ee9eb6374f12eb8b42",
-    "third_party/7zip/CPP/7zip/Archive/MslzHandler.cpp": "e1e8948568a59ce7d176aac8d91021a535eff57db92c9367bc0992068091e790",
+    "third_party/7zip/CPP/7zip/Archive/LzhHandler.cpp": "659d9f58fc14a02a8d9cb3918f9b5ea3b144e32825a091dfb7bd23add7fb4502",
+    "third_party/7zip/CPP/7zip/Archive/MachoHandler.cpp": "7123f1273a67f573b99ad7a39bf953916a19d9f8ad0f7f090b400adcef5c7d46",
+    "third_party/7zip/CPP/7zip/Archive/MslzHandler.cpp": "01969d24db1b72748c5f02753d0d5c9e9736d00e58bf45b5407246618b575437",
     "third_party/7zip/CPP/7zip/Archive/MubHandler.cpp": "7debc0407c4c2f37299770e8a90cb6e17f8c2a4e79773265b1cacce32469fd66",
     "third_party/7zip/CPP/7zip/Archive/Nsis/NsisDecode.cpp": "85627d9d1d29f4b21ca80099341ceac55d0af08dde6eaad2ad2e3914bff1e9d5",
     "third_party/7zip/CPP/7zip/Archive/Nsis/NsisDecode.h": "39f2aef065fb1324de5ce647ebcebd7ad1c54985359f4f3c207e523e682552e3",
-    "third_party/7zip/CPP/7zip/Archive/Nsis/NsisHandler.cpp": "d65b8117eb2e7ec3216d1d68eff1a94f849b430f7bd3ae80aa45ad1eed476fa8",
+    "third_party/7zip/CPP/7zip/Archive/Nsis/NsisHandler.cpp": "a0994224b6bab3d89c17ea83c4d3530db7dd922aea44f6aa5cfb53d629a4d000",
     "third_party/7zip/CPP/7zip/Archive/Nsis/NsisHandler.h": "d2700632f5ebd48731ed942bf4c7ea2d30beac836ee303f23b4ea9a1356308e8",
     "third_party/7zip/CPP/7zip/Archive/Nsis/NsisIn.cpp": "7ceec1aa319ba4f9402ec2b5543d2b8f3d545aee24fa914b955ff847c2a3b6c5",
     "third_party/7zip/CPP/7zip/Archive/Nsis/NsisIn.h": "ccfc84d60808dd24d34544f8118d7ea5d1d43dc2c304a245282a01837b47bf45",
     "third_party/7zip/CPP/7zip/Archive/Nsis/NsisRegister.cpp": "9d161f8cb66714a20c44de7025cca7df3294db1ebc27f4f21498e88cccdda974",
     "third_party/7zip/CPP/7zip/Archive/Nsis/StdAfx.h": "8de56d2017656281b63e053f17df368de1d0b64a5bd67207e4500fbabe5c3aab",
-    "third_party/7zip/CPP/7zip/Archive/PpmdHandler.cpp": "dcd986ccf07935b2c1babd86a1437ebed62739f567b223154bbc890dcde0fe8d",
-    "third_party/7zip/CPP/7zip/Archive/Rar/RarHandler.cpp": "1cbb710d24800798829cd90532e744b7cc4f7245e1fcbeba974f7f3a5f23960a",
+    "third_party/7zip/CPP/7zip/Archive/PpmdHandler.cpp": "3de8417ffb2bd9223221c7f04bd95606061cafdb120fed0de1c5a5f50ac13bbd",
+    "third_party/7zip/CPP/7zip/Archive/Rar/RarHandler.cpp": "433c2c9ad21b30aa90651d103cc2e231f6489f3bc3ee62e5696f90b46bd77aae",
     "third_party/7zip/CPP/7zip/Archive/Rar/RarHandler.h": "93cc04add13655a5b5e2b38135cc663feea10a748d6b2ab8f4cc78afc788fd3e",
     "third_party/7zip/CPP/7zip/Archive/Rar/RarItem.h": "0c0b7a38f12b479194a0bc31bc4c7d999b2c60d20e19fe9dec15b9a801ab7056",
     "third_party/7zip/CPP/7zip/Archive/Rar/StdAfx.cpp": "155da93b09a3f105855419c4932d28dfac0cbeb06c8a942ec2e07ff8b815d6a6",
     "third_party/7zip/CPP/7zip/Archive/RpmHandler.cpp": "b124b4bb9ab3e97349e1475dba896236503bd91587000777c9566d8aa78db7c2",
     "third_party/7zip/CPP/7zip/Archive/SparseHandler.cpp": "cd87ef059de4be978dc6009910f7bcc913019ccad430d3a0738f1f6f2be5148c",
-    "third_party/7zip/CPP/7zip/Archive/SplitHandler.cpp": "7bb608a282c5b19e247e1899212ce1c610e25fe07f9b714c35ce6c2587f3e752",
     "third_party/7zip/CPP/7zip/Archive/SwfHandler.cpp": "96abf0a4a22c576e1950ba90efca39927dc335fbf124c3917639e2b2c9b3a7a4",
     "third_party/7zip/CPP/7zip/Archive/Tar/StdAfx.h": "8de56d2017656281b63e053f17df368de1d0b64a5bd67207e4500fbabe5c3aab",
     "third_party/7zip/CPP/7zip/Archive/Tar/TarHandlerOut.cpp": "44213e24aca241bd6d6476405a9c5ff3448a3ee7ce5d3c4b4731ce1bf47da2be",
@@ -3240,17 +3237,17 @@
     "third_party/7zip/CPP/7zip/Archive/Tar/TarOut.cpp": "cc4023056a3be2a993fa039aee4d4a0e79e2db3ac1dbebc585c46f3092aeaa99",
     "third_party/7zip/CPP/7zip/Archive/Tar/TarOut.h": "656cc44a74e610a72a0eef77cfdffd28a4ebc1d90ef23f2f59f4ad1c6b98529c",
     "third_party/7zip/CPP/7zip/Archive/Tar/TarRegister.cpp": "0fcd91cc5e70d4ae28da1afea3b9ad76bcf02fd71bdad91f3aaa877d7708b7e5",
-    "third_party/7zip/CPP/7zip/Archive/Tar/TarUpdate.cpp": "72bd9bf86f639cbb50bd316e856e8a358ae5a290533f13feaa0fdba032305f25",
+    "third_party/7zip/CPP/7zip/Archive/Tar/TarUpdate.cpp": "fa2236355224f5486d55ff818ac9a615d1d5ce7b114d6ef7bc21b2d108150bd6",
     "third_party/7zip/CPP/7zip/Archive/Tar/TarUpdate.h": "ea6aa6c77b8460f42ce052d0f411d90587806145240f9485e08b478d9ae54c8d",
     "third_party/7zip/CPP/7zip/Archive/VdiHandler.cpp": "14053ac9a95d3e5059b9d8534e56823905bb9b45a22f739d6afaeefc582703ac",
     "third_party/7zip/CPP/7zip/Archive/VhdHandler.cpp": "3afce73de3ab0a5bd0a5e64eef5f1e7de6292c5b1b6cd9b287927de34fda9b47",
     "third_party/7zip/CPP/7zip/Archive/VmdkHandler.cpp": "926eee6f38f4500abc7277e64ee3f7935ae3af4338d61fa268f412105183400d",
     "third_party/7zip/CPP/7zip/Archive/Wim/StdAfx.h": "8de56d2017656281b63e053f17df368de1d0b64a5bd67207e4500fbabe5c3aab",
-    "third_party/7zip/CPP/7zip/Archive/Wim/WimHandler.cpp": "9d6a1afe5490d8ea125d924ce013cddbe3a6c32ab80f34f346ef156bb4272708",
+    "third_party/7zip/CPP/7zip/Archive/Wim/WimHandler.cpp": "0ffed9a8b36b7dd338ff18accbca406c11a48176d85400955f74f811246933c6",
     "third_party/7zip/CPP/7zip/Archive/Wim/WimHandler.h": "50eac2a0c3fa30cfc4371526fbab513b6aa5247262e183a28ee08bd443fed7c9",
-    "third_party/7zip/CPP/7zip/Archive/Wim/WimHandlerOut.cpp": "994cf007f01dde77a764d703f250155644f4a13ea7dd91823873599caa8f20d8",
-    "third_party/7zip/CPP/7zip/Archive/Wim/WimIn.cpp": "5647b728d012656f1ebbb8d62fe464093301f0cc898c0c5e2d37fc7cd055a843",
-    "third_party/7zip/CPP/7zip/Archive/Wim/WimIn.h": "a2bbddfc46639bc0d359f6cb5c51be4def2efce41cf235fec9fde09d3735012b",
+    "third_party/7zip/CPP/7zip/Archive/Wim/WimHandlerOut.cpp": "5dcbc0e57029c48eefed4ad55dab4dfb841b728e6d4f67861fa41d1e2f006698",
+    "third_party/7zip/CPP/7zip/Archive/Wim/WimIn.cpp": "d3d693adf50a817a1986166b3b434dd141f1a7a09b7450a5a38baebe2461ff83",
+    "third_party/7zip/CPP/7zip/Archive/Wim/WimIn.h": "87e3b1a15fc90f69bc7554752cd2729d5b6821868bfee76058e7bcc4b39edf01",
     "third_party/7zip/CPP/7zip/Archive/Wim/WimRegister.cpp": "28e740f713d03823acd2951933c819bb272d6218d89a8bdec605304b475f721d",
     "third_party/7zip/CPP/7zip/Archive/XarHandler.cpp": "82e01081ad8419f8d5970bad955237a3f18367805735b947894ac41a67afd362",
     "third_party/7zip/CPP/7zip/Archive/XzHandler.h": "2cbd6f5d79044ac697ca26618a1470ba4e6db1a688e37f0a85a015a9e7c0204e",
@@ -3394,14 +3391,14 @@
     "third_party/7zip/CPP/7zip/Compress/PpmdEncoder.cpp": "1bf9955b258590419de6d6b1a7a28821c0c9e4ebeb652d7c5400e1ecefc00ab0",
     "third_party/7zip/CPP/7zip/Compress/PpmdEncoder.h": "9ae5a9c6341b8507a9406f532b28714342decf015dfb1e26b679c949a20f0c53",
     "third_party/7zip/CPP/7zip/Compress/PpmdRegister.cpp": "bb5bbfd2369f6a12b2d7adca0366dee3da434891332d5e72ffcde34911282c39",
-    "third_party/7zip/CPP/7zip/Compress/QuantumDecoder.cpp": "251b7eab4bcbb76d9e99aab35cece2f6871f6e6a191a28ea1009b113a4908e4a",
-    "third_party/7zip/CPP/7zip/Compress/QuantumDecoder.h": "526b72ea11c65c2df35cb34b5e3bd1611fb58b604cfa9ad1bf29ad8b8362fcef",
+    "third_party/7zip/CPP/7zip/Compress/QuantumDecoder.cpp": "ea87a4a164bc678d28c386e5c5c51f373a3aa0b361e13503e3677ce2e70c347a",
+    "third_party/7zip/CPP/7zip/Compress/QuantumDecoder.h": "d0647c166679bb7edda1960735f2f3b459c42d9f07fd265ee793f71701fa3ab1",
     "third_party/7zip/CPP/7zip/Compress/Rar1Decoder.cpp": "17728bf83bd61d4bc8c54b2cc13416dfbfccd5c254205e115e43550f9b93c7c3",
     "third_party/7zip/CPP/7zip/Compress/Rar1Decoder.h": "685cdc1cad7035d509b0f741f78a4d10279ee7ba9177026324ada891f68abdb7",
     "third_party/7zip/CPP/7zip/Compress/Rar2Decoder.cpp": "9139119359db432d4b80a9230ac6f5bb02a67d2b520edc2a8f59645a15a0b4bf",
     "third_party/7zip/CPP/7zip/Compress/Rar2Decoder.h": "1c8e94b3a8e96fbd93a91ece15f98310fbc89e91fbce72cd6e69390868ad7bd5",
-    "third_party/7zip/CPP/7zip/Compress/Rar3Decoder.cpp": "7644910e191782dcfa790a2402ff8c27a6af545dfddc241070b80757aab830f0",
-    "third_party/7zip/CPP/7zip/Compress/Rar3Decoder.h": "2cdec8151cc4399826562b9e5fce261f9ce1a16f15e8ba9f2299aaf7889785e5",
+    "third_party/7zip/CPP/7zip/Compress/Rar3Decoder.cpp": "fee600a4b359a12fc38a4a95f057d075a5f34a1eea9ba545915de9049d006d96",
+    "third_party/7zip/CPP/7zip/Compress/Rar3Decoder.h": "0fa7330795ff6a1faddcf9fbe53497d7c6fb57c3c4111e36856c46f08c8b6086",
     "third_party/7zip/CPP/7zip/Compress/Rar3Vm.cpp": "f885647a09281832fb28c8d2332ff43c95def34463b31381a6984df03d177599",
     "third_party/7zip/CPP/7zip/Compress/Rar3Vm.h": "af549329c5fa5fd7911a9fa1acafa59885900f3084dfbfcc7b226e0c13cc3470",
     "third_party/7zip/CPP/7zip/Compress/XpressDecoder.cpp": "64d77643cebd668a7a4589a28e71ec55f55d7104fa31b3ba1d6d9827583e7e29",
@@ -3509,7 +3506,7 @@
     "third_party/7zip/CPP/7zip/UI/FileManager/EditDialogRes.h": "00ceb4c31479348f31c0d8df5ec651f54db3072444eea485947c1f59749c1666",
     "third_party/7zip/CPP/7zip/UI/FileManager/EditPage.rc": "d0fe0923b83feb3c4bb85fab62236fa3c299b465918793b2a25334e17a63fa28",
     "third_party/7zip/CPP/7zip/UI/FileManager/EditPage2.rc": "5237fa4eeb458e944fa3f0afcb55d92bd307708233970cebe7f702ec82794ac6",
-    "third_party/7zip/CPP/7zip/UI/FileManager/FM.dsp": "a6046758e37219764e8d42c153dae5aeb5c47ed0cb084f8af950bc201454f789",
+    "third_party/7zip/CPP/7zip/UI/FileManager/FM.dsp": "6abf5fff3e872c28a794775e68a0f29f6bf23c06f778c324f667877e9629701f",
     "third_party/7zip/CPP/7zip/UI/FileManager/FM.dsw": "ccb8ee866d8c8a0943ef49e4e09d6815602e0db47bb747f0510ac4a5866675e1",
     "third_party/7zip/CPP/7zip/UI/FileManager/FM.mak": "25fa867d413fdd54d485f145aeecaca5822694117b478e13244a4f78209af9fc",
     "third_party/7zip/CPP/7zip/UI/FileManager/FoldersPage.rc": "8a6c354d6db6cc9ab7f54751ccda6521969c85315421c7487751e568803677b2",
@@ -3571,7 +3568,7 @@
     "third_party/7zip/CPP/7zip/var_gcc_arm64.mak": "92a6aad137fef8f42fb83c53b0e1d0704013855a1b8ac62737478ba401ac9bd4",
     "third_party/7zip/CPP/7zip/var_gcc_x64.mak": "2cc58ff6b923d1342ba64c36033a210e6b19e18e32233eb4b9b11684cd3334ee",
     "third_party/7zip/CPP/7zip/var_gcc_x86.mak": "9e9ff9b5a5f48850f69b3c12a29a3b2574b7e1bd01dfdba5500761a8e3717631",
-    "third_party/7zip/CPP/7zip/var_mac_arm64.mak": "d7f1415be6dbd3d6c4f1481eac4ef30c1fbb038ee5d2d85052500792cf0b8685",
+    "third_party/7zip/CPP/7zip/var_mac_arm64.mak": "f157a94a662a40bb59c31f5ed78b47d84ca67e69b59d7606b9167dc85c9041c1",
     "third_party/7zip/CPP/7zip/var_mac_x64.mak": "1ca7578046ac4ffd3a47e4e840b95c1351b0c84a89be8ca700d99df6cb7bfaa0",
     "third_party/7zip/CPP/7zip/warn_clang.mak": "0d49523be40976c2a80775063c34fbf2a373abf9036a26de14370a018ee85b42",
     "third_party/7zip/CPP/7zip/warn_clang_mac.mak": "5c8c0f01da6fd33b8532929466dbf6bbfacd53b41c86642003752bb644a320a3",
@@ -3620,14 +3617,14 @@
     "third_party/7zip/DOC/7zC.txt": "61533070dff0a89f0755324b9973f00311af3ecf84ce607358cc42757b5e0188",
     "third_party/7zip/DOC/7zFormat.txt": "c5aba210bcc35e0506fa06bed771cf1807cbd0098dad8916b3b65ae819f5b077",
     "third_party/7zip/DOC/7zip.hhp": "320dc27688f51093053973042efe9f8039bfc9311fc5d94b0c2889a7337ee30a",
-    "third_party/7zip/DOC/7zip.wxs": "605b71dda66e4abe44a38a667822ac8c662686cabe69ee47c4a959a5333db6f2",
+    "third_party/7zip/DOC/7zip.wxs": "124846093a3952a978df7cbda00ff28dc312a92854eb5100f6b4f8e399054bbe",
     "third_party/7zip/DOC/Methods.txt": "d86eabea38c824768265e4e1d9fe9287abe752dd458b644952a9d460f9f87d46",
     "third_party/7zip/DOC/lzma.txt": "763541aabe15a9ce043c5c8d7520ee799d0079ffb1c270838ac9ef08c0b26106",
-    "third_party/7zip/DOC/readme.txt": "fc12257598718103c65b992bd14164b49229dd62dec61cde22a55f84e0f74d5d",
-    "third_party/7zip/DOC/src-history.txt": "173e3472ba08daae508ad781de3c594a3d95506ced4ea6d3bfb6915498803249",
+    "third_party/7zip/DOC/readme.txt": "8bb4770191dd311ef3c582686cfe3acdf9473ac095a8e61eb0410880b58c921b",
+    "third_party/7zip/DOC/src-history.txt": "656dbbdc32905262cf673f7cff94b3a0721afd03c990f649e73cd98279b8e945",
     "third_party/7zip/DOC/unRarLicense.txt": "17bd9fa4399092c777536fff045b41df76ec9d2ac4c9b8e7345d3b8b6ccc7976",
     "third_party/7zip/README.md": "dd529c84b78447652149940adaec231da0dc60316a8a149b45eff6dd3b1abaf5",
-    "src/formats/apfs/ApfsHandler.cpp": "8d8398938f5ec33bc7e89fd88c9ec210e7baa31327e2b4ea379a6066ec3264cf"
+    "src/formats/apfs/ApfsHandler.cpp": "945e1db7f73be5b0dd63086ca7dbe3166722ab5562d9b25e4e3b000f26173afb"
   },
   "runtime_format_sources": [
     "src/formats/ext/ExtHeader.cpp",
@@ -4183,6 +4180,7 @@
     }
   },
   "origins": {
+    "src/formats/split/SplitHandler.cpp": "CPP/7zip/Archive/SplitHandler.cpp",
     "src/platform/cpu/CpuArch.h": "C/CpuArch.h",
     "src/platform/loader/DllSecur.c": "C/DllSecur.c",
     "src/codecs/lzma/LzFindOpt.c": "C/LzFindOpt.c",
@@ -4743,7 +4741,6 @@
     "third_party/7zip/CPP/7zip/Archive/Rar/StdAfx.h": "CPP/7zip/Archive/Rar/StdAfx.h",
     "third_party/7zip/CPP/7zip/Archive/RpmHandler.cpp": "CPP/7zip/Archive/RpmHandler.cpp",
     "third_party/7zip/CPP/7zip/Archive/SparseHandler.cpp": "CPP/7zip/Archive/SparseHandler.cpp",
-    "third_party/7zip/CPP/7zip/Archive/SplitHandler.cpp": "CPP/7zip/Archive/SplitHandler.cpp",
     "third_party/7zip/CPP/7zip/Archive/StdAfx.h": "CPP/7zip/Archive/StdAfx.h",
     "third_party/7zip/CPP/7zip/Archive/SwfHandler.cpp": "CPP/7zip/Archive/SwfHandler.cpp",
     "third_party/7zip/CPP/7zip/Archive/Tar/StdAfx.h": "CPP/7zip/Archive/Tar/StdAfx.h",
@@ -5535,7 +5532,7 @@
       "sha256": "a5d03b8cb65cd3a2a56bde46dd68fb356d2ebacd9d70283e7d4d20b4e0a64713"
     },
     "C/7zVersion.h": {
-      "sha256": "773aef68cc2d03e0a24b26422a4e220c2dc1ffa6c3c6c319e35a5502d748dc8e"
+      "sha256": "0be10fdb4da77cf3799ebc68826375ce5fdd6ca1cf6133afff82d7c0c2191723"
     },
     "C/7zVersion.rc": {
       "sha256": "d25f84812f440e37cd149d4aa26f768e09d32c5f5982b5d71518c087a061e2e9"
@@ -6006,7 +6003,7 @@
       "sha256": "9e9ff9b5a5f48850f69b3c12a29a3b2574b7e1bd01dfdba5500761a8e3717631"
     },
     "C/var_mac_arm64.mak": {
-      "sha256": "d7f1415be6dbd3d6c4f1481eac4ef30c1fbb038ee5d2d85052500792cf0b8685"
+      "sha256": "f157a94a662a40bb59c31f5ed78b47d84ca67e69b59d7606b9167dc85c9041c1"
     },
     "C/var_mac_x64.mak": {
       "sha256": "1ca7578046ac4ffd3a47e4e840b95c1351b0c84a89be8ca700d99df6cb7bfaa0"
@@ -6108,7 +6105,7 @@
       "sha256": "4a7de7ee551b924238656c7071b5254e9ae43becbeb80d01111a7d1cd40da622"
     },
     "CPP/7zip/Archive/7z/7zUpdate.cpp": {
-      "sha256": "d8c7a91e9841fd7abbe17e2735398ce8c5a60e4807d63ec5eb313dfc0cb4daab"
+      "sha256": "4e6d1dbe0b8a44056b497c7afaaceb91231d0258b5f39f446a280e732fb6a83a"
     },
     "CPP/7zip/Archive/7z/7zUpdate.h": {
       "sha256": "149a69d6953082ebce7593aafe3a67aa70a632f3cae8a1c3b5e9c96c021da75c"
@@ -6126,13 +6123,13 @@
       "sha256": "446f21d760479e2ec8c58245866633967c3f801e1cfeb320c5cbc059dc28a328"
     },
     "CPP/7zip/Archive/ApfsHandler.cpp": {
-      "sha256": "8d8398938f5ec33bc7e89fd88c9ec210e7baa31327e2b4ea379a6066ec3264cf"
+      "sha256": "945e1db7f73be5b0dd63086ca7dbe3166722ab5562d9b25e4e3b000f26173afb"
     },
     "CPP/7zip/Archive/ApmHandler.cpp": {
       "sha256": "d8cc51aeb7112931c2a283e8e9f6731018456e9ed20b33c05d967246c75ea5e6"
     },
     "CPP/7zip/Archive/ArHandler.cpp": {
-      "sha256": "c2e3af21d131ff6d7e90465dca6a7d324cd15a4984742208414125cf69f95f77"
+      "sha256": "1f652d41d658a1a9c768bc41a34c3454fc5e1f85313c6201e2fca7fd3815e030"
     },
     "CPP/7zip/Archive/Archive.def": {
       "sha256": "1d5d39d52b349ff6283d431b84a4e052e5b64286309026b03039b85b04701613"
@@ -6144,13 +6141,13 @@
       "sha256": "ef2c258d27a99c8b5138305b603ccf92c33194c4497b3a5bb22fc5565b107915"
     },
     "CPP/7zip/Archive/ArjHandler.cpp": {
-      "sha256": "a4be718133f165e3f6dac5aad2dea91b006335226cd3befcfda8c56293d453d8"
+      "sha256": "524e8c340ba0c2091a31fdde0621d638ad7a5c230962d68afeedcd606b346eed"
     },
     "CPP/7zip/Archive/AvbHandler.cpp": {
       "sha256": "a49af2e86ec6356f7f3fd57f02525bb0b36211975ec5a865c9ada81ad272f9aa"
     },
     "CPP/7zip/Archive/Base64Handler.cpp": {
-      "sha256": "e9331ee15b7916a03917818bbc4af4d93ea73be2b9466d54ec6397971430f057"
+      "sha256": "093bc50ee97add15b6ce3a1b148cbfbacb285dc29901c64f67b629efbdb27bc9"
     },
     "CPP/7zip/Archive/Bz2Handler.cpp": {
       "sha256": "79fc7ce2b8b7586e1bed54e71c6613a23b775261a57774309295448da5aa315f"
@@ -6162,7 +6159,7 @@
       "sha256": "07913c71480e7ca8b63b1940c3d901b1168441463db0ecd992dab8948e3829df"
     },
     "CPP/7zip/Archive/Cab/CabHandler.cpp": {
-      "sha256": "d076ea5bed764affe9c9f31b83d047c8afff6bc7e899b5623909acef640ba100"
+      "sha256": "16836e6d4a4be139c39d7baa52a02d434c16f5d3b302b145ccd92295b2ae857d"
     },
     "CPP/7zip/Archive/Cab/CabHandler.h": {
       "sha256": "a56de7818d3c2da669bedffbf077eb4f55dc01ff5a28e848f8fad97957353651"
@@ -6174,22 +6171,22 @@
       "sha256": "42c4202ef2310dac3f678fd0e87cf720d3ae6408a60b8c91e92792f817c81635"
     },
     "CPP/7zip/Archive/Cab/CabIn.cpp": {
-      "sha256": "6a2eb03a33ef239c541914da91887e95eeddf724b5b6a86774e974410494cd75"
+      "sha256": "ff4b9cd9f3aa75e34ef99505f067638b782fa31b60d3dda4233e4f01124ee2ae"
     },
     "CPP/7zip/Archive/Cab/CabIn.h": {
-      "sha256": "b9d0ea1059cbda21da89210bf88d0c50985e727c1b8b3ce48c59d0f783bb5f1c"
+      "sha256": "80994be247f67fffa7af1cde78b6aa0afd58b1b1b1fa28292b9a13f6324df9e9"
     },
     "CPP/7zip/Archive/Cab/CabItem.h": {
-      "sha256": "a97d6ae2c6536ec30b75ceea04b67cbf46517c207618dd6c321ddd658b386790"
+      "sha256": "fe4c5aa96d9b2487ea902d703395c60e8f30a506620fd3c9be5ea4ed3968cce0"
     },
     "CPP/7zip/Archive/Cab/CabRegister.cpp": {
-      "sha256": "7be6f1e8551a5e59b3c06e707cbe960b79cb43c4ee439c9b138d0b50998ca3c9"
+      "sha256": "ff78865463bc2d291b38239570df39bcd0f613653ba0f093461cfcac2d74fcd0"
     },
     "CPP/7zip/Archive/Cab/StdAfx.h": {
       "sha256": "8de56d2017656281b63e053f17df368de1d0b64a5bd67207e4500fbabe5c3aab"
     },
     "CPP/7zip/Archive/Chm/ChmHandler.cpp": {
-      "sha256": "81314a3a66716efa052e5e798dc9f2780ffb554c05fffb20170800f3c651f13d"
+      "sha256": "c39323da10cdc7a6f97a1f09945d496b00227641a60a9338d460df0c9fdb44aa"
     },
     "CPP/7zip/Archive/Chm/ChmHandler.h": {
       "sha256": "224d7e83df19af23f2b504274a6dae9e1884fdeff1b13aacd4ae2f4c64c08c22"
@@ -6204,7 +6201,7 @@
       "sha256": "8de56d2017656281b63e053f17df368de1d0b64a5bd67207e4500fbabe5c3aab"
     },
     "CPP/7zip/Archive/ComHandler.cpp": {
-      "sha256": "5a2871b0f441752b6e83a641e5a2b815efd21f0c8214c7d6cf4449a9be46e7fe"
+      "sha256": "492a247db81cb04ff483aa0647fef0b63360b064d6df5fad4ef6db4fcb6cd6b1"
     },
     "CPP/7zip/Archive/Common/CoderMixer2.cpp": {
       "sha256": "042af03c76506eb0b5c4590ef42fdf64eff078b6b5af27113708a89c63eb4f0d"
@@ -6243,10 +6240,10 @@
       "sha256": "03f7c90b28bf4149beac3a26e2eb2c81fe95a218cc028379de9dec006399a88b"
     },
     "CPP/7zip/Archive/Common/MultiStream.cpp": {
-      "sha256": "a3b5748ec51c57b9b89f1b64a86fb08137f13a1d19795203130ffb51ff5de09f"
+      "sha256": "1cda0f009bc288a050e788e03ddbf33ad5ce0e448d6163684a09d21941c31a30"
     },
     "CPP/7zip/Archive/Common/MultiStream.h": {
-      "sha256": "e27048d36dd0884e1ec4a4701413e7819c3a3a21d2d55958dd956d4c8a79441b"
+      "sha256": "386205840d1b01b9b10472f46c7edb6dd8abbab14790f527932d9ff99c61f14d"
     },
     "CPP/7zip/Archive/Common/OutStreamWithCRC.cpp": {
       "sha256": "30a3e99bc52cc86a614560e8091f24989abc113200ebfe4476cd1d7798da76e4"
@@ -6270,10 +6267,10 @@
       "sha256": "8de56d2017656281b63e053f17df368de1d0b64a5bd67207e4500fbabe5c3aab"
     },
     "CPP/7zip/Archive/CpioHandler.cpp": {
-      "sha256": "1a19e6e0041f4d369f7f6b7771138131f6cf7dda3047f2747adbadcc4427c511"
+      "sha256": "9b9b19953f0e4c24b44335a3fdac72a2a24d24b300a0a8594bc4b1cb63ebe814"
     },
     "CPP/7zip/Archive/CramfsHandler.cpp": {
-      "sha256": "fe7094c8edb5edeb4e1494665e9da72de49fe26f489cea9880dcd95933c877be"
+      "sha256": "f05e45da7da6274cca46d49ed792e646e4c5b6104c86fdcba7354c378bb36790"
     },
     "CPP/7zip/Archive/DeflateProps.cpp": {
       "sha256": "1badd278d4864d75152a7d89a97feaf6005b1e412281d6c017113bcbd501e5f3"
@@ -6288,28 +6285,28 @@
       "sha256": "49c007333470599cd50912bb9f5c18a2bc18598aab8cc7c8daa860f40df2ff1d"
     },
     "CPP/7zip/Archive/DmgHandler.cpp": {
-      "sha256": "62ba133aef4962c0a624ac05b689d45a78562c395a3151db2e077340073b63fb"
+      "sha256": "73b129461630c8d06907def8c3df470d5c60426596a0de2c77b17dd7cbbdbb52"
     },
     "CPP/7zip/Archive/ElfHandler.cpp": {
-      "sha256": "2ef77edc37968e2c47efffc788b46eec59c6470c0f4f9090e2e4e5ebd672467d"
+      "sha256": "dcfcfbdc68e8879f73ba56babf105b0fc98d6a9f51ac0550b08a95d2826ef609"
     },
     "CPP/7zip/Archive/ExtHandler.cpp": {
-      "sha256": "7b42bbb825210e22e12e47ef7feac1b08dc74804a4f5fd51d592fbbbfeba2d11"
+      "sha256": "7f4108f7b330b0a2daf8e48ec3e09ec211f2a2bfafa77d87f33adc9a25815227"
     },
     "CPP/7zip/Archive/FatHandler.cpp": {
-      "sha256": "2c5dcfcd68eec2b56267f636e3c66e630ec2a3796668e30ee58952db8ae9fc87"
+      "sha256": "6c29f47c557b3be263bed00e29da87871830ec011d0f3dd770a7c8af26e0c335"
     },
     "CPP/7zip/Archive/FlvHandler.cpp": {
-      "sha256": "ae273f375e1a290bdd65cc451a23ac7f4bb0dad6128ed6d2756609755e332197"
+      "sha256": "00e7b8b78a50d876fdc689de2e4c4d4f30ff537ae748f6fc5fa2dcd1cfb80766"
     },
     "CPP/7zip/Archive/GptHandler.cpp": {
       "sha256": "117764c1e0b5e858e03104ae96282b61cc44f371ae824bd99763ada349100e32"
     },
     "CPP/7zip/Archive/GzHandler.cpp": {
-      "sha256": "715d1267ec2261593ea935a8eb698a32ec845f6bccff49ec3ac60d802335a5ee"
+      "sha256": "a355f9c1f0516f36512d393e64976c91a60bbc644eb43c3e59dcd9797495b817"
     },
     "CPP/7zip/Archive/HandlerCont.cpp": {
-      "sha256": "2e0e38b0d5116c66fad75b624a6997c7bcf2b9a26bea16aa147796d5e884f820"
+      "sha256": "177dae30d85c53a9fe0df7e7c682be1841fd79b6cc43f14640b804896d462bbc"
     },
     "CPP/7zip/Archive/HandlerCont.h": {
       "sha256": "0dc3ecde43894bddb416ae8c47f6aa55ac66450fe8376a1b81c78b24ccafe40e"
@@ -6405,10 +6402,10 @@
       "sha256": "ba19088dce3decb495670edc879d46a5cdbcb5ccb11e7498b5021fef4afdeb00"
     },
     "CPP/7zip/Archive/IhexHandler.cpp": {
-      "sha256": "383810052ac7f14761f081c584f9df5844cea2c8f2df4adccb11c3d994587851"
+      "sha256": "5ce74a9f5b36109d91f1dc2a0d67b6ea04d81fc8e51be427d457401c62d9895c"
     },
     "CPP/7zip/Archive/Iso/IsoHandler.cpp": {
-      "sha256": "d0c5de80890064825409ef070ab568c04f5016604867571564c46e74d486acc4"
+      "sha256": "82df0acdc8bcef7aaeb86b134a5e3d4eb7eccbb4e80ecd2581b8bea3adf57a04"
     },
     "CPP/7zip/Archive/Iso/IsoHandler.h": {
       "sha256": "089cf7344b7c7e430307d337431f102d2b58aee7c637bfd7d4eda962dc272e24"
@@ -6435,25 +6432,25 @@
       "sha256": "8de56d2017656281b63e053f17df368de1d0b64a5bd67207e4500fbabe5c3aab"
     },
     "CPP/7zip/Archive/LpHandler.cpp": {
-      "sha256": "cb4ee9075a027b72cd4e6f1d65e2f111604c4cf592a487477dcbdd3ccb49b724"
+      "sha256": "f58e485fc11c3c0a20e6ed3eca632231da60d4f216adec06f08a8ca34cc2b037"
     },
     "CPP/7zip/Archive/LvmHandler.cpp": {
       "sha256": "48fb8dcac16ed245571f27c226de2040ca026c4bf659fa934bf3ab3e4f6460de"
     },
     "CPP/7zip/Archive/LzhHandler.cpp": {
-      "sha256": "d71aa5de7943854cdc4607ccd88d6c9b3e4f5829096c0f817fba648b363b13bb"
+      "sha256": "659d9f58fc14a02a8d9cb3918f9b5ea3b144e32825a091dfb7bd23add7fb4502"
     },
     "CPP/7zip/Archive/LzmaHandler.cpp": {
-      "sha256": "ef2b39ee490519fdf31b75d9d12bb403a83f5a0da5d9ced09fc02c672f93b56f"
+      "sha256": "bf131a6a5835cd4caf179f22a31188fe537d16ffaba5683b6165e9cc758e5c5a"
     },
     "CPP/7zip/Archive/MachoHandler.cpp": {
-      "sha256": "2ca62a765170eb6a08e71bf2198574a67e7f5280428477ee9eb6374f12eb8b42"
+      "sha256": "7123f1273a67f573b99ad7a39bf953916a19d9f8ad0f7f090b400adcef5c7d46"
     },
     "CPP/7zip/Archive/MbrHandler.cpp": {
       "sha256": "e87756d0ce49cc49ee51df22c62e1453dd83c1c401d49812bfb982032490528d"
     },
     "CPP/7zip/Archive/MslzHandler.cpp": {
-      "sha256": "e1e8948568a59ce7d176aac8d91021a535eff57db92c9367bc0992068091e790"
+      "sha256": "01969d24db1b72748c5f02753d0d5c9e9736d00e58bf45b5407246618b575437"
     },
     "CPP/7zip/Archive/MubHandler.cpp": {
       "sha256": "7debc0407c4c2f37299770e8a90cb6e17f8c2a4e79773265b1cacce32469fd66"
@@ -6465,7 +6462,7 @@
       "sha256": "39f2aef065fb1324de5ce647ebcebd7ad1c54985359f4f3c207e523e682552e3"
     },
     "CPP/7zip/Archive/Nsis/NsisHandler.cpp": {
-      "sha256": "d65b8117eb2e7ec3216d1d68eff1a94f849b430f7bd3ae80aa45ad1eed476fa8"
+      "sha256": "a0994224b6bab3d89c17ea83c4d3530db7dd922aea44f6aa5cfb53d629a4d000"
     },
     "CPP/7zip/Archive/Nsis/NsisHandler.h": {
       "sha256": "d2700632f5ebd48731ed942bf4c7ea2d30beac836ee303f23b4ea9a1356308e8"
@@ -6483,25 +6480,25 @@
       "sha256": "8de56d2017656281b63e053f17df368de1d0b64a5bd67207e4500fbabe5c3aab"
     },
     "CPP/7zip/Archive/NtfsHandler.cpp": {
-      "sha256": "e6217266a6dc51208c1a8420ab25ce4731e0c78a9e1984891bd7404334736cf9"
+      "sha256": "460933d382aad2d8d3df9bbbde2cc7439e63124f73bb1ac09386c72dd0aa9443"
     },
     "CPP/7zip/Archive/PeHandler.cpp": {
-      "sha256": "ccf89a79629bbc020b2d88093ac910dade9c4dd18c622b88fd50365a66b4222d"
+      "sha256": "20a7eaf7c12a85fd3b7345c3ac514ae54eb3c025aa2cc1eb581c2a2c1fdf52f9"
     },
     "CPP/7zip/Archive/PpmdHandler.cpp": {
-      "sha256": "dcd986ccf07935b2c1babd86a1437ebed62739f567b223154bbc890dcde0fe8d"
+      "sha256": "3de8417ffb2bd9223221c7f04bd95606061cafdb120fed0de1c5a5f50ac13bbd"
     },
     "CPP/7zip/Archive/QcowHandler.cpp": {
       "sha256": "10c2785f383f7bea7c9ab866f966e0d908165ec332b4fb8d4fcfb7f3b87d7f40"
     },
     "CPP/7zip/Archive/Rar/Rar5Handler.cpp": {
-      "sha256": "720dba4cc84540e5c6344eba144c87ee02edf3f9c1a9c0e7bd4b02fa2d7deba8"
+      "sha256": "0902ed4cdfc490afd9faa84e6393c9bef384f388b6633de24b839e0982cd08bd"
     },
     "CPP/7zip/Archive/Rar/Rar5Handler.h": {
       "sha256": "eb4f96ab8326d2923e125b6060d3a0df01a6905888035993d11b503fee20de51"
     },
     "CPP/7zip/Archive/Rar/RarHandler.cpp": {
-      "sha256": "1cbb710d24800798829cd90532e744b7cc4f7245e1fcbeba974f7f3a5f23960a"
+      "sha256": "433c2c9ad21b30aa90651d103cc2e231f6489f3bc3ee62e5696f90b46bd77aae"
     },
     "CPP/7zip/Archive/Rar/RarHandler.h": {
       "sha256": "93cc04add13655a5b5e2b38135cc663feea10a748d6b2ab8f4cc78afc788fd3e"
@@ -6528,10 +6525,10 @@
       "sha256": "cd87ef059de4be978dc6009910f7bcc913019ccad430d3a0738f1f6f2be5148c"
     },
     "CPP/7zip/Archive/SplitHandler.cpp": {
-      "sha256": "7bb608a282c5b19e247e1899212ce1c610e25fe07f9b714c35ce6c2587f3e752"
+      "sha256": "bce26d3a449401252e82889c7d386e07b5f407ac41240f351ca9b7dbfd9b0833"
     },
     "CPP/7zip/Archive/SquashfsHandler.cpp": {
-      "sha256": "81641fe98d2b40a491f47a581106b93dd231c8e190aeb42ce3f68f97dd9f41be"
+      "sha256": "1ad48cd822fcceecab07d0dd8728264e627e3730f71b72310645e07f2af58876"
     },
     "CPP/7zip/Archive/StdAfx.h": {
       "sha256": "19f3c6e31f884b6c72859bd223d4024d9d25214a8aa81c0d3ae2adbd16b18994"
@@ -6543,10 +6540,10 @@
       "sha256": "8de56d2017656281b63e053f17df368de1d0b64a5bd67207e4500fbabe5c3aab"
     },
     "CPP/7zip/Archive/Tar/TarHandler.cpp": {
-      "sha256": "37fbb582284e76cc6d9955ff20453407875f5e0705fa09b7a5f6ecca20e2b099"
+      "sha256": "343ddfaa45b52d59a067efefd909440d6f0e7946fbf689235dca62a25079e996"
     },
     "CPP/7zip/Archive/Tar/TarHandler.h": {
-      "sha256": "85ed3979273dab71e1dbe1698c5402b160c5ce7b1d521e00e845896baf01c124"
+      "sha256": "2ced34cbe7ed6df1b362b23afde0325c1b78fe3e53b7da4cf3a3f8d56a4d0b2b"
     },
     "CPP/7zip/Archive/Tar/TarHandlerOut.cpp": {
       "sha256": "44213e24aca241bd6d6476405a9c5ff3448a3ee7ce5d3c4b4731ce1bf47da2be"
@@ -6576,7 +6573,7 @@
       "sha256": "0fcd91cc5e70d4ae28da1afea3b9ad76bcf02fd71bdad91f3aaa877d7708b7e5"
     },
     "CPP/7zip/Archive/Tar/TarUpdate.cpp": {
-      "sha256": "72bd9bf86f639cbb50bd316e856e8a358ae5a290533f13feaa0fdba032305f25"
+      "sha256": "fa2236355224f5486d55ff818ac9a615d1d5ce7b114d6ef7bc21b2d108150bd6"
     },
     "CPP/7zip/Archive/Tar/TarUpdate.h": {
       "sha256": "ea6aa6c77b8460f42ce052d0f411d90587806145240f9485e08b478d9ae54c8d"
@@ -6585,7 +6582,7 @@
       "sha256": "8de56d2017656281b63e053f17df368de1d0b64a5bd67207e4500fbabe5c3aab"
     },
     "CPP/7zip/Archive/Udf/UdfHandler.cpp": {
-      "sha256": "200edffea56b57f118d4992c4ead6535dce3bc4823b9432ab078bda9428b17e2"
+      "sha256": "8e1633b9090b345aa884cb41fcd728c725179aacb8365b6301f8fc82204593a7"
     },
     "CPP/7zip/Archive/Udf/UdfHandler.h": {
       "sha256": "db87610447caf087e66eb397b29c09dd7cb21bf78290f33fd5352cd97a564981"
@@ -6597,7 +6594,7 @@
       "sha256": "0fc9b9d696ff8ae055c1af35441528397cf477af130d907caee3a021eb5ffd44"
     },
     "CPP/7zip/Archive/UefiHandler.cpp": {
-      "sha256": "1e7930670fb812f61ff96077a900624cba73553ede2bbf7732cf59c36ca0d16a"
+      "sha256": "817e147a727b7d9adf6a331c827cc10cfcc4100db16560001b8044b246b98c8a"
     },
     "CPP/7zip/Archive/VdiHandler.cpp": {
       "sha256": "14053ac9a95d3e5059b9d8534e56823905bb9b45a22f739d6afaeefc582703ac"
@@ -6615,19 +6612,19 @@
       "sha256": "8de56d2017656281b63e053f17df368de1d0b64a5bd67207e4500fbabe5c3aab"
     },
     "CPP/7zip/Archive/Wim/WimHandler.cpp": {
-      "sha256": "9d6a1afe5490d8ea125d924ce013cddbe3a6c32ab80f34f346ef156bb4272708"
+      "sha256": "0ffed9a8b36b7dd338ff18accbca406c11a48176d85400955f74f811246933c6"
     },
     "CPP/7zip/Archive/Wim/WimHandler.h": {
       "sha256": "50eac2a0c3fa30cfc4371526fbab513b6aa5247262e183a28ee08bd443fed7c9"
     },
     "CPP/7zip/Archive/Wim/WimHandlerOut.cpp": {
-      "sha256": "994cf007f01dde77a764d703f250155644f4a13ea7dd91823873599caa8f20d8"
+      "sha256": "5dcbc0e57029c48eefed4ad55dab4dfb841b728e6d4f67861fa41d1e2f006698"
     },
     "CPP/7zip/Archive/Wim/WimIn.cpp": {
-      "sha256": "5647b728d012656f1ebbb8d62fe464093301f0cc898c0c5e2d37fc7cd055a843"
+      "sha256": "d3d693adf50a817a1986166b3b434dd141f1a7a09b7450a5a38baebe2461ff83"
     },
     "CPP/7zip/Archive/Wim/WimIn.h": {
-      "sha256": "a2bbddfc46639bc0d359f6cb5c51be4def2efce41cf235fec9fde09d3735012b"
+      "sha256": "87e3b1a15fc90f69bc7554752cd2729d5b6821868bfee76058e7bcc4b39edf01"
     },
     "CPP/7zip/Archive/Wim/WimRegister.cpp": {
       "sha256": "28e740f713d03823acd2951933c819bb272d6218d89a8bdec605304b475f721d"
@@ -6696,7 +6693,7 @@
       "sha256": "f60cfaaee13259a496df1b9d8f9643d3bea4d98864065df3c17f8150bf076766"
     },
     "CPP/7zip/Archive/ZstdHandler.cpp": {
-      "sha256": "c466c120dfe437b17a94ec6ab53a74f50983f38facd7eaf0af58061446c4982c"
+      "sha256": "806b555472f9edfc324c82bbdea27d32ee63bf88ebf7a88b29abadd64b4305b6"
     },
     "CPP/7zip/Archive/makefile": {
       "sha256": "74b5710ebeea3ec55b94561d499216841021546d5174eb1e6cf78fa0ebb6ad15"
@@ -7200,10 +7197,10 @@
       "sha256": "4efd0603a316dddb900de91a4a203f6dcc8451afd9f02f12e2baac79f8aa1d48"
     },
     "CPP/7zip/Compress/CopyCoder.cpp": {
-      "sha256": "9bc6c3589d448bfb233956f11549a5e3cda2f7571f8dadb8b16c668bf9b26ff7"
+      "sha256": "acf71b7ffcd1c9c01790bd4c4302382709417edbbbf9f46c2bbd75a0edce2f8a"
     },
     "CPP/7zip/Compress/CopyCoder.h": {
-      "sha256": "75bb8b987774eb021b573f4c8ce609e6620a5fac2a57067871810b7f4b118377"
+      "sha256": "c07f737dde94bf6b81d2f374d3c2babed8fdb3ad249531e11e57af9eef0f4f1d"
     },
     "CPP/7zip/Compress/CopyRegister.cpp": {
       "sha256": "0e337dc6d1f9c62ac6177b5b22a6e358bb7cbc789d860e4a271199aa7ff21016"
@@ -7215,10 +7212,10 @@
       "sha256": "959fc3c9c154b14457b0cf11ad8dcb334307b23ddf6b13b9bd1a35a50d96065a"
     },
     "CPP/7zip/Compress/DeflateDecoder.cpp": {
-      "sha256": "286bb6e21316419b564d3f65c18fe16427c4c10d08d64755385f41e07ea855a4"
+      "sha256": "8186347068e94bf232165d17a036f5aef91d2e6ff035f8022bf458035db95280"
     },
     "CPP/7zip/Compress/DeflateDecoder.h": {
-      "sha256": "306919f5c35f655fda2a1fee7e270974a3bcb14cf386cdac0d0cd0feafcc983f"
+      "sha256": "9a5856524661de3820ebcaebf5d1676da078dd8f0f1d08faf244afa718cec227"
     },
     "CPP/7zip/Compress/DeflateEncoder.cpp": {
       "sha256": "c6ccc0d20bdc896cc22c150f06d9fab496a5992c32d6a21d7aef61b9fbd2497c"
@@ -7341,10 +7338,10 @@
       "sha256": "4f61f23d86f15464c73bebb3914805cd4186ed96adc1aaa83b54cc8d2dc64b89"
     },
     "CPP/7zip/Compress/QuantumDecoder.cpp": {
-      "sha256": "251b7eab4bcbb76d9e99aab35cece2f6871f6e6a191a28ea1009b113a4908e4a"
+      "sha256": "ea87a4a164bc678d28c386e5c5c51f373a3aa0b361e13503e3677ce2e70c347a"
     },
     "CPP/7zip/Compress/QuantumDecoder.h": {
-      "sha256": "526b72ea11c65c2df35cb34b5e3bd1611fb58b604cfa9ad1bf29ad8b8362fcef"
+      "sha256": "d0647c166679bb7edda1960735f2f3b459c42d9f07fd265ee793f71701fa3ab1"
     },
     "CPP/7zip/Compress/Rar1Decoder.cpp": {
       "sha256": "17728bf83bd61d4bc8c54b2cc13416dfbfccd5c254205e115e43550f9b93c7c3"
@@ -7359,10 +7356,10 @@
       "sha256": "1c8e94b3a8e96fbd93a91ece15f98310fbc89e91fbce72cd6e69390868ad7bd5"
     },
     "CPP/7zip/Compress/Rar3Decoder.cpp": {
-      "sha256": "7644910e191782dcfa790a2402ff8c27a6af545dfddc241070b80757aab830f0"
+      "sha256": "fee600a4b359a12fc38a4a95f057d075a5f34a1eea9ba545915de9049d006d96"
     },
     "CPP/7zip/Compress/Rar3Decoder.h": {
-      "sha256": "2cdec8151cc4399826562b9e5fce261f9ce1a16f15e8ba9f2299aaf7889785e5"
+      "sha256": "0fa7330795ff6a1faddcf9fbe53497d7c6fb57c3c4111e36856c46f08c8b6086"
     },
     "CPP/7zip/Compress/Rar3Vm.cpp": {
       "sha256": "f885647a09281832fb28c8d2332ff43c95def34463b31381a6984df03d177599"
@@ -7662,7 +7659,7 @@
       "sha256": "15da5de93305841fcaa4738ebd8e4c4c2ca010e14e6f89e36f44d6147a055d7b"
     },
     "CPP/7zip/UI/Common/Bench.cpp": {
-      "sha256": "f051a1e1637f8ad90b7b600e2c8d7ce4af4252b7c9ec66d005dd1c4f58750f3e"
+      "sha256": "02ff5080e4c08e936bc4140bb1ebb206ea2a21643d7492943da956bfc0d2dbbe"
     },
     "CPP/7zip/UI/Common/Bench.h": {
       "sha256": "61f96aaa18ef4a418ac03d7d7ddbed613fe98b9345cb1b27f0eea83001182dc7"
@@ -7725,7 +7722,7 @@
       "sha256": "0ae8686b7d4981dca1c6905ef3dc562bc4f0eb167e54092815b9a5d4410583cf"
     },
     "CPP/7zip/UI/Common/OpenArchive.cpp": {
-      "sha256": "5e38a3e10cadf14d649bffb4dbd9fc5e3c9d3ef48340ecf6f0d8ee02b8110a53"
+      "sha256": "bbf3043c79fa6a79d6adbcd552b5b5ccbf991b20a605d84e2d6159bfe3c706a4"
     },
     "CPP/7zip/UI/Common/OpenArchive.h": {
       "sha256": "ce7668100d9423146eeff4581a56f3e2384595a4276741d8549ae086ee9f44a4"
@@ -8181,7 +8178,7 @@
       "sha256": "0a45a236700a226789274ece8eec1d0ac5de49642eb1b646c20ebb79a1ba9179"
     },
     "CPP/7zip/UI/FileManager/FM.dsp": {
-      "sha256": "a6046758e37219764e8d42c153dae5aeb5c47ed0cb084f8af950bc201454f789"
+      "sha256": "6abf5fff3e872c28a794775e68a0f29f6bf23c06f778c324f667877e9629701f"
     },
     "CPP/7zip/UI/FileManager/FM.dsw": {
       "sha256": "ccb8ee866d8c8a0943ef49e4e09d6815602e0db47bb747f0510ac4a5866675e1"
@@ -8424,7 +8421,7 @@
       "sha256": "75e88f3bd7bf520667bee025094e119c34fa5dd153b4d45308566775dc6b202f"
     },
     "CPP/7zip/UI/FileManager/PanelSplitFile.cpp": {
-      "sha256": "10d60b7081dbcef2da034ee732d2d4e3ad9b42589ae9b264d2fb3b89bef84bf8"
+      "sha256": "9c243a10bc3e4b37def58de0893512502a8464b7b6cd4b184a4b294eb8c73d85"
     },
     "CPP/7zip/UI/FileManager/PasswordDialog.cpp": {
       "sha256": "c6a5b94b2ad3353f45ec12a95375e39e647ae6b93bfae00647ab2116f6ea613d"
@@ -8541,7 +8538,7 @@
       "sha256": "d62ae8aa6a0da40d2df032cccb4f375025a9f2fca104d049dd7395dac019a67a"
     },
     "CPP/7zip/UI/FileManager/SplitUtils.cpp": {
-      "sha256": "cb71ec23c923d4c0c1cc2375d07a30bd0b8e76ada3952a0908edf0bdca2c5e7c"
+      "sha256": "1494ce674bba780aeda1617d94ab900d859ef9a650d58acadaea6a79a26b3382"
     },
     "CPP/7zip/UI/FileManager/SplitUtils.h": {
       "sha256": "39c2275f3084417a7293dc2bd5f35d3e80d79a7592d253cc8caf6e37f0ef9313"
@@ -8799,7 +8796,7 @@
       "sha256": "9e9ff9b5a5f48850f69b3c12a29a3b2574b7e1bd01dfdba5500761a8e3717631"
     },
     "CPP/7zip/var_mac_arm64.mak": {
-      "sha256": "d7f1415be6dbd3d6c4f1481eac4ef30c1fbb038ee5d2d85052500792cf0b8685"
+      "sha256": "f157a94a662a40bb59c31f5ed78b47d84ca67e69b59d7606b9167dc85c9041c1"
     },
     "CPP/7zip/var_mac_x64.mak": {
       "sha256": "1ca7578046ac4ffd3a47e4e840b95c1351b0c84a89be8ca700d99df6cb7bfaa0"
@@ -9135,7 +9132,7 @@
       "sha256": "e917fd570a27e95bf8faee0182bef106b4379d6d6e2df6d8affd7b2f8780396e"
     },
     "CPP/Windows/FileFind.cpp": {
-      "sha256": "c7ebf3f657a5bf666e3c5e5af3ad699d1bc32f8769e30ebcb0c73a3aad85c9c4"
+      "sha256": "28bb264b36cbd4282d65e2abf67397e5bb3f0a98536b22b14b84f233a442944e"
     },
     "CPP/Windows/FileFind.h": {
       "sha256": "201fbeddd11bc85e3948fd0349dc1a7543eab9a96b3350052912a347750c02c0"
@@ -9264,7 +9261,7 @@
       "sha256": "1b8d9f0df21b090f951b4c31997e7621ca0e4056a9736126a88ffc2c1bd54b83"
     },
     "CPP/Windows/Synchronization.h": {
-      "sha256": "9051464a623f2ceff0947e21224723866a1cbb39b9e946efbfbb12ecc18bb243"
+      "sha256": "c5cf3bdd5ecd35b27a3306504fc1fbbdb071ffaffa5bc2a6561fc596b8c4dc86"
     },
     "CPP/Windows/System.cpp": {
       "sha256": "c5e861d335bce454f7f7eb8f936f3b9d5a35df518fc7f9518ecbc4036a7900ae"
@@ -9306,7 +9303,7 @@
       "sha256": "320dc27688f51093053973042efe9f8039bfc9311fc5d94b0c2889a7337ee30a"
     },
     "DOC/7zip.wxs": {
-      "sha256": "605b71dda66e4abe44a38a667822ac8c662686cabe69ee47c4a959a5333db6f2"
+      "sha256": "124846093a3952a978df7cbda00ff28dc312a92854eb5100f6b4f8e399054bbe"
     },
     "DOC/License.txt": {
       "sha256": "dac8389b6bc39339537bc351772106afe7951cb242cdf03e855b67c3a683deb1"
@@ -9321,10 +9318,10 @@
       "sha256": "763541aabe15a9ce043c5c8d7520ee799d0079ffb1c270838ac9ef08c0b26106"
     },
     "DOC/readme.txt": {
-      "sha256": "fc12257598718103c65b992bd14164b49229dd62dec61cde22a55f84e0f74d5d"
+      "sha256": "8bb4770191dd311ef3c582686cfe3acdf9473ac095a8e61eb0410880b58c921b"
     },
     "DOC/src-history.txt": {
-      "sha256": "173e3472ba08daae508ad781de3c594a3d95506ced4ea6d3bfb6915498803249"
+      "sha256": "656dbbdc32905262cf673f7cff94b3a0721afd03c990f649e73cd98279b8e945"
     },
     "DOC/unRarLicense.txt": {
       "sha256": "17bd9fa4399092c777536fff045b41df76ec9d2ac4c9b8e7345d3b8b6ccc7976"
@@ -9339,7 +9336,7 @@
   ],
   "original_archive": {
     "local": "third_party/7zip/source.tar.xz",
-    "sha256": "4c7a56d8d39ee4927ed06142a4c10d2028bd5393888023f7e39914810d06c5b8"
+    "sha256": "0406ffda4a93596a071caa510c029f0c4d798a7c69b57dd60dfb7f60766320ad"
   },
   "runtime_paths": {
     "src/archive/opening/archivedirectoryaccess.h": "CPP/7zip/UI/Common/ArchiveDirectoryAccess.h",
@@ -9661,22 +9658,22 @@
     },
     "libsmb2": {
       "local": "third_party/libsmb2/source.tar.xz",
-      "sha256": "e3158742b95d349a78cb93c58b6719a2f0a80d4284215c878ecfff945903bc1e",
+      "sha256": "f1b9894f56365beda5d6a6ef9cc112eb298d447b715c6a1958dd17c0415f1c5b",
       "files": {
-        "CMakeLists.txt": "e0c65d8d593cc79befddbaa92172cdb73ca7a0e7f75047a6fe8810898c3a173d",
+        "CMakeLists.txt": "b6cbca202912a42cf5d71f46648cec64341a123ca2fa082842da0a7681c71038",
         "COPYING": "fd87b0d474243809ec4b41c6c8e4a6563c143e5c1e1f4039adc54c0151babf76",
         "LICENCE-LGPL-2.1.txt": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
-        "README": "f8939843a535fbf6c6bcf478f3080180f9c3e061611f82aec2b03428eba8ac1b",
+        "README": "d7ba8e89f63b0fdc1a63bc17622d6f459d778f8355ae6d9971de198fd11cf0dd",
         "cmake/ConfigureChecks.cmake": "491c6850a376ae45d4a3912336ae06847716e3679ba2ebed67e966313c14b45c",
         "cmake/FindSMB2.cmake": "ee71f3bbdfa7001841a2bef9181970439f3bdd2926fac2ff8a403090b2847735",
         "cmake/Modules/FindGSSAPI.cmake": "0710330e3a7556da8dea3fb28d71e28ea524521bc34e45a3bf67ce99f71e6591",
         "cmake/Modules/FindLibKrb5.cmake": "bb66d2598eb43d61aea7077b434c8758bd2581856c52413ec9a1f5e08e97a2fd",
-        "cmake/config.h.cmake": "7d730bbdf3dce5d541d5ae7e297848a212e9c2d719de1e588b49d33559e0fba8",
+        "cmake/config.h.cmake": "c0517f59e53b9e4281ed6825532ab94ca56b54383095cc7d0f99b231bf439fa2",
         "cmake/libsmb2.pc.cmake": "7f54272480d98052f83dabca81fadf045316d47c5de34d5c57871e05bf28d1ec",
-        "configure.ac": "b0ed119c491f27ae03fcc4f643139a7695784fef3192ce595ed3650a38a9e44a",
-        "include/Makefile.am": "b0a188bab5309285587e06d1b513b29c603b49b912a78df54ee9b6d8c91b26ef",
+        "configure.ac": "bbb6131c8da50efe1d18c451dc273fea03bee37eedd130521e344cfef7445f92",
+        "include/Makefile.am": "7862a1bb4ab9d1fda5047d68e59b1c4c4277b599796c42e245b6981288e60de3",
         "include/amiga_os/config.h": "0378367f9a07bbc1317e2fa5d23779a17dfb1b2b9ba41e0bb133f5a4ea2717a8",
-        "include/apple/config.h": "e97aa5ea902cd5914c99e9ef03291a7906d3b873a591bee05c9cfe8f1cccd422",
+        "include/apple/config.h": "f496a195e936c009632f725d9d3a6db09d3a8e0dc193958bc2cf2bed8541f152",
         "include/asprintf.h": "6e2ce921ce7406d31dc77c95b0c1cf8cbfa14ba9092f63699159b33136413ba9",
         "include/esp/config.h": "cf5c69fbd812b380f7afaf8d68eb756c8fae0ac5ca71953516dbc861f3fb56a3",
         "include/module.modulemap": "f49953780ff03d08611f4a8179f96a269d8d7aca2aab1e6fb369d3a33abaf002",
@@ -9690,20 +9687,20 @@
         "include/slist.h": "4f27f9255601c7918b12a03584f402245a363a6a4bab94f51eaaea6b4040999e",
         "include/smb2/libsmb2-raw.h": "d1379ee3327ec4ffaebbf2341f4eace5a720ccdf02af2c6fecd955d243bf5e41",
         "include/smb2/libsmb2-share-enum.h": "76feccc46006f8835910f4ce0291bc6fc1b93343c940208477691587b7de2a79",
-        "include/smb2/smb2-errors.h": "5807d3d0d1ce153d791eaaf979d7137030984f89c52bd48ed6844a4477655b29",
+        "include/smb2/smb2-errors.h": "b6cddddb497cbc1edb651916aa94c4b6bef16431cc525cfaceef67e2219a7029",
         "include/smb2/smb2-ioctl.h": "01830151d7b452515fab95ded1739a2704ebb972cd9f321f97eac77c4417b68a",
         "include/xbox/config.h": "466d1fe011ede17baf54619632ac879a1431b3bf5a8bab107aca464438d1ae33",
         "include/xbox 360/config.h": "8ad4ceea937ad1a2332e71efba7b83e5b8e4d926963448a6b49d0aed43698da8",
-        "lib/CMakeLists.txt": "8a25af7185cb35c5b84d9764d0d3e286b51d311ff2fb63181d5aa42f6ba86a5a",
+        "lib/CMakeLists.txt": "fe78f0038cd982bc375d578bdf49cb9ffe5c47b06772912303c96700afab56bc",
         "lib/Makefile.AMIGA": "730d31a5dd2d8579c66ffb221327c15140df2a56241a19448c7032671b88eb9b",
         "lib/Makefile.AMIGA_AROS": "394ac913d96a9b0a7bca5a249c934acaaa5d93d554c8046f91f7baeec60b6925",
         "lib/Makefile.AMIGA_OS3": "3720b645872cecc20f0200dfa80e645871ec9e9ac4d3f7dcbbe70af2b99ed67a",
         "lib/Makefile.PS3_PPU": "e2411827c303b9abed8ba892f6a83ea9ce9fff879f5d0ba8a5c7d3b366f67c05",
-        "lib/Makefile.am": "04dfad50d606a0ef86c8af2434440fefd753517b0d239b6f4037a324a6ce06ab",
+        "lib/Makefile.am": "36ea0e8f75f626842226c32063dd06d7965155464fb17011df4502dd1a964995",
         "lib/aes.c": "203ade82008079b39325328be1fe16c617b61239fef7bea1fa210008f05c296a",
         "lib/aes.h": "ef17cf776ec65d2e060c03fe3069ac5163e20eec8dd45611c791ed45868dbf0d",
-        "lib/aes128ccm.c": "a7bff6d17d039dc5235269ec12fa3753aa4b621ad5932fdcff6613c1e4c8339a",
-        "lib/aes128ccm.h": "f6e585136bbe780687e695f0fe6d5a276eb2e2b370710a5483d49626d772ce6d",
+        "lib/aes128ccm.c": "e972a850b80de632d955b06d5c3d62ccdb3c4a6b97904a812dee087767eddfeb",
+        "lib/aes128ccm.h": "e89a36c44c76bbbbe53d922c162c07cc76e203d3a55ffb39251f0ca824e915da",
         "lib/aes_apple.c": "a79d2b78117f8b1d346f397e4125c051075f42fbf12afb97333c0853127be0f0",
         "lib/aes_apple.h": "a64cf6c360855c80a7ceabc2d11b8709de9e5c0623b635fdc6ed0e72cbd431a9",
         "lib/aes_reference.c": "96a600311f6c90a68e3c73b4c3acf29734dc6123a2b654906f2c8cf4807fb5ac",
@@ -9711,62 +9708,62 @@
         "lib/alloc.c": "89a31f93ad343342fb6a8326b22e106280aeba5ea15912589e4220a565fea64f",
         "lib/asn1-ber.c": "3cca96f27db2f5bdd59385a0cb6b1d6c88b8d1b310016f3e0ff6fe686c498c43",
         "lib/asn1-ber.h": "adec716b9688234ab0246a57609b318051cf66ec5e91117202a486542e3da26b",
-        "lib/compat.c": "be72ad85da2fcd864784be9a9c00afbbdffe8edbc29bd728e213909211333f75",
-        "lib/compat.h": "f68576d5e90c77cac66e67e01330c945dcb77c4c962324de90056f12e6bc210a",
+        "lib/compat.c": "a6a4ec30b9fa8ca8baf831a0ac87df496301b8e1a1ac06ec601c58b317806e36",
+        "lib/compat.h": "2fd9243d638ca49bac1e1970bfbf5c59cdb4d402292417f71fc2deac2dd0ec0c",
         "lib/dreamcast/vfs.c": "31d1b50dda4be387598e824be85614b08c51c57a702a0b6db5ee8b3268b991a4",
         "lib/dreamcast/vfs.h": "b53df04e1a0a3ea389d72b47f99169d96615d0272c278014085fc41ede8d7dfb",
-        "lib/errors.c": "936ea3874917ad50e10662eac2f951ccad46288b541959f67643ac8dc92e25cc",
+        "lib/errors.c": "5a743e5354beaf7d3506b0517c72c083023622d42db2bfa1cd5fb4601efd30d2",
         "lib/hmac-md5.c": "b0627706b518eb7c36385eef494ce693050f178ff6940d3e2c42cea863c4eb8f",
         "lib/hmac-md5.h": "43e2700670baa90951c5680667f72846a59e1f0fb49ffad2558995edf810b00b",
         "lib/hmac.c": "fe18f2a9570e65b19ebf349d7011986760ff7936cd5d4d679ae4fea3f209a7d7",
-        "lib/init.c": "0c360b85f50497c5e89273fe9554b66f879c4f2957c7790155981ea4140fb2c0",
-        "lib/krb5-wrapper.c": "50f375d81382884d970ccb4c0091da066bb657f6a2b4354d653dd205fd4ee891",
-        "lib/krb5-wrapper.h": "8b84b73505c60593441869c59fe2eccbdeb15fb72b0550eab224cc632e38b453",
-        "lib/libsmb2.syms": "b4fcce724cce03ed48d75a622d7aad74e9ebbafcd468ffead963d0e7925feef4",
+        "lib/init.c": "f709abcb61150cf1a314cc401a53fea7b3525c7cb49457d14283975e7be86c4c",
+        "lib/krb5-wrapper.c": "3086bed2f60826f2263cc97f96e869c2117e4e288827f25e61a0a8381baf58f2",
+        "lib/krb5-wrapper.h": "0336b467b801b2bb89def9607d8bfb5c65e774d08130448b3d0cffb448e00bd7",
+        "lib/libsmb2.syms": "9d5f7255cd73606fc0c5b2e3b2cb1002d4947d7e60fa67804a1f52e232b11bc8",
         "lib/md4.h": "bf8b13f1b40b9dc00dc4d85d0b5105713af2f983fe1a46f95b5fe9be8a0cdce8",
         "lib/md4c.c": "30aff0344de6db6717ee2bb9d3a888da5ebb3c8d90521270206f773bd85b87fa",
         "lib/md5.c": "bfd366d688d939f13d5ad52395c10a86a1544d769d66429d95a8514347823c99",
         "lib/md5.h": "66fef1dfefe34d42651e5ff4f186fb785be645b446ebe454cbd8ac0480aa103c",
-        "lib/ntlmssp.h": "c81709666f779b657834d7916130237156222b82fa99934d31985dbdb4bd962d",
+        "lib/ntlmssp.h": "895009f52a44394d65fdeb2241f29a1014dabf95cb3e158108b6adf8636a2ab5",
         "lib/ps2/TODO": "304e8f1c772310bc714314df1cb6b0c59b1e98c6bcf3a8e9260fcc0c68738b8e",
-        "lib/ps2/imports.lst": "7693a8fa4b67e846754ce4c7f65a5c37cc4fec762312327ed3b46c2ad992fa85",
-        "lib/ps2/irx_imports.h": "86aabfdde0ed1865ac9eb2317669729ffdd9f4b2001b269a045c761c19400ca3",
+        "lib/ps2/imports.lst": "e765218e73713730dd72ea60ce5d03c25ecfa3c91537fc29397648193a5754a9",
+        "lib/ps2/irx_imports.h": "52e1773c10c0ac1a54683c1c19d429445f7bb9b1ddad4642135c1225a48d1545",
         "lib/ps2/ps2smb2.h": "8473005cdd340b79977e5c390d2fa4df1aad3d462c1c94819582b1a7ad04ffba",
-        "lib/ps2/smb2_fio.c": "049f206dc075fcd2999aa9aacf54d5222f8e314e1dfac358dfb01b8f482d9702",
+        "lib/ps2/smb2_fio.c": "e1e915a0dcdbe9d57a8f19540f998dbfffe171f4656411981da0fb78a8c09dee",
         "lib/ps2/smb2_fio.h": "c5c99a39ce61f1c90f2ba2a1dd7f02dc4f3a988125c8738120f5f18e1a46de64",
         "lib/ps2/smb2man.c": "3443f23d07bcdd4aefd26fe0a7233639e41311e66fd4db6b24388bdb814e60b1",
-        "lib/quic.c": "89dfc649ffeff4da97ee937275dca1bed08aefc0523760b763cedbee5202e602",
+        "lib/quic.c": "bc6ba4edda66f9eb0af9e966fa65fba396597636a3b92859a1019e6066fefb0c",
         "lib/sha-private.h": "8c11ea0a0ea998665a61ea4f7b302f7b05350ba9908ffb968c27ee68577ada7e",
         "lib/sha.h": "039cfcdf9e3d1c19ad1849581ff6b380c9153cd8753fb3f9ecb863545c4960ac",
         "lib/sha1.c": "6eaa2487ced1b21ead367f46cba1149b2a2d8fb7fba58089f050afa68609ae0c",
         "lib/sha224-256.c": "7a937a52dded5c8577b3cb04c87e647001f5a17b72877a3aa36bd0bad6c15bff",
         "lib/sha384-512.c": "2809d5ca4181a375cc4eaf14324356da47603cb5e15d7fcf0c67da982dc94907",
         "lib/smb2-cmd-cancel.c": "9aa2b779c2da837c96392918ff67c7cbcae9bf00525d20d763c63a03771904e3",
-        "lib/smb2-cmd-close.c": "f3483a3fb3444a72a5d3624fae5fc4c51a654aa4db097a553c7e62231494cfca",
-        "lib/smb2-cmd-echo.c": "a464a864f9b4d5d1c152266e122713f8752ed84955e380edcf9074fd0078bd82",
-        "lib/smb2-cmd-flush.c": "7e877bb7cabf574904335f14993988a1feb8cb186734d60b32f59211136f4868",
-        "lib/smb2-cmd-lock.c": "737d815e92bc677dec99c9ca9a4d4c5c16e2da509c50d254a07e209a50e72805",
-        "lib/smb2-cmd-logoff.c": "4b1bccf82170908999d282ef0313cf722d11a9551ca7e3b63947cff89434e0de",
-        "lib/smb2-cmd-negotiate.c": "b716f0e6080932a6808df2b1664f7b814bc0cc8afed4cd9e03c2040c563760de",
-        "lib/smb2-cmd-notify-change.c": "107923a609dd722bfee28cdb8cdf27b9c955b92e199cdb200245892bc75d8eca",
-        "lib/smb2-cmd-oplock-break.c": "78aa082d5b00ac4039d7b92d106f587ac7821b105823293120943efdc9ee69a9",
-        "lib/smb2-cmd-session-setup.c": "a91141522cf674034fec4bd4a944c54b734be98188eeb0d132f570aee86eb7e5",
-        "lib/smb2-cmd-set-info.c": "2dd3920ec3a48a99fc44e7a5a8657a4803667e9b5982b8f7b852a1bc1ee66b8e",
-        "lib/smb2-cmd-tree-connect.c": "a309ebb25c742a6c9dcd2b10b8682c02a14f6fe79665faf35fdb86ab5a9dc034",
+        "lib/smb2-cmd-close.c": "d118ff72197877103c850a5532b6118c4d8eab4f9757fdeb934d2a5f0c65ed0f",
+        "lib/smb2-cmd-echo.c": "35cdccf239f63e9d45be2d6a4cd612108ba04a57aea05d0dc082ef468458ef39",
+        "lib/smb2-cmd-flush.c": "f240aab1fda61eb7802e335f619bd102e2872cbf886f4120df1dadf60cbf3e15",
+        "lib/smb2-cmd-lock.c": "d0166c0186546e542fdf2051f8f703d1e487f5ccbcf48fa4a55820cf038808d2",
+        "lib/smb2-cmd-logoff.c": "a4e95c629a21a13bf7b2df55280037ae446bf292cb201a2faaf8790a33910b32",
+        "lib/smb2-cmd-negotiate.c": "96882d3d1c42de35d3c87908685cea35c32118fd520f20fee34a5e6ad48f7213",
+        "lib/smb2-cmd-notify-change.c": "828c7a688f3640a1626887fcf5c92c55359338154c4729b2fd5115926c85c17a",
+        "lib/smb2-cmd-oplock-break.c": "743fb494ecbf90d960b5e95f323633103f62cb6a062c16a15b28fd38fe429ab7",
+        "lib/smb2-cmd-session-setup.c": "8993ade8ea9d7da0a063f05bbd1c784c6de7870ece6e19ab68dec633e90d06e5",
+        "lib/smb2-cmd-set-info.c": "36e1220105d6930a50b6989f7abae8ac709388e56b21796715e2173a1b299142",
+        "lib/smb2-cmd-tree-connect.c": "9016eccd717285edc4c01be564cceb4c04fb625e21bcbc2ae2041fcd8d989c9d",
         "lib/smb2-cmd-tree-disconnect.c": "d295137f4ae20c2fc996e9882d4d4ab4d52c325bec57007de75a61c97ae68b75",
-        "lib/smb2-cmd-write.c": "a7cc571a2372a611a3102be13a3a0319c47161e6c201610c290db049ca8c1660",
+        "lib/smb2-cmd-write.c": "725fc67e11f1dcf1bb92377f88c27e57d6c849b96d52ad2698e11740351dd44a",
         "lib/smb2-data-filesystem-info.c": "aabbce27397d67793f70a6c922d726df64a7e0d7db32d39c6550f5a4738fcd28",
         "lib/smb2-data-reparse-point.c": "eac5c5639e4e7e8c727ee1ae7d7b9c93c9d66621f7ef62c894f223053e7d9230",
         "lib/smb2-data-security-descriptor.c": "2bb6f8635665e41c4d45e3b030d170ea424d02c41f23ee2799eec3cae1afbe45",
-        "lib/smb2-share-enum.c": "42d01019da74d6f28ec32d61c0d87d75178b921b216f272d024a4521d71fe603",
-        "lib/smb2-signing.c": "8c5406e24473cd5dbe307395ef3f10f10e95b818577903a675153b018261b77a",
+        "lib/smb2-share-enum.c": "25faa49ede50e75ec31ceccd4ab70d20fd50f209618d32be2acc9763dd304c88",
+        "lib/smb2-signing.c": "f124b37d4f56ccfb712a45dffc33ade73ddb04a238b5cc7fab492d21c7fde2fa",
         "lib/smb2-signing.h": "4177fdb8554b00ed9665aaa2b110a0618164889c27310511e72a46b27f397c45",
-        "lib/smb3-seal.c": "655bf6c1bb4ff3b018b2cb23dfec9ad7eee357966424f77aff17e5730b324da7",
+        "lib/smb3-seal.c": "411811259591ca0d17079fc8d3d682baee512ff7a312c22eb1cd45bc5b702a1f",
         "lib/smb3-seal.h": "740dea4db7b7c19f6b6e1ac9dd01ba0f832da40af936f2ccdb1afbe07b9b3ce1",
         "lib/smbdirect.c": "de964943c9b0145b2c7470619903d4ba21518bf4727caca6b58a7b1b6f9f258e",
-        "lib/spnego-wrapper.c": "3a61f74dbb3ea8ebb3bb4087ddd1a599953f90fab69d43ec80e17111812c92b8",
-        "lib/spnego-wrapper.h": "53c2791b4e4a6fbfd16f18a45f963d87d14b8f4a1dc76522e15ae10f5a7f9332",
-        "lib/sync.c": "4c3c972b74cdb3c778556fb4c768e0c1dbdada7bba50a27a28b88162be36f4a0",
+        "lib/spnego-wrapper.c": "710ab115615026f96d1b959271efc880877cd8bcf46688051ee6b44bf5a509cf",
+        "lib/spnego-wrapper.h": "83d01a96367a5d1da2c3a7da1673046d1db1540ebdb7271590de0aff8ce815ff",
+        "lib/sync.c": "b88c8bb3ec8eea4dd145b69a94f7aa438b97769df9a8d801fdeeddcec6fed8c4",
         "lib/unicode.c": "431ca90ab5bd406a4927af0986be398d8f7772351ccee7dcd03f10f078aaa2fa",
         "lib/usha.c": "76aac95de954bc57ac54bd9d8a66a834c59b3b5a3aec0a7502743fcd3ab880c7",
         "libsmb2.pc.in": "b1f4a68da69a61e76d6a7b285c954595587ae6577c4067eef97bc0959362f1a6"

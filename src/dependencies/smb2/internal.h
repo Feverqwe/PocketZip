@@ -55,6 +55,8 @@ extern "C" {
 
 #define SMB2_SIGNATURE_SIZE 16
 #define SMB2_KEY_SIZE 16
+/* AES-256 encryption keys */
+#define SMB2_ENC_KEY_SIZE_MAX 32
 
 #define SMB2_MAX_VECTORS 256
 
@@ -186,128 +188,152 @@ struct smb2_context {
     struct smb2_rdma *rdma_conn;
 #endif
 
-    enum smb2_sec sec;
+        enum smb2_sec sec;
 
-    uint16_t security_mode;
-    uint32_t capabilities;
-    int use_cached_creds;
+        uint16_t security_mode;
+        uint32_t capabilities;
+        int use_cached_creds;
 
-    enum smb2_negotiate_version version;
+        enum smb2_negotiate_version version;
 
-    /* The dialects we actually offered in our NEGOTIATE request. The
-     * dialect the server picks has to be one of these, so we need to
-     * remember them to be able to reject a downgrade. Zero count means
-     * we have not sent a negotiate request on this context.
-     */
-    uint16_t offered_dialects[SMB2_NEGOTIATE_MAX_DIALECTS];
-    uint16_t offered_dialect_count;
+        /* The dialects we actually offered in our NEGOTIATE request. The
+         * dialect the server picks has to be one of these, so we need to
+         * remember them to be able to reject a downgrade. Zero count means
+         * we have not sent a negotiate request on this context.
+         */
+        uint16_t offered_dialects[SMB2_NEGOTIATE_MAX_DIALECTS];
+        uint16_t offered_dialect_count;
 
-    const char *server;
-    const char *share;
-    const char *user;
+        const char *server;
+        const char *share;
+        const char *user;
+        /* Server: local account of the Kerberos client, from gss_localname */
+        char *local_user;
 
-    /* Only used with --without-libkrb5 */
-    const char *password;
-    const char *domain;
-    const char *workstation;
-    char client_challenge[8];
+        /* Only used with --without-libkrb5 */
+        const char *password;
+        const char *domain;
+        const char *workstation;
+        char client_challenge[8];
 
-    void *opaque;
+        void *opaque;
 
-    smb2_error_cb error_cb;
-    smb2_command_cb connect_cb;
-    void *connect_data;
-    struct sync_cb_data connect_cb_data;
+        smb2_error_cb error_cb;
+        smb2_command_cb connect_cb;
+        void *connect_data;
+        struct sync_cb_data connect_cb_data;
 
-    int credits;
+        int credits;
 
-    char client_guid[16];
-    char server_guid[16];
+        char client_guid[16];
+        char server_guid[16];
 
-    uint32_t tree_id[SMB2_MAX_TREE_NESTING];
-    int tree_id_top;
-    int tree_id_cur;
-    uint64_t message_id;
-    uint64_t session_id;
-    uint64_t async_id;
-    uint8_t *session_key;
-    uint8_t session_key_size;
+        uint32_t tree_id[SMB2_MAX_TREE_NESTING];
+        int  tree_id_top;
+        int  tree_id_cur;
+        uint64_t message_id;
+        uint64_t session_id;
+        uint64_t async_id;
+        uint8_t *session_key;
+        uint8_t session_key_size;
 
-    uint8_t seal : 1;
-    int8_t seal_requested;
-    uint8_t sign : 1;
-    /* SMB3 encryption keys derived; sealed clients refuse plaintext from here on */
-    uint8_t enc_keys_ready : 1;
-    uint8_t signing_key[SMB2_KEY_SIZE];
-    uint8_t application_key[SMB2_KEY_SIZE];
-    uint8_t serverin_key[SMB2_KEY_SIZE];
-    uint8_t serverout_key[SMB2_KEY_SIZE];
-    uint8_t salt[SMB2_SALT_SIZE];
-    uint16_t cypher;
-    uint8_t preauthhash[SMB2_PREAUTH_HASH_SIZE];
+        uint8_t seal:1;
+        int8_t seal_requested;
+        uint8_t sign:1;
+        /* SMB3 encryption keys derived; sealed clients refuse plaintext from here on */
+        uint8_t enc_keys_ready:1;
+        /* server: the client's NEGOTIATE had an encryption context */
+        uint8_t enc_cap_offered:1;
+        uint8_t signing_key[SMB2_KEY_SIZE];
+        uint8_t application_key[SMB2_KEY_SIZE];
+        uint8_t serverin_key[SMB2_ENC_KEY_SIZE_MAX];
+        uint8_t serverout_key[SMB2_ENC_KEY_SIZE_MAX];
+        uint8_t salt[SMB2_SALT_SIZE];
+        uint16_t cypher;
+        uint8_t preauthhash[SMB2_PREAUTH_HASH_SIZE];
+        /* on the list smb2_active_contexts() returns: a server's context */
+        int on_active_list;
+        /* server: the hash after the negotiate, where every session's starts */
+        uint8_t negotiate_preauthhash[SMB2_PREAUTH_HASH_SIZE];
+
 
 #ifdef HAVE_LIBKRB5
     /* for delegation of client creds to proxy-client */
     gss_cred_id_t cred_handle;
 #endif
-    /*
-     * For handling received smb3 encrypted blobs
-     */
-    unsigned char *enc;
-    size_t enc_len;
-    int enc_pos;
-    /* How many transform headers deep we currently are. SMB3 never
-     * nests them, so this only ever goes above 1 for a peer that is
-     * trying to recurse us off the end of the stack.
-     */
-    int enc_depth;
+        /*
+         * For handling received smb3 encrypted blobs
+         */
+        unsigned char *enc;
+        size_t enc_len;
+        int enc_pos;
+        /* How many transform headers deep we currently are. SMB3 never
+         * nests them, so this only ever goes above 1 for a peer that is
+         * trying to recurse us off the end of the stack.
+         */
+        int enc_depth;
 
-    /*
-     * For sending PDUs
-     */
-    struct smb2_pdu *outqueue;
-    struct smb2_pdu *waitqueue;
+        /*
+         * For sending PDUs
+         */
+        struct smb2_pdu *outqueue;
+        struct smb2_pdu *waitqueue;
 
-    /*
-     * For receiving PDUs
-     */
-    struct smb2_io_vectors in;
-    enum smb2_recv_state recv_state;
-    /* SPL for the (compound) command we are currently reading */
-    uint32_t spl;
-    /* buffer to avoid having to malloc the header */
-    uint8_t header[SMB2_HEADER_SIZE];
-    struct smb2_header hdr;
-    /* Offset into smb2->in where the payload for the current PDU starts */
-    size_t payload_offset;
+        /* Set while the encryption-abort path in smb2_queue_pdu() fires
+         * the aborted chain's callbacks. A callback that queues another
+         * command must not re-enter that path: the new chain is not
+         * fired, and queue_rejected is set so the caller can free its
+         * state and return an error instead of promising a callback. */
+        int in_queue_abort;
+        int queue_rejected;
 
-    /* Pointer to the current PDU that we are receiving the reply for.
-     * Only valid once the full smb2 header has been received.
-     */
-    struct smb2_pdu *pdu;
+        /*
+         * Handles the caller has not closed yet; swept by
+         * smb2_destroy_context().
+         */
+        struct smb2fh *fhs;
+        struct smb2dir *dirs;
 
-    /* pointer to the pdu to read AFTER the current one is completed
-     * (if this context is a server)
-     */
-    struct smb2_pdu *next_pdu;
+        /*
+         * For receiving PDUs
+         */
+        struct smb2_io_vectors in;
+        enum smb2_recv_state recv_state;
+        /* SPL for the (compound) command we are currently reading */
+        uint32_t spl;
+        /* buffer to avoid having to malloc the header */
+        uint8_t header[SMB2_HEADER_SIZE];
+        struct smb2_header hdr;
+        /* Offset into smb2->in where the payload for the current PDU starts */
+        size_t payload_offset;
 
-    /* flag indicated command packers/unpackers can pass "extra"
-     * content without trying to decode or encode it.  this is
-     * useful for proxies and applies only to the commands with
-     * complex data: query-info, query-directory, ioctl, and
-     * create (contexts).  the command fixed part is always
-     * de/en-coded regardless of this setting
-     */
-    int passthrough;
+        /* Pointer to the current PDU that we are receiving the reply for.
+         * Only valid once the full smb2 header has been received.
+         */
+        struct smb2_pdu *pdu;
 
-    /* for oplock/lease breaks, inform the app */
-    smb2_oplock_or_lease_break_cb oplock_or_lease_break_cb;
+        /* pointer to the pdu to read AFTER the current one is completed
+         * (if this context is a server)
+         */
+        struct smb2_pdu *next_pdu;
 
-    /* oplock state, needed to discriminate between notification or response */
-    int oplock_break_count;
+        /* flag indicated command packers/unpackers can pass "extra"
+         * content without trying to decode or encode it.  this is
+         * useful for proxies and applies only to the commands with
+         * complex data: query-info, query-directory, ioctl, and
+         * create (contexts).  the command fixed part is always
+         * de/en-coded regardless of this setting
+         */
+        int passthrough;
 
-    /* last file_id in a create-reply, for "related requests" */
-    smb2_file_id last_file_id;
+        /* for oplock/lease breaks, inform the app */
+        smb2_oplock_or_lease_break_cb oplock_or_lease_break_cb;
+
+        /* oplock state, needed to discriminate between notification or response */
+        int oplock_break_count;
+
+        /* last file_id in a create-reply, for "related requests" */
+        smb2_file_id last_file_id;
 
     /* Server-side inheritance is scoped to one received compound chain. */
     int server_chain_active;
@@ -319,28 +345,28 @@ struct smb2_context {
     uint64_t server_chain_wait_mid;
     int server_replaying;
 
-    /* Server capabilities */
-    uint8_t supports_multi_credit;
+        /* Server capabilities */
+        uint8_t supports_multi_credit;
 
-    uint32_t max_transact_size;
-    uint32_t max_read_size;
-    uint32_t max_write_size;
-    uint16_t dialect;
+        uint32_t max_transact_size;
+        uint32_t max_read_size;
+        uint32_t max_write_size;
+        uint16_t dialect;
 
-    char error_string[MAX_ERROR_SIZE];
-    int nterror;
+        char error_string[MAX_ERROR_SIZE];
+        int nterror;
 
-    /* callbacks for the eventsystem */
-    int events;
-    smb2_change_fd_cb change_fd;
-    smb2_change_events_cb change_events;
+        /* callbacks for the eventsystem */
+        int events;
+        smb2_change_fd_cb change_fd;
+        smb2_change_events_cb change_events;
 
-    /* dcerpc settings */
-    uint8_t ndr;
-    int endianness;
+        /* dcerpc settings */
+        uint8_t ndr;
+        int endianness;
 
-    /* to maintain lists of contexts for server used */
-    struct smb2_context *next;
+        /* to maintain lists of contexts for server used */
+        struct smb2_context *next;
 };
 
 /*
@@ -367,63 +393,69 @@ static inline uint32_t smb2_recv_pdu_cap(const struct smb2_context *smb2) {
 struct smb2_pdu {
     int server_deferred;
     uint64_t server_dependency_mid;
-    struct smb2_pdu *next;
-    struct smb2_header header;
+        struct smb2_pdu *next;
+        struct smb2_header header;
 
-    struct smb2_pdu *next_compound;
-    uint64_t prev_compound_mid;
-    int unrelated_compound;
+        struct smb2_pdu *next_compound;
+        uint64_t prev_compound_mid;
+        int unrelated_compound;
 
-    int caller_frees_pdu;
-    /*
-     * Set for the negotiate and session setup pdus that take part in
-     * the SMB3.1.1 preauth integrity hash. The hash has to be taken
-     * over the bytes we actually send, so it is done inside
-     * smb2_queue_pdu() once the header is encoded and the pdu is
-     * signed, and before the pdu can be written out and freed.
-     */
-    int update_preauth_hash;
-    smb2_command_cb cb;
-    void *cb_data;
-    void (*free_cb)(void *);
+        int caller_frees_pdu;
+        /*
+         * Set for the negotiate and session setup pdus that take part in
+         * the SMB3.1.1 preauth integrity hash. The hash has to be taken
+         * over the bytes we actually send, so it is done inside
+         * smb2_queue_pdu() once the header is encoded and the pdu is
+         * signed, and before the pdu can be written out and freed.
+         */
+        int update_preauth_hash;
+        /* sign even when the session is not signed (MS-SMB2 3.3.5.15.12) */
+        int must_sign;
+        /* never sign: a reply for a session the server has retired */
+        int never_sign;
+        smb2_command_cb cb;
+        void *cb_data;
+        void (*free_cb)(void *);
 
-    /* buffer to avoid having to malloc the headers */
-    uint8_t hdr[SMB2_HEADER_SIZE];
+        /* buffer to avoid having to malloc the headers */
+        uint8_t hdr[SMB2_HEADER_SIZE];
 
-    /* pointer to the unmarshalled payload in a reply */
-    void *payload;
+        /* pointer to the unmarshalled payload in a reply */
+        void *payload;
 
-    /* callback that frees the any additional memory allocated in the payload.
-     * Or null if no additional memory needs to be freed.
-     */
-    smb2_free_payload free_payload;
+        /* callback that frees the any additional memory allocated in the payload.
+         * Or null if no additional memory needs to be freed.
+         */
+        smb2_free_payload free_payload;
 
-    /* For sending/receiving
-     * out contains at least two vectors:
-     * [0]  64 bytes for the smb header
-     * [1+] command and and extra parameters
-     *
-     * in contains at least one vector:
-     * [0+] command and and extra parameters
-     */
-    struct smb2_io_vectors out;
-    struct smb2_io_vectors in;
+        /* For sending/receiving
+         * out contains at least two vectors:
+         * [0]  64 bytes for the smb header
+         * [1+] command and and extra parameters
+         *
+         * in contains at least one vector:
+         * [0+] command and and extra parameters
+         */
+        struct smb2_io_vectors out;
+        struct smb2_io_vectors in;
 
-    /* Data we need to retain between request/reply for QUERY INFO */
-    uint8_t info_type;
-    uint8_t file_info_class;
+        /* Data we need to retain between request/reply for QUERY INFO */
+        uint8_t info_type;
+        uint8_t file_info_class;
 
-    /* Data we need to retain between request/reply for IOCTL, since
-     * some ctl codes report errors using the IOCTL reply format
-     * instead of the generic SMB2 error format.
-     */
-    uint32_t ctl_code;
+        /* Data we need to retain between request/reply for IOCTL, since
+         * some ctl codes report errors using the IOCTL reply format
+         * instead of the generic SMB2 error format.
+         */
+        uint32_t ctl_code;
+        /* this error reply uses the IOCTL reply format */
+        int ioctl_reply_format;
 
-    /* For encrypted PDUs */
-    uint8_t seal : 1;
-    uint32_t crypt_len;
-    unsigned char *crypt;
-    time_t timeout;
+        /* For encrypted PDUs */
+        uint8_t seal:1;
+        uint32_t crypt_len;
+        unsigned char *crypt;
+        time_t timeout;
 };
 
 struct smb2_dirent_internal {
@@ -432,22 +464,28 @@ struct smb2_dirent_internal {
 };
 
 struct smb2dir {
-    smb2_command_cb cb;
-    void (*free_cb_data)(void *);
-    void *cb_data;
-    smb2_file_id file_id;
+        smb2_command_cb cb;
+        void (*free_cb_data)(void *);
+        void *cb_data;
+        smb2_file_id file_id;
 
-    /*
-     * For smb2_opendir_async_pdu(): the pdu the caller owns, until the
-     * first callback runs. Freeing the pdu before that cancels the
-     * opendir, which then frees dir and calls cancel_free_cb(cb_data).
-     */
-    struct smb2_pdu *cancel_pdu;
-    void (*cancel_free_cb)(void *);
+        /*
+         * For smb2_opendir_async_pdu(): the pdu the caller owns, until the
+         * first callback runs. Freeing the pdu before that cancels the
+         * opendir, which then frees dir and calls cancel_free_cb(cb_data).
+         */
+        struct smb2_pdu *cancel_pdu;
+        void (*cancel_free_cb)(void *);
 
-    struct smb2_dirent_internal *entries;
-    struct smb2_dirent_internal *current_entry;
-    int index;
+        struct smb2_dirent_internal *entries;
+        struct smb2_dirent_internal *current_entry;
+        int index;
+
+        /* All open smb2dir are tracked on their context, so
+         * smb2_destroy_context() can free the ones the caller did not
+         * close, as its contract promises. Doubly linked: opendir
+         * cancellation frees the dir without a context to look it up. */
+        struct smb2dir *next, **prev;
 };
 
 #define smb2_is_server(ctx) ((ctx)->owning_server != NULL)
@@ -462,6 +500,10 @@ void smb2_close_connecting_fds(struct smb2_context *smb2);
 #endif
 struct iovec;
 int smb2_quic_handshake_start(struct smb2_context *smb2);
+int smb2_quic_server_handshake_start(struct smb2_context *smb2,
+                                     const char *cert_file,
+                                     const char *key_file);
+int smb2_quic_listen(uint16_t port, int max_connections, int *out_fd);
 int smb2_quic_handshake_service(struct smb2_context *smb2);
 int smb2_quic_events(struct smb2_context *smb2);
 ssize_t smb2_quic_writev(struct smb2_context *smb2, const struct iovec *iov, int iovcnt);
@@ -508,6 +550,7 @@ int smb2_get_fixed_size(struct smb2_context *smb2, struct smb2_pdu *pdu);
 
 struct smb2_pdu *smb2_find_pdu(struct smb2_context *smb2, uint64_t message_id);
 void smb2_server_resume_compound(struct smb2_context *smb2, uint64_t message_id, uint32_t status);
+void smb2_add_active_context(struct smb2_context *smb2);
 void smb2_free_iovector(struct smb2_context *smb2, struct smb2_io_vectors *v);
 
 /*
@@ -535,66 +578,125 @@ int smb2_get_uint16(struct smb2_iovec *iov, int offset, uint16_t *value);
 int smb2_get_uint32(struct smb2_iovec *iov, int offset, uint32_t *value);
 int smb2_get_uint64(struct smb2_iovec *iov, int offset, uint64_t *value);
 
-int smb2_process_error_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_error_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_negotiate_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_negotiate_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_negotiate_request_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_negotiate_request_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_session_setup_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_session_setup_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_session_setup_request_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_session_setup_request_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_tree_connect_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_tree_connect_request_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_tree_connect_request_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_create_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_create_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_create_request_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_create_request_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_query_directory_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_query_directory_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_query_directory_request_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_query_directory_request_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_change_notify_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_change_notify_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_change_notify_request_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_query_info_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_query_info_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_query_info_request_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_query_info_request_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_close_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_close_request_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_set_info_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_set_info_request_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_set_info_request_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_tree_disconnect_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_tree_disconnect_request_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_logoff_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_logoff_request_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_lock_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_lock_request_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_lock_request_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_oplock_break_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_oplock_break_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_oplock_break_request_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_oplock_break_request_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_echo_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_echo_request_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_flush_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_flush_request_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_read_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_read_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_read_request_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_read_request_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_write_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_write_request_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_write_request_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_ioctl_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_ioctl_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_ioctl_request_fixed(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_process_ioctl_request_variable(struct smb2_context *smb2, struct smb2_pdu *pdu);
-int smb2_ioctl_status_uses_reply_format(uint32_t ctl_code, uint32_t status);
+int smb2_process_error_fixed(struct smb2_context *smb2,
+                             struct smb2_pdu *pdu);
+int smb2_process_error_variable(struct smb2_context *smb2,
+                                struct smb2_pdu *pdu);
+int smb2_process_negotiate_fixed(struct smb2_context *smb2,
+                                 struct smb2_pdu *pdu);
+int smb2_process_negotiate_variable(struct smb2_context *smb2,
+                                    struct smb2_pdu *pdu);
+int smb2_process_negotiate_request_fixed(struct smb2_context *smb2,
+                                     struct smb2_pdu *pdu);
+int smb2_process_negotiate_request_variable(struct smb2_context *smb2,
+                                     struct smb2_pdu *pdu);
+int smb2_process_session_setup_fixed(struct smb2_context *smb2,
+                                     struct smb2_pdu *pdu);
+int smb2_process_session_setup_variable(struct smb2_context *smb2,
+                                        struct smb2_pdu *pdu);
+int smb2_process_session_setup_request_fixed(struct smb2_context *smb2,
+                                        struct smb2_pdu *pdu);
+int smb2_process_session_setup_request_variable(struct smb2_context *smb2,
+                                        struct smb2_pdu *pdu);
+int smb2_process_tree_connect_fixed(struct smb2_context *smb2,
+                                        struct smb2_pdu *pdu);
+int smb2_process_tree_connect_request_fixed(struct smb2_context *smb2,
+                                        struct smb2_pdu *pdu);
+int smb2_process_tree_connect_request_variable(struct smb2_context *smb2,
+                                        struct smb2_pdu *pdu);
+int smb2_process_create_fixed(struct smb2_context *smb2,
+                              struct smb2_pdu *pdu);
+int smb2_process_create_variable(struct smb2_context *smb2,
+                                 struct smb2_pdu *pdu);
+int smb2_process_create_request_fixed(struct smb2_context *smb2,
+                              struct smb2_pdu *pdu);
+int smb2_process_create_request_variable(struct smb2_context *smb2,
+                                 struct smb2_pdu *pdu);
+int smb2_process_query_directory_fixed(struct smb2_context *smb2,
+                                       struct smb2_pdu *pdu);
+int smb2_process_query_directory_variable(struct smb2_context *smb2,
+                                          struct smb2_pdu *pdu);
+int smb2_process_query_directory_request_fixed(struct smb2_context *smb2,
+                                       struct smb2_pdu *pdu);
+int smb2_process_query_directory_request_variable(struct smb2_context *smb2,
+                                          struct smb2_pdu *pdu);
+int smb2_process_change_notify_fixed(struct smb2_context *smb2,
+                             struct smb2_pdu *pdu);
+int smb2_process_change_notify_variable(struct smb2_context *smb2,
+                             struct smb2_pdu *pdu);
+int smb2_process_change_notify_request_fixed(struct smb2_context *smb2,
+                             struct smb2_pdu *pdu);
+int smb2_process_query_info_fixed(struct smb2_context *smb2,
+                                  struct smb2_pdu *pdu);
+int smb2_process_query_info_variable(struct smb2_context *smb2,
+                                     struct smb2_pdu *pdu);
+int smb2_process_query_info_request_fixed(struct smb2_context *smb2,
+                                  struct smb2_pdu *pdu);
+int smb2_process_query_info_request_variable(struct smb2_context *smb2,
+                                     struct smb2_pdu *pdu);
+int smb2_process_close_fixed(struct smb2_context *smb2,
+                             struct smb2_pdu *pdu);
+int smb2_process_close_request_fixed(struct smb2_context *smb2,
+                             struct smb2_pdu *pdu);
+int smb2_process_set_info_fixed(struct smb2_context *smb2,
+                                struct smb2_pdu *pdu);
+int smb2_process_set_info_request_fixed(struct smb2_context *smb2,
+                                struct smb2_pdu *pdu);
+int smb2_process_set_info_request_variable(struct smb2_context *smb2,
+                                struct smb2_pdu *pdu);
+int smb2_process_tree_disconnect_fixed(struct smb2_context *smb2,
+                                       struct smb2_pdu *pdu);
+int smb2_process_tree_disconnect_request_fixed(struct smb2_context *smb2,
+                                       struct smb2_pdu *pdu);
+int smb2_process_logoff_fixed(struct smb2_context *smb2,
+                              struct smb2_pdu *pdu);
+int smb2_process_logoff_request_fixed(struct smb2_context *smb2,
+                              struct smb2_pdu *pdu);
+int smb2_process_lock_fixed(struct smb2_context *smb2,
+                            struct smb2_pdu *pdu);
+int smb2_process_lock_request_fixed(struct smb2_context *smb2,
+                            struct smb2_pdu *pdu);
+int smb2_process_lock_request_variable(struct smb2_context *smb2,
+                            struct smb2_pdu *pdu);
+int smb2_process_oplock_break_fixed(struct smb2_context *smb2,
+                             struct smb2_pdu *pdu);
+int smb2_process_oplock_break_variable(struct smb2_context *smb2,
+                             struct smb2_pdu *pdu);
+int smb2_process_oplock_break_request_fixed(struct smb2_context *smb2,
+                             struct smb2_pdu *pdu);
+int smb2_process_oplock_break_request_variable(struct smb2_context *smb2,
+                             struct smb2_pdu *pdu);
+int smb2_process_echo_fixed(struct smb2_context *smb2,
+                            struct smb2_pdu *pdu);
+int smb2_process_echo_request_fixed(struct smb2_context *smb2,
+                            struct smb2_pdu *pdu);
+int smb2_process_flush_fixed(struct smb2_context *smb2,
+                             struct smb2_pdu *pdu);
+int smb2_process_flush_request_fixed(struct smb2_context *smb2,
+                             struct smb2_pdu *pdu);
+int smb2_process_read_fixed(struct smb2_context *smb2,
+                            struct smb2_pdu *pdu);
+int smb2_process_read_variable(struct smb2_context *smb2,
+                            struct smb2_pdu *pdu);
+int smb2_process_read_request_fixed(struct smb2_context *smb2,
+                            struct smb2_pdu *pdu);
+int smb2_process_read_request_variable(struct smb2_context *smb2,
+                            struct smb2_pdu *pdu);
+int smb2_process_write_fixed(struct smb2_context *smb2,
+                             struct smb2_pdu *pdu);
+int smb2_process_write_request_fixed(struct smb2_context *smb2,
+                             struct smb2_pdu *pdu);
+int smb2_process_write_request_variable(struct smb2_context *smb2,
+                             struct smb2_pdu *pdu);
+int smb2_process_ioctl_fixed(struct smb2_context *smb2,
+                             struct smb2_pdu *pdu);
+int smb2_process_ioctl_variable(struct smb2_context *smb2,
+                                struct smb2_pdu *pdu);
+int smb2_process_ioctl_request_fixed(struct smb2_context *smb2,
+                             struct smb2_pdu *pdu);
+int smb2_process_ioctl_request_variable(struct smb2_context *smb2,
+                                struct smb2_pdu *pdu);
+int smb2_ioctl_errors_may_use_reply_format(uint32_t ctl_code);
 
 int smb2_decode_file_basic_info(struct smb2_context *smb2, void *memctx,
                                 struct smb2_file_basic_info *fs, struct smb2_iovec *vec);
@@ -706,6 +808,12 @@ struct connect_data;                                            /* defined in li
 void free_c_data(struct smb2_context *, struct connect_data *); /* defined in libsmb2.c */
 
 int smb2_write_to_socket(struct smb2_context *smb2);
+
+/* Free a handle/dir and unlink it from its context's sweep list.
+ * smb2 may be NULL (cancellation paths unlink through the embedded
+ * back-pointers). Defined in libsmb2.c. */
+void free_smb2fh(struct smb2_context *smb2, struct smb2fh *fh);
+void free_smb2dir(struct smb2_context *smb2, struct smb2dir *dir);
 
 #ifdef __cplusplus
 }
