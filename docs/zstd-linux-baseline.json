@@ -1,12 +1,12 @@
 {
   "repository": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git",
-  "revision": "58161ead29e50d70a317ea26b472e0c7508e69da",
+  "revision": "87b69755cfd30f028f8f8822a7f1ea88036f7d88",
   "files": {
     "include/linux/xxhash.h": "a351f69b7fa3e7117d05104917d7d58fe0bb82315057bcc10190ef3811f1c99e",
     "include/linux/zstd.h": "8f89abec12f442aa8277d4a44e87317327f9f2e151847562054f6a3b1b91f51d",
     "include/linux/zstd_errors.h": "3841e07bb6a889424a25d9e4f081e65a7205e778d899dd7c58b59fe8f078be4c",
     "include/linux/zstd_lib.h": "ff0c4fd11eec5bc309dc6203ad07378d082eba6f0dc8b1f4560d2d22c5fa269a",
-    "init/initramfs.c": "beb2db5b08b31961349982ac76ca9ac529ba912b7434c20055c2b9bd3dbecd44",
+    "init/initramfs.c": "963e453e9e12e21ac3587f01683405590f57ee195ceb469a0ca6ba62d05f8063",
     "lib/decompress.c": "dd82cca38e7af2ad746f659cd45b6f94ecb05ce063a0068fe6e3d424d09554a1",
     "lib/decompress_unzstd.c": "a2ec8f555857a6e93303c2da58c5892ba3a303f4c3b9cd150dfe517520855b91",
     "lib/xxhash.c": "fe80d5f464d91450bb0eb3c69d57093bb35f4585e0498400f6e1fa63faaef797",

@@ -21,7 +21,7 @@ def main():
 
     class WindowsArchives(QtArchives):
         def _arch_ext(self):
-            if (self.os_name == "windows" and str(self.version) == "6.12.0"
+            if (self.os_name == "windows" and str(self.version) in ("6.12.0", "6.12.1")
                     and self.target == "desktop" and self.arch == "win64_msvc2022_64"):
                 return "_msvc2022_64"
             return super()._arch_ext()

@@ -30,17 +30,17 @@ sources. Retain their copyright and license notices when redistributing them.
 | Shared AES key/block primitives | Igor Pavlov's public-domain 7-Zip SDK AES; existing GPL Linux modes and local adapters retain their licenses. |
 | Release, packaging and Qt setup tooling | GPL-2.0-or-later; [retained notice and provenance](#tooling-notice), [GPL text](third_party/linux/LICENSES/preferred/GPL-2.0). |
 | Lucide command/navigation icons | SVG geometry adapted to native Qt paths; [ISC and Feather MIT notices](third_party/lucide/LICENSE). |
-| QHexView | [v5.1.1 source](https://github.com/Dax89/QHexView/tree/c548bc0d55d74bf3610f622a126cc18f32b6f18b), copyright Dax89, [MIT license](third_party/qhexview/LICENSE). |
+| QHexView | [v5.1.4 source](https://github.com/Dax89/QHexView/tree/8893881350ea1d0bb0deafb7ae4a700e8de6683f), copyright Dax89, [MIT license](third_party/qhexview/LICENSE). |
 | efsw | [1.7.5 source](https://github.com/SpartanJ/efsw/tree/28c417b3ae451558b57a7edb5a6cb323468bf314), copyright Martín Lucas Golini, [MIT license](third_party/efsw/LICENSE). PocketZip enables Linux attribute-change notifications and identifies remote macOS mounts using `MNT_LOCAL`. |
 
 Qt and other runtime dependencies keep their own licenses.
 The linked Qt Remote Objects module uses Qt's LGPL-3.0 licensing option
 (with its other available licenses retained in the SDK). Its matching source is
-available from the [official Qt repository](https://github.com/qt/qtremoteobjects/tree/v6.12.0).
+available from the [official Qt repository](https://github.com/qt/qtremoteobjects/tree/v6.12.1).
 The QCOW/QCOW2 reader also uses QEMU read-side code under the
 [retained MIT notice](third_party/qemu/LICENSE).
 PocketZip includes Qt Base translations from the matching SDK. The official
-[Qt Translations archive](https://download.qt.io/official_releases/qt/6.12/6.12.0/submodules/qttranslations-everywhere-src-6.12.0.tar.xz)
+[Qt Translations archive](https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qttranslations-everywhere-src-6.12.1.tar.xz)
 is available upstream.
 Runtime packages include dependency notices. The repository's MIT license alone does not
 describe the licensing of an entire binary distribution.

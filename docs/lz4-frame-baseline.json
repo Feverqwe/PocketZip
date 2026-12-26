@@ -1,19 +1,19 @@
 {
   "repository": "https://github.com/lz4/lz4.git",
-  "revision": "ebb370ca83af193212df4dcbadcc5d87bc0de2f0",
+  "revision": "36f36d0f3e59668936da3d2b3a48e85cd1613062",
   "files": {
-    "lib/lz4.c": "9396f7de527bc8435de9c7569fb7998e56545a84b4f3c2d808c0235c01774539",
-    "lib/lz4.h": "26b82efc53d1570f3b54eef02e9c4764c1ad374ff03cac04e2ced5ea4d4c552f",
-    "lib/lz4hc.c": "126cafafdb91767e6e55238298a910903851b35b2cee27ce80ae2280469ee232",
-    "lib/lz4hc.h": "e43824e8a9ba16f54100c4ccbccfa5782a858ca9ab83c48aac303fea3e76e21e",
-    "lib/lz4frame.c": "44f421bea199c7f11da263c717f063228cd2c8c05a8384d327b49cc81ccfbac4",
-    "lib/lz4frame.h": "b845db4b7ee1bfa64b8f641a94f62e7f636a8b5d673cc61766413782283aaad1",
-    "lib/xxhash.c": "b667033dc735fb5ea5648e0a61a2e065e5ef5bbda53669730063bd856c643c48",
-    "lib/xxhash.h": "aefdd236f35130495c18764cabed3f7b216906855fc5e6a9025cd2040bc84444",
+    "lib/lz4.c": "65cbd7c7c6f5a5748ddd11696e3951c5b0552bea1487d716e330b04e3f9d55cd",
+    "lib/lz4.h": "b91d321af29c09be42637a36eaecd84b23b29f7228ba063b88ef6bf1c1937e06",
+    "lib/lz4hc.c": "91871b252f9868d5b3816ef7a295e0ded42744c676130126c0dfdae17a567369",
+    "lib/lz4hc.h": "f281d5ab69534c01c1d00819b5a8da5b659c3923e07801c5d0da7671a8f12dda",
+    "lib/lz4frame.c": "1332614af76b48fbf5afec0e87f47bf9a4002a4c924dc1af2d10feb53cb18356",
+    "lib/lz4frame.h": "9bce19dbd3f95ce7f0c486add4ac2f32263b9db5f9a26016780e04486950dedf",
+    "lib/xxhash.c": "5c3591fe6e6c86a619eb26760e9520e37a6fd5152882ab5ad93f912e2a855966",
+    "lib/xxhash.h": "b3484771a426cda501623e187846318c0922522efd156cd0155edfcee5a59dbb",
     "lib/LICENSE": "8b58c446121a109ccf32edc094bba3010a3d85e4ee3702950db55e4d3e87736c",
-    "programs/lz4io.c": "a9eb8e230cc3f80df64be6447ae3d425723313a37eb48dec3fc38d25c4c74575",
-    "lib/lz4file.c": "9c920fb21890bdce47d753bcd4a4dd3699ae75ac81ae7a999397c64fef012bec",
-    "doc/lz4_Frame_format.md": "8c2a10c4b99be177b874020cf4839d374d7a895b3c4d5292623edf948a13cc8f"
+    "programs/lz4io.c": "aad39a8fc72b15d74a22c6974c2623efe01fd85d151456c7cf92ce3b545bd660",
+    "lib/lz4file.c": "9d8352299ad0f9d4fdfbc6dcbb1ab71ffcaf31c67508bfb464537e1d32c095a3",
+    "doc/lz4_Frame_format.md": "68bbb6301c03ccad61bcef16c999043f35748e7bd533845e3533a3d484bb0d0b"
   },
   "adapted": {
     "lib/lz4.c": "third_party/lz4/lib/lz4.c",

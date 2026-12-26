@@ -85,9 +85,9 @@ def environment(root, preset="dev", current=None, require_qt=True):
             selected["PATH"] = compiler_bin + os.pathsep + current.get("PATH", "")
     if require_qt and not current.get("CMAKE_PREFIX_PATH") and not current.get("CMAKE_TOOLCHAIN_FILE") and \
             not preset.startswith("vcpkg-"):
-        qt = host_tools(root) / "qt/6.12.0/macos"
+        qt = host_tools(root) / "qt/6.12.1/macos"
         if not (qt / "lib/cmake/Qt6/Qt6Config.cmake").is_file():
-            raise ValueError(f"Install the Qt 6.12.0 macOS kit in {qt}, or set CMAKE_PREFIX_PATH")
+            raise ValueError(f"Install the Qt 6.12.1 macOS kit in {qt}, or set CMAKE_PREFIX_PATH")
         selected["CMAKE_PREFIX_PATH"] = str(qt)
     return selected
 

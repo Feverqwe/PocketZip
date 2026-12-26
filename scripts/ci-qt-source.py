@@ -13,8 +13,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-VERSION = "6.12.0"
-SHA256 = "a951bd163c7b80fc6b8c88d7668fb56abf91c152373e13c10666763238131307"
+VERSION = "6.12.1"
+SHA256 = "cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53"
 ICU_SHA256 = "f3005e195ff74d8812cc1f182a1c446fab678d70a10e3dada497585befee5416"
 
 

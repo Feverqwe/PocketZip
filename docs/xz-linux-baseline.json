@@ -1,11 +1,11 @@
 {
   "repository": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git",
-  "revision": "58161ead29e50d70a317ea26b472e0c7508e69da",
+  "revision": "87b69755cfd30f028f8f8822a7f1ea88036f7d88",
   "files": {
     "include/linux/xz.h": "f17a04b94fcd995111efcbb51b1e1530c882b0e84d9b524d5e674576104cf939",
-    "init/initramfs.c": "beb2db5b08b31961349982ac76ca9ac529ba912b7434c20055c2b9bd3dbecd44",
+    "init/initramfs.c": "963e453e9e12e21ac3587f01683405590f57ee195ceb469a0ca6ba62d05f8063",
     "lib/decompress.c": "dd82cca38e7af2ad746f659cd45b6f94ecb05ce063a0068fe6e3d424d09554a1",
-    "lib/decompress_unxz.c": "97b26c43e0c5649dc4f7cf2f82142b28cc2654392b328f14e77bd934c0bde559",
+    "lib/decompress_unxz.c": "f576eccc8efbe59b361bcd7865ebec7f66deb01cc1d47d4dc642c319b8c74012",
     "lib/xz/xz_crc32.c": "d67a5b276d162bfee41c05b7e991f5298359bea637cc70e0aff499c07dbdc34f",
     "lib/xz/xz_dec_bcj.c": "da3017cc27d264a1f603e538fab740a74aed50368ca4a0bd1f8f99df0cf366b8",
     "lib/xz/xz_dec_lzma2.c": "a0ba2f918180fd09df2a330168068321c1ca5c20cdd0af9f0265a5fa59358cb9",

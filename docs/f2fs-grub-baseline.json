@@ -1,6 +1,6 @@
 {
   "repository": "https://git.savannah.gnu.org/git/grub.git",
-  "revision": "b07cc37ca64fe99260884e7325abc333374e098b",
+  "revision": "d38d6a1a9b79427848976f53d474392cd29c2a71",
   "files": {
     "COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
     "grub-core/fs/f2fs.c": "6b0d88504c0e5dca2f7c074ab5bcff65432583668e5971f412548678ac6947f3",

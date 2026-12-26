@@ -1,6 +1,6 @@
 {
   "repository": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git",
-  "revision": "58161ead29e50d70a317ea26b472e0c7508e69da",
+  "revision": "87b69755cfd30f028f8f8822a7f1ea88036f7d88",
   "files": {
     "fs/cramfs/Kconfig": "928ba53ccde294fc0d38f657697ae96a4f7319a667197f1efd8de5c914605418",
     "fs/cramfs/Makefile": "4d83c2a86e38b0c1ae6461fe38ae564ddf7b0d6ea64141dbe8eb4836fce2fd15",
