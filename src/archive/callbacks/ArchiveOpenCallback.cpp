@@ -415,6 +415,22 @@ Z7_COM7F_IMF(COpenCallbackImp::GetStream(const wchar_t *name, IInStream **inStre
     COM_TRY_END
 }
 
+IZstdDictionaryUI *COpenCallbackImp::ZstdDictionaryUI() const {
+#if defined(__GXX_RTTI) || defined(_CPPRTTI)
+    auto *ui = dynamic_cast<IZstdDictionaryUI *>(Callback);
+    return ui && ui->CanChooseZstdDictionary() ? ui : nullptr;
+#else
+    return nullptr;
+#endif
+}
+
+Z7_COM7F_IMF(COpenCallbackImp::GetZstdDictionary(UInt32 id, BSTR *path)) {
+    COM_TRY_BEGIN
+    auto *ui = ZstdDictionaryUI();
+    return ui ? ui->ChooseZstdDictionary(id, path) : E_NOINTERFACE;
+    COM_TRY_END
+}
+
 #ifndef Z7_NO_CRYPTO
 Z7_COM7F_IMF(COpenCallbackImp::GetFscryptKeys(BSTR *keys)) {
     COM_TRY_BEGIN

@@ -1,6 +1,7 @@
 # GRUB's GPL-3.0-or-later reader stays in its own archive-only module.
 add_library(pocketzip_f2fs_core STATIC src/formats/f2fs/f2fs.c)
 target_include_directories(pocketzip_f2fs_core PRIVATE src)
+target_link_libraries(pocketzip_f2fs_core PRIVATE pocketzip_lz4)
 set_target_properties(pocketzip_f2fs_core PROPERTIES AUTOMOC OFF AUTOUIC OFF
     POSITION_INDEPENDENT_CODE ON C_STANDARD 11 C_STANDARD_REQUIRED ON)
 add_library(pocketzip_f2fs MODULE

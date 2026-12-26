@@ -239,6 +239,8 @@ HRESULT CFfpOpen::OpenFileFolderPlugin(IInStream *inStream, const FString &path,
     t.OpenCallback.CachedPassword = std::exchange(CachedPassword, std::nullopt);
     t.OpenCallback.ParentWindow = parentWindow;
     t.OpenCallback.SettingsPath = SettingsPath;
+    t.OpenCallback.ZstdDictionary = ZstdDictionary;
+    t.OpenCallback.ArchiveDirectory = QString::fromWCharArray(fs2us(dirPrefix));
     t.OpenCallback.ProgressDialog.DisableUserQuestions |= DisableUserQuestions;
 
     /* COpenCallbackImp object will exist after Open stage for multivolume archives */

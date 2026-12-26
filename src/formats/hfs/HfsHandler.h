@@ -16,6 +16,14 @@ static const UInt32 kCompressionBlockSize = 1 << 16;
 static const UInt32 kDecmpfsResourceMapSize = 50;
 
 static const UInt32 k_decmpfs_HeaderSize = 16;
+inline constexpr UInt32 kMethod_ZLIB_RSRC = 4;
+inline constexpr UInt32 kMethod_LZVN_RSRC = 8;
+inline constexpr UInt32 kMethod_LZFSE_RSRC = 12;
+
+inline UInt32 MaxResourceBlockSize(UInt32 method) {
+    // A raw LZFSE block can carry an eight-byte header and a four-byte end marker.
+    return kCompressionBlockSize + (method == kMethod_LZFSE_RSRC ? 12 : 1);
+}
 
 struct CCompressHeader {
     UInt64 UnpackSize;
@@ -62,11 +70,11 @@ class CDecoder {
 
     HRESULT ExtractResourceFork_LZFSE(ISequentialInStream *inStream,
                                       ISequentialOutStream *realOutStream, UInt64 forkSize,
-                                      UInt64 unpackSize, UInt64 progressStart,
+                                      UInt64 unpackSize, UInt64 progressStart, UInt32 method,
                                       IArchiveExtractCallback *extractCallback);
 
   public:
-    HRESULT DecodeResourceBlock(const Byte *packed, UInt32 packedSize, UInt32 unpackSize, bool lzvn,
+    HRESULT DecodeResourceBlock(const Byte *packed, UInt32 packedSize, UInt32 unpackSize, UInt32 method,
                                 ISequentialOutStream *output);
     HRESULT Extract(ISequentialInStream *inStreamFork, ISequentialOutStream *realOutStream,
                     UInt64 forkSize, const CCompressHeader &compressHeader, const CByteBuffer *data,

@@ -22,7 +22,12 @@
 #include "formats/f2fs/grub_compat.h"
 
 /* F2FS Magic Number. */
+#include <lz4.h>
+
 #define F2FS_SUPER_MAGIC          0xf2f52010
+#define F2FS_COMPRESS_ADDR        (UINT32_MAX - 1)
+#define F2FS_COMPRESS_LZ4         1
+#define F2FS_COMPRESS_HEADER      24
 
 #define CHECKSUM_OFFSET           4092  /* Must be aligned 4 bytes. */
 #define U32_CHECKSUM_OFFSET       (CHECKSUM_OFFSET >> 2)
@@ -302,6 +307,22 @@ grub_f2fs_test_bit_le (int nr, const grub_uint8_t *addr)
 static unsigned extra_isize(const struct grub_f2fs_inode *inode)
 {
   return (inode->i_inline & 0x20) ? (grub_le_to_cpu32(inode->i_addr[0]) & 0xffff) / 4 : 0;
+}
+static int f2fs_is_compressed(const struct grub_f2fs_inode *inode)
+{
+  return (grub_le_to_cpu16(inode->i_mode) & 0170000) == 0100000
+    && (grub_le_to_cpu32(inode->i_flags) & 0x04);
+}
+static unsigned f2fs_compress_config(const struct grub_f2fs_inode *inode)
+{
+  /* i_compress_algorithm, i_log_cluster_size and i_compress_flag follow
+     i_compr_blocks at byte 32 of the extended inode attributes. */
+  return extra_isize(inode) >= 9 ? grub_le_to_cpu32(inode->i_addr[8]) : 0;
+}
+static unsigned f2fs_cluster_blocks(const struct grub_f2fs_inode *inode)
+{
+  const unsigned log = (f2fs_compress_config(inode) >> 8) & 0xff;
+  return f2fs_is_compressed(inode) && log >= 2 && log <= 8 ? 1u << log : 0;
 }
 static unsigned inline_xattrs(struct grub_f2fs_inode *inode, struct grub_f2fs_data *data)
 {
@@ -709,11 +730,13 @@ static int
 grub_get_node_path (struct grub_f2fs_data *data, struct grub_f2fs_inode *inode, grub_uint32_t block,
                     grub_uint32_t offset[4])
 {
-  const grub_uint32_t direct_blks = ADDRS_PER_BLOCK;
-  const grub_uint32_t indirect_blks = ADDRS_PER_BLOCK * NIDS_PER_BLOCK;
+  const unsigned cluster = f2fs_cluster_blocks(inode);
+  const unsigned mask = cluster ? cluster - 1 : 0;
+  const grub_uint32_t direct_blks = ADDRS_PER_BLOCK & ~mask;
+  const grub_uint32_t indirect_blks = direct_blks * NIDS_PER_BLOCK;
   const grub_uint32_t dindirect_blks = indirect_blks * NIDS_PER_BLOCK;
   const grub_uint32_t direct_index =
-    DEF_ADDRS_PER_INODE - inline_xattrs(inode, data) - extra_isize(inode);
+    (DEF_ADDRS_PER_INODE - inline_xattrs(inode, data) - extra_isize(inode)) & ~mask;
 
   if (block < direct_index)
     {
@@ -898,6 +921,12 @@ grub_f2fs_get_block (grub_fshelp_node_t node, grub_disk_addr_t block_ofs)
 
  validate:
   if (block_addr == UINT32_MAX) return 0; /* NEW_ADDR: unwritten data. */
+  if (block_addr == F2FS_COMPRESS_ADDR) {
+    const unsigned cluster = f2fs_cluster_blocks(inode);
+    if (!cluster || (block_ofs & (cluster - 1)))
+      grub_error(GRUB_ERR_BAD_FS, "misplaced compressed cluster marker");
+    return block_addr;
+  }
   if (block_addr && block_addr < grub_le_to_cpu32(data->sblock.main_blkaddr))
     grub_error(GRUB_ERR_BAD_FS, "invalid file block address");
   return block_addr;
@@ -1148,7 +1177,11 @@ struct f2fs_volume {
   struct grub_disk disk;
   struct grub_f2fs_data *data;
 };
-struct f2fs_file { struct grub_fshelp_node node; };
+struct f2fs_file {
+  struct grub_fshelp_node node;
+  uint64_t cached_cluster;
+  char *decoded;
+};
 
 int f2fs_open_volume(const struct f2fs_source *source, struct f2fs_volume **out)
 {
@@ -1199,6 +1232,7 @@ int f2fs_open_file(struct f2fs_volume *v, uint32_t ino, struct f2fs_file **out)
   *out = NULL;
   struct f2fs_file *f = grub_zalloc(sizeof(*f));
   if (!f) return F2FS_MEMORY;
+  f->cached_cluster = UINT64_MAX;
   f->node.data = v->data;
   f->node.ino = ino;
   if (grub_f2fs_read_node(v->data, ino, &f->node.inode)) {
@@ -1230,11 +1264,19 @@ int f2fs_open_file(struct f2fs_volume *v, uint32_t ino, struct f2fs_file **out)
   *out = f;
   return 0;
 }
-void f2fs_close_file(struct f2fs_file *f) { free(f); }
+void f2fs_close_file(struct f2fs_file *f)
+{
+  if (f) {
+    free(f->decoded);
+    free(f);
+  }
+}
 static int f2fs_inode_unsupported(const struct grub_f2fs_inode *i)
 {
+  const int unsupported_compression = f2fs_is_compressed(i)
+    && (!f2fs_cluster_blocks(i) || (f2fs_compress_config(i) & 0xff) != F2FS_COMPRESS_LZ4);
   return ((i->i_advise & 0x04) ? 1 : 0) |
-    (((i->i_mode & 0170000) == 0100000 && (i->i_flags & 0x04)) ? 2 : 0) |
+    (unsupported_compression ? 2 : 0) |
     ((i->i_advise & 0x40) ? 4 : 0);
 }
 void f2fs_file_info(const struct f2fs_file *f, struct f2fs_item *out)
@@ -1250,15 +1292,103 @@ void f2fs_file_info(const struct f2fs_file *f, struct f2fs_item *out)
   out->uid = i->i_uid; out->gid = i->i_gid;
   out->unsupported = f2fs_inode_unsupported(i);
 }
+
+static int f2fs_decode_cluster(struct f2fs_file *f, uint64_t start, unsigned blocks)
+{
+  if (f->cached_cluster == start)
+    return 0;
+  const unsigned expanded = blocks * F2FS_BLKSIZE;
+  const unsigned capacity = expanded - F2FS_BLKSIZE;
+  char *packed = grub_malloc(capacity);
+  if (!packed)
+    return F2FS_MEMORY;
+  if (!f->decoded)
+    f->decoded = grub_malloc(expanded);
+  if (!f->decoded) {
+    free(packed);
+    return F2FS_MEMORY;
+  }
+  f->cached_cluster = UINT64_MAX;
+  unsigned logical = 1;
+  unsigned needed = 1;
+  uint32_t length = 0;
+  int result = F2FS_BAD;
+  for (; logical <= needed; ++logical) {
+    const grub_disk_addr_t block = grub_f2fs_get_block(&f->node, start + logical);
+    if (grub_errno || !block || block == F2FS_COMPRESS_ADDR)
+      goto finish;
+    if (grub_f2fs_block_read(f->node.data, (uint32_t)block,
+                            packed + (logical - 1) * F2FS_BLKSIZE))
+      goto finish;
+    if (logical == 1) {
+      memcpy(&length, packed, sizeof(length));
+      length = grub_le_to_cpu32(length);
+      if (!length || length > capacity - F2FS_COMPRESS_HEADER)
+        goto finish;
+      needed = (F2FS_COMPRESS_HEADER + length + F2FS_BLKSIZE - 1) / F2FS_BLKSIZE;
+    }
+  }
+  const char *payload = packed + F2FS_COMPRESS_HEADER;
+  if (f2fs_compress_config(&f->node.inode.i) & (1u << 16)) {
+    uint32_t checksum;
+    memcpy(&checksum, packed + sizeof(length), sizeof(checksum));
+    if (f2fs_crc32(F2FS_SUPER_MAGIC, payload, length) != grub_le_to_cpu32(checksum))
+      goto finish;
+  }
+  if (LZ4_decompress_safe(payload, f->decoded, (int)length, (int)expanded) != (int)expanded)
+    goto finish;
+  f->cached_cluster = start;
+  result = 0;
+finish:
+  free(packed);
+  return grub_errno ? grub_errno : result;
+}
+
+static int f2fs_read_cluster_range(struct f2fs_file *f, uint64_t offset, char *buffer,
+                                  size_t size, unsigned blocks)
+{
+  const uint64_t cluster_size = (uint64_t)blocks * F2FS_BLKSIZE;
+  while (size) {
+    const size_t within = (size_t)(offset & (cluster_size - 1));
+    const uint64_t start = (offset - within) / F2FS_BLKSIZE;
+    const size_t available = (size_t)cluster_size - within;
+    const size_t count = size < available ? size : available;
+    const grub_disk_addr_t block = grub_f2fs_get_block(&f->node, start);
+    if (grub_errno)
+      return grub_errno;
+    if (block == F2FS_COMPRESS_ADDR) {
+      const int error = f2fs_decode_cluster(f, start, blocks);
+      if (error)
+        return error;
+      memcpy(buffer, f->decoded + within, count);
+    } else if (grub_f2fs_read_file(&f->node, offset, count, buffer) != (grub_ssize_t)count ||
+               grub_errno) {
+      return grub_errno ? grub_errno : F2FS_BAD;
+    }
+    offset += count;
+    buffer += count;
+    size -= count;
+  }
+  return 0;
+}
+
 int f2fs_pread(struct f2fs_file *f, uint64_t offset, void *buffer, size_t size, size_t *done)
 {
   grub_errno = 0;
   *done = 0;
   const struct grub_f2fs_inode *i = &f->node.inode.i;
   if (f2fs_inode_unsupported(i)) return F2FS_UNSUPPORTED;
-  if (offset >= i->i_size) return 0;
+  if (!size || offset >= i->i_size) return 0;
   if (size > i->i_size - offset) size = (size_t)(i->i_size - offset);
   if (size > PTRDIFF_MAX) return F2FS_BAD;
+  const unsigned blocks = f2fs_cluster_blocks(i);
+  if (blocks && !(i->i_inline & F2FS_INLINE_DATA)) {
+    const int error = f2fs_read_cluster_range(f, offset, buffer, size, blocks);
+    if (error)
+      return error;
+    *done = size;
+    return 0;
+  }
   grub_ssize_t result = grub_f2fs_read_file(&f->node, offset, size, buffer);
   if (result < 0 || grub_errno) return grub_errno ? grub_errno : F2FS_BAD;
   *done = (size_t)result;

@@ -36,7 +36,8 @@ enum EMethodID {
     kCrc32,
     kCrc64,
     kGnu,
-    kPosix
+    kPosix,
+    kLZX
 };
 
 inline constexpr UInt32 kFF_Filter = 1 << 0;

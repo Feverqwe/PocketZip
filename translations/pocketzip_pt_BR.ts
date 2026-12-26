@@ -506,6 +506,52 @@
             <source>Wrap lines</source>
             <translation>Quebrar linhas</translation>
         </message>
+        <message>
+            <source>Bytes %1–%2</source>
+            <translation>Bytes %1–%2</translation>
+        </message>
+        <message>
+            <source>Reading…</source>
+            <translation>Lendo…</translation>
+        </message>
+        <message>
+            <source>Copy address</source>
+            <translation>Copiar endereço</translation>
+        </message>
+        <message>
+            <source>Copy selection as HEX</source>
+            <translation>Copiar seleção em HEX</translation>
+        </message>
+        <message>
+            <source>Address %1</source>
+            <translation>Endereço %1</translation>
+        </message>
+        <message numerus="yes">
+            <source>Selection %1–%2 (%n byte(s))</source>
+            <translation>
+                <numerusform>Seleção %1–%2 (%n byte)</numerusform>
+                <numerusform>Seleção %1–%2 (%n bytes)</numerusform>
+            </translation>
+        </message>
+    </context>
+    <context>
+        <name>ZstdDictionary</name>
+        <message>
+            <source>Choose Zstandard dictionary (ID %1)</source>
+            <translation>Escolher dicionário do Zstandard (ID %1)</translation>
+        </message>
+        <message>
+            <source>Choose Zstandard dictionary</source>
+            <translation>Escolher dicionário do Zstandard</translation>
+        </message>
+        <message>
+            <source>Choose dictionary…</source>
+            <translation>Escolher dicionário…</translation>
+        </message>
+        <message>
+            <source>Zstandard requires dictionary ID %1. Selected dictionary ID is %2.</source>
+            <translation>O Zstandard exige o dicionário com ID %1. O dicionário escolhido tem o ID %2.</translation>
+        </message>
     </context>
     <context>
         <name>OptionsDialog</name>

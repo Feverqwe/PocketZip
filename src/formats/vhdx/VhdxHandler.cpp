@@ -537,7 +537,7 @@ Z7_class_CHandler_final : public CHandlerImg {
     UString _errorMessage;
     UString _creator;
 
-    bool _nonEmptyLog;
+    bool _requiresLogReplay;
     bool _isDataContiguous;
     // bool _batOverlap;
 
@@ -1017,24 +1017,11 @@ HRESULT CHandler::Open3() {
     if (h.LogLength != 0) {
         HeadersSize += h.LogLength;
         UpdatePhySize(h.LogOffset + h.LogLength);
-        if (!h.Guids[kHeader_GUID_Index_LogGuid].IsZero()) {
-            _nonEmptyLog = true;
-            AddErrorMessage("non-empty LOG was not replayed");
-            /*
-            if (h.LogVersion != 0)
-              AddErrorMessage("unknown LogVresion");
-            else
-            {
-              CByteBuffer log;
-              RINOK(Seek2(h.LogOffset));
-              RINOK(ReadToBuf_FALSE(log, h.LogLength));
-              if (!ParseLog(log))
-              {
-                return S_FALSE;
-              }
-            }
-            */
-        }
+    }
+    if (!h.Guids[kHeader_GUID_Index_LogGuid].IsZero()) {
+        _requiresLogReplay = true;
+        AddErrorMessage("VHDX requires recovery: its active log must be replayed");
+        return S_OK;
     }
     CRegion regions[2];
     Z7_memset_0_ARRAY(regions);
@@ -1185,6 +1172,8 @@ Z7_COM7F_IMF(CHandler::Read(void *data, UInt32 size, UInt32 *processedSize)) {
     // g_NumCalls++;
     if (processedSize)
         *processedSize = 0;
+    if (_requiresLogReplay)
+        return S_FALSE;
     if (_virtPos >= Meta.VirtualDiskSize)
         return S_OK;
     {
@@ -1428,7 +1417,8 @@ Z7_COM7F_IMF(CHandler::GetArchiveProperty(PROPID propID, PROPVARIANT *value)) {
     NCOM::CPropVariant prop;
     switch (propID) {
     case kpidMainSubfile:
-        prop = (UInt32)0;
+        if (!_requiresLogReplay)
+            prop = (UInt32)0;
         break;
     case kpidClusterSize:
         prop = (UInt32)1 << Meta.BlockSize_Log;
@@ -1579,7 +1569,7 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *openArchiveCall
         } while (child);
     }
 
-    if (!Meta.Is_HasParent())
+    if (_requiresLogReplay || !Meta.Is_HasParent())
         return S_OK;
 
     if (!Meta.Locator_Defined || !_parentGuid_IsDefined || ParentNames.IsEmpty()) {
@@ -1674,6 +1664,10 @@ HRESULT CHandler::OpenParent(IArchiveOpenCallback *openArchiveCallback, bool &_p
         }
 
         if (res == S_OK) {
+            if (Parent->_requiresLogReplay) {
+                _requiresLogReplay = true;
+                return S_OK;
+            }
             if (Parent->_isCyclic_or_CyclicParent)
                 _isCyclic_or_CyclicParent = true;
 
@@ -1737,7 +1731,7 @@ void CHandler::CloseAtError() {
     ParentStream.Release();
     _errorMessage.Empty();
     _creator.Empty();
-    _nonEmptyLog = false;
+    _requiresLogReplay = false;
     _parentGuid_IsDefined = false;
     _isDataContiguous = false;
     // _batOverlap = false;
@@ -1786,8 +1780,7 @@ Z7_COM7F_IMF(CHandler::GetProperty(UInt32 /* index */, PROPID propID, PROPVARIAN
 Z7_COM7F_IMF(CHandler::GetStream(UInt32 /* index */, ISequentialInStream **stream)) {
     COM_TRY_BEGIN
     *stream = NULL;
-    // if some prarent is not OK, we don't create stream
-    if (!AreParentsOK())
+    if (_requiresLogReplay || !AreParentsOK())
         return S_FALSE;
     InitSeekPositions();
     CMyComPtr<ISequentialInStream> streamTemp = this;

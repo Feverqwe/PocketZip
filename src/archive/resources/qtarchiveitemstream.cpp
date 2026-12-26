@@ -11,6 +11,7 @@ namespace {
 class CArchiveItemStream final : public IInStream,
                                  public IArchiveLayerSource,
                                  public IArchiveReadStream,
+                                 public IArchiveProgressiveStream,
                                  public CMyUnknownImp {
     Z7_COM_QI_BEGIN2(ISequentialInStream)
     else if (_seekable && iid == IID_IInStream) {
@@ -18,6 +19,9 @@ class CArchiveItemStream final : public IInStream,
     }
     Z7_COM_QI_ENTRY(IArchiveLayerSource)
     Z7_COM_QI_ENTRY(IArchiveReadStream)
+    else if (_progressive && iid == IID_IArchiveProgressiveStream) {
+        *outObject = static_cast<IArchiveProgressiveStream *>(this);
+    }
     Z7_COM_QI_END
     Z7_COM_ADDREF_RELEASE
     // Native interfaces release before the module/catalog/input owner.
@@ -25,6 +29,8 @@ class CArchiveItemStream final : public IInStream,
     std::shared_ptr<ArchiveNativeOpen> _native;
     CMyComPtr<ISequentialInStream> _stream;
     CMyComPtr<IInStream> _seekable;
+    CMyComPtr<IArchiveReadStream> _requestStream;
+    bool _progressive = false;
     std::mutex _mutex;
     UInt64 _position = 0;
     const UInt64 _containingDepth;
@@ -35,6 +41,9 @@ class CArchiveItemStream final : public IInStream,
         : _resource(resource), _native(std::move(native)), _stream(stream),
           _containingDepth(depth) {
         _stream.QueryInterface(IID_IInStream, &_seekable);
+        _stream.QueryInterface(IID_IArchiveReadStream, &_requestStream);
+        CMyComPtr<IArchiveProgressiveStream> progressive;
+        _progressive = _stream.QueryInterface(IID_IArchiveProgressiveStream, &progressive) == S_OK;
     }
     Z7_COM7F_IMF(GetContainingContainerDepth(UInt64 *depth)) override {
         if (!depth)
@@ -60,10 +69,17 @@ class CArchiveItemStream final : public IInStream,
             return E_INVALIDARG;
         ArchiveNativeReadScope scope(_native, request);
         if (_seekable) {
-            RINOK(_seekable->Seek(Int64(_position), STREAM_SEEK_SET, nullptr))
+            if (_requestStream) {
+                RINOK(_requestStream->SeekWithRequest(Int64(_position), STREAM_SEEK_SET, nullptr,
+                                                      request))
+            } else {
+                RINOK(_seekable->Seek(Int64(_position), STREAM_SEEK_SET, nullptr))
+            }
         }
         UInt32 actual = 0;
-        const HRESULT result = _stream->Read(data, size, &actual);
+        const HRESULT result = _requestStream
+                                   ? _requestStream->ReadWithRequest(data, size, &actual, request)
+                                   : _stream->Read(data, size, &actual);
         _position += actual;
         if (processed)
             *processed = actual;
@@ -87,7 +103,11 @@ class CArchiveItemStream final : public IInStream,
             RINOK(_seekable->Seek(Int64(_position), STREAM_SEEK_SET, nullptr))
         }
         UInt64 next;
-        RINOK(_seekable->Seek(offset, origin, &next))
+        if (_requestStream) {
+            RINOK(_requestStream->SeekWithRequest(offset, origin, &next, request))
+        } else {
+            RINOK(_seekable->Seek(offset, origin, &next))
+        }
         _position = next;
         if (position)
             *position = next;

@@ -24,6 +24,8 @@ sources. Retain their copyright and license notices when redistributing them.
 | Linux-derived Btrfs read module | [GPL-2.0 text](third_party/linux/LICENSES/preferred/GPL-2.0), [UAPI exception](third_party/linux/LICENSES/exceptions/Linux-syscall-note). Linux LZO and BLAKE2b retain their original notices; generic inflate retains the [zlib terms](third_party/linux/zlib-LICENSE.txt). Reused 7-Zip decoder/ABI sources retain their notices. The separate module contains no unRAR implementation. |
 | Brotli decoder and 7-Zip codec adaptation | [Brotli MIT license](third_party/brotli/LICENSE) and [7zip-zstd LGPL notice](third_party/brotli/7zip-zstd-LICENSE.txt). |
 | Shared Zstandard encoder/decoder and XXHash | [libzstd BSD license](third_party/zstd/LICENSE), retained 7-Zip framing notices and [7-Zip-zstd LGPL encoder adapter notice](third_party/zstd/7zip-zstd-LICENSE.txt). |
+| Lhasa decoders for LH1 and PMarc | [Lhasa ISC license](third_party/lhasa/COPYING.md), copyright Simon Howard and contributors. |
+| wimlib LZX encoder | [LGPL-2.1-or-later](third_party/wimlib/COPYING.LGPL), copyright Eric Biggers and contributors. Portions use the MIT license as marked in the sources. |
 | Shared zlib inflate and Adler32 | Mark Adler/Jean-loup Gailly attribution and [zlib terms](third_party/zlib/LICENSE); used by filesystem modules and the native SDK zlib wrapper. |
 | Shared liblzma CRC32/CRC64 | XZ Utils authors and contributors, [0BSD](third_party/xz/COPYING.0BSD); Linux/LZOP checksums use CRC32, SDK and native XZ/hash consumers use CRC64. |
 | Shared CRC32C | Igor Pavlov's 7-Zip VHDX checksum bodies, LGPL-2.1-or-later; shared by VHDX, XFS and Linux filesystem modules. See the [license](third_party/7zip/DOC/copying.txt). |

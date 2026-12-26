@@ -238,6 +238,13 @@ HRESULT QtArchiveFolderManager::COpenServices::Open(CArchiveLink &link,
     COpenOptions nativeOptions = Requested ? *Requested : sourceOptions;
     nativeOptions.stream = inputCursor;
     nativeOptions.QtOpenService = nullptr;
+    CObjectVector<CProperty> openProperties;
+    if (ui && !ui->ZstdDictionary.isEmpty()) {
+        auto &dictionary = openProperties.AddNew();
+        dictionary.Name = L"dict";
+        dictionary.Value = ui->ZstdDictionary.toStdWString().c_str();
+        nativeOptions.props = &openProperties;
+    }
     const HRESULT nativeResult = Manager._backend.openNativeArchive(
         Catalog, path, format, &nativeProgress, nativeOpen, &nativeOptions);
     if (Selective && nativeOpen && nativeOpen->needsFullCatalog(nativeResult)) {

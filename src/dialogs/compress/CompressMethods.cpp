@@ -7,7 +7,7 @@
 namespace NCompressDialog {
 static const char *const kMethodsNames[] = {"Copy",    "LZMA",      "LZMA2", "PPMd",   "BZip2",
                                             "Deflate", "Deflate64", "ZSTD",  "SHA256", "SHA1",
-                                            "CRC32",   "CRC64",     "GNU",   "POSIX"};
+                                            "CRC32",   "CRC64",     "GNU",   "POSIX", "LZX"};
 
 const char *GetMethodName(int methodID) {
     if (methodID >= 0 && (unsigned)methodID < Z7_ARRAY_SIZE(kMethodsNames))
@@ -49,6 +49,7 @@ static const EMethodID g_SwfcMethods[] =
 */
 
 static const EMethodID g_TarMethods[] = {kGnu, kPosix};
+static const EMethodID g_WimMethods[] = {kCopy, kLZX};
 
 static const EMethodID g_HashMethods[] = {
     kSha256, kSha1
@@ -110,7 +111,7 @@ static const CFormatInfo g_Formats[] = {
         // kFF_Time_Unix | kFF_Time_Win // | kFF_Time_1ns
     },
     {
-        "wim", (1 << 0), 0, NULL, 0
+        "wim", (1 << 0), METHODS_PAIR(g_WimMethods), 0
         // | kFF_Time_Win
     },
     {"Hash", (0 << 0), METHODS_PAIR(g_HashMethods), 0}};
@@ -239,8 +240,9 @@ void CCompressDialog::SetMethod2(QComboBox &control, UInt32 level,
     _auto_MethodId = -1;
     const CFormatInfo &fi = GetFormatInfo(Format);
     const CArcInfoEx &ai = Get_ArcInfoEx();
+    const bool isWim = ai.Name.IsEqualTo_Ascii_NoCase("wim");
     if (level == 0 && !ai.Flags_HashHandler()) {
-        if (!ai.Is_Tar() && !ai.Is_Zstd()) {
+        if (!ai.Is_Tar() && !ai.Is_Zstd() && !isWim) {
             methodChanged();
             return;
         }
@@ -273,7 +275,7 @@ void CCompressDialog::SetMethod2(QComboBox &control, UInt32 level,
         }
         AString s(method);
         int writtenMethodId = methodID;
-        if (m == 0) {
+        if (m == 0 && !isWim) {
             _auto_MethodId = methodID;
             writtenMethodId = -1;
             s.Insert(0, "*  ");

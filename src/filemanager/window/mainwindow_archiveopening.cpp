@@ -6,7 +6,9 @@
 #include "Windows/PropVariant.h"
 #include "archive/password/archivepassword.h"
 #include "archive/resources/archiveinputpath.h"
+#include "archive/resources/archivenativeopen.h"
 #include "archive/resources/qtarchivefileresource.h"
+#include "dialogs/browse/BrowseDialog.h"
 #include "filemanager/FormatUtils.h"
 #include "filemanager/panels/qtpaneladdressedit.h"
 #include "filemanager/panels/qtpanellocationtransaction.h"
@@ -49,7 +51,35 @@ bool MainWindow::runExternalArchiveUpdate(CPanel &panel, const QtArchiveUpdateBo
 
 void MainWindow::openArchive(const QString &path) { openArchiveAs(path, {}); }
 
-HRESULT MainWindow::openArchiveAs(const QString &path, const QString &type) {
+QString MainWindow::currentZstdArchivePath() const {
+    if (projectedUi().state != State::Viewing || app_.QtOperations().callActive())
+        return {};
+    const auto &panel = app_.Panels[app_.GetFocusedPanelIndex()];
+    if (panel.GetParentFolders().Size() != 1)
+        return {};
+    const auto *folder = dynamic_cast<const CAgentFolder *>(panel.GetFolder());
+    const auto *resource =
+        folder ? dynamic_cast<const QtArchiveFileResource *>(folder->GetEngineResource()) : nullptr;
+    const auto reader = resource ? resource->NativeReaderLease() : nullptr;
+    const auto *format = reader ? reader->formatInfo() : nullptr;
+    if (!format || resource->HasStreamInput() || !format->Name.IsEqualTo_Ascii_NoCase("zstd"))
+        return {};
+    return resource->EnginePath;
+}
+
+void MainWindow::chooseCurrentZstdDictionary() {
+    const auto path = currentZstdArchivePath();
+    if (path.isEmpty())
+        return;
+    const auto dictionary = BrowseForExistingFile(
+        this, QCoreApplication::translate("ZstdDictionary", "Choose Zstandard dictionary"),
+        QFileInfo(path).absolutePath(), QString());
+    if (!dictionary.isEmpty())
+        openArchiveAs(path, QStringLiteral("zstd"), dictionary);
+}
+
+HRESULT MainWindow::openArchiveAs(const QString &path, const QString &type,
+                                  const QString &zstdDictionary) {
     if (app_.QtOperations().closed() || projectedUi().state == State::Loading ||
         projectedUi().state == State::Operating)
         return E_ABORT;
@@ -59,10 +89,11 @@ HRESULT MainWindow::openArchiveAs(const QString &path, const QString &type) {
             QCoreApplication::translate("mainwindow_archiveopening", "File not found: ") + path);
         return E_INVALIDARG;
     }
-    return workspace_->Navigate([&] { return openArchiveAsImpl(file, type); });
+    return workspace_->Navigate([&] { return openArchiveAsImpl(file, type, zstdDictionary); });
 }
 
-HRESULT MainWindow::openArchiveAsImpl(const QFileInfo &file, const QString &type) {
+HRESULT MainWindow::openArchiveAsImpl(const QFileInfo &file, const QString &type,
+                                      const QString &zstdDictionary) {
     workspace_->CancelListFocus();
     const QPointer<QWidget> focused = focusWidget();
     const auto index = projectedPanel_;
@@ -105,7 +136,7 @@ HRESULT MainWindow::openArchiveAsImpl(const QFileInfo &file, const QString &type
     const bool previousAscending = panel._ascending;
     const UInt32 previousMode = panel.GetListViewMode();
     {
-        result = tryOpenPhysicalArchive(file, type, message);
+        result = tryOpenPhysicalArchive(file, type, zstdDictionary, message);
         if (result == S_OK) {
             setState(State::Viewing);
         } else {
@@ -165,7 +196,7 @@ HRESULT MainWindow::openArchiveAsImpl(const QFileInfo &file, const QString &type
 }
 
 HRESULT MainWindow::tryOpenPhysicalArchive(const QFileInfo &file, const QString &type,
-                                           QString &message) {
+                                           const QString &zstdDictionary, QString &message) {
     const QScopedValueRollback<bool> pending(archiveLocationPending_, true);
     const auto completion = connect(backend_, &ArchiveBackend::finished, this,
                                     [&message](bool ok, const QString &text) {
@@ -181,7 +212,8 @@ HRESULT MainWindow::tryOpenPhysicalArchive(const QFileInfo &file, const QString 
     // closes candidate libraries, including when binding or rendering throws.
     const auto cancelProjection = qScopeGuard([this] { cancelListPublication(); });
     COpenResult opened;
-    HRESULT result = panel.BindToPath(ToUString(file.absoluteFilePath()), ToUString(type), opened);
+    HRESULT result = panel.BindToPath(ToUString(file.absoluteFilePath()), ToUString(type), opened,
+                                      zstdDictionary);
     if (!opened.ArchiveIsOpened && !opened.ErrorMessage.IsEmpty())
         message = ToQString(opened.ErrorMessage);
     // A successful native fallback to the containing folder is still a refusal

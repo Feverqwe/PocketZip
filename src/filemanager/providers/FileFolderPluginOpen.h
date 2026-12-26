@@ -31,6 +31,7 @@ struct CFfpOpen {
     // Typed engine transport replaces construction of the in-process manager.
     CMyComPtr<IFolderManager> FolderManager;
     QString SettingsPath;
+    QString ZstdDictionary;
     explicit CFfpOpen(IFolderManager *manager) : Encrypted(false), FolderManager(manager) {}
 
     HRESULT OpenFileFolderPlugin(IInStream *inStream, const FString &path, const UString &arcFormat,

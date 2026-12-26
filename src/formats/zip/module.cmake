@@ -37,7 +37,7 @@ add_library(pocketzip_zip STATIC
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Archive/Zip/ZipIn.cpp
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Archive/Zip/ZipItem.cpp
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Archive/Zip/ZipOut.cpp
-    ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Archive/Zip/ZipUpdate.cpp
+    src/formats/zip/ZipUpdate.cpp
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Common/CWrappers.cpp
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Common/InBuffer.cpp
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Common/MemBlocks.cpp

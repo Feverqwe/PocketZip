@@ -1,5 +1,7 @@
 // Adapted from 7-Zip, Igor Pavlov, LGPL-2.1-or-later.
 
+#include "7zip/Archive/StdAfx.h"
+
 #include "archive/streams/seekposition.h"
 
 #include "Common/ComTry.h"

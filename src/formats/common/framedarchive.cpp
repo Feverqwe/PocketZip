@@ -31,6 +31,15 @@ Z7_COM7F_IMF(CHandler::GetNumberOfItems(UInt32 *count)) {
     return S_OK;
 }
 
+Z7_COM7F_IMF(CHandler::GetStream(UInt32 index, ISequentialInStream **stream)) {
+    COM_TRY_BEGIN
+    *stream = nullptr;
+    if (!_stream || index != 0)
+        return E_INVALIDARG;
+    return _openStream ? _openStream(_stream, _packSize, stream) : S_FALSE;
+    COM_TRY_END
+}
+
 Z7_COM7F_IMF(CHandler::GetProperty(UInt32 index, PROPID id, PROPVARIANT *value)) {
     if (!_stream || index)
         return E_INVALIDARG;

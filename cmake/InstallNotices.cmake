@@ -70,6 +70,10 @@ install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/xz/COPYING.0BSD"
     DESTINATION "${notices_destination}/format-erofs" RENAME liblzma-COPYING.0BSD)
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/xz/COPYING.0BSD"
     DESTINATION "${notices_destination}" RENAME liblzma-COPYING.0BSD)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/lhasa/COPYING.md"
+    DESTINATION "${notices_destination}/lhasa")
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/wimlib/COPYING.LGPL"
+    DESTINATION "${notices_destination}/wimlib")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/apfs-fuse/LICENSE"
     DESTINATION "${notices_destination}/apfs-fuse")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/sparsebundlefs/LICENSE"

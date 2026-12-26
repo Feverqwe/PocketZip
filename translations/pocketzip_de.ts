@@ -506,6 +506,52 @@
             <source>Wrap lines</source>
             <translation>Zeilen umbrechen</translation>
         </message>
+        <message>
+            <source>Bytes %1–%2</source>
+            <translation>Bytes %1–%2</translation>
+        </message>
+        <message>
+            <source>Reading…</source>
+            <translation>Wird gelesen…</translation>
+        </message>
+        <message>
+            <source>Copy address</source>
+            <translation>Adresse kopieren</translation>
+        </message>
+        <message>
+            <source>Copy selection as HEX</source>
+            <translation>Auswahl als HEX kopieren</translation>
+        </message>
+        <message>
+            <source>Address %1</source>
+            <translation>Adresse %1</translation>
+        </message>
+        <message numerus="yes">
+            <source>Selection %1–%2 (%n byte(s))</source>
+            <translation>
+                <numerusform>Auswahl %1–%2 (%n Byte)</numerusform>
+                <numerusform>Auswahl %1–%2 (%n Byte)</numerusform>
+            </translation>
+        </message>
+    </context>
+    <context>
+        <name>ZstdDictionary</name>
+        <message>
+            <source>Choose Zstandard dictionary (ID %1)</source>
+            <translation>Zstandard-Wörterbuch auswählen (ID %1)</translation>
+        </message>
+        <message>
+            <source>Choose Zstandard dictionary</source>
+            <translation>Zstandard-Wörterbuch auswählen</translation>
+        </message>
+        <message>
+            <source>Choose dictionary…</source>
+            <translation>Wörterbuch auswählen…</translation>
+        </message>
+        <message>
+            <source>Zstandard requires dictionary ID %1. Selected dictionary ID is %2.</source>
+            <translation>Zstandard benötigt das Wörterbuch mit ID %1. Das ausgewählte Wörterbuch hat die ID %2.</translation>
+        </message>
     </context>
     <context>
         <name>OptionsDialog</name>

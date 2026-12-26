@@ -2,6 +2,7 @@
 // Modern frame parsing and decoding remain the official LZ4 C library.
 #include "formats/common/framedarchive.h"
 #include "formats/lz4/lz4framestream.h"
+#include "formats/lz4/lz4indexedstream.h"
 #include "7zip/Common/RegisterArc.h"
 #include "7zip/Common/StreamUtils.h"
 
@@ -39,7 +40,8 @@ static HRESULT DecodeLz4(IInStream *input, UInt64 size, ISequentialOutStream *ou
     }
 }
 
-REGISTER_ARC_I_CLS(NFramed::CHandler(PocketZipIsLz4FrameMagic, DecodeLz4), "Lz4", "lz4", nullptr,
+REGISTER_ARC_I_CLS(NFramed::CHandler(PocketZipIsLz4FrameMagic, DecodeLz4, OpenLz4IndexedStream),
+                   "Lz4", "lz4", nullptr,
                    0xF5, kSignatures, 0,
                    NArcInfoFlags::kKeepName | NArcInfoFlags::kPureStartOpen |
                        NArcInfoFlags::kMultiSignature,

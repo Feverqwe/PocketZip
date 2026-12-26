@@ -261,7 +261,7 @@ static bool DoesNameContainWildcard_SkipRoot(const UString &path) {
 #endif
 
 HRESULT CPanel::BindToPath(const UString &fullPath, const UString &arcFormat,
-                           COpenResult &openRes) {
+                           COpenResult &openRes, const QString &zstdDictionary) {
     using namespace NWindows::NFile;
     using namespace NFind;
     UString path = fullPath;
@@ -402,7 +402,7 @@ HRESULT CPanel::BindToPath(const UString &fullPath, const UString &arcFormat,
                 tfi.RelPath = fs2us(fileName);
                 tfi.FolderPath = dirPrefix;
                 tfi.FilePath = us2fs(sysPath);
-                res = OpenAsArc(NULL, tfi, sysPath, arcFormat, openRes);
+                res = OpenAsArc(NULL, tfi, sysPath, arcFormat, openRes, false, zstdDictionary);
             }
             if (res == S_FALSE && openRes.Encrypted) {
                 if (openRes.ErrorMessage.IsEmpty())

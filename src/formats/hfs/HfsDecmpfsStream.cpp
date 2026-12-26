@@ -24,7 +24,7 @@ class CDecmpfsStream final : public IInStream, public CMyUnknownImp {
     CDecoder decoder_{true};
     UInt64 forkSize_ = 0, position_ = 0;
     UInt32 cached_ = UINT32_MAX;
-    bool lzvn_ = false;
+    bool offsetsOnly_ = false;
     HRESULT ReadAt(UInt64 offset, void *data, size_t size) {
         if (offset > forkSize_ || size > forkSize_ - offset)
             return S_FALSE;
@@ -60,17 +60,17 @@ HRESULT CDecmpfsStream::Init(ISequentialInStream *source, UInt64 forkSize,
     RINOK(InStream_AtBegin_GetSize(source_, available))
     if (forkSize_ > available)
         return S_FALSE;
-    lzvn_ = header.Method == 8;
-    if (!lzvn_ && header.Method != 4)
+    offsetsOnly_ = header.Method == kMethod_LZVN_RSRC || header.Method == kMethod_LZFSE_RSRC;
+    if (!offsetsOnly_ && header.Method != kMethod_ZLIB_RSRC)
         return S_FALSE;
-    packed_.Alloc(kCompressionBlockSize + 1);
+    packed_.Alloc(MaxResourceBlockSize(header.Method));
     return ReadMap();
 }
 
 HRESULT CDecmpfsStream::ReadMap() {
     const UInt64 blocks = (header_.UnpackSize + kCompressionBlockSize - 1) / kCompressionBlockSize;
-    if (lzvn_) {
-        // Original LZVN resource reader: n + 1 little-endian offsets.
+    if (offsetsOnly_) {
+        // LZVN and LZFSE use n + 1 little-endian offsets.
         if (blocks >= (UInt64(1) << 29))
             return S_FALSE;
         const size_t tableSize = size_t(blocks + 1) * 4;
@@ -83,7 +83,7 @@ HRESULT CDecmpfsStream::ReadMap() {
             return S_FALSE;
         for (UInt64 i = 1; i <= blocks; ++i) {
             const UInt32 offset = GetUi32(table_ + size_t(i) * 4);
-            if (offset <= previous || offset - previous > kCompressionBlockSize + 1)
+            if (offset <= previous || offset - previous > MaxResourceBlockSize(header_.Method))
                 return S_FALSE;
             previous = offset;
         }
@@ -131,12 +131,12 @@ HRESULT CDecmpfsStream::Decode(UInt32 block) {
         if (operation != NExtract::NOperationResult::kOK)
             return S_FALSE;
     } else {
-        const UInt64 offset = lzvn_ ? GetUi32(table_ + size_t(block) * 4)
-                                    : UInt64(0x104) + GetUi32(table_ + size_t(block) * 8);
-        const UInt32 size = lzvn_ ? GetUi32(table_ + size_t(block + 1) * 4) - UInt32(offset)
-                                  : GetUi32(table_ + size_t(block) * 8 + 4);
+        const UInt64 offset = offsetsOnly_ ? GetUi32(table_ + size_t(block) * 4)
+                                           : UInt64(0x104) + GetUi32(table_ + size_t(block) * 8);
+        const UInt32 size = offsetsOnly_ ? GetUi32(table_ + size_t(block + 1) * 4) - UInt32(offset)
+                                         : GetUi32(table_ + size_t(block) * 8 + 4);
         RINOK(ReadAt(offset, packed_, size))
-        RINOK(decoder_.DecodeResourceBlock(packed_, size, unpacked, lzvn_, output))
+        RINOK(decoder_.DecodeResourceBlock(packed_, size, unpacked, header_.Method, output))
     }
     if (output->GetPos() != unpacked)
         return S_FALSE;

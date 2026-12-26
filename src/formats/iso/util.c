@@ -22,10 +22,13 @@ struct timespec64 iso_date(u8 *p, int flags)
 
 	if (flags & ISO_DATE_LONG_FORM) {
 		int hundredths;
+		for (unsigned i = 0; i < 14; ++i)
+			if (p[i] < '0' || p[i] > '9')
+				return (struct timespec64){INT64_MIN, 0};
 		year = (p[0] - '0') * 1000 +
 		       (p[1] - '0') * 100 +
 		       (p[2] - '0') * 10 +
-		       (p[3] - '0') - 1900;
+		       (p[3] - '0');
 		month = ((p[4] - '0') * 10 + (p[5] - '0'));
 		day = ((p[6] - '0') * 10 + (p[7] - '0'));
 		hour = ((p[8] - '0') * 10 + (p[9] - '0'));
@@ -37,7 +40,7 @@ struct timespec64 iso_date(u8 *p, int flags)
 			ts.tv_nsec = hundredths * 10000000;
 		tz = p[16];
 	} else {
-		year = p[0];
+		year = 1900 + p[0];
 		month = p[1];
 		day = p[2];
 		hour = p[3];
@@ -47,10 +50,10 @@ struct timespec64 iso_date(u8 *p, int flags)
 		tz = p[6];
 	}
 
-	if (year < 0) {
-		ts.tv_sec = 0;
+	if (year == 0) {
+		ts.tv_sec = INT64_MIN;
 	} else {
-		ts.tv_sec = mktime64(year+1900, month, day, hour, minute, second);
+		ts.tv_sec = mktime64(year, month, day, hour, minute, second);
 
 		/* sign extend */
 		if (tz & 0x80)

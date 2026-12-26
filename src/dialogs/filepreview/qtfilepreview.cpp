@@ -8,7 +8,9 @@
 #include "ui/theme/qtcommandicons.h"
 
 #include <QAction>
+#include <QApplication>
 #include <QButtonGroup>
+#include <QClipboard>
 #include <QCoreApplication>
 #include <QDialog>
 #include <QFile>
@@ -25,20 +27,24 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPlainTextEdit>
+#include <QPointer>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScreen>
 #include <QScrollBar>
 #include <QSettings>
 #include <QShortcut>
+#include <QSignalBlocker>
 #include <QStackedWidget>
 #include <QStringDecoder>
 #include <QStyle>
 #include <QTextCursor>
+#include <QThreadPool>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <algorithm>
+#include <limits>
 #include <utility>
 
 namespace {
@@ -132,14 +138,23 @@ bool LooksLikeText(QByteArrayView bytes) {
 class FilePreviewDialog : public QDialog {
   public:
     FilePreviewDialog(const QString &name, qint64 size, FilePreviewRead read,
-                      const QString &settingsPath, QWidget *parent);
+                      const QString &settingsPath, QWidget *parent,
+                      FilePreviewReadFragment readFragment = {});
+    ~FilePreviewDialog() override { CancelRead(); }
 
   protected:
     void keyPressEvent(QKeyEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
+    void changeEvent(QEvent *event) override;
 
   private:
     void ShowPage(qint64 offset, qint64 match = -1);
+    void DisplayPage(qint64 offset, qint64 match, const QByteArray &bytes, qint64 before,
+                     qint64 length, bool extend = false);
+    void LoadProgressivePage(qint64 offset, qint64 match);
+    void SearchProgressively();
+    void CancelRead();
+    template <class Work> void StartRead(Work work);
     void GoToOffset();
     void FindNext();
     void SearchBlock();
@@ -153,10 +168,17 @@ class FilePreviewDialog : public QDialog {
     void HideTools();
     void SetStatus(const QString &message = {});
     void ReflowHexPage();
+    void ApplyHexColors();
+    void UpdateHexPosition();
+    QString HexAddress(qint64 address) const;
     bool IsRaw() const { return mode_->checkedId() == 0; }
 
     FilePreviewRead read_;
-    const qint64 size_;
+    FilePreviewReadFragment readFragment_;
+    std::shared_ptr<std::atomic_bool> readCancelled_;
+    qint64 size_;
+    bool chooseMode_ = false;
+    bool progressiveSearch_ = false;
     qint64 offset_ = 0;
     qint64 match_ = -1;
     qint64 searchOffset_ = 0;
@@ -174,6 +196,9 @@ class FilePreviewDialog : public QDialog {
     QHexView *hexView_;
     QString range_;
     QLabel *status_;
+    QLabel *hexPosition_;
+    QAction *copyAddress_ = nullptr;
+    QAction *copySelection_ = nullptr;
     QToolButton *previous_;
     QToolButton *next_;
     const QString settingsPath_;
@@ -181,13 +206,16 @@ class FilePreviewDialog : public QDialog {
 };
 
 FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePreviewRead read,
-                                     const QString &settingsPath, QWidget *parent)
-    : QDialog(parent, Qt::Window), read_(std::move(read)), size_(size),
+                                     const QString &settingsPath, QWidget *parent,
+                                     FilePreviewReadFragment readFragment)
+    : QDialog(parent, Qt::Window), read_(std::move(read)), readFragment_(std::move(readFragment)),
+      size_(size), chooseMode_(bool(readFragment_)),
       mode_(new QButtonGroup(this)), wrap_(new QToolButton(this)), zoom_(new QToolButton(this)),
       tools_(new QStackedWidget(this)), query_(new QtFormLineEdit(this)),
       offsetInput_(new QtFormLineEdit(this)), viewers_(new QStackedWidget(this)),
       content_(new QPlainTextEdit(viewers_)), hexView_(new QHexView(viewers_)),
-      status_(new QtWrappingLabel(this)), previous_(new QToolButton(this)),
+      status_(new QtWrappingLabel(this)), hexPosition_(new QtWrappingLabel(this)),
+      previous_(new QToolButton(this)),
       next_(new QToolButton(this)),
       settingsPath_(settingsPath.isEmpty() ? FmSettingsPath() : settingsPath) {
     setObjectName(QStringLiteral("filePreviewDialog"));
@@ -228,9 +256,10 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
     hexView_->setReadOnly(true);
     hexView_->setFrameShape(QFrame::NoFrame);
     const auto addressDigits = QString::number(std::max<qint64>(0, size - 1), 16).size();
-    hexView_->setAddressWidth(qMax(8, int(addressDigits)));
+    hexView_->setAddressWidth(size < 0 ? 16 : qMax(8, int(addressDigits)));
     hexView_->setGroupLength(kByteGroup);
     hexView_->setCursorMode(QHexCursor::Mode::Overwrite);
+    ApplyHexColors();
     auto *copyHex = new QShortcut(QKeySequence::Copy, hexView_);
     copyHex->setContext(Qt::WidgetShortcut);
     connect(copyHex, &QShortcut::activated, hexView_, [this] { hexView_->copy(true); });
@@ -243,6 +272,12 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
     if (statusFont.pointSizeF() > 10)
         statusFont.setPointSizeF(statusFont.pointSizeF() - 1);
     status_->setFont(statusFont);
+    hexPosition_->setObjectName(QStringLiteral("previewHexPosition"));
+    hexPosition_->setTextFormat(Qt::PlainText);
+    hexPosition_->setAlignment(Qt::AlignCenter);
+    hexPosition_->setFont(statusFont);
+    hexPosition_->setWordWrap(true);
+    hexPosition_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
 
     auto *find = new QPushButton(FilePreview::tr("Find next"), this);
     auto *go = new QPushButton(FilePreview::tr("Go to offset"), this);
@@ -272,8 +307,10 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
     next_->setText(QStringLiteral("›"));
     next_->setAccessibleName(FilePreview::tr("Next page"));
     next_->setToolTip(next_->accessibleName());
-    previous_->setVisible(size_ > kPageSize);
-    next_->setVisible(size_ > kPageSize);
+    previous_->setVisible(size_ < 0 || size_ > kPageSize);
+    next_->setVisible(size_ < 0 || size_ > kPageSize);
+    previous_->setEnabled(false);
+    next_->setEnabled(false);
     const auto addTool = [this, showFind](QLineEdit *field, QPushButton *submit) {
         auto *bar = new QWidget(tools_);
         auto *row = new QHBoxLayout(bar);
@@ -318,11 +355,13 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
     layout->addWidget(viewers_, 1);
     layout->addWidget(separator);
     layout->addWidget(tools_);
+    layout->addWidget(hexPosition_);
     layout->addLayout(footer);
+    connect(hexView_, &QHexView::positionChanged, this, &FilePreviewDialog::UpdateHexPosition);
 
     QByteArray sample;
-    mode_->button(Read(0, qMin(size_, kPageSize), sample) && LooksLikeText(sample) ? 0 : 1)
-        ->setChecked(true);
+    const bool text = readFragment_ || (Read(0, qMin(size_, kPageSize), sample) && LooksLikeText(sample));
+    mode_->button(text ? 0 : 1)->setChecked(true);
     UpdateWrap();
     query_->setPlaceholderText(IsRaw() ? FilePreview::tr("Find text")
                                        : FilePreview::tr("Find bytes, e.g. 4D 5A"));
@@ -330,6 +369,7 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
     connect(mode_, &QButtonGroup::idToggled, this, [this](int, bool checked) {
         if (!checked)
             return;
+        chooseMode_ = false;
         UpdateWrap();
         query_->clear();
         query_->setPlaceholderText(IsRaw() ? FilePreview::tr("Find text")
@@ -338,6 +378,10 @@ FilePreviewDialog::FilePreviewDialog(const QString &name, qint64 size, FilePrevi
     });
     connect(query_, &QLineEdit::textChanged, this, [this] {
         search_.stop();
+        if (progressiveSearch_) {
+            CancelRead();
+            progressiveSearch_ = false;
+        }
         SetStatus();
         match_ = -1;
     });
@@ -357,6 +401,7 @@ void FilePreviewDialog::UpdateWrap() {
     wrap_->setVisible(IsRaw());
     wrapAction_->setEnabled(IsRaw());
     viewers_->setCurrentWidget(IsRaw() ? static_cast<QWidget *>(content_) : hexView_);
+    UpdateHexPosition();
     content_->setLineWrapMode(IsRaw() && wrap_->isChecked() ? QPlainTextEdit::WidgetWidth
                                                             : QPlainTextEdit::NoWrap);
 }
@@ -387,6 +432,14 @@ QMenuBar *FilePreviewDialog::SetUpMenuBar(QToolButton &findButton, QToolButton &
     addTool(findButton, query_, QT_TRANSLATE_NOOP("FilePreview", "Find…"), QKeySequence::Find);
     addTool(offsetButton, offsetInput_, QT_TRANSLATE_NOOP("FilePreview", "Offset…"),
             QKeySequence(QtApplicationKeys::PreviewOffset));
+    edit->addSeparator();
+    copyAddress_ = edit->addAction(FilePreview::tr("Copy address"), this, [this] {
+        QApplication::clipboard()->setText(HexAddress(hexView_->hexCursor()->address()));
+    });
+    copyAddress_->setObjectName(QStringLiteral("previewCopyAddress"));
+    copySelection_ = edit->addAction(FilePreview::tr("Copy selection as HEX"), this,
+                                     [this] { hexView_->copy(true); });
+    copySelection_->setObjectName(QStringLiteral("previewCopyHexSelection"));
 
     wrapAction_ = view->addAction(FilePreview::tr("Wrap lines"));
     wrapAction_->setObjectName(QStringLiteral("previewWrapAction"));
@@ -455,6 +508,46 @@ void FilePreviewDialog::resizeEvent(QResizeEvent *event) {
     ReflowHexPage();
 }
 
+void FilePreviewDialog::changeEvent(QEvent *event) {
+    QDialog::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange)
+        ApplyHexColors();
+}
+
+void FilePreviewDialog::ApplyHexColors() {
+    auto options = hexView_->options();
+    const auto colors = palette();
+    options.header_format.background = colors.brush(QPalette::Button);
+    options.header_format.foreground = colors.color(QPalette::ButtonText);
+    options.address_format.background = colors.brush(QPalette::AlternateBase);
+    options.address_format.foreground = colors.color(QPalette::Text);
+    hexView_->setOptions(options);
+}
+
+QString FilePreviewDialog::HexAddress(qint64 address) const {
+    return QStringLiteral("0x") + Hex(address, hexView_->addressWidth());
+}
+
+void FilePreviewDialog::UpdateHexPosition() {
+    const auto *cursor = hexView_->hexCursor();
+    const auto length = hexView_->hexDocument()->length();
+    const auto base = qint64(hexView_->baseAddress());
+    const bool hasAddress = !IsRaw() && cursor->offset() >= 0 && cursor->offset() < length;
+    const auto first = cursor->selectionStartOffset();
+    const auto end = qMin(cursor->selectionEndOffset(), length - 1);
+    const bool hasSelection = !IsRaw() && first >= 0 && first <= end && cursor->hasSelection();
+    copyAddress_->setEnabled(hasAddress);
+    copySelection_->setEnabled(hasSelection);
+    hexPosition_->setVisible(hasAddress || hasSelection);
+    if (hasSelection) {
+        hexPosition_->setText(FilePreview::tr("Selection %1–%2 (%n byte(s))", nullptr,
+                                              int(end - first + 1))
+                                  .arg(HexAddress(base + first), HexAddress(base + end)));
+    } else if (hasAddress) {
+        hexPosition_->setText(FilePreview::tr("Address %1").arg(HexAddress(cursor->address())));
+    }
+}
+
 void FilePreviewDialog::ReflowHexPage() {
     if (IsRaw())
         return;
@@ -517,6 +610,11 @@ bool FilePreviewDialog::Read(qint64 offset, qint64 length, QByteArray &bytes) {
 
 void FilePreviewDialog::ShowPage(qint64 offset, qint64 match) {
     search_.stop();
+    progressiveSearch_ = false;
+    if (readFragment_) {
+        LoadProgressivePage(offset, match);
+        return;
+    }
     const auto length = qMin(kPageSize, size_ - offset);
     // Keep UTF-8 scalars and CRLF intact at Raw page boundaries.
     const auto before = IsRaw() ? std::min<qint64>(3, offset) : 0;
@@ -524,26 +622,57 @@ void FilePreviewDialog::ShowPage(qint64 offset, qint64 match) {
     QByteArray bytes;
     if (!Read(offset - before, length + before + after, bytes))
         return;
+    DisplayPage(offset, match, bytes, before, length);
+}
+
+void FilePreviewDialog::DisplayPage(qint64 offset, qint64 match, const QByteArray &bytes,
+                                    qint64 before, qint64 length, bool extend) {
+    if (!IsRaw()) {
+        length = qMin<qint64>(length, bytes.size() - before);
+    }
     const auto first = IsRaw() ? AfterSplitCharacter(bytes, before) : 0;
-    const auto last = IsRaw() ? AfterSplitCharacter(bytes, before + length) : length;
-    const auto page = QByteArrayView(bytes).sliced(first, last - first);
+    const auto pageBegin = IsRaw() ? first : before;
+    const auto last = IsRaw() ? AfterSplitCharacter(bytes, before + length) : before + length;
+    const auto page = QByteArrayView(bytes).sliced(pageBegin, qMax<qint64>(0, last - pageBegin));
     const auto pageSize = page.size();
-    const auto start = offset - before + first;
+    const auto start = offset - before + pageBegin;
     match_ = needle_.isEmpty() ? -1 : match;
     offset_ = offset;
     if (IsRaw()) {
+        const auto cursor = content_->textCursor();
+        const int anchor = cursor.anchor(), caret = cursor.position();
         content_->setPlainText(RenderRaw(page, start == 0));
+        if (extend) {
+            QTextCursor restored(content_->document());
+            const int limit = content_->document()->characterCount() - 1;
+            restored.setPosition((std::min)(anchor, limit));
+            restored.setPosition((std::min)(caret, limit), QTextCursor::KeepAnchor);
+            content_->setTextCursor(restored);
+        }
     } else {
+        auto *cursor = hexView_->hexCursor();
+        const auto caret = cursor->offset();
+        const auto firstSelected = cursor->selectionStartOffset();
+        const auto anchor = caret == firstSelected ? cursor->selectionEndOffset() : firstSelected;
+        const int scroll = hexView_->verticalScrollBar()->value();
         hexView_->setBaseAddress(start);
-        hexView_->setData(bytes);
+        hexView_->setData(page.toByteArray());
         ReflowHexPage();
+        if (extend) {
+            cursor->move(anchor);
+            cursor->select(caret);
+            hexView_->verticalScrollBar()->setValue(scroll);
+        }
+        UpdateHexPosition();
     }
     previous_->setEnabled(offset > 0);
-    next_->setEnabled(start + pageSize < size_);
-    range_ =
-        size_ == 0
-            ? FilePreview::tr("Empty file")
-            : FilePreview::tr("Bytes %1–%2 of %3").arg(start).arg(start + pageSize - 1).arg(size_);
+    next_->setEnabled(size_ < 0 || start + pageSize < size_);
+    if (size_ == 0)
+        range_ = FilePreview::tr("Empty file");
+    else if (size_ < 0)
+        range_ = FilePreview::tr("Bytes %1–%2").arg(start).arg(start + pageSize - 1);
+    else
+        range_ = FilePreview::tr("Bytes %1–%2 of %3").arg(start).arg(start + pageSize - 1).arg(size_);
     SetStatus();
     if (match < 0)
         return;
@@ -572,17 +701,149 @@ void FilePreviewDialog::ShowPage(qint64 offset, qint64 match) {
         SetStatus(FilePreview::tr("Match at offset %1").arg(match));
 }
 
+void FilePreviewDialog::CancelRead() {
+    if (readCancelled_)
+        readCancelled_->store(true);
+}
+
+template <class Work> void FilePreviewDialog::StartRead(Work work) {
+    CancelRead();
+    readCancelled_ = std::make_shared<std::atomic_bool>(false);
+    auto publish = [dialog = QPointer(this), cancelled = readCancelled_](auto update) {
+        QMetaObject::invokeMethod(
+            QCoreApplication::instance(),
+            [dialog, cancelled, update = std::move(update)] {
+                if (dialog && !cancelled->load())
+                    update(*dialog);
+            },
+            Qt::QueuedConnection);
+    };
+    QThreadPool::globalInstance()->start(
+        [read = readFragment_, cancelled = readCancelled_, publish = std::move(publish),
+         work = std::move(work)] { work(read, *cancelled, publish); });
+}
+
+void FilePreviewDialog::LoadProgressivePage(qint64 offset, qint64 match) {
+    const auto before = qMin<qint64>(3, offset);
+    const auto start = offset - before;
+    const auto limit = size_ < 0 ? (std::numeric_limits<qint64>::max)() : size_;
+    const auto count = qMin(kPageSize + before + 3, limit - start);
+    SetStatus(FilePreview::tr("Reading…"));
+    StartRead([=](const auto &read, const auto &cancelled, const auto &publish) {
+        QByteArray bytes;
+        bool shown = false;
+        qint64 total = -1;
+        const auto show = [&](bool extend) {
+            publish([=](FilePreviewDialog &dialog) {
+                if (total >= 0)
+                    dialog.size_ = total;
+                if (dialog.size_ >= 0 && offset >= dialog.size_ && (offset || match >= 0)) {
+                    dialog.next_->setEnabled(dialog.offset_ + kPageSize < dialog.size_);
+                    dialog.SetStatus(FilePreview::tr("Enter a byte offset within the file."));
+                    return;
+                }
+                if (dialog.chooseMode_) {
+                    dialog.chooseMode_ = false;
+                    const QSignalBlocker guard(dialog.mode_);
+                    dialog.mode_->button(LooksLikeText(bytes) ? 0 : 1)->setChecked(true);
+                    dialog.UpdateWrap();
+                    dialog.query_->setPlaceholderText(
+                        dialog.IsRaw() ? FilePreview::tr("Find text")
+                                       : FilePreview::tr("Find bytes, e.g. 4D 5A"));
+                    dialog.viewers_->currentWidget()->setFocus();
+                }
+                const auto length = qBound<qint64>(0, bytes.size() - before, kPageSize);
+                dialog.DisplayPage(offset, match, bytes, qMin<qint64>(before, bytes.size()),
+                                   length, extend);
+            });
+        };
+        while (!cancelled.load() && bytes.size() < count) {
+            const auto part = read(start + bytes.size(), count - bytes.size(), cancelled);
+            if (part.bytes.isNull()) {
+                const auto failed = start + bytes.size();
+                publish([=](FilePreviewDialog &dialog) {
+                    dialog.SetStatus(FilePreview::tr("Could not read the file at offset %1.")
+                                         .arg(failed));
+                });
+                return;
+            }
+            if (part.size >= 0)
+                total = part.size;
+            if (part.bytes.isEmpty())
+                break;
+            bytes += part.bytes;
+            if (!shown && bytes.size() > before && bytes.size() < count &&
+                (match < 0 || match - start < bytes.size())) {
+                show(false);
+                shown = true;
+            }
+        }
+        if (!cancelled.load())
+            show(shown);
+    });
+}
+
+void FilePreviewDialog::SearchProgressively() {
+    progressiveSearch_ = true;
+    StartRead([offset = searchOffset_, needle = needle_](const auto &read, const auto &cancelled,
+                                                        const auto &publish) {
+        qint64 cursor = offset;
+        QByteArray suffix;
+        while (!cancelled.load()) {
+            auto part = read(cursor, kSearchBlock, cancelled);
+            if (part.bytes.isEmpty()) {
+                publish([failed = part.bytes.isNull(), cursor, total = part.size](
+                            FilePreviewDialog &dialog) {
+                    dialog.progressiveSearch_ = false;
+                    dialog.match_ = -1;
+                    if (total >= 0)
+                        dialog.size_ = total;
+                    dialog.SetStatus(failed
+                                         ? FilePreview::tr("Could not read the file at offset %1.")
+                                               .arg(cursor)
+                                         : FilePreview::tr("No further matches."));
+                });
+                return;
+            }
+            QByteArray bytes = suffix + part.bytes;
+            const auto found = bytes.indexOf(needle);
+            if (found >= 0) {
+                const auto address = cursor - suffix.size() + found;
+                publish([address](FilePreviewDialog &dialog) {
+                    dialog.ShowPage(address - address % kByteGroup, address);
+                });
+                return;
+            }
+            suffix = bytes.right(needle.size() - 1);
+            cursor += part.bytes.size();
+        }
+    });
+}
+
 void FilePreviewDialog::GoToOffset() {
     const auto input = offsetInput_->text().trimmed();
     const bool hex = input.startsWith(QStringLiteral("0x"), Qt::CaseInsensitive);
     bool ok = false;
     const qint64 address = (hex ? input.mid(2) : input).toLongLong(&ok, hex ? 16 : 10);
-    if (!ok || address < 0 || address >= size_) {
+    if (!ok || address < 0 || (size_ >= 0 && address >= size_)) {
         SetStatus(FilePreview::tr("Enter a byte offset within the file."));
         return;
     }
     needle_.clear();
-    ShowPage(address - address % kByteGroup, address);
+    const auto relative = address - qint64(hexView_->baseAddress());
+    if (!IsRaw() && relative >= 0 && relative < hexView_->hexDocument()->length()) {
+        search_.stop();
+        if (progressiveSearch_) {
+            CancelRead();
+            progressiveSearch_ = false;
+        }
+        match_ = -1;
+        hexView_->hexCursor()->move(relative);
+        SetStatus();
+    } else {
+        const auto alignment = IsRaw() ? kByteGroup : kPageSize;
+        ShowPage(address - address % alignment, address);
+    }
     HideTools();
 }
 
@@ -603,8 +864,13 @@ void FilePreviewDialog::FindNext() {
     if (needle_.isEmpty())
         return;
     searchOffset_ = match_ >= 0 ? match_ + 1 : offset_;
+    if (match_ < 0 && !IsRaw() && copyAddress_->isEnabled())
+        searchOffset_ = hexView_->hexCursor()->address();
     SetStatus(FilePreview::tr("Searching…"));
-    search_.start(0);
+    if (readFragment_)
+        SearchProgressively();
+    else
+        search_.start(0);
 }
 
 void FilePreviewDialog::SearchBlock() {
@@ -657,9 +923,8 @@ void ShowFilePreview(const QString &path, const QString &name, const QString &se
         settingsPath, parent);
 }
 
-void ShowFilePreview(const QString &name, qint64 size, FilePreviewRead read,
-                     const QString &settingsPath, QWidget *parent) {
-    auto *dialog = new FilePreviewDialog(name, size, std::move(read), settingsPath, parent);
+namespace {
+void OpenPreviewDialog(FilePreviewDialog *dialog, QWidget *parent) {
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     if (parent) {
         const auto siblings =
@@ -677,4 +942,17 @@ void ShowFilePreview(const QString &name, qint64 size, FilePreviewRead read,
         }
     }
     dialog->show();
+}
+} // namespace
+
+void ShowFilePreview(const QString &name, qint64 size, FilePreviewRead read,
+                     const QString &settingsPath, QWidget *parent) {
+    OpenPreviewDialog(new FilePreviewDialog(name, size, std::move(read), settingsPath, parent),
+                      parent);
+}
+
+void ShowProgressiveFilePreview(const QString &name, qint64 size, FilePreviewReadFragment read,
+                                const QString &settingsPath, QWidget *parent) {
+    OpenPreviewDialog(new FilePreviewDialog(name, size, {}, settingsPath, parent, std::move(read)),
+                      parent);
 }

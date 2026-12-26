@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import pathlib
+import platform
 import posixpath
 import re
 import subprocess
@@ -211,7 +212,8 @@ def write_format_profiles(bundle, windows, original):
     return wrapper
 
 
-def runtime_header_dependencies(snapshot, members, overlays, extra_c=(), format_sources=()):
+def runtime_header_dependencies(snapshot, members, overlays, extra_c=(), format_sources=(),
+                                include_only=()):
     """Supplement upstream rules for adapted headers and module-version consumers."""
     # Native NMake rules pass all prerequisites to the compiler. Added header
     # dependencies must not become translation units; retain source batching.
@@ -229,6 +231,7 @@ def runtime_header_dependencies(snapshot, members, overlays, extra_c=(), format_
                (".c", ".cpp", ".h", ".hpp", ".inl")}
     headers = {name for name in overlays if pathlib.PurePosixPath(name).suffix in
                (".h", ".hpp", ".inl")}
+    headers.update(include_only)
     # GetModuleProp is the native ABI/version boundary, including when a
     # retained runtime snapshot moves between original upstream baselines.
     # Upstream's DllExports2 object rule does not list this header.
@@ -261,6 +264,13 @@ def runtime_header_dependencies(snapshot, members, overlays, extra_c=(), format_
             if pathlib.PurePosixPath(current).suffix in (".c", ".cpp"):
                 dependencies.setdefault(pathlib.PurePosixPath(current).stem, set()).add(header)
             pending.extend(reverse.get(current, ()))
+    asm_requested = os.environ.get("POCKETZIP_ZSTD_ASM", "1") == "1"
+    gas_source = "zstd/lib/decompress/huf_decompress_amd64.S"
+    masm_source = "zstd/lib/decompress/huf_decompress_amd64_msvc.asm"
+    linux_asm = (asm_requested and sys.platform.startswith("linux") and
+                 platform.machine().lower() in ("amd64", "x86_64") and gas_source in members)
+    msvc_asm = (asm_requested and sys.platform == "win32" and
+                os.environ.get("VSCMD_ARG_TGT_ARCH") == "x64" and masm_source in members)
     for directory in ("CPP/7zip/UI/Console", "CPP/7zip/Bundles/Format7zF"):
         for windows, original, generated in ((False, "makefile.gcc", "pocketzip-runtime.gcc.mak"),
                                               (True, "makefile", "pocketzip-runtime.mak")):
@@ -273,6 +283,10 @@ def runtime_header_dependencies(snapshot, members, overlays, extra_c=(), format_
                              for name in bundle_sources] if windows else []
             # Nmake expands the upstream link command while reading its include;
             # supply additional objects through Build.mak's supported LIBS input.
+            asm_enabled = msvc_asm if windows else linux_asm
+            asm_object = "$(O)\\pocketzip_zstd_huf.obj" if windows else "$(O)/pocketzip_zstd_huf.o"
+            if windows and asm_enabled:
+                extra_objects.append(asm_object)
             lines = (["LIBS = $(LIBS) " + " ".join(extra_objects)] if extra_objects else [])
             qemu_module = (directory == "CPP/7zip/Bundles/Format7zF" and
                            "dependencies/qemu.cppm" in overlays)
@@ -340,6 +354,20 @@ def runtime_header_dependencies(snapshot, members, overlays, extra_c=(), format_
             # Preserve each dependency's source language, upstream object outputs
             # and compiler-cache launchers in both native runtimes.
             extra_objects = []
+            if asm_enabled:
+                source = posixpath.relpath(masm_source if windows else gas_source, directory)
+                header = posixpath.relpath("zstd/lib/common/portability_macros.h", directory)
+                lines.append(f"{asm_object}: {source} {header} {generated}")
+                if windows:
+                    lines.append(f'\tml64 -nologo -c -Fo"{asm_object}" "{source}"')
+                else:
+                    lines.append(f"\t$(CC) $(CFLAGS) {source}")
+                extra_objects.append(asm_object)
+            zstd_flags = '-DZSTD_MULTITHREAD'
+            if not asm_enabled:
+                zstd_flags += ' -DZSTD_DISABLE_ASM'
+            if windows and asm_enabled:
+                zstd_flags += ' -DDYNAMIC_BMI2=1 -DPOCKETZIP_ZSTD_EXTERNAL_ASM'
             for name in bundle_sources:
                 stem = "reference_" + re.sub(r"[^a-zA-Z0-9_]", "_", str(pathlib.PurePosixPath(name).with_suffix('')))
                 target = "$(O)\\" + stem + ".obj" if windows else "$(O)/" + stem + ".o"
@@ -350,10 +378,12 @@ def runtime_header_dependencies(snapshot, members, overlays, extra_c=(), format_
                 cpp = name.endswith(".cpp")
                 # Keep unchanged third-party C at CMake/MSVC's normal warning
                 # level rather than the 7-Zip-specific /Wall pragma contract.
-                flags = ('$(POCKETZIP_RUNTIME_OBJECT_FLAGS:-Wall=-W3) -DZSTD_DISABLE_ASM'
+                flags = ('$(POCKETZIP_RUNTIME_OBJECT_FLAGS:-Wall=-W3) ' + zstd_flags
                          if name.startswith("zstd/") else '$(POCKETZIP_RUNTIME_OBJECT_FLAGS)')
                 if name.startswith("zlib/"):
                     flags = '$(subst -Gr,-Gd,$(POCKETZIP_RUNTIME_OBJECT_FLAGS:-Wall=-W3)) -DZ_PREFIX'
+                if name.startswith("lhasa/"):
+                    flags = '$(POCKETZIP_RUNTIME_OBJECT_FLAGS:-Wall=-W3) -std:c11 -WX-'
                 xz_flags = ''
                 if name.startswith("xz/"):
                     includes = ("xz/src/liblzma/api", "xz/src/common", "xz/src/liblzma/common")
@@ -362,13 +392,21 @@ def runtime_header_dependencies(snapshot, members, overlays, extra_c=(), format_
                     if sys.byteorder == 'big':
                         xz_flags += ' -DWORDS_BIGENDIAN'
                     flags = '$(subst -Gr,-Gd,$(POCKETZIP_RUNTIME_OBJECT_FLAGS:-Wall=-W3)) -std:c11 ' + xz_flags
+                wim_flags = ''
+                if name.startswith("wimlib/"):
+                    wim_flags = '-I' + posixpath.relpath("wimlib/include", directory)
+                    flags = '$(subst -Gr,-Gd,$(POCKETZIP_RUNTIME_OBJECT_FLAGS:-Wall=-W3)) -std:c11 -WX- ' + wim_flags
                 lines.append(('\t$(CC) ' + flags + ' ' + ('$(POCKETZIP_RUNTIME_CXXFLAGS) -TP' if cpp else '-TC') + ' -Fo"' + target + '" "' + source + '"')
                              if windows else ('\t$(CXX) $(CXXFLAGS) ' if cpp else
-                                              '\t$(CC) $(CFLAGS) ' + ('-DZSTD_DISABLE_ASM ' if name.startswith("zstd/") else
+                                              '\t$(CC) $(CFLAGS) ' + (zstd_flags + ' ' if name.startswith("zstd/") else
                                                                       '-DZ_PREFIX ' if name.startswith("zlib/") else '')) +
                              source)
                 if xz_flags and not windows:
                     lines[-1] = '\t$(CC) $(CFLAGS) -std=c11 ' + xz_flags + ' ' + source
+                if wim_flags and not windows:
+                    lines[-1] = ('\t$(CC) $(CFLAGS) -Wno-sign-compare -Wno-unused-parameter '
+                                 '-Wno-expansion-to-defined '
+                                 + wim_flags + ' ' + source)
                 extra_objects.append(target)
             if extra_objects:
                 if not windows:
@@ -567,10 +605,13 @@ def prepare_runtime_snapshot(data, snapshot, upstream=None, build_rules=True, de
             set(format_sources) - set(dependencies) or
             any(not path.endswith((".c", ".cpp")) for path in format_sources)):
         raise ValueError("Format support sources must be selected runtime dependencies")
+    include_only = set(data.get("runtime_include_only", []))
+    if include_only - set(dependencies) or include_only.intersection(format_sources):
+        raise ValueError("Include-only sources must be runtime dependencies without object rules")
     for path in dependencies:
         relative = pathlib.PurePosixPath(path)
         if (relative.parts[:1] not in (("src",), ("third_party",)) or ".." in relative.parts or
-                relative.suffix not in (".h", ".c", ".cpp", ".cppm", ".inl") or path in isolated or
+                relative.suffix not in (".h", ".c", ".cpp", ".cppm", ".inl", ".S", ".asm") or path in isolated or
                 (data.get("schema") == 1 and path.startswith("src/gpl/")) or
                 path in paths or not archive_sources.contains(path)):
             raise ValueError("Unsafe runtime source dependency: " + path)
@@ -640,8 +681,10 @@ def prepare_runtime_snapshot(data, snapshot, upstream=None, build_rules=True, de
     if build_rules:
         runtime_header_dependencies(snapshot, members, overlays,
                                     [dependency_paths[path] for path in dependencies
-                                     if path.endswith((".c", ".cpp")) and path not in format_sources],
-                                    [dependency_paths[path] for path in format_sources])
+                                     if path.endswith((".c", ".cpp")) and path not in format_sources
+                                     and path not in include_only],
+                                    [dependency_paths[path] for path in format_sources],
+                                    [dependency_paths[path] for path in include_only])
 
 
 def verify(data, upstream):
@@ -898,7 +941,7 @@ def main():
                 raise ValueError("--no-build-rules requires --original-only")
             if args.original_only or args.command == "dependency-snapshot":
                 data = dict(data, runtime_adapted=[], runtime_dependencies=[], runtime_original_edits={},
-                            runtime_format_sources=[], overrides={})
+                            runtime_format_sources=[], runtime_include_only=[], overrides={})
             prepare_runtime_snapshot(data, args.snapshot, args.upstream,
                                      not args.no_build_rules and args.command != "dependency-snapshot",
                                      dependency_only=args.command == "dependency-snapshot")

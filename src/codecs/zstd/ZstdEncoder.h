@@ -18,6 +18,7 @@ void *_dstBuf = nullptr;
 size_t _srcBufSize;
 size_t _dstBufSize;
 int _Level = ZSTD_CLEVEL_DEFAULT;
+UInt32 _threads = 1;
 UInt64 unpackSize = 0;
 
 public:

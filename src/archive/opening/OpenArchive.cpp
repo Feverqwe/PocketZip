@@ -1050,6 +1050,7 @@ static bool IsNewStyleSignature(const CArcInfoEx &ai) {
 
 class CArchiveOpenCallback_Offset Z7_final : public IArchiveOpenCallback,
                                              public IArchiveOpenVolumeCallback,
+                                             public IZstdDictionaryRequest,
 #ifndef Z7_NO_CRYPTO
                                              public ICryptoGetTextPassword,
 #ifdef QT_CORE_LIB
@@ -1059,6 +1060,9 @@ class CArchiveOpenCallback_Offset Z7_final : public IArchiveOpenCallback,
                                              public CMyUnknownImp {
     Z7_COM_QI_BEGIN2(IArchiveOpenCallback)
     Z7_COM_QI_ENTRY(IArchiveOpenVolumeCallback)
+    else if (iid == IID_IZstdDictionaryRequest && DictionaryRequest) {
+        *outObject = static_cast<IZstdDictionaryRequest *>(this);
+    }
 #ifndef Z7_NO_CRYPTO
     Z7_COM_QI_ENTRY(ICryptoGetTextPassword)
 #ifdef QT_CORE_LIB
@@ -1070,6 +1074,9 @@ class CArchiveOpenCallback_Offset Z7_final : public IArchiveOpenCallback,
 
     Z7_IFACE_COM7_IMP(IArchiveOpenCallback)
     Z7_IFACE_COM7_IMP(IArchiveOpenVolumeCallback)
+    Z7_COM7F_IMF(GetZstdDictionary(UInt32 id, BSTR *path)) override {
+        return DictionaryRequest->GetZstdDictionary(id, path);
+    }
 #ifndef Z7_NO_CRYPTO
     Z7_IFACE_COM7_IMP(ICryptoGetTextPassword)
 #ifdef QT_CORE_LIB
@@ -1080,6 +1087,7 @@ class CArchiveOpenCallback_Offset Z7_final : public IArchiveOpenCallback,
   public:
     CMyComPtr<IArchiveOpenCallback> Callback;
     CMyComPtr<IArchiveOpenVolumeCallback> OpenVolumeCallback;
+    CMyComPtr<IZstdDictionaryRequest> DictionaryRequest;
     UInt64 Files;
     UInt64 Offset;
 
@@ -2282,6 +2290,8 @@ HRESULT CArc::OpenStream2(const COpenOptions &op) {
             openCallback_Offset_Spec->Callback = op.callback;
             openCallback_Offset_Spec->Callback.QueryInterface(
                 IID_IArchiveOpenVolumeCallback, &openCallback_Offset_Spec->OpenVolumeCallback);
+            openCallback_Offset_Spec->Callback.QueryInterface(
+                IID_IZstdDictionaryRequest, &openCallback_Offset_Spec->DictionaryRequest);
 #ifndef Z7_NO_CRYPTO
             openCallback_Offset_Spec->Callback.QueryInterface(
                 IID_ICryptoGetTextPassword, &openCallback_Offset_Spec->GetTextPassword);

@@ -14,8 +14,11 @@
 #include "archive/operations/ZipRegistry.h"
 
 #include "archive/callbacks/qtcallbackpassword.h"
+#include "archive/callbacks/qtcallbackdialogs.h"
+#include "dialogs/browse/BrowseDialog.h"
 #include "dialogs/password/PasswordDialog.h"
 #include "filemanager/OpenCallback.h"
+#include <QCoreApplication>
 
 using namespace NWindows;
 
@@ -53,6 +56,17 @@ HRESULT COpenArchiveCallback::Open_SetCompleted(const UInt64 *numFiles, const UI
 HRESULT COpenArchiveCallback::Open_CheckBreak() { return ProgressDialog.Sync.CheckStop(); }
 
 HRESULT COpenArchiveCallback::Open_Finished() { return ProgressDialog.Sync.CheckStop(); }
+
+HRESULT COpenArchiveCallback::ChooseZstdDictionary(UInt32 id, BSTR *path) {
+    return RunCallbackQuestion(ProgressDialog, [&] {
+        const auto title =
+            QCoreApplication::translate("ZstdDictionary", "Choose Zstandard dictionary (ID %1)")
+                .arg(id);
+        const auto choice =
+            BrowseForExistingFile(&ProgressDialog, title, ArchiveDirectory, QString());
+        return choice.isEmpty() ? E_ABORT : StringToBstr(choice.toStdWString().c_str(), path);
+    });
+}
 
 #ifndef Z7_NO_CRYPTO
 HRESULT COpenArchiveCallback::Open_FscryptKeys(BSTR *keys) {

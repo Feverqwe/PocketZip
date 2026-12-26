@@ -25,6 +25,17 @@ HRESULT CNativeOpenProgress::Open_SetCompleted(const UInt64 *files, const UInt64
                    : (_progress ? _progress->SetCompleted(bytes) : S_OK);
 }
 HRESULT CNativeOpenProgress::Open_Finished() { return Open_CheckBreak(); }
+
+bool CNativeOpenProgress::CanChooseZstdDictionary() const {
+    const auto *ui = dynamic_cast<const IZstdDictionaryUI *>(_source);
+    return ui && ui->CanChooseZstdDictionary();
+}
+
+HRESULT CNativeOpenProgress::ChooseZstdDictionary(UInt32 id, BSTR *path) {
+    auto *ui = dynamic_cast<IZstdDictionaryUI *>(_source);
+    return ui ? ui->ChooseZstdDictionary(id, path) : E_NOINTERFACE;
+}
+
 HRESULT CNativeOpenProgress::Open_FscryptKeys(BSTR *keys) {
     HRESULT result;
     if (auto *request = dynamic_cast<IFscryptKeyUI *>(_source))

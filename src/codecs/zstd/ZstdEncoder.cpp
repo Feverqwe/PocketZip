@@ -6,7 +6,9 @@
 #include "C/Alloc.h"
 #include "codecs/zstd/ZstdEncoder.h"
 #include "zstd/lib/zstd_errors.h"
+#include <algorithm>
 #include <limits.h>
+#include <vector>
 
 namespace NCompress {
 namespace NZSTD {
@@ -21,6 +23,7 @@ CEncoder::~CEncoder() {
 Z7_COM7F_IMF(CEncoder::SetCoderProperties(const PROPID *propIDs, const PROPVARIANT *props,
                                           UInt32 numProps)) {
     _Level = ZSTD_CLEVEL_DEFAULT;
+    _threads = 1;
     for (UInt32 i = 0; i < numProps; ++i) {
         const PROPVARIANT &prop = props[i];
         switch (propIDs[i]) {
@@ -30,9 +33,9 @@ Z7_COM7F_IMF(CEncoder::SetCoderProperties(const PROPID *propIDs, const PROPVARIA
             _Level = prop.ulVal ? (int)prop.ulVal : ZSTD_CLEVEL_DEFAULT;
             break;
         case NCoderPropID::kNumThreads:
-            // ZIP's existing worker pool parallelizes files; each coder is serial.
             if (prop.vt != VT_UI4)
                 return E_INVALIDARG;
+            _threads = prop.ulVal;
             break;
         case NCoderPropID::kReduceSize:
             if (prop.vt != VT_UI8)
@@ -65,6 +68,28 @@ Z7_COM7F_IMF(CEncoder::Code(ISequentialInStream *inStream, ISequentialOutStream 
     if (!_ctx || !_srcBuf || !_dstBuf)
         return E_OUTOFMEMORY;
 
+    std::vector<Byte> prefix;
+    int workers = 0;
+    if (_threads > 1 && unpackSize >= (UInt64{64} << 20) &&
+        unpackSize != (UInt64)(Int64)-1) {
+        // A cheap sample avoids allocating the worker pool for data that is
+        // practically incompressible or already cheap to encode at fast levels.
+        size_t count = 256 << 10;
+        prefix.resize(count);
+        RINOK(ReadStream(inStream, prefix.data(), &count))
+        prefix.resize(count);
+        if (count) {
+            std::vector<Byte> sample(ZSTD_compressBound(count));
+            const auto compressed =
+                ZSTD_compressCCtx(_ctx, sample.data(), sample.size(), prefix.data(), count, 1);
+            if (!ZSTD_isError(compressed) && compressed * 100 < count * 98 &&
+                (_Level > 3 || compressed * 100 > count)) {
+                // The caller supplies input and calculates CRC within the same budget.
+                workers = (int)(std::min)(_threads - 1, UInt32{4});
+            }
+        }
+    }
+
     // A ZIP worker reuses its coder for subsequent entries and Store retries.
     size_t err = ZSTD_CCtx_reset(_ctx, ZSTD_reset_session_and_parameters);
     if (ZSTD_isError(err))
@@ -72,6 +97,11 @@ Z7_COM7F_IMF(CEncoder::Code(ISequentialInStream *inStream, ISequentialOutStream 
     err = ZSTD_CCtx_setParameter(_ctx, ZSTD_c_compressionLevel, _Level);
     if (ZSTD_isError(err))
         return E_INVALIDARG;
+    if (workers) {
+        err = ZSTD_CCtx_setParameter(_ctx, ZSTD_c_nbWorkers, workers);
+        if (ZSTD_isError(err))
+            return E_INVALIDARG;
+    }
     if (unpackSize && unpackSize != (UInt64)(Int64)-1) {
         err = ZSTD_CCtx_setParameter(_ctx, ZSTD_c_srcSizeHint,
                                      (int)(unpackSize <= INT_MAX ? unpackSize : INT_MAX));
@@ -84,11 +114,17 @@ Z7_COM7F_IMF(CEncoder::Code(ISequentialInStream *inStream, ISequentialOutStream 
         if (progress) {
             RINOK(progress->SetRatioInfo(&processedIn, &processedOut))
         }
+        const void *src = _srcBuf;
         size_t srcSize = _srcBufSize;
-        RINOK(ReadStream(inStream, _srcBuf, &srcSize))
+        if (!processedIn && !prefix.empty()) {
+            src = prefix.data();
+            srcSize = prefix.size();
+        } else {
+            RINOK(ReadStream(inStream, _srcBuf, &srcSize))
+        }
         const ZSTD_EndDirective todo = srcSize ? ZSTD_e_continue : ZSTD_e_end;
         processedIn += srcSize;
-        ZSTD_inBuffer input{_srcBuf, srcSize, 0};
+        ZSTD_inBuffer input{src, srcSize, 0};
         for (;;) {
             ZSTD_outBuffer output{_dstBuf, _dstBufSize, 0};
             err = ZSTD_compressStream2(_ctx, &output, &input, todo);

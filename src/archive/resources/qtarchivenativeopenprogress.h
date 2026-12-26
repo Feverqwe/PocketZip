@@ -8,6 +8,7 @@
 // Presentation projection only; native detection/volume callbacks stay upstream.
 class CNativeOpenProgress final : public IOpenCallbackUI,
                                   public IFscryptKeyUI,
+                                  public IZstdDictionaryUI,
                                   public IArchivePasswordRetryUI {
     IProgress *_progress;
     IOpenCallbackUI *_source;
@@ -24,5 +25,7 @@ class CNativeOpenProgress final : public IOpenCallbackUI,
     HRESULT Open_Finished() override;
     HRESULT Open_CryptoGetTextPassword(BSTR *password) override;
     HRESULT Open_FscryptKeys(BSTR *keys) override;
+    bool CanChooseZstdDictionary() const override;
+    HRESULT ChooseZstdDictionary(UInt32 id, BSTR *path) override;
     HRESULT ResetArchivePassword() override;
 };

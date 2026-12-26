@@ -27,6 +27,7 @@ class COpenArchiveCallback Z7_final :
     */
     public IOpenCallbackUI,
     public IFscryptKeyUI,
+    public IZstdDictionaryUI,
     public IArchivePasswordRetryUI {
     // NWindows::NSynchronization::CCriticalSection _criticalSection;
   public:
@@ -39,6 +40,8 @@ class COpenArchiveCallback Z7_final :
     UString_Wipe FilesystemKeys;
     bool FilesystemKeysDefined = false;
     HRESULT Open_FscryptKeys(BSTR *keys) override;
+    bool CanChooseZstdDictionary() const override { return !ProgressDialog.DisableUserQuestions; }
+    HRESULT ChooseZstdDictionary(UInt32 id, BSTR *path) override;
     HRESULT ResetArchivePassword() override {
         if (UsingCachedPassword) {
             UsingCachedPassword = false;
@@ -49,6 +52,7 @@ class COpenArchiveCallback Z7_final :
         return Open_CheckBreak();
     }
     QString DeviceOpenError;
+    QString ZstdDictionary;
     QPointer<QWidget> ParentWindow;
     QString SettingsPath;
     CProgressDialog ProgressDialog;
@@ -69,6 +73,7 @@ class COpenArchiveCallback Z7_final :
     Z7_IFACE_IMP(IOpenCallbackUI)
 
     UString PasswordArchivePath;
+    QString ArchiveDirectory;
 
     COpenArchiveCallback() : ParentWindow(NULL) {
         // _subArchiveMode = false;

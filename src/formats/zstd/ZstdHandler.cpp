@@ -12,6 +12,8 @@
 #include "7zip/Common/StreamUtils.h"
 #include "archive/compression/MethodProps.h"
 #include "formats/common/openarchivewithcleanup.h"
+#include "formats/zstd/zstddictionaryrequest.h"
+#include "formats/zstd/zstdseekablestream.h"
 
 #include "7zip/Compress/CopyCoder.h"
 #include "7zip/Compress/ZstdDecoder.h"
@@ -28,6 +30,13 @@
 #include "7zip/Archive/Common/DummyOutStream.h"
 
 #include "platform/cpu/CpuArch.h"
+#include "Windows/FileIO.h"
+
+#define ZSTD_STATIC_LINKING_ONLY
+#include "zstd/lib/zstd.h"
+#include "zstd/lib/zstd_errors.h"
+#include <memory>
+#include <vector>
 
 using namespace NWindows;
 
@@ -103,6 +112,7 @@ struct CFrameHeader {
 };
 
 class CHandler Z7_final : public IInArchive,
+                          public IInArchiveGetStream,
                           public IArchiveOpenSeq,
                           public ISetProperties,
 #ifdef Z7_USE_ZSTD_COMPRESSION
@@ -110,6 +120,7 @@ class CHandler Z7_final : public IInArchive,
 #endif
                           public CMyUnknownImp {
     Z7_COM_QI_BEGIN2(IInArchive)
+    Z7_COM_QI_ENTRY(IInArchiveGetStream)
     Z7_COM_QI_ENTRY(IArchiveOpenSeq)
     Z7_COM_QI_ENTRY(ISetProperties)
 #ifdef Z7_USE_ZSTD_COMPRESSION
@@ -119,6 +130,7 @@ class CHandler Z7_final : public IInArchive,
     Z7_COM_ADDREF_RELEASE
 
     Z7_IFACE_COM7_IMP(IInArchive)
+    Z7_IFACE_COM7_IMP(IInArchiveGetStream)
     Z7_IFACE_COM7_IMP(IArchiveOpenSeq)
     Z7_IFACE_COM7_IMP(ISetProperties)
 #ifdef Z7_USE_ZSTD_COMPRESSION
@@ -149,8 +161,17 @@ class CHandler Z7_final : public IInArchive,
 
     CMyComPtr<IInStream> _stream;
     CMyComPtr<ISequentialInStream> _seqStream;
+    std::shared_ptr<SeekTable> _seekTable;
+    bool _badSeekTable = false;
+    std::vector<Byte> _dictionary;
+    bool _dictionaryChosen = false;
+    AString _dictionaryError;
 
     HRESULT Open2(IInStream *stream, IArchiveOpenCallback *callback);
+    HRESULT ExtractWithDictionary(ISequentialOutStream *out, ICompressProgressInfo *progress,
+                                  Int32 &result);
+    HRESULT CheckDictionaryId(UInt32 frameId);
+    HRESULT LoadDictionary(const wchar_t *path);
 
 #ifdef Z7_USE_ZSTD_COMPRESSION
     CSingleMethodProps _props;
@@ -232,6 +253,13 @@ Z7_COM7F_IMF(CHandler::GetArchiveProperty(PROPID propID, PROPVARIANT *value)) {
             prop = _unpackSize;
         break;
 
+    case kpidError:
+        if (!_dictionaryError.IsEmpty())
+            prop = _dictionaryError;
+        else if (_badSeekTable)
+            prop = "Invalid Zstandard seek table";
+        break;
+
     case kpidNumStreams:
         if (p)
             if (_wasParsed || _decoded_Info_Defined)
@@ -252,6 +280,10 @@ Z7_COM7F_IMF(CHandler::GetArchiveProperty(PROPID propID, PROPVARIANT *value)) {
         break;
 
     case kpidMethod: {
+        if (_seekTable) {
+            prop = "Seekable";
+            break;
+        }
         AString s;
         s.Add_OptSpaced(p == &_decoded_Info ? "decoded:"
                         : _wasParsed        ? "parsed:"
@@ -373,6 +405,14 @@ Z7_COM7F_IMF(CHandler::GetNumberOfItems(UInt32 *numItems)) {
     return S_OK;
 }
 
+Z7_COM7F_IMF(CHandler::GetStream(UInt32 index, ISequentialInStream **stream)) {
+    COM_TRY_BEGIN
+    if (index != 0)
+        return E_INVALIDARG;
+    return OpenIndexedStream(_dictionary.empty() ? _seekTable : nullptr, stream);
+    COM_TRY_END
+}
+
 Z7_COM7F_IMF(CHandler::GetProperty(UInt32 /* index */, PROPID propID, PROPVARIANT *value)) {
     NCOM::CPropVariant prop;
     switch (propID) {
@@ -477,12 +517,36 @@ static const unsigned k_ZSTD_FRAMEHEADERSIZE_MAX = 4 + 14;
 HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *callback) {
     UInt64 archiveSize;
     RINOK(InStream_GetSize_SeekToEnd(stream, archiveSize))
-    RINOK(InStream_SeekToBegin(stream))
     if (callback) {
         RINOK(callback->SetTotal(NULL, &archiveSize))
         const UInt64 completed = 0;
         RINOK(callback->SetCompleted(NULL, &completed))
     }
+    SeekTableProbe seekProbe;
+    RINOK(ReadSeekTable(stream, archiveSize, callback, _seekTable, seekProbe))
+    if (_seekTable && _dictionary.empty()) {
+        // A tagged first data frame needs the regular dictionary negotiation.
+        Byte header[ZSTD_FRAMEHEADERSIZE_MAX];
+        size_t length = sizeof(header);
+        RINOK(InStream_SeekToBegin(stream))
+        RINOK(ReadStream(stream, header, &length))
+        if (length < 4 || GetUi32(header) != kDataFrameSignature32 ||
+            ZSTD_getDictID_fromFrame(header, length) == 0) {
+            _stream = stream;
+            _seqStream = stream;
+            _needSeekToStart = true;
+            _isArc = true;
+            _phySize_Decoded_Defined = true;
+            _phySize_Decoded = archiveSize;
+            _unpackSize_Defined = true;
+            _unpackSize = SeekTableSize(*_seekTable);
+            return S_OK;
+        }
+    }
+    RINOK(InStream_SeekToBegin(stream))
+    CMyComPtr<IZstdDictionaryRequest> dictionaryRequest;
+    if (callback && _dictionary.empty())
+        callback->QueryInterface(IID_IZstdDictionaryRequest, (void **)&dictionaryRequest);
 
     CZstdDecInfo *p = &_parsed_Info;
     // p->are_ContentSize_Unknown = False;
@@ -505,9 +569,26 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *callback) {
             // leading metadata as a complete Zstd archive before its reader runs.
             if (p->num_DataFrames == 0 && v == 0x184d2204)
                 return S_FALSE;
-            if ((v & kSkipFrameSignature_Mask) != kSkipFrameSignature)
+            const UInt64 frameOffset = sb.GetCurOffset();
+            if ((v & kSkipFrameSignature_Mask) != kSkipFrameSignature) {
+                if (!_seekTable && seekProbe.footerSignature &&
+                    seekProbe.claimedOffset == frameOffset)
+                    _badSeekTable = true;
                 break;
-            _phySize = sb.GetCurOffset() + 8;
+            }
+            // A footer alone can be ordinary payload. Confirm an ambiguous
+            // footer at the boundary of a terminal seek-table frame.
+            if (!_seekTable && sb.Avail() >= 8) {
+                const UInt64 remaining = archiveSize - frameOffset - 8;
+                const UInt32 length = GetUi32(sb.GetPtr() + 4);
+                const bool claimed = seekProbe.claimedOffset == frameOffset;
+                const bool terminal = seekProbe.footerSignature &&
+                                      remaining >= kSeekTableFooterSize && length >= remaining;
+                if ((v == kSeekTableMagic && (claimed || terminal)) ||
+                    (claimed && seekProbe.footerSignature && length == remaining))
+                    _badSeekTable = true;
+            }
+            _phySize = frameOffset + 8;
             p->num_SkipFrames++;
             sb.SkipInBuf(4);
             if (sb.Avail() < 4)
@@ -549,6 +630,14 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *callback) {
         // if (fh.Get_DictionaryId_Flag())
         // p->dictionaryId_Cur = fh.DictionaryId;
         if (fh.DictionaryId != 0) {
+            if (_dictionary.empty() && dictionaryRequest) {
+                CMyComBSTR path;
+                RINOK(dictionaryRequest->GetZstdDictionary(fh.DictionaryId, &path))
+                RINOK(LoadDictionary(path))
+                _dictionaryChosen = true;
+            }
+            if (!_dictionary.empty())
+                RINOK(CheckDictionaryId(fh.DictionaryId))
             if (p->dictionaryId == 0)
                 p->dictionaryId = fh.DictionaryId;
             else if (p->dictionaryId != fh.DictionaryId)
@@ -595,7 +684,8 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *callback) {
 
         // p->numBlocks_forType[3] += 99; // for debug
 
-        if (!_parseMode) {
+        if (!_parseMode && _dictionary.empty() && !dictionaryRequest &&
+            !seekProbe.footerSignature && !seekProbe.claimedOffset) {
             if (ZstdDecInfo_GET_NUM_FRAMES(p) == 1)
                 break;
         }
@@ -663,6 +753,8 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *callback) {
     if (ZstdDecInfo_GET_NUM_FRAMES(p) == 0)
         return S_FALSE;
 
+    if (_dictionary.empty() && p->dictionaryId != 0)
+        _seekTable.reset();
     _needSeekToStart = true;
     // } // _parseMode
     _isArc = true;
@@ -674,12 +766,14 @@ HRESULT CHandler::Open2(IInStream *stream, IArchiveOpenCallback *callback) {
 
 Z7_COM7F_IMF(CHandler::Open(IInStream *stream, const UInt64 *, IArchiveOpenCallback *callback)) {
     COM_TRY_BEGIN
+    _dictionaryError.Empty();
     return OpenArchiveWithCleanup(*this, [&] { return Open2(stream, callback); });
     COM_TRY_END
 }
 
 Z7_COM7F_IMF(CHandler::OpenSeq(ISequentialInStream *stream)) {
     Close();
+    _dictionaryError.Empty();
     _isArc = true;
     _seqStream = stream;
     return S_OK;
@@ -687,6 +781,12 @@ Z7_COM7F_IMF(CHandler::OpenSeq(ISequentialInStream *stream)) {
 
 Z7_COM7F_IMF(CHandler::Close()) {
     _isArc = false;
+    if (_dictionaryChosen) {
+        _dictionary.clear();
+        _dictionaryChosen = false;
+    }
+    _seekTable.reset();
+    _badSeekTable = false;
     _needSeekToStart = false;
     // _dataAfterEnd = false;
     // _needMoreInput = false;
@@ -708,6 +808,182 @@ Z7_COM7F_IMF(CHandler::Close()) {
     return S_OK;
 }
 
+HRESULT CHandler::LoadDictionary(const wchar_t *path) {
+    if (!path || !*path)
+        return E_INVALIDARG;
+    NFile::NIO::CInFile dictionary;
+    if (!dictionary.Open(us2fs(UString(path))))
+        return GetLastError_noZero_HRESULT();
+    UInt64 size;
+    if (!dictionary.GetLength(size))
+        return GetLastError_noZero_HRESULT();
+    if (size == 0 || size > (UInt64(64) << 20))
+        return E_INVALIDARG;
+    std::vector<Byte> bytes(static_cast<size_t>(size));
+    size_t read = 0;
+    if (!dictionary.ReadFull(bytes.data(), bytes.size(), read) || read != bytes.size())
+        return E_FAIL;
+    _dictionary = std::move(bytes);
+    return S_OK;
+}
+
+HRESULT CHandler::CheckDictionaryId(UInt32 frameId) {
+    const auto dictionaryId = ZSTD_getDictID_fromDict(_dictionary.data(), _dictionary.size());
+    if (frameId == 0 || frameId == dictionaryId)
+        return S_OK;
+    _dictionaryError = "Zstandard frame requires dictionary ID ";
+    _dictionaryError.Add_UInt32(frameId);
+    _dictionaryError += "; selected dictionary ID is ";
+    _dictionaryError.Add_UInt32(dictionaryId);
+    return S_FALSE;
+}
+
+HRESULT CHandler::ExtractWithDictionary(ISequentialOutStream *out,
+                                       ICompressProgressInfo *progress, Int32 &result) {
+    using namespace NExtract::NOperationResult;
+    const std::unique_ptr<ZSTD_DCtx, decltype(&ZSTD_freeDCtx)> decoder(ZSTD_createDCtx(),
+                                                                     ZSTD_freeDCtx);
+    if (!decoder)
+        return E_OUTOFMEMORY;
+    if (_disableHash && ZSTD_isError(ZSTD_DCtx_setParameter(
+                            decoder.get(), ZSTD_d_forceIgnoreChecksum, ZSTD_d_ignoreChecksum)))
+        return E_FAIL;
+
+    std::vector<Byte> inputBytes(ZSTD_DStreamInSize());
+    std::vector<Byte> outputBytes(ZSTD_DStreamOutSize());
+    ZSTD_inBuffer input{inputBytes.data(), 0, 0};
+    UInt64 consumed = 0;
+    UInt64 written = 0;
+    bool eof = false;
+    std::vector<Byte> framePrefix;
+    const auto refill = [&](size_t minimum) -> HRESULT {
+        const auto available = input.size - input.pos;
+        if (eof || available >= minimum)
+            return S_OK;
+        memmove(inputBytes.data(), inputBytes.data() + input.pos, available);
+        size_t bytes = inputBytes.size() - available;
+        RINOK(ReadStream(_seqStream, inputBytes.data() + available, &bytes))
+        eof = bytes != inputBytes.size() - available;
+        input.size = available + bytes;
+        input.pos = 0;
+        return S_OK;
+    };
+    const auto rewindFrame = [&](UInt64 offset) -> HRESULT {
+        RINOK(InStream_SeekSet(_stream, offset))
+        consumed = offset;
+        input.size = input.pos = 0;
+        eof = false;
+        return S_OK;
+    };
+    UInt64 frameWritten;
+    bool retryWithDictionary;
+    const auto decodeFrame = [&](bool useDictionary, bool probe, UInt64 frameOffset) -> HRESULT {
+        frameWritten = 0;
+        retryWithDictionary = false;
+        result = kOK;
+        framePrefix.clear();
+        if (ZSTD_isError(ZSTD_DCtx_reset(decoder.get(), ZSTD_reset_session_only)))
+            return E_FAIL;
+        const auto load = ZSTD_DCtx_loadDictionary(
+            decoder.get(), useDictionary ? _dictionary.data() : nullptr,
+            useDictionary ? _dictionary.size() : 0);
+        if (ZSTD_isError(load)) {
+            if (ZSTD_getErrorCode(load) == ZSTD_error_memory_allocation)
+                return E_OUTOFMEMORY;
+            result = kDataError;
+            return S_OK;
+        }
+        for (;;) {
+            RINOK(refill(1))
+            ZSTD_outBuffer output{outputBytes.data(), outputBytes.size(), 0};
+            const auto start = input.pos;
+            const auto status = ZSTD_decompressStream(decoder.get(), &output, &input);
+            if (ZSTD_isError(status)) {
+                const auto error = ZSTD_getErrorCode(status);
+                if (error == ZSTD_error_memory_allocation)
+                    return E_OUTOFMEMORY;
+                retryWithDictionary = error == ZSTD_error_corruption_detected ||
+                                      error == ZSTD_error_dictionary_corrupted ||
+                                      error == ZSTD_error_dictionary_wrong ||
+                                      error == ZSTD_error_checksum_wrong;
+                result = error == ZSTD_error_checksum_wrong ? kCRCError : kDataError;
+                return S_OK;
+            }
+            consumed += input.pos - start;
+            if (output.pos && out) {
+                if (!probe) {
+                    RINOK(WriteStream(out, outputBytes.data(), output.pos))
+                } else if (frameWritten + output.pos <= outputBytes.size()) {
+                    framePrefix.insert(framePrefix.end(), outputBytes.data(),
+                                       outputBytes.data() + output.pos);
+                }
+            }
+            frameWritten += output.pos;
+            const UInt64 processedIn = probe ? frameOffset : consumed;
+            const UInt64 processedOut = probe ? written : written + frameWritten;
+            RINOK(progress->SetRatioInfo(&processedIn, &processedOut))
+            if (status == 0)
+                return S_OK;
+            if (input.pos == start && output.pos == 0) {
+                result = kUnexpectedEnd;
+                return S_OK;
+            }
+        }
+    };
+
+    for (;;) {
+        RINOK(refill(ZSTD_FRAMEHEADERSIZE_MAX))
+        if (input.pos == input.size) {
+            result = consumed ? kOK : kUnexpectedEnd;
+            break;
+        }
+        const auto *header = inputBytes.data() + input.pos;
+        const auto headerSize = input.size - input.pos;
+        const bool dataFrame = headerSize >= 4 && GetUi32(header) == kDataFrameSignature32;
+        const auto id = dataFrame ? ZSTD_getDictID_fromFrame(header, headerSize) : 0;
+        if (CheckDictionaryId(id) != S_OK) {
+            result = kDataError;
+            break;
+        }
+        const UInt64 frameOffset = consumed;
+        if (dataFrame && id == 0 && _stream) {
+            // A frame without an ID can be ordinary or use the selected dictionary.
+            // Validate before publishing output so a retry never writes bytes twice.
+            bool useDictionary = false;
+            RINOK(decodeFrame(false, true, frameOffset))
+            if (result != kOK && retryWithDictionary) {
+                const Int32 ordinaryError = result;
+                useDictionary = true;
+                RINOK(rewindFrame(frameOffset))
+                RINOK(decodeFrame(true, true, frameOffset))
+                if (result != kOK && ordinaryError == kCRCError)
+                    result = ordinaryError;
+            }
+            if (result != kOK)
+                break;
+            if (out && frameWritten != framePrefix.size()) {
+                RINOK(rewindFrame(frameOffset))
+                RINOK(decodeFrame(useDictionary, false, frameOffset))
+            } else if (out && !framePrefix.empty()) {
+                RINOK(WriteStream(out, framePrefix.data(), framePrefix.size()))
+            }
+        } else {
+            // A sequential input cannot rewind an untagged frame.
+            RINOK(decodeFrame(dataFrame, false, frameOffset))
+        }
+        if (result != kOK)
+            break;
+        written += frameWritten;
+    }
+    if (result == kOK) {
+        _phySize_Decoded_Defined = true;
+        _phySize_Decoded = consumed;
+        _unpackSize_Defined = true;
+        _unpackSize = written;
+    }
+    return S_OK;
+}
+
 Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 testMode,
                                IArchiveExtractCallback *extractCallback)) {
     COM_TRY_BEGIN
@@ -715,8 +991,8 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
         return S_OK;
     if (numItems != (UInt32)(Int32)-1 && (numItems != 1 || indices[0] != 0))
         return E_INVALIDARG;
-    if (_wasParsed) {
-        RINOK(extractCallback->SetTotal(_phySize))
+    if (_wasParsed || _seekTable) {
+        RINOK(extractCallback->SetTotal(_wasParsed ? _phySize : _phySize_Decoded))
     }
 
     Int32 opRes;
@@ -738,6 +1014,20 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
 
         CMyComPtr2_Create<ICompressProgressInfo, CLocalProgress> lps;
         lps->Init(extractCallback, true);
+        if (_seekTable || !_dictionary.empty() || (testMode && _badSeekTable)) {
+            if (_seekTable) {
+                RINOK(ExtractIndexedStream(*_seekTable, realOutStream, lps, opRes,
+                                          _dictionary, _disableHash))
+            } else if (testMode && _badSeekTable) {
+                opRes = NExtract::NOperationResult::kHeadersError;
+            } else {
+                RINOK(ExtractWithDictionary(realOutStream, lps, opRes))
+                if (_badSeekTable && opRes == NExtract::NOperationResult::kOK)
+                    opRes = NExtract::NOperationResult::kHeadersError;
+            }
+            realOutStream.Release();
+            return extractCallback->SetOperationResult(opRes);
+        }
 
 #ifdef Z7_USE_ZSTD_ORIG_DECODER
         CMyComPtr2_Create<ICompressCoder, NCompress::NZstd2::CDecoder> decoder;
@@ -829,6 +1119,8 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
             return hres;
     }
 
+    if (_badSeekTable && opRes == NExtract::NOperationResult::kOK)
+        opRes = NExtract::NOperationResult::kHeadersError;
     return extractCallback->SetOperationResult(opRes);
 
     COM_TRY_END
@@ -836,6 +1128,7 @@ Z7_COM7F_IMF(CHandler::Extract(const UInt32 *indices, UInt32 numItems, Int32 tes
 
 Z7_COM7F_IMF(CHandler::SetProperties(const wchar_t *const *names, const PROPVARIANT *values,
                                      UInt32 numProps)) {
+    COM_TRY_BEGIN
     // return _props.SetProperties(names, values, numProps);
     // _smallMode = false;
     _disableHash = false;
@@ -853,6 +1146,13 @@ Z7_COM7F_IMF(CHandler::SetProperties(const wchar_t *const *names, const PROPVARI
             bool parseMode = true;
             RINOK(PROPVARIANT_to_bool(value, parseMode))
             _parseMode = parseMode;
+            continue;
+        }
+        if (name.IsEqualTo_Ascii_NoCase("dict")) {
+            if (value.vt != VT_BSTR)
+                return E_INVALIDARG;
+            RINOK(LoadDictionary(value.bstrVal))
+            _dictionaryChosen = false;
             continue;
         }
         if (name.IsPrefixedBy_Ascii_NoCase("crc")) {
@@ -881,6 +1181,7 @@ Z7_COM7F_IMF(CHandler::SetProperties(const wchar_t *const *names, const PROPVARI
 #endif
     }
     return S_OK;
+    COM_TRY_END
 }
 
 #ifdef Z7_USE_ZSTD_COMPRESSION

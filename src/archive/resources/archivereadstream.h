@@ -11,6 +11,12 @@ struct IArchiveReadStream : public IUnknown {
                                   IProgress *request))
 };
 
+// Marker for streams that return the first available bytes before filling the
+// caller's buffer and discover their logical length as they decode.
+inline constexpr GUID IID_IArchiveProgressiveStream = {
+    0x488b75c6, 0x007e, 0x43f9, {0xbf, 0x16, 0xab, 0xd7, 0x47, 0x3c, 0x12, 0x40}};
+struct IArchiveProgressiveStream : public IUnknown {};
+
 struct ISequentialInStream;
 // Native GetStream can read parent metadata. Supply its operation callback
 // while acquiring the real stream, before publishing any seek capability.

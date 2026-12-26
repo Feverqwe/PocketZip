@@ -175,6 +175,16 @@ HRESULT ArchiveNativeOpen::Open_FscryptKeys(BSTR *keys) {
     return Open_CryptoGetTextPassword(keys);
 }
 
+bool ArchiveNativeOpen::CanChooseZstdDictionary() const {
+    const auto *ui = dynamic_cast<const IZstdDictionaryUI *>(callback_);
+    return ui && ui->CanChooseZstdDictionary();
+}
+
+HRESULT ArchiveNativeOpen::ChooseZstdDictionary(UInt32 id, BSTR *path) {
+    auto *ui = dynamic_cast<IZstdDictionaryUI *>(callback_);
+    return ui ? ui->ChooseZstdDictionary(id, path) : E_NOINTERFACE;
+}
+
 HRESULT ArchiveNativeOpen::Close() {
     const HRESULT result = link_.IsOpen ? link_.Close() : S_OK;
     link_.Release();

@@ -2,6 +2,16 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en" sourcelanguage="en">
 <context>
+    <name>FilePreview</name>
+    <message numerus="yes">
+        <source>Selection %1–%2 (%n byte(s))</source>
+        <translation>
+            <numerusform>Selection %1–%2 (%n byte)</numerusform>
+            <numerusform>Selection %1–%2 (%n bytes)</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>PanelSelection</name>
     <message numerus="yes">
         <location filename="../src/localization/qtlanguageservices.cpp" line="+13"/>

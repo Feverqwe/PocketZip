@@ -506,6 +506,51 @@
             <source>Wrap lines</source>
             <translation>行を折り返す</translation>
         </message>
+        <message>
+            <source>Bytes %1–%2</source>
+            <translation>バイト %1–%2</translation>
+        </message>
+        <message>
+            <source>Reading…</source>
+            <translation>読み込み中…</translation>
+        </message>
+        <message>
+            <source>Copy address</source>
+            <translation>アドレスをコピー</translation>
+        </message>
+        <message>
+            <source>Copy selection as HEX</source>
+            <translation>選択範囲を HEX でコピー</translation>
+        </message>
+        <message>
+            <source>Address %1</source>
+            <translation>アドレス %1</translation>
+        </message>
+        <message numerus="yes">
+            <source>Selection %1–%2 (%n byte(s))</source>
+            <translation>
+                <numerusform>選択範囲 %1–%2（%n バイト）</numerusform>
+            </translation>
+        </message>
+    </context>
+    <context>
+        <name>ZstdDictionary</name>
+        <message>
+            <source>Choose Zstandard dictionary (ID %1)</source>
+            <translation>Zstandard 辞書を選択（ID %1）</translation>
+        </message>
+        <message>
+            <source>Choose Zstandard dictionary</source>
+            <translation>Zstandard 辞書を選択</translation>
+        </message>
+        <message>
+            <source>Choose dictionary…</source>
+            <translation>辞書を選択…</translation>
+        </message>
+        <message>
+            <source>Zstandard requires dictionary ID %1. Selected dictionary ID is %2.</source>
+            <translation>Zstandard には ID %1 の辞書が必要です。選択した辞書の ID は %2 です。</translation>
+        </message>
     </context>
     <context>
         <name>OptionsDialog</name>

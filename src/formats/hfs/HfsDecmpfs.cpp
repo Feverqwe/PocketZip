@@ -15,16 +15,13 @@ namespace NArchive {
 namespace NHfs {
 // static const UInt32 kMethod_1_NO_COMPRESSION = 1; // in xattr
 static const UInt32 kMethod_ZLIB_ATTR = 3;
-static const UInt32 kMethod_ZLIB_RSRC = 4;
 // static const UInt32 kMethod_DEDUP = 5; // de-dup within the generation store
 // macos 10.10
 static const UInt32 kMethod_LZVN_ATTR = 7;
-static const UInt32 kMethod_LZVN_RSRC = 8;
 static const UInt32 kMethod_COPY_ATTR = 9;
 static const UInt32 kMethod_COPY_RSRC = 10;
 // macos 10.11
 // static const UInt32 kMethod_LZFSE_ATTR = 11;
-static const UInt32 kMethod_LZFSE_RSRC = 12;
 
 // static const UInt32 kMethod_ZBM_RSRC = 14;
 
@@ -53,7 +50,7 @@ void CCompressHeader::Parse(const Byte *p, size_t dataSize) {
     ) {
         IsResource = true;
         if (dataSize == 0)
-            IsSupported = (Method != kMethod_LZFSE_RSRC && Method != kMethod_COPY_RSRC);
+            IsSupported = Method != kMethod_COPY_RSRC;
         return;
     }
 
@@ -111,10 +108,12 @@ CDecoder::CDecoder(bool IsAdlerOptional) {
 
 // The same block decoder serves sequential extraction and seekable reads.
 HRESULT CDecoder::DecodeResourceBlock(const Byte *packed, UInt32 packedSize, UInt32 unpackSize,
-                                      bool lzvn, ISequentialOutStream *output) {
-    if (!packedSize || packedSize > kCompressionBlockSize + 1)
+                                      UInt32 method, ISequentialOutStream *output) {
+    if (!packedSize || packedSize > MaxResourceBlockSize(method))
         return S_FALSE;
-    if (lzvn ? packed[0] == k_LZVN_Uncompressed_Marker : (packed[0] & 0xf) == 0xf) {
+    const bool stored = (method == kMethod_LZVN_RSRC && packed[0] == k_LZVN_Uncompressed_Marker) ||
+                        (method == kMethod_ZLIB_RSRC && (packed[0] & 0xf) == 0xf);
+    if (stored) {
         if (packedSize - 1 != unpackSize)
             return S_FALSE;
         return output ? WriteStream(output, packed + 1, unpackSize) : S_OK;
@@ -122,8 +121,9 @@ HRESULT CDecoder::DecodeResourceBlock(const Byte *packed, UInt32 packedSize, UIn
     CMyComPtr2_Create<ISequentialInStream, CBufInStream> input;
     input->Init(packed, packedSize);
     const UInt64 expected = unpackSize;
-    if (lzvn) {
+    if (method != kMethod_ZLIB_RSRC) {
         const UInt64 size = packedSize;
+        _lzfseDecoder->LzvnMode = method == kMethod_LZVN_RSRC;
         return _lzfseDecoder.Interface()->Code(input, output, &size, &expected, nullptr);
     }
     RINOK(_zlibDecoder.Interface()->Code(input, output, nullptr, &expected, nullptr))
@@ -213,7 +213,7 @@ HRESULT CDecoder::ExtractResourceFork_ZLIB(ISequentialInStream *inStream,
 
         RINOK(ReadStream_FALSE(inStream, buf, size))
 
-        RINOK(DecodeResourceBlock(buf, size, blockSize, false, outStream))
+        RINOK(DecodeResourceBlock(buf, size, blockSize, kMethod_ZLIB_RSRC, outStream))
 
         outPos += blockSize;
         if ((i & 0xFF) == 0) {
@@ -236,7 +236,7 @@ HRESULT CDecoder::ExtractResourceFork_ZLIB(ISequentialInStream *inStream,
 
 HRESULT CDecoder::ExtractResourceFork_LZFSE(ISequentialInStream *inStream,
                                             ISequentialOutStream *outStream, UInt64 forkSize,
-                                            UInt64 unpackSize, UInt64 progressStart,
+                                            UInt64 unpackSize, UInt64 progressStart, UInt32 method,
                                             IArchiveExtractCallback *extractCallback) {
     const UInt32 kNumBlocksMax = (UInt32)1 << 29;
     if (unpackSize >= (UInt64)kNumBlocksMax * kCompressionBlockSize)
@@ -265,8 +265,8 @@ HRESULT CDecoder::ExtractResourceFork_LZFSE(ISequentialInStream *inStream,
             return S_FALSE;
     }
 
-    const size_t kBufSize = kCompressionBlockSize;
-    _buf.Alloc(kBufSize + 0x10); // we need 1 additional bytes for uncompressed chunk header
+    const UInt32 maxBlockSize = MaxResourceBlockSize(method);
+    _buf.Alloc(maxBlockSize);
 
     UInt64 outPos = 0;
 
@@ -280,13 +280,13 @@ HRESULT CDecoder::ExtractResourceFork_LZFSE(ISequentialInStream *inStream,
 
         const UInt32 size = GetUi32(tableBuf + i * 4 + 4) - GetUi32(tableBuf + i * 4);
 
-        if (size > kCompressionBlockSize + 1)
+        if (size > maxBlockSize)
             return S_FALSE;
 
         RINOK(ReadStream_FALSE(inStream, _buf, size))
         const Byte *buf = _buf;
 
-        RINOK(DecodeResourceBlock(buf, size, blockSize, true, outStream))
+        RINOK(DecodeResourceBlock(buf, size, blockSize, method, outStream))
 
         outPos += blockSize;
         if ((i & 0xFF) == 0) {
@@ -329,6 +329,7 @@ HRESULT CDecoder::Extract(ISequentialInStream *inStreamFork, ISequentialOutStrea
         }
         {
             const UInt64 packSize64 = packSize;
+            _lzfseDecoder->LzvnMode = true;
             const HRESULT hres = _lzfseDecoder.Interface()->Code(
                 bufInStream, realOutStream, &packSize64, &compressHeader.UnpackSize, NULL);
             if (hres == S_OK) {
@@ -345,9 +346,11 @@ HRESULT CDecoder::Extract(ISequentialInStream *inStreamFork, ISequentialOutStrea
                                         compressHeader.UnpackSize, progressStart, extractCallback);
         // for debug:
         // hres = NCompress::CopyStream(inStreamFork, realOutStream, NULL);
-    } else if (compressHeader.Method == NHfs::kMethod_LZVN_RSRC) {
+    } else if (compressHeader.Method == kMethod_LZVN_RSRC ||
+               compressHeader.Method == kMethod_LZFSE_RSRC) {
         hres = ExtractResourceFork_LZFSE(inStreamFork, realOutStream, forkSize,
-                                         compressHeader.UnpackSize, progressStart, extractCallback);
+                                         compressHeader.UnpackSize, progressStart,
+                                         compressHeader.Method, extractCallback);
     }
     else {
         opRes = NExtract::NOperationResult::kUnsupportedMethod;

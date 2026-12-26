@@ -1,5 +1,6 @@
 add_library(pocketzip_lz4_frame MODULE
-    src/formats/lz4/Lz4FrameHandler.cpp src/formats/lz4/lz4framestream.cpp src/formats/common/moduleexports.cpp
+    src/formats/lz4/Lz4FrameHandler.cpp src/formats/lz4/lz4framestream.cpp
+    src/formats/lz4/lz4indexedstream.cpp src/formats/common/moduleexports.cpp
     src/formats/common/framedarchive.cpp
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Archive/ArchiveExports.cpp
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Archive/Common/DummyOutStream.cpp
@@ -36,7 +37,8 @@ function(pocketzip_deploy_lz4_frame)
 endfunction()
 
 if(BUILD_TESTING)
-    qt_add_executable(lz4_frame_tests tests/formats/lz4/lz4_frame_tests.cpp src/formats/lz4/lz4framestream.cpp)
+    qt_add_executable(lz4_frame_tests tests/formats/lz4/lz4_frame_tests.cpp
+        src/formats/lz4/lz4framestream.cpp src/formats/lz4/lz4indexedstream.cpp)
     set_target_properties(lz4_frame_tests PROPERTIES AUTOMOC ON)
     target_include_directories(lz4_frame_tests PRIVATE src ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP ${POCKETZIP_DEPENDENCY_DIR}/lz4/lib)
     target_link_libraries(lz4_frame_tests PRIVATE pocketzip_panel Qt6::Test)

@@ -468,7 +468,8 @@ class CPanel : public QObject {
     }
     HRESULT OpenAsArc(IInStream *inStream, const CTempFileInfo &tempFileInfo,
                       const UString &virtualFilePath, const UString &arcFormat,
-                      COpenResult &openRes, bool materializeStream = false);
+                      COpenResult &openRes, bool materializeStream = false,
+                      const QString &zstdDictionary = {});
     HRESULT OpenAsArc_Msg(IInStream *inStream, const CTempFileInfo &tempFileInfo,
                           const UString &virtualFilePath, const UString &arcFormat,
                           bool materializeStream = false, UString *failure = nullptr,
@@ -512,7 +513,8 @@ class CPanel : public QObject {
     void LoadFullPath();
     std::vector<QtAddressSegment> AddressAncestors() const;
     void SetToRootFolder();
-    HRESULT BindToPath(const UString &fullPath, const UString &arcFormat, COpenResult &openRes);
+    HRESULT BindToPath(const UString &fullPath, const UString &arcFormat, COpenResult &openRes,
+                       const QString &zstdDictionary = {});
     HRESULT BindToPathAndRefresh(const UString &path);
     // Share the original Windows quote handling with Qt address transport.
     static UString PrepareBindPath(const UString &path);

@@ -44,7 +44,7 @@ def fingerprint(root, sanitizer_runtime=True):
                        if not baseline.get("original_archive") else [])
     return {"baseline": {key: baseline.get(key) for key in
                          ("repository", "revision", "overrides", "runtime_format_sources",
-                          "runtime_original_edits")},
+                          "runtime_original_edits", "runtime_include_only")},
             "runtime_sources": {path: hashlib.sha256(sources.read_bytes(path)).hexdigest() for path in
                                 baseline.get("runtime_adapted", []) + exact_overrides +
                                 baseline.get("runtime_dependencies", [])},
@@ -63,7 +63,8 @@ def fingerprint(root, sanitizer_runtime=True):
             "environment": {key: os.environ.get(key, "") for key in
                             ("CC", "CXX", "CFLAGS", "CXXFLAGS", "LDFLAGS", "SDKROOT",
                              "CPLUS_INCLUDE_PATH", "VCToolsVersion", "WindowsSDKVersion",
-                             "VSCMD_ARG_TGT_ARCH", "POCKETZIP_ENABLE_CLANG_TIDY")}}
+                             "VSCMD_ARG_TGT_ARCH", "POCKETZIP_ENABLE_CLANG_TIDY",
+                             "POCKETZIP_ZSTD_ASM")}}
 
 
 def artifact_paths(windows, runtime_prefix="codec-runtime", packed=False):

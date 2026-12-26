@@ -49,7 +49,8 @@ bool RetainNestedArchiveCopy(const CFolderLink &link, const NFind::CFileInfo &in
 
 HRESULT CPanel::OpenAsArc(IInStream *inStream, const CTempFileInfo &tempFileInfo,
                           const UString &virtualFilePath, const UString &arcFormat,
-                          COpenResult &openRes, bool materializeStream) {
+                          COpenResult &openRes, bool materializeStream,
+                          const QString &zstdDictionary) {
     openRes.Encrypted = false;
     CFolderLink folderLink;
     (CTempFileInfo &)folderLink = tempFileInfo;
@@ -64,6 +65,7 @@ HRESULT CPanel::OpenAsArc(IInStream *inStream, const CTempFileInfo &tempFileInfo
     }
     folderLink.VirtualPath = virtualFilePath;
     CFfpOpen ffp(_folderManager);
+    ffp.ZstdDictionary = zstdDictionary;
     ffp.DisableUserQuestions = !_archiveOpenDialogs;
     if (_archiveOpenPassword) {
         ffp.Encrypted = true;

@@ -506,6 +506,51 @@
             <source>Wrap lines</source>
             <translation>自动换行</translation>
         </message>
+        <message>
+            <source>Bytes %1–%2</source>
+            <translation>字节 %1–%2</translation>
+        </message>
+        <message>
+            <source>Reading…</source>
+            <translation>正在读取…</translation>
+        </message>
+        <message>
+            <source>Copy address</source>
+            <translation>复制地址</translation>
+        </message>
+        <message>
+            <source>Copy selection as HEX</source>
+            <translation>将选区复制为 HEX</translation>
+        </message>
+        <message>
+            <source>Address %1</source>
+            <translation>地址 %1</translation>
+        </message>
+        <message numerus="yes">
+            <source>Selection %1–%2 (%n byte(s))</source>
+            <translation>
+                <numerusform>选区 %1–%2（%n 字节）</numerusform>
+            </translation>
+        </message>
+    </context>
+    <context>
+        <name>ZstdDictionary</name>
+        <message>
+            <source>Choose Zstandard dictionary (ID %1)</source>
+            <translation>选择 Zstandard 字典（ID %1）</translation>
+        </message>
+        <message>
+            <source>Choose Zstandard dictionary</source>
+            <translation>选择 Zstandard 字典</translation>
+        </message>
+        <message>
+            <source>Choose dictionary…</source>
+            <translation>选择字典…</translation>
+        </message>
+        <message>
+            <source>Zstandard requires dictionary ID %1. Selected dictionary ID is %2.</source>
+            <translation>Zstandard 需要 ID 为 %1 的字典。所选字典的 ID 为 %2。</translation>
+        </message>
     </context>
     <context>
         <name>OptionsDialog</name>

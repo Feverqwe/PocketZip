@@ -10,6 +10,7 @@
 #include "Windows/PropVariantConv.h"
 #include "archive/operations/ExtractingFilePath.h"
 #include "archive/password/archivepassword.h"
+#include "archive/resources/archivereadstream.h"
 #include "archive/resources/qtarchiveitemopen.h"
 #include "archive/resources/virtualextractfilesystem.h"
 #include "dialogs/filepreview/qtfilepreview.h"
@@ -24,11 +25,50 @@
 #include <QFileInfo>
 #include <limits>
 #include <memory>
+#include <mutex>
 
 using namespace NWindows;
 using namespace NFile;
 using namespace NDir;
 static const FChar *const kTempDirPrefix = FTEXT("7zO");
+
+namespace {
+class PreviewReadProgress final : public IProgress, public CMyUnknownImp {
+    Z7_COM_UNKNOWN_IMP_1(IProgress)
+    const std::atomic_bool &cancelled_;
+
+  public:
+    explicit PreviewReadProgress(const std::atomic_bool &cancelled) : cancelled_(cancelled) {}
+    Z7_COM7F_IMF(SetTotal(UInt64)) override { return SetCompleted(nullptr); }
+    Z7_COM7F_IMF(SetCompleted(const UInt64 *)) override {
+        return cancelled_.load() ? E_ABORT : S_OK;
+    }
+};
+
+FilePreviewReadFragment MakeProgressivePreviewRead(IArchiveReadStream *stream) {
+    return [stream = CMyComPtr<IArchiveReadStream>(stream), mutex = std::make_shared<std::mutex>()](
+               qint64 offset, qint64 length, const std::atomic_bool &cancelled) {
+        std::lock_guard lock(*mutex);
+        CMyComPtr<IProgress> progress = new PreviewReadProgress(cancelled);
+        if (cancelled.load() ||
+            stream->SeekWithRequest(offset, STREAM_SEEK_SET, nullptr, progress) != S_OK)
+            return FilePreviewFragment{};
+        QByteArray bytes(length, Qt::Uninitialized);
+        UInt32 count = 0;
+        if (stream->ReadWithRequest(bytes.data(), UInt32(length), &count, progress) != S_OK)
+            return FilePreviewFragment{};
+        if (count) {
+            bytes.truncate(count);
+            return FilePreviewFragment{std::move(bytes)};
+        }
+        UInt64 size = 0;
+        if (stream->SeekWithRequest(0, STREAM_SEEK_END, &size, progress) != S_OK ||
+            size > UInt64(std::numeric_limits<qint64>::max()))
+            return FilePreviewFragment{};
+        return FilePreviewFragment{QByteArray(""), qint64(size)};
+    };
+}
+} // namespace
 
 HRESULT CPanel::OpenAsArc_Index(unsigned index, const wchar_t *type) {
     HRESULT res;
@@ -99,10 +139,10 @@ HRESULT CPanel::OpenItemInArchiveImpl(unsigned index, bool tryInternal, bool try
     if (preview) {
         NCOM::CPropVariant sizeProperty, encrypted;
         UInt64 size = 0;
-        if (_folder->GetProperty(index, kpidSize, &sizeProperty) == S_OK &&
-            ConvertPropVariantToUInt64(sizeProperty, size) &&
-            size <= UInt64(std::numeric_limits<qint64>::max()) &&
-            _folder->GetProperty(index, kpidEncrypted, &encrypted) == S_OK &&
+        const bool knownSize = _folder->GetProperty(index, kpidSize, &sizeProperty) == S_OK &&
+                               ConvertPropVariantToUInt64(sizeProperty, size) &&
+                               size <= UInt64(std::numeric_limits<qint64>::max());
+        if (_folder->GetProperty(index, kpidEncrypted, &encrypted) == S_OK &&
             (encrypted.vt == VT_EMPTY || (encrypted.vt == VT_BOOL && !encrypted.boolVal))) {
             CMyComPtr<ISequentialInStream> sequential;
             const HRESULT result = acquireStream(&sequential);
@@ -112,6 +152,17 @@ HRESULT CPanel::OpenItemInArchiveImpl(unsigned index, bool tryInternal, bool try
             if (result == S_OK && sequential)
                 sequential.QueryInterface(IID_IInStream, &seekable);
             if (seekable) {
+                CMyComPtr<IArchiveProgressiveStream> progressive;
+                CMyComPtr<IArchiveReadStream> requestStream;
+                if (sequential.QueryInterface(IID_IArchiveProgressiveStream, &progressive) == S_OK &&
+                    sequential.QueryInterface(IID_IArchiveReadStream, &requestStream) == S_OK) {
+                    ShowProgressiveFilePreview(ToQString(name), knownSize ? qint64(size) : -1,
+                                               MakeProgressivePreviewRead(requestStream),
+                                               _settingsPath, GetParent());
+                    return S_OK;
+                }
+            }
+            if (seekable && knownSize) {
                 ShowFilePreview(
                     ToQString(name), static_cast<qint64>(size),
                     [seekable](qint64 offset, qint64 length) {

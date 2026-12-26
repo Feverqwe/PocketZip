@@ -17,6 +17,7 @@
 #endif
 #include "7zip/Archive/IArchive.h"
 #include "crypto/fscrypt/fscryptkeyrequest.h"
+#include "formats/zstd/zstddictionaryrequest.h"
 
 Z7_PURE_INTERFACES_BEGIN
 
@@ -95,6 +96,7 @@ class CMultiStreams Z7_final {
 class COpenCallbackImp Z7_final : public IArchiveOpenCallback,
                                   public IArchiveOpenVolumeCallback,
                                   public IArchiveOpenSetSubArchiveName,
+                                  public IZstdDictionaryRequest,
 #ifndef Z7_NO_CRYPTO
                                   public ICryptoGetTextPassword,
                                   public IFscryptKeyRequest,
@@ -104,6 +106,9 @@ class COpenCallbackImp Z7_final : public IArchiveOpenCallback,
     Z7_COM_QI_BEGIN2(IArchiveOpenCallback)
     Z7_COM_QI_ENTRY(IArchiveOpenVolumeCallback)
     Z7_COM_QI_ENTRY(IArchiveOpenSetSubArchiveName)
+    else if (iid == IID_IZstdDictionaryRequest && ZstdDictionaryUI()) {
+        *outObject = static_cast<IZstdDictionaryRequest *>(this);
+    }
 #ifndef Z7_NO_CRYPTO
     Z7_COM_QI_ENTRY(ICryptoGetTextPassword)
     Z7_COM_QI_ENTRY(IFscryptKeyRequest)
@@ -118,6 +123,8 @@ class COpenCallbackImp Z7_final : public IArchiveOpenCallback,
   public:
     Z7_IFACE_COM7_IMP(IArchiveOpenSetSubArchiveName)
   private:
+    IZstdDictionaryUI *ZstdDictionaryUI() const;
+    Z7_COM7F_IMP(GetZstdDictionary(UInt32 id, BSTR *path))
 #ifndef Z7_NO_CRYPTO
     Z7_IFACE_COM7_IMP(ICryptoGetTextPassword)
     Z7_COM7F_IMP(GetFscryptKeys(BSTR *keys))

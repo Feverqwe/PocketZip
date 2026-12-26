@@ -131,8 +131,12 @@ class MainWindow : public QMainWindow {
     void initializeFileManagerWindow(const QtFileManagerStartup *startup);
     void createFileManagerWindow(const QtFileManagerStartup *startup, bool panelsDefined,
                                  UInt32 splitterPos);
-    HRESULT openArchiveAs(const QString &path, const QString &type);
-    HRESULT openArchiveAsImpl(const QFileInfo &file, const QString &type);
+    HRESULT openArchiveAs(const QString &path, const QString &type,
+                          const QString &zstdDictionary = {});
+    HRESULT openArchiveAsImpl(const QFileInfo &file, const QString &type,
+                              const QString &zstdDictionary);
+    QString currentZstdArchivePath() const;
+    void chooseCurrentZstdDictionary();
     void closeEvent(QCloseEvent *event) override;
     void changeEvent(QEvent *event) override;
     void reloadLangItems();
@@ -266,7 +270,8 @@ class MainWindow : public QMainWindow {
     void goComputer();
     QString archiveDisplayPath() const;
     HRESULT renderBoundFolder(bool updateAddress = true);
-    HRESULT tryOpenPhysicalArchive(const QFileInfo &file, const QString &type, QString &message);
+    HRESULT tryOpenPhysicalArchive(const QFileInfo &file, const QString &type,
+                                   const QString &zstdDictionary, QString &message);
     HRESULT renderArchiveFolder(bool updateAddress = true);
     HRESULT appendArchiveEntry(CAgentFolder &folder, unsigned index);
     void setState(State state);

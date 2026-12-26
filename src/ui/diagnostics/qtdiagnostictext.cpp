@@ -1,6 +1,7 @@
 #include "ui/diagnostics/qtdiagnostictext.h"
 #include "Common/StringConvert.h"
 #include "localization/qttranslationcatalog.h"
+#include <QRegularExpression>
 #include <QStringList>
 
 UString QtDiagnosticText(const char *source) {
@@ -49,6 +50,17 @@ UString QtArchiveDiagnosticText(const UString &source) {
                 .arg(text.mid(extFeaturesPrefix.size(), text.size() - extFeaturesPrefix.size() - 1))
                 .toStdWString()
                 .c_str());
+    }
+    static const QRegularExpression dictionaryMismatch(QStringLiteral(
+        "\\AZstandard frame requires dictionary ID ([0-9]+); selected dictionary ID is ([0-9]+)\\z"));
+    const auto dictionary = dictionaryMismatch.match(text);
+    if (dictionary.hasMatch()) {
+        const auto message = QtTranslatedApplicationText(
+            "ZstdDictionary",
+            QT_TRANSLATE_NOOP("ZstdDictionary",
+                              "Zstandard requires dictionary ID %1. Selected dictionary ID is %2."));
+        return UString(message.arg(dictionary.captured(1), dictionary.captured(2))
+                           .toStdWString().c_str());
     }
     static const QString missingPrefix = QStringLiteral("Missing volume : ");
     if (text.startsWith(missingPrefix)) {

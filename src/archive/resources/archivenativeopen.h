@@ -15,7 +15,9 @@ CMyComPtr<IProgress> CreateArchiveOpenReadRequest(IOpenCallbackUI *callback);
 
 // A source reader and its exact codec-index owner form one lifetime unit.
 // The catalog is destroyed after all handler/volume/stream references.
-class ArchiveNativeOpen final : public IOpenCallbackUI, public IFscryptKeyUI {
+class ArchiveNativeOpen final : public IOpenCallbackUI,
+                                public IFscryptKeyUI,
+                                public IZstdDictionaryUI {
     std::shared_ptr<const ArchiveCodecCatalog> catalog_;
     IOpenCallbackUI *callback_ = nullptr;
     QString transportType_;
@@ -41,6 +43,8 @@ class ArchiveNativeOpen final : public IOpenCallbackUI, public IFscryptKeyUI {
     HRESULT Open_Finished() override;
     HRESULT Open_CryptoGetTextPassword(BSTR *password) override;
     HRESULT Open_FscryptKeys(BSTR *keys) override;
+    bool CanChooseZstdDictionary() const override;
+    HRESULT ChooseZstdDictionary(UInt32 id, BSTR *path) override;
 
   public:
     explicit ArchiveNativeOpen(std::shared_ptr<const ArchiveCodecCatalog> catalog)

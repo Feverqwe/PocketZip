@@ -188,6 +188,12 @@ void MainWindow::populateSourceMenus() {
     archives->menuAction()->setProperty("workspaceCommand", true);
     for (auto *action : {toolbarAdd_, extract_, test_})
         archives->addAction(action);
+    auto *dictionary = archives->addAction(QString(), this, &MainWindow::chooseCurrentZstdDictionary);
+    QtBindLocalText(dictionary, "ZstdDictionary",
+                    QT_TRANSLATE_NOOP("ZstdDictionary", "Choose dictionary…"));
+    dictionary->setVisible(false);
+    connect(archives, &QMenu::aboutToShow, this,
+            [this, dictionary] { dictionary->setVisible(!currentZstdArchivePath().isEmpty()); });
     auto *edit = findChild<QMenu *>("editMenu");
     edit->addAction(selectAll_);
     edit->addAction(deselectAll_);

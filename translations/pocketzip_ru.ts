@@ -43,6 +43,53 @@
             <source>Raw</source>
             <translation>Текст</translation>
         </message>
+        <message>
+            <source>Bytes %1–%2</source>
+            <translation>Байты %1–%2</translation>
+        </message>
+        <message>
+            <source>Reading…</source>
+            <translation>Чтение…</translation>
+        </message>
+        <message>
+            <source>Copy address</source>
+            <translation>Копировать адрес</translation>
+        </message>
+        <message>
+            <source>Copy selection as HEX</source>
+            <translation>Копировать выделение как HEX</translation>
+        </message>
+        <message>
+            <source>Address %1</source>
+            <translation>Адрес %1</translation>
+        </message>
+        <message numerus="yes">
+            <source>Selection %1–%2 (%n byte(s))</source>
+            <translation>
+                <numerusform>Выделение %1–%2 (%n байт)</numerusform>
+                <numerusform>Выделение %1–%2 (%n байта)</numerusform>
+                <numerusform>Выделение %1–%2 (%n байт)</numerusform>
+            </translation>
+        </message>
+    </context>
+    <context>
+        <name>ZstdDictionary</name>
+        <message>
+            <source>Choose Zstandard dictionary (ID %1)</source>
+            <translation>Выбрать словарь Zstandard (ID %1)</translation>
+        </message>
+        <message>
+            <source>Choose Zstandard dictionary</source>
+            <translation>Выбрать словарь Zstandard</translation>
+        </message>
+        <message>
+            <source>Choose dictionary…</source>
+            <translation>Выбрать словарь…</translation>
+        </message>
+        <message>
+            <source>Zstandard requires dictionary ID %1. Selected dictionary ID is %2.</source>
+            <translation>Для Zstandard нужен словарь с ID %1. Выбран словарь с ID %2.</translation>
+        </message>
     </context>
     <context>
         <name>InlineCreateFolder</name>
