@@ -5491,4 +5491,135 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
             <translation>在外部应用程序中打开</translation>
         </message>
     </context>
+    <context>
+        <name>ApplicationUpdate</name>
+        <message>
+            <source>Software Update</source>
+            <translation>软件更新</translation>
+        </message>
+        <message>
+            <source>GitHub redirected the download to an unexpected address.</source>
+            <translation>GitHub 将下载重定向到了意外的地址。</translation>
+        </message>
+        <message>
+            <source>Could not save the update download.</source>
+            <translation>无法保存下载的更新。</translation>
+        </message>
+        <message>
+            <source>GitHub returned an unexpected response.</source>
+            <translation>GitHub 返回了意外的响应。</translation>
+        </message>
+        <message>
+            <source>The download size does not match the release.</source>
+            <translation>下载文件的大小与发布信息不符。</translation>
+        </message>
+        <message>
+            <source>Could not extract the update package.</source>
+            <translation>无法解压更新包。</translation>
+        </message>
+        <message>
+            <source>Downloading version %1…</source>
+            <translation>正在下载版本 %1…</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <source>Could not prepare the update.</source>
+            <translation>无法准备更新。</translation>
+        </message>
+        <message>
+            <source>The release does not provide a valid checksum for this package.</source>
+            <translation>此版本未提供该安装包的有效校验和。</translation>
+        </message>
+        <message>
+            <source>The downloaded package failed checksum verification.</source>
+            <translation>下载包的校验和不匹配。</translation>
+        </message>
+        <message>
+            <source>Preparing the update…</source>
+            <translation>正在准备更新…</translation>
+        </message>
+        <message>
+            <source>Could not create the update directory.</source>
+            <translation>无法创建更新目录。</translation>
+        </message>
+        <message>
+            <source>The downloaded package is invalid or incomplete.</source>
+            <translation>下载包无效或不完整。</translation>
+        </message>
+        <message>
+            <source>Could not prepare the update installer.</source>
+            <translation>无法准备更新安装程序。</translation>
+        </message>
+        <message>
+            <source>Version %1 is available</source>
+            <translation>版本 %1 已发布</translation>
+        </message>
+        <message>
+            <source>You have version %1. The app will restart after installation.</source>
+            <translation>当前版本为 %1。安装完成后，应用将重新启动。</translation>
+        </message>
+        <message>
+            <source>You have version %1. Download the new release from GitHub to install it manually.</source>
+            <translation>当前版本为 %1。请从 GitHub 下载新版本并手动安装。</translation>
+        </message>
+        <message>
+            <source>Update</source>
+            <translation>更新</translation>
+        </message>
+        <message>
+            <source>View on GitHub</source>
+            <translation>在 GitHub 上查看</translation>
+        </message>
+        <message>
+            <source>Write access to the folder containing the app is required.</source>
+            <translation>需要应用所在文件夹的写入权限。</translation>
+        </message>
+        <message>
+            <source>Close active operations and try updating again.</source>
+            <translation>请结束正在进行的操作，然后重试更新。</translation>
+        </message>
+        <message>
+            <source>Could not start the update installer.</source>
+            <translation>无法启动更新安装程序。</translation>
+        </message>
+        <message>
+            <source>Checking GitHub for updates…</source>
+            <translation>正在 GitHub 上检查更新…</translation>
+        </message>
+        <message>
+            <source>Could not check for updates.</source>
+            <translation>无法检查更新。</translation>
+        </message>
+        <message>
+            <source>GitHub returned an invalid release.</source>
+            <translation>GitHub 返回了无效的版本信息。</translation>
+        </message>
+        <message>
+            <source>Version %1 is up to date.</source>
+            <translation>版本 %1 已是最新版本。</translation>
+        </message>
+        <message>
+            <source>Check for Updates…</source>
+            <translation>检查更新…</translation>
+        </message>
+        <message>
+            <source>Check for Updates Automatically</source>
+            <translation>自动检查更新</translation>
+        </message>
+        <message>
+            <source>The previous installation is in the update backup folder.</source>
+            <translation>旧版应用位于更新备份文件夹中。</translation>
+        </message>
+        <message>
+            <source>The installation may be in use or the folder may be protected.</source>
+            <translation>应用可能正在使用中，或文件夹受保护。</translation>
+        </message>
+        <message>
+            <source>Could not install the update.</source>
+            <translation>无法安装更新。</translation>
+        </message>
+    </context>
 </TS>

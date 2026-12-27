@@ -5498,4 +5498,135 @@ Vérifiez que le support CIFS et cifs-utils de votre distribution sont installé
             <translation>Ouvrir dans une application externe</translation>
         </message>
     </context>
+    <context>
+        <name>ApplicationUpdate</name>
+        <message>
+            <source>Software Update</source>
+            <translation>Mise à jour du logiciel</translation>
+        </message>
+        <message>
+            <source>GitHub redirected the download to an unexpected address.</source>
+            <translation>GitHub a redirigé le téléchargement vers une adresse inattendue.</translation>
+        </message>
+        <message>
+            <source>Could not save the update download.</source>
+            <translation>Impossible d’enregistrer la mise à jour téléchargée.</translation>
+        </message>
+        <message>
+            <source>GitHub returned an unexpected response.</source>
+            <translation>GitHub a renvoyé une réponse inattendue.</translation>
+        </message>
+        <message>
+            <source>The download size does not match the release.</source>
+            <translation>La taille du téléchargement ne correspond pas à celle annoncée pour cette version.</translation>
+        </message>
+        <message>
+            <source>Could not extract the update package.</source>
+            <translation>Impossible d’extraire le paquet de mise à jour.</translation>
+        </message>
+        <message>
+            <source>Downloading version %1…</source>
+            <translation>Téléchargement de la version %1…</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Annuler</translation>
+        </message>
+        <message>
+            <source>Could not prepare the update.</source>
+            <translation>Impossible de préparer la mise à jour.</translation>
+        </message>
+        <message>
+            <source>The release does not provide a valid checksum for this package.</source>
+            <translation>Cette version ne fournit aucune somme de contrôle valide pour ce paquet.</translation>
+        </message>
+        <message>
+            <source>The downloaded package failed checksum verification.</source>
+            <translation>La somme de contrôle du paquet téléchargé ne correspond pas.</translation>
+        </message>
+        <message>
+            <source>Preparing the update…</source>
+            <translation>Préparation de la mise à jour…</translation>
+        </message>
+        <message>
+            <source>Could not create the update directory.</source>
+            <translation>Impossible de créer le dossier de mise à jour.</translation>
+        </message>
+        <message>
+            <source>The downloaded package is invalid or incomplete.</source>
+            <translation>Le paquet téléchargé est invalide ou incomplet.</translation>
+        </message>
+        <message>
+            <source>Could not prepare the update installer.</source>
+            <translation>Impossible de préparer le programme d’installation de la mise à jour.</translation>
+        </message>
+        <message>
+            <source>Version %1 is available</source>
+            <translation>La version %1 est disponible</translation>
+        </message>
+        <message>
+            <source>You have version %1. The app will restart after installation.</source>
+            <translation>Vous utilisez la version %1. L’application redémarrera après l’installation.</translation>
+        </message>
+        <message>
+            <source>You have version %1. Download the new release from GitHub to install it manually.</source>
+            <translation>Vous utilisez la version %1. Téléchargez la nouvelle version depuis GitHub et installez-la manuellement.</translation>
+        </message>
+        <message>
+            <source>Update</source>
+            <translation>Mettre à jour</translation>
+        </message>
+        <message>
+            <source>View on GitHub</source>
+            <translation>Voir sur GitHub</translation>
+        </message>
+        <message>
+            <source>Write access to the folder containing the app is required.</source>
+            <translation>Un accès en écriture au dossier de l’application est nécessaire.</translation>
+        </message>
+        <message>
+            <source>Close active operations and try updating again.</source>
+            <translation>Terminez les opérations en cours, puis réessayez la mise à jour.</translation>
+        </message>
+        <message>
+            <source>Could not start the update installer.</source>
+            <translation>Impossible de lancer le programme d’installation de la mise à jour.</translation>
+        </message>
+        <message>
+            <source>Checking GitHub for updates…</source>
+            <translation>Recherche de mises à jour sur GitHub…</translation>
+        </message>
+        <message>
+            <source>Could not check for updates.</source>
+            <translation>Impossible de rechercher des mises à jour.</translation>
+        </message>
+        <message>
+            <source>GitHub returned an invalid release.</source>
+            <translation>GitHub a renvoyé des informations de version invalides.</translation>
+        </message>
+        <message>
+            <source>Version %1 is up to date.</source>
+            <translation>La version %1 est à jour.</translation>
+        </message>
+        <message>
+            <source>Check for Updates…</source>
+            <translation>Rechercher des mises à jour…</translation>
+        </message>
+        <message>
+            <source>Check for Updates Automatically</source>
+            <translation>Rechercher automatiquement les mises à jour</translation>
+        </message>
+        <message>
+            <source>The previous installation is in the update backup folder.</source>
+            <translation>L’installation précédente se trouve dans le dossier de sauvegarde de la mise à jour.</translation>
+        </message>
+        <message>
+            <source>The installation may be in use or the folder may be protected.</source>
+            <translation>L’installation est peut-être en cours d’utilisation ou le dossier est protégé.</translation>
+        </message>
+        <message>
+            <source>Could not install the update.</source>
+            <translation>Impossible d’installer la mise à jour.</translation>
+        </message>
+    </context>
 </TS>

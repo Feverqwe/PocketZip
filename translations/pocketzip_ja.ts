@@ -5491,4 +5491,135 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
             <translation>外部アプリケーションで開く</translation>
         </message>
     </context>
+    <context>
+        <name>ApplicationUpdate</name>
+        <message>
+            <source>Software Update</source>
+            <translation>ソフトウェアアップデート</translation>
+        </message>
+        <message>
+            <source>GitHub redirected the download to an unexpected address.</source>
+            <translation>GitHub がダウンロードを予期しないアドレスにリダイレクトしました。</translation>
+        </message>
+        <message>
+            <source>Could not save the update download.</source>
+            <translation>ダウンロードしたアップデートを保存できませんでした。</translation>
+        </message>
+        <message>
+            <source>GitHub returned an unexpected response.</source>
+            <translation>GitHub から予期しない応答が返されました。</translation>
+        </message>
+        <message>
+            <source>The download size does not match the release.</source>
+            <translation>ダウンロードしたファイルのサイズがリリース情報と一致しません。</translation>
+        </message>
+        <message>
+            <source>Could not extract the update package.</source>
+            <translation>アップデートパッケージを展開できませんでした。</translation>
+        </message>
+        <message>
+            <source>Downloading version %1…</source>
+            <translation>バージョン %1 をダウンロード中…</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>キャンセル</translation>
+        </message>
+        <message>
+            <source>Could not prepare the update.</source>
+            <translation>アップデートを準備できませんでした。</translation>
+        </message>
+        <message>
+            <source>The release does not provide a valid checksum for this package.</source>
+            <translation>リリースにこのパッケージの有効なチェックサムがありません。</translation>
+        </message>
+        <message>
+            <source>The downloaded package failed checksum verification.</source>
+            <translation>ダウンロードしたパッケージのチェックサムが一致しません。</translation>
+        </message>
+        <message>
+            <source>Preparing the update…</source>
+            <translation>アップデートを準備中…</translation>
+        </message>
+        <message>
+            <source>Could not create the update directory.</source>
+            <translation>アップデート用のフォルダーを作成できませんでした。</translation>
+        </message>
+        <message>
+            <source>The downloaded package is invalid or incomplete.</source>
+            <translation>ダウンロードしたパッケージが無効、または不完全です。</translation>
+        </message>
+        <message>
+            <source>Could not prepare the update installer.</source>
+            <translation>アップデートのインストーラーを準備できませんでした。</translation>
+        </message>
+        <message>
+            <source>Version %1 is available</source>
+            <translation>バージョン %1 を利用できます</translation>
+        </message>
+        <message>
+            <source>You have version %1. The app will restart after installation.</source>
+            <translation>現在のバージョンは %1 です。インストール後にアプリが再起動します。</translation>
+        </message>
+        <message>
+            <source>You have version %1. Download the new release from GitHub to install it manually.</source>
+            <translation>現在のバージョンは %1 です。GitHub から新しいバージョンをダウンロードし、手動でインストールしてください。</translation>
+        </message>
+        <message>
+            <source>Update</source>
+            <translation>アップデート</translation>
+        </message>
+        <message>
+            <source>View on GitHub</source>
+            <translation>GitHub で表示</translation>
+        </message>
+        <message>
+            <source>Write access to the folder containing the app is required.</source>
+            <translation>アプリがあるフォルダーへの書き込み権限が必要です。</translation>
+        </message>
+        <message>
+            <source>Close active operations and try updating again.</source>
+            <translation>実行中の処理を完了してから、もう一度アップデートしてください。</translation>
+        </message>
+        <message>
+            <source>Could not start the update installer.</source>
+            <translation>アップデートのインストーラーを起動できませんでした。</translation>
+        </message>
+        <message>
+            <source>Checking GitHub for updates…</source>
+            <translation>GitHub でアップデートを確認中…</translation>
+        </message>
+        <message>
+            <source>Could not check for updates.</source>
+            <translation>アップデートを確認できませんでした。</translation>
+        </message>
+        <message>
+            <source>GitHub returned an invalid release.</source>
+            <translation>GitHub から無効なリリース情報が返されました。</translation>
+        </message>
+        <message>
+            <source>Version %1 is up to date.</source>
+            <translation>バージョン %1 は最新です。</translation>
+        </message>
+        <message>
+            <source>Check for Updates…</source>
+            <translation>アップデートを確認…</translation>
+        </message>
+        <message>
+            <source>Check for Updates Automatically</source>
+            <translation>アップデートを自動的に確認</translation>
+        </message>
+        <message>
+            <source>The previous installation is in the update backup folder.</source>
+            <translation>以前のインストールはアップデート用のバックアップフォルダーにあります。</translation>
+        </message>
+        <message>
+            <source>The installation may be in use or the folder may be protected.</source>
+            <translation>アプリが使用中か、フォルダーが保護されている可能性があります。</translation>
+        </message>
+        <message>
+            <source>Could not install the update.</source>
+            <translation>アップデートをインストールできませんでした。</translation>
+        </message>
+    </context>
 </TS>
