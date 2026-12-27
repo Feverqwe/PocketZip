@@ -5649,4 +5649,135 @@ Split the archive into volumes of this size?</source>
             </translation>
         </message>
     </context>
+    <context>
+        <name>ApplicationUpdate</name>
+        <message>
+            <source>Software Update</source>
+            <translation>Обновление</translation>
+        </message>
+        <message>
+            <source>GitHub redirected the download to an unexpected address.</source>
+            <translation>GitHub перенаправил загрузку на неожиданный адрес.</translation>
+        </message>
+        <message>
+            <source>Could not save the update download.</source>
+            <translation>Не удалось сохранить загружаемое обновление.</translation>
+        </message>
+        <message>
+            <source>GitHub returned an unexpected response.</source>
+            <translation>GitHub вернул неожиданный ответ.</translation>
+        </message>
+        <message>
+            <source>The download size does not match the release.</source>
+            <translation>Размер файла не совпадает с указанным в релизе.</translation>
+        </message>
+        <message>
+            <source>Could not extract the update package.</source>
+            <translation>Не удалось распаковать обновление.</translation>
+        </message>
+        <message>
+            <source>Downloading version %1…</source>
+            <translation>Загрузка версии %1…</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Отмена</translation>
+        </message>
+        <message>
+            <source>Could not prepare the update.</source>
+            <translation>Не удалось подготовить обновление.</translation>
+        </message>
+        <message>
+            <source>The release does not provide a valid checksum for this package.</source>
+            <translation>В релизе нет корректной контрольной суммы для этого пакета.</translation>
+        </message>
+        <message>
+            <source>The downloaded package failed checksum verification.</source>
+            <translation>Контрольная сумма загруженного пакета не совпала.</translation>
+        </message>
+        <message>
+            <source>Preparing the update…</source>
+            <translation>Подготовка обновления…</translation>
+        </message>
+        <message>
+            <source>Could not create the update directory.</source>
+            <translation>Не удалось создать папку для обновления.</translation>
+        </message>
+        <message>
+            <source>The downloaded package is invalid or incomplete.</source>
+            <translation>Загруженный пакет некорректен или неполон.</translation>
+        </message>
+        <message>
+            <source>Could not prepare the update installer.</source>
+            <translation>Не удалось подготовить установщик обновления.</translation>
+        </message>
+        <message>
+            <source>Version %1 is available</source>
+            <translation>Доступна версия %1</translation>
+        </message>
+        <message>
+            <source>You have version %1. The app will restart after installation.</source>
+            <translation>У вас версия %1. После установки приложение перезапустится.</translation>
+        </message>
+        <message>
+            <source>You have version %1. Download the new release from GitHub to install it manually.</source>
+            <translation>У вас версия %1. Скачайте новый релиз с GitHub и установите его вручную.</translation>
+        </message>
+        <message>
+            <source>Update</source>
+            <translation>Обновить</translation>
+        </message>
+        <message>
+            <source>View on GitHub</source>
+            <translation>Посмотреть на GitHub</translation>
+        </message>
+        <message>
+            <source>Write access to the folder containing the app is required.</source>
+            <translation>Нужен доступ на запись в папку, где хранится приложение.</translation>
+        </message>
+        <message>
+            <source>Close active operations and try updating again.</source>
+            <translation>Завершите текущие операции и повторите обновление.</translation>
+        </message>
+        <message>
+            <source>Could not start the update installer.</source>
+            <translation>Не удалось запустить установщик обновления.</translation>
+        </message>
+        <message>
+            <source>Checking GitHub for updates…</source>
+            <translation>Проверка обновлений на GitHub…</translation>
+        </message>
+        <message>
+            <source>Could not check for updates.</source>
+            <translation>Не удалось проверить обновления.</translation>
+        </message>
+        <message>
+            <source>GitHub returned an invalid release.</source>
+            <translation>GitHub вернул некорректные данные о релизе.</translation>
+        </message>
+        <message>
+            <source>Version %1 is up to date.</source>
+            <translation>Установлена актуальная версия %1.</translation>
+        </message>
+        <message>
+            <source>Check for Updates…</source>
+            <translation>Проверить обновления…</translation>
+        </message>
+        <message>
+            <source>Check for Updates Automatically</source>
+            <translation>Проверять обновления автоматически</translation>
+        </message>
+        <message>
+            <source>The previous installation is in the update backup folder.</source>
+            <translation>Предыдущая версия сохранена в папке резервной копии.</translation>
+        </message>
+        <message>
+            <source>The installation may be in use or the folder may be protected.</source>
+            <translation>Возможно, приложение ещё используется или папка защищена от записи.</translation>
+        </message>
+        <message>
+            <source>Could not install the update.</source>
+            <translation>Не удалось установить обновление.</translation>
+        </message>
+    </context>
 </TS>

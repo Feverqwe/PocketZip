@@ -4,9 +4,9 @@
 #include "operations/qtoperationlauncher.h"
 #include "operations/qtoperationregistry.h"
 
-void QtWorkspaceApplication::Quit() {
+bool QtWorkspaceApplication::Quit() {
     if (quitting_)
-        return;
+        return false;
     QPointer<QWidget> blocker = QApplication::activeModalWidget();
     std::vector<QPointer<MainWindow>> closing;
     for (const auto &window : windows_)
@@ -19,27 +19,27 @@ void QtWorkspaceApplication::Quit() {
         for (auto *task : QtLocalFileTask::Active())
             if (task->OwnsWindow(*blocker)) {
                 task->Show();
-                return;
+                return false;
             }
         blocker->show();
         blocker->raise();
         blocker->activateWindow();
-        return;
+        return false;
     }
     const auto reviews = QtOperationRegistry::Application().Reviews();
     if (!reviews.isEmpty()) {
         ShowTaskReview(reviews.first().Id, true);
-        return;
+        return false;
     }
     const auto localTasks = QtLocalFileTask::Active();
     if (!localTasks.isEmpty()) {
         localTasks.first()->Show();
-        return;
+        return false;
     }
     const auto tasks = QtOperationLauncher::Active();
     if (!tasks.isEmpty()) {
         tasks.first()->Show();
-        return;
+        return false;
     }
     Save();
     quitting_ = true;
@@ -49,6 +49,7 @@ void QtWorkspaceApplication::Quit() {
     for (const auto &window : windows_)
         if (window && !window->app_.QtOperations().closed()) {
             quitting_ = false;
-            return;
+            return false;
         }
+    return true;
 }

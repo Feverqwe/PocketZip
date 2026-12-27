@@ -8,6 +8,8 @@
 #include "filemanager/window/qtwindowworkspace.h"
 #include "filemanager/window/qtworkspaceapplication.h"
 #include "localization/qtlanguageservices.h"
+#include "platform/update/qtapplicationupdate.h"
+#include "settings/qtupdatesettings.h"
 #include <QScopedValueRollback>
 #include <QScrollBar>
 #include <QSignalBlocker>
@@ -46,9 +48,13 @@ void MainWindow::showSettings() {
     ensureArchiveCodecs();
     if (app_.QtOperations().closed())
         return;
-    SettingsDialog dialog(toolbarSettingsPath(), this, folderManager_);
+    const auto path = toolbarSettingsPath();
+    const bool automaticUpdates = PocketZipUpdateSettings::ReadAutomaticUpdateChecks(path);
+    SettingsDialog dialog(path, this, folderManager_);
     connect(&dialog, &SettingsDialog::Applied, this, &MainWindow::fileListSettingsChanged);
     dialog.exec();
+    if (!automaticUpdates && PocketZipUpdateSettings::ReadAutomaticUpdateChecks(path))
+        QtScheduleAutomaticUpdateCheck();
     refreshActions();
 }
 

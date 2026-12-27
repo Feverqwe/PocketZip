@@ -17,10 +17,12 @@ class CSettingsPage : public QWidget {
     bool _appearanceChanged = false;
     bool _archiveFormatChanged = false;
     bool _newWindowChanged = false;
+    bool _automaticUpdatesChanged = false;
     CFmSettings _settings;
     QString _settingsPath;
     QCheckBox *_showHiddenFolders;
     QCheckBox *_hideSystemFiles;
+    QCheckBox *_automaticUpdates;
     QComboBox *_appearance;
     QComboBox *_archiveFormat;
     QComboBox *_newWindowLocation;
@@ -47,7 +49,7 @@ class CSettingsPage : public QWidget {
     QWidget *listControls() const { return _listControls; }
     bool IsModified() const {
         return _wasChanged || _memx_wasChanged || _appearanceChanged || _archiveFormatChanged ||
-               _newWindowChanged;
+               _newWindowChanged || _automaticUpdatesChanged;
     }
 
   signals:

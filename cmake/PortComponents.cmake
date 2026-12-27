@@ -100,6 +100,7 @@ pocketzip_add_port_component(pocketzip_main_window src/filemanager/window/mainwi
     src/filemanager/window/mainwindow_filesystemlisting.cpp
     src/filemanager/window/mainwindow_filesystemscan.cpp
     src/filemanager/window/mainwindow_language.cpp
+    src/platform/update/qtapplicationupdate.cpp
     src/filemanager/window/mainwindow_menus.cpp
     src/filemanager/window/mainwindow_panel.cpp
     src/filemanager/window/mainwindow_panelkey.cpp
@@ -133,7 +134,7 @@ pocketzip_add_port_component(pocketzip_main_window src/filemanager/window/mainwi
     src/filemanager/qtfilemanagerdraginput.cpp
     src/filemanager/qtfilemenuprojection.cpp
     ${pocketzip_window_mount_sources})
-target_link_libraries(pocketzip_main_window PRIVATE efsw)
+target_link_libraries(pocketzip_main_window PRIVATE efsw Qt6::Network)
 if(APPLE)
     target_sources(pocketzip_main_window PRIVATE src/filemanager/window/qtmacwindowtabs_mac.mm)
     target_link_libraries(pocketzip_main_window PRIVATE "-framework AppKit")

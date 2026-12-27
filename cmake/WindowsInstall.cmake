@@ -39,7 +39,7 @@ endif()
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/cmake/VerifyWindowsRuntime.cmake.in"
     "${CMAKE_CURRENT_BINARY_DIR}/VerifyWindowsRuntime.cmake" @ONLY)
 install(SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/VerifyWindowsRuntime.cmake")
-install(TARGETS pocketzip pocketzip_shell pocketzip_device_reader
+install(TARGETS pocketzip pocketzip-updater pocketzip_shell pocketzip_device_reader
     pocketzip_smb_server pocketzip_native_mount smb2
     RUNTIME DESTINATION "${runtime_destination}"
     LIBRARY DESTINATION "${runtime_destination}")

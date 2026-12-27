@@ -8,6 +8,7 @@
 #include "platform/associations/qtassociationfileopen.h"
 #include "platform/memory/qtmemorylockservices.h"
 #include "platform/temp/qtownedtempregistry.h"
+#include "platform/update/qtapplicationupdate.h"
 #ifdef Q_OS_MACOS
 #include "app/qtapplicationstartup.h"
 #endif
@@ -107,6 +108,7 @@ int RunPocketZipFileManager(QApplication &application, bool associatedStartup) {
         z7_LargePage_Set(0, 0, 0);
 #endif
         LoadLangOneTime();
+        QtStartApplicationUpdateChecks();
         QtFileManagerStartup startup;
         if (!associatedStartup) {
 #ifdef Q_OS_WIN

@@ -7,6 +7,7 @@
 #include "filemanager/window/mainwindow.h"
 #include "filemanager/window/qtwindowworkspace.h"
 #include "localization/qtlangcontrols.h"
+#include "platform/update/qtapplicationupdate.h"
 #include "ui/theme/qtcommandicons.h"
 
 QMenu *MainWindow::createMenus() {
@@ -272,6 +273,8 @@ void MainWindow::populateSourceMenus() {
     QtBindLocalText(shortcuts, "CommandPalette",
                     QT_TRANSLATE_NOOP("CommandPalette", "Keyboard Shortcuts…"));
     tools->addAction(settingsAction_);
+    tools->addSeparator();
+    QtBindApplicationUpdateAction(*tools, *this);
     tools->addSeparator();
     auto *about = tools->addAction(QString());
     about->setObjectName("aboutAction");

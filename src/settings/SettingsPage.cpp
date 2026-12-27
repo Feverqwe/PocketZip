@@ -12,6 +12,7 @@
 #include "localization/qtlangcontrols.h"
 #include "platform/memory/qtmemorylimitinfo.h"
 #include "ui/controls/qtmemorylimitspin.h"
+#include "settings/qtupdatesettings.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QLabel>
@@ -34,6 +35,7 @@ void CSettingsPage::LoadSettings() {
     _newWindowPath->setText(newWindow.path);
     _showHiddenFolders->setChecked(_settings.ShowHiddenFolders);
     _hideSystemFiles->setChecked(_settings.HideSystemFiles);
+    _automaticUpdates->setChecked(PocketZipUpdateSettings::ReadAutomaticUpdateChecks(_settingsPath));
     {
         const auto memory = QtQueryMemoryLimitInfo();
         QtBindMemoryLimitUnitText(findChild<QLabel *>("extractMemoryRam"), memory.RamSizeDefined,
@@ -99,6 +101,10 @@ long CSettingsPage::OnApply() {
             _newWindowPath->text()};
         newWindow.Save(_settingsPath);
         _newWindowChanged = false;
+    }
+    if (_automaticUpdatesChanged) {
+        PocketZipUpdateSettings::SaveAutomaticUpdateChecks(_automaticUpdates->isChecked(), _settingsPath);
+        _automaticUpdatesChanged = false;
     }
     return 0;
 }

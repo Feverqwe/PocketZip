@@ -236,6 +236,9 @@ def main():
             if args.icu_license is None:
                 raise ValueError("Deployed ICU needs its license input")
             shutil.copy2(args.icu_license, notices / "ICU-LICENSE")
+        version_directory = bundle / "Contents/Resources" if system == "Darwin" else install
+        (version_directory / "pocketzip-release-version").write_bytes(
+            (info["version"] + "\n").encode("ascii"))
         finalize_runtime(install, system)
         if system == "Darwin":
             archive = stage / (name + ".zip")

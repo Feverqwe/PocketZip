@@ -62,6 +62,17 @@ void CSettingsPage::BuildControls() {
         }
     });
     BuildNewWindowControls(appearanceLayout);
+    _automaticUpdates = new QCheckBox(this);
+    _automaticUpdates->setObjectName("automaticUpdateChecksOption");
+    QtBindLocalText(_automaticUpdates, "ApplicationUpdate",
+                    QT_TRANSLATE_NOOP("ApplicationUpdate", "Check for Updates Automatically"));
+    appearanceLayout->addWidget(_automaticUpdates);
+    connect(_automaticUpdates, &QCheckBox::toggled, this, [this] {
+        if (!_initMode) {
+            _automaticUpdatesChanged = true;
+            Changed();
+        }
+    });
     auto *listLayout = group(_listControls);
     _showHiddenFolders = new QCheckBox(this);
     _showHiddenFolders->setObjectName("showHiddenFoldersOption");

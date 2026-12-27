@@ -42,7 +42,7 @@ class QtWorkspaceApplication final : public QObject {
     void ArchivePublished(const QString &archive, const CPanel *updated = nullptr);
     void FilesystemPublished(const QStringList &directories, const MainWindow *exclude = nullptr);
     void FileListSettingsChanged(const MainWindow &source);
-    void Quit();
+    bool Quit();
 
   private:
     bool Restore(MainWindow &first, const QJsonObject &startPanel, bool showWhenReady = false);

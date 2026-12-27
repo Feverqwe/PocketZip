@@ -89,6 +89,12 @@ and extract the entire package. Keep the extracted files and folders together.
 To verify your download, compare its SHA-256 checksum with the entry in
 `SHA256SUMS.txt` on the release page.
 
+Use **Tools → Check for Updates…** to install a newer GitHub release. Enable
+**Check for Updates Automatically** under **Settings → General** to check once
+a day while PocketZip is open. Updates require your confirmation and write
+access to the folder containing the extracted release. PocketZip restarts after installation
+and keeps the previous copy in a hidden update folder next to the installation.
+
 <details>
 <summary>System requirements for mounting and direct device access</summary>
 
