@@ -50,7 +50,7 @@ void QtFileManagerCommands::CalculateDirectorySizes() {
     auto &panel = window_.app_.GetFocusedPanel();
     if (panel.IsFSFolder()) {
         if (CanCalculateDirectorySize(panel))
-            EditItem(false); // The View command shares the native filesystem folder-size path.
+            ViewItem(); // The View command shares the native filesystem folder-size path.
         return;
     }
     CMyComPtr<IFolderFolder> owner = panel.GetFolder();

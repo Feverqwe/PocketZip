@@ -483,7 +483,7 @@ class CPanel : public QObject {
     void OpenSelectedItems(bool tryInternal);
     bool CanOpenItemsOutside(const CRecordVector<UInt32> &indices) const;
     static bool DoItemAlwaysStart(const UString &name);
-    void EditItem(bool useEditor);
+    void ViewItem();
     bool IsFocusedFile() const { return GetFocusedFileIndex() != (UInt32)-1; }
     void PreviewFocusedFile();
     void OpenItemInArchive(unsigned index, bool tryInternal, bool tryExternal,

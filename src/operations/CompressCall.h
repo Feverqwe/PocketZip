@@ -12,7 +12,7 @@ HRESULT CompressFiles(const UString &arcPathPrefix, const UString &arcName, cons
                       bool waitFinish);
 void ExtractArchives(const UStringVector &arcPaths, const UString &outFolder, bool showDialog,
                      bool elimDup, UInt32 writeZone);
-void TestArchives(const UStringVector &arcPaths, bool hashMode = false);
+void TestArchives(const UStringVector &arcPaths);
 #endif
 class QWidget;
 class IQtCompressCallServices;
@@ -21,4 +21,4 @@ HRESULT CompressFiles(const UString &arcPathPrefix, const UString &arcName, cons
                       bool waitFinish, IQtCompressCallServices &services);
 HRESULT ExtractArchives(const UStringVector &paths, const UString &outFolder, bool showDialog,
                         bool elimDup, UInt32 writeZone, IQtCompressCallServices &services);
-HRESULT TestArchives(const UStringVector &paths, bool hashMode, IQtCompressCallServices &services);
+HRESULT TestArchives(const UStringVector &paths, IQtCompressCallServices &services);

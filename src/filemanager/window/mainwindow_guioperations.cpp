@@ -60,7 +60,7 @@ bool MainWindow::canLaunchGuiFilesystemOperation() {
            panel.GetParentFolders().IsEmpty();
 }
 
-HRESULT MainWindow::launchGuiArchiveTest(const UStringVector &paths, bool hashMode) {
+HRESULT MainWindow::launchGuiArchiveTest(const UStringVector &paths) {
     const QStringList archives = ArchivePaths(paths);
     if (!archives.isEmpty() &&
         std::none_of(archives.cbegin(), archives.cend(),
@@ -69,7 +69,7 @@ HRESULT MainWindow::launchGuiArchiveTest(const UStringVector &paths, bool hashMo
         return E_FAIL;
     }
     QString error;
-    auto *operation = backend_->startGuiTest(archives, error, hashMode);
+    auto *operation = backend_->startGuiTest(archives, error);
     if (operation)
         clearStatusMessage();
     return observeGuiArchiveOperation(operation, error);

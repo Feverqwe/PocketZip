@@ -927,50 +927,19 @@ static inline void SetStreamMode(const CSwitchResult &sw, unsigned &res) {
         res = (unsigned)sw.PostCharIndex;
 }
 
-#if defined(_WIN32) && !defined(UNDER_CE)
-static void PrintHex(UString &s, UInt64 v) {
-    char temp[32];
-    ConvertUInt64ToHex(v, temp);
-    s += temp;
-}
-#endif
-
-#if 0 && defined(Z7_LARGE_PAGES) && defined(__linux__)
-bool Get_HugePageSize(UInt64 &pageSize);
-extern "C" { extern size_t g_LargePageSize; }
-#endif
-
 void CArcCmdLineParser::Parse1(const UStringVector &commandStrings, CArcCmdLineOptions &options) {
-    Parse1Log.Empty();
     if (!parser.ParseStrings(kSwitchForms, Z7_ARRAY_SIZE(kSwitchForms), commandStrings))
         throw CArcCmdLineException(parser.ErrorMessage, parser.ErrorLine);
 
-    options.IsInTerminal = MY_IS_TERMINAL(stdin);
     options.IsStdOutTerminal = MY_IS_TERMINAL(stdout);
     options.IsStdErrTerminal = MY_IS_TERMINAL(stderr);
 
-    options.HelpMode = parser[NKey::kHelp1].ThereIs || parser[NKey::kHelp2].ThereIs ||
-                       parser[NKey::kHelp3].ThereIs;
     options.YesToAll = parser[NKey::kYes].ThereIs;
 
     options.StdInMode = parser[NKey::kStdIn].ThereIs;
     options.StdOutMode = parser[NKey::kStdOut].ThereIs;
-    options.EnableHeaders = !parser[NKey::kDisableHeaders].ThereIs;
-    if (parser[NKey::kListFields].ThereIs) {
-        const UString &s = parser[NKey::kListFields].PostStrings[0];
-        options.ListFields = GetAnsiString(s);
-    }
-    if (parser[NKey::kListPathSlash].ThereIs) {
-        options.ListPathSeparatorSlash.Val = !parser[NKey::kListPathSlash].WithMinus;
-        options.ListPathSeparatorSlash.Def = true;
-    }
     if (parser[NKey::kListTimestampUTC].ThereIs)
         g_Timestamp_Show_UTC = !parser[NKey::kListTimestampUTC].WithMinus;
-    options.TechMode = parser[NKey::kTechMode].ThereIs;
-    options.ShowTime = parser[NKey::kShowTime].ThereIs;
-
-    if (parser[NKey::kDisablePercents].ThereIs)
-        options.DisablePercents = true;
 
     if (parser[NKey::kDisablePercents].ThereIs || options.StdOutMode || !options.IsStdOutTerminal)
         options.Number_for_Percents = k_OutStream_disabled;
@@ -984,15 +953,10 @@ void CArcCmdLineParser::Parse1(const UStringVector &commandStrings, CArcCmdLineO
 
     if (parser[NKey::kLogLevel].ThereIs) {
         const UString &s = parser[NKey::kLogLevel].PostStrings[0];
-        if (s.IsEmpty())
-            options.LogLevel = 1;
-        else {
-            UInt32 v;
-            if (!StringToUInt32(s, v))
-                throw CArcCmdLineException(
-                    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Unsupported switch postfix -bb"), s);
-            options.LogLevel = (unsigned)v;
-        }
+        UInt32 level;
+        if (!s.IsEmpty() && !StringToUInt32(s, level))
+            throw CArcCmdLineException(
+                QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Unsupported switch postfix -bb"), s);
     }
 
     if (parser[NKey::kCaseSensitive].ThereIs) {
@@ -1084,22 +1048,6 @@ void CArcCmdLineParser::Parse1(const UStringVector &commandStrings, CArcCmdLineO
             cmd = Z7_LARGE_PAGES_FLAG_USE_HUGEPAGE;
         flags |= cmd;
 
-#if 0 && defined(Z7_LARGE_PAGES) && defined(__linux__)
-    if ((flags & Z7_LARGE_PAGES_FLAG_DIRECT_PAGE_SIZE) == 0)
-    {
-      UInt64 pageSize64;
-      if (g_LargePageSize
-          && Get_HugePageSize(pageSize64)
-          && (pageSize64 & (pageSize64 - 1)) == 0
-          && pageSize64 <= (1u << 25))
-      {
-        pageSize = (size_t)pageSize64;
-        flags |= Z7_LARGE_PAGES_FLAG_DIRECT_PAGE_SIZE;
-        printf("\npageSize=0x%x\n", (unsigned)pageSize);
-      }
-    }
-#endif
-
 #if defined(Z7_LARGE_PAGES)
         z7_LargePage_Set(flags, pageSize, threshold);
         if (flags & Z7_LARGE_PAGES_FLAG_USE_HUGEPAGE) {
@@ -1124,8 +1072,6 @@ void CArcCmdLineParser::Parse1(const UStringVector &commandStrings, CArcCmdLineO
         if (!s.IsEmpty()) {
             AString a;
             a.SetFromWStr_if_Ascii(s);
-            Parse1Log += QtDiagnosticText(
-                QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Set process affinity mask: "));
 
             bool isError = false;
 
@@ -1147,14 +1093,7 @@ void CArcCmdLineParser::Parse1(const UStringVector &commandStrings, CArcCmdLineO
                         QT_TRANSLATE_NOOP("PocketZipDiagnostics", "unsupported value -stm"), s);
                 else
 #endif
-                {
-                    PrintHex(Parse1Log, v);
-                    if (!SetProcessAffinityMask(GetCurrentProcess(), (DWORD_PTR)v)) {
-                        const DWORD lastError = GetLastError();
-                        Parse1Log += " : ERROR : ";
-                        Parse1Log += NError::MyFormatMessage(lastError);
-                    }
-                }
+                    SetProcessAffinityMask(GetCurrentProcess(), (DWORD_PTR)v);
             }
 
 #else  // _WIN32
@@ -1162,7 +1101,6 @@ void CArcCmdLineParser::Parse1(const UStringVector &commandStrings, CArcCmdLineO
             if (a.Len() != s.Len())
                 isError = true;
             else {
-                Parse1Log += a;
                 NSystem::CProcessAffinity aff;
                 aff.CpuZero();
                 unsigned cpu = 0;
@@ -1178,19 +1116,13 @@ void CArcCmdLineParser::Parse1(const UStringVector &commandStrings, CArcCmdLineO
                             aff.CpuSet(cpu);
                 }
                 if (!isError)
-                    if (!aff.SetProcAffinity()) {
-                        const DWORD lastError = GetLastError();
-                        Parse1Log += " : ERROR : ";
-                        Parse1Log += NError::MyFormatMessage(lastError);
-                    }
+                    aff.SetProcAffinity();
             }
 #endif // _WIN32
 
             if (isError)
                 throw CArcCmdLineException(
                     QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Unsupported switch postfix -stm"), s);
-
-            Parse1Log.Add_LF();
         }
     }
 
@@ -1364,7 +1296,7 @@ void CArcCmdLineParser::Parse2(CArcCmdLineOptions &options) {
                 QT_TRANSLATE_NOOP("PocketZipDiagnostics", "Unsupported -spm:"), s);
     }
 
-    options.ConsoleCodePage = FindCharset(parser, NKey::kConsoleCharSet, true, -1);
+    FindCharset(parser, NKey::kConsoleCharSet, true, -1);
 
     const UInt32 codePage = (UInt32)FindCharset(parser, NKey::kListfileCharSet, false, CP_UTF8);
 
@@ -1563,9 +1495,6 @@ void CArcCmdLineParser::Parse2(CArcCmdLineOptions &options) {
 
         arcCensor.ExtendExclude();
 
-        if (options.StdInMode)
-            options.ArcName_for_StdInMode = parser[NKey::kStdIn].PostStrings.Front();
-
         if (isExtractGroupCommand) {
             if (options.StdOutMode) {
                 if (options.Number_for_Percents == k_OutStream_stdout
@@ -1664,16 +1593,13 @@ void CArcCmdLineParser::Parse2(CArcCmdLineOptions &options) {
                 throw CArcCmdLineException(QT_TRANSLATE_NOOP(
                     "PocketZipDiagnostics", "Only one archive can be created with rename command"));
     } else if (options.Command.CommandType == NCommandType::kBenchmark) {
-        options.NumIterations = 1;
-        options.NumIterations_Defined = false;
         if (curCommandIndex < numNonSwitchStrings) {
-            if (!StringToUInt32(nonSwitchStrings[curCommandIndex], options.NumIterations))
+            UInt32 iterations;
+            if (!StringToUInt32(nonSwitchStrings[curCommandIndex], iterations))
                 throw CArcCmdLineException(
                     QT_TRANSLATE_NOOP("PocketZipDiagnostics",
                                       "Incorrect number of benchmark iterations"),
                     nonSwitchStrings[curCommandIndex]);
-            curCommandIndex++;
-            options.NumIterations_Defined = true;
         }
     } else if (options.Command.CommandType == NCommandType::kHash) {
         options.Censor.AddPathsToCensor(censorPathMode);

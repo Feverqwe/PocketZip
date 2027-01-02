@@ -11,7 +11,7 @@ class IQtContextMenuServices {
     virtual void Open(const UString &path) = 0;
     virtual void ExtractArchives(const UStringVector &paths, const UString &folder, bool showDialog,
                                  bool elimDup, UInt32 writeZone) = 0;
-    virtual void TestArchives(const UStringVector &paths, bool hashMode = false) = 0;
+    virtual void TestArchives(const UStringVector &paths) = 0;
     virtual HRESULT CompressFiles(const UString &folder, const UString &name, const UString &type,
                                bool addExtension, const UStringVector &paths,
                                bool showDialog, bool waitFinish) = 0;

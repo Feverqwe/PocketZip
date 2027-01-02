@@ -41,19 +41,9 @@ CFileMenu CFileMenu::ForPanel(const CPanel &panel, bool programMenu) {
 }
 
 CFileMenu::CommandState CFileMenu::StateFor(unsigned id) const {
-    if ((!programMenu && id == IDCLOSE) || id == IDM_DIFF ||
-        (id >= IDM_VER_EDIT && id <= IDM_VER_DIFF))
+    if (!programMenu && id == IDCLOSE)
         return CommandState::Hidden;
     switch (id) {
-    case IDM_BENCHMARK:
-    case IDM_BENCHMARK2:
-    case IDM_SPLIT:
-    case IDM_COMBINE:
-    case IDM_CREATE_FILE:
-    case IDM_ALT_STREAMS:
-    case IDM_COMMENT:
-    case IDM_LINK:
-        return CommandState::Hidden;
     case IDM_RENAME:
     case IDM_DELETE:
         return readOnly ? CommandState::Disabled : CommandState::Enabled;

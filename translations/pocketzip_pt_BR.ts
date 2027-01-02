@@ -49,125 +49,6 @@
         </message>
     </context>
     <context>
-        <name>BenchmarkReport</name>
-        <message>
-            <source>Decompressing</source>
-            <translation>Descomprimindo</translation>
-        </message>
-        <message>
-            <source>Method</source>
-            <translation>Método</translation>
-        </message>
-        <message>
-            <source> (Cmplx)</source>
-            <translation> (Complex.)</translation>
-        </message>
-        <message>
-            <source> MB</source>
-            <translation> MB</translation>
-        </message>
-        <message>
-            <source> c : </source>
-            <translation> c : </translation>
-        </message>
-        <message>
-            <source> c/g</source>
-            <translation> c/g</translation>
-        </message>
-        <message>
-            <source>1T CPU Freq (MHz):</source>
-            <translation>Frequência da CPU, 1 thread (MHz):</translation>
-        </message>
-        <message>
-            <source>Avg:</source>
-            <translation>Méd.</translation>
-        </message>
-        <message>
-            <source>Avr:</source>
-            <translation>Méd.</translation>
-        </message>
-        <message>
-            <source>Benchmark threads:   </source>
-            <translation>Tópicos de referência:   </translation>
-        </message>
-        <message>
-            <source>CPU hardware threads:</source>
-            <translation>Threads de hardware da CPU:</translation>
-        </message>
-        <message>
-            <source>Compiler: </source>
-            <translation>Compilador: </translation>
-        </message>
-        <message>
-            <source>Compressing</source>
-            <translation>Compactando</translation>
-        </message>
-        <message>
-            <source>Dict</source>
-            <translation>Dic.</translation>
-        </message>
-        <message>
-            <source>Dictionary reduced to: </source>
-            <translation>Dicionário reduzido para: </translation>
-        </message>
-        <message>
-            <source>Effec</source>
-            <translation>Efic.</translation>
-        </message>
-        <message>
-            <source>Processor groups: %1 : </source>
-            <translation>Grupos de processadores: %1 : </translation>
-        </message>
-        <message>
-            <source>RAM </source>
-            <translation>RAM </translation>
-        </message>
-        <message>
-            <source>Rating</source>
-            <translation>Índice</translation>
-        </message>
-        <message>
-            <source>Size</source>
-            <translation>Tamanho</translation>
-        </message>
-        <message>
-            <source>Speed</source>
-            <translation>Veloc.</translation>
-        </message>
-        <message>
-            <source>T CPU Freq (MHz):</source>
-            <translation>Frequência da CPU, várias threads (MHz):</translation>
-        </message>
-        <message>
-            <source>THRD</source>
-            <translation>THRD</translation>
-        </message>
-        <message>
-            <source>Tot:</source>
-            <translation>Tot.</translation>
-        </message>
-        <message>
-            <source>Usage</source>
-            <translation>CPU %</translation>
-        </message>
-        <message>
-            <source>file size =</source>
-            <translation>tamanho do arquivo =</translation>
-        </message>
-        <message>
-            <source>freq=</source>
-            <translation>frequência=</translation>
-        </message>
-        <message>
-            <source>size: </source>
-            <translation>tamanho: </translation>
-        </message>
-        <message>
-            <source>usage:</source>
-            <translation>uso:</translation>
-        </message>
-    </context>
-    <context>
         <name>CommandMenus</name>
         <message>
             <source>Computer</source>
@@ -1147,10 +1028,6 @@ Verifique a codificação e a opção -scs.</translation>
         <message>
             <source>Scanning error</source>
             <translation>Erro de varredura</translation>
-        </message>
-        <message>
-            <source>Set process affinity mask: </source>
-            <translation>Definir afinidade do processo: </translation>
         </message>
         <message>
             <source>Some FAT directories could not be read completely. Files or names may be missing. Readable files remain accessible.</source>

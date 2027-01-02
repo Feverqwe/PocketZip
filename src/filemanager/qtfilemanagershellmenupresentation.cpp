@@ -4,7 +4,6 @@
 #include "filemanager/qtfilemanagershellmenu.h"
 #include "filemanager/window/mainwindow.h"
 #include "settings/ViewSettings.h"
-#include <QBitmap>
 #include <QDir>
 #include <QFileInfo>
 #include <QMenu>
@@ -47,15 +46,6 @@ bool QtFileManagerShellMenu::Available(const CZipContextMenu::CCommandMapItem &c
 }
 
 void QtFileManagerShellMenu::Render(QMenu &menu, const NQtShellMenu::CMenuHandle &tree) {
-    QPixmap bitmap(QStringLiteral(":/upstream/7zip/UI/Explorer/MenuLogo.bmp"));
-    if (!bitmap.isNull())
-        bitmap.setMask(
-            bitmap.createMaskFromColor(bitmap.toImage().pixelColor(0, 0), Qt::MaskInColor));
-    RenderItems(menu, tree, QIcon(bitmap));
-}
-
-void QtFileManagerShellMenu::RenderItems(QMenu &menu, const NQtShellMenu::CMenuHandle &tree,
-                                         const QIcon &icon) {
     bool pendingSeparator = false;
     for (const auto &entry : tree.Items) {
         if (entry.Type == NQtShellMenu::kSeparator) {
@@ -75,7 +65,7 @@ void QtFileManagerShellMenu::RenderItems(QMenu &menu, const NQtShellMenu::CMenuH
         QAction *action;
         if (entry.SubMenu) {
             auto *child = menu.addMenu(ToQString(entry.Text));
-            RenderItems(*child, *entry.SubMenu, icon);
+            Render(*child, *entry.SubMenu);
             action = child->menuAction();
             bool available = false;
             for (auto *item : child->actions())
@@ -102,11 +92,6 @@ void QtFileManagerShellMenu::RenderItems(QMenu &menu, const NQtShellMenu::CMenuH
             action->setText(QCoreApplication::translate("CommandMenus", "Compress to “%1”")
                                 .arg(ToQString(command.ArcName).replace('&', "&&")));
         }
-        action->setProperty("shellCommandID", entry.ID);
-        if (entry.Bitmap && !icon.isNull())
-            action->setIcon(icon);
         action->setProperty("shellVerb", ToQString(command.Verb));
-        if (command.Verb == UString(L"PocketZip"))
-            action->setObjectName("pocketZipContextGroup");
     }
 }

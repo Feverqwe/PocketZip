@@ -54,7 +54,7 @@ class QtFileManagerCommands final : public IQtFileManagerCommandServices {
     void OpenItem() override;
     void OpenItemInside(const wchar_t *type) override;
     void OpenItemOutside() override;
-    void EditItem(bool useEditor) override;
+    void ViewItem() override;
     void Rename() override;
     void MoveToTrash() override;
     void CalculateCrc(const char *methodName) override;

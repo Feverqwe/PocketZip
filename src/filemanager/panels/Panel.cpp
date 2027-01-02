@@ -374,7 +374,7 @@ void CPanel::TestArchives(IQtCompressCallServices *services) {
         return;
     }
     if (services)
-        services->TestArchives(paths, false);
+        services->TestArchives(paths);
     else
         MessageBox_Error_HRESULT(E_NOTIMPL);
 }

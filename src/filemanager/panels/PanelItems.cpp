@@ -129,61 +129,56 @@ void CPanel::PreviewFocusedFile() {
         PreviewItem(index);
 }
 
-void CPanel::EditItem(bool useEditor) {
-    if (!useEditor) {
-        CMyComPtr<IFolderFolder> owner = _folder;
-        CRecordVector<UInt32> indices;
-        Get_ItemIndices_Operated(indices);
-        if (auto *folder = dynamic_cast<NFsFolder::CFSFolder *>(owner.Interface())) {
-            CRecordVector<UInt32> folders;
-            FOR_VECTOR(i, indices) {
-                if (CanCalculateFilesystemItemSize(indices[i]))
-                    folders.Add(indices[i]);
-            }
-            if (!folders.IsEmpty()) {
-                CDisableTimerProcessing timer(*this);
-                FStringVector paths;
-                FOR_VECTOR(i, folders)
-                paths.Add(folder->ItemFullSizePath(folders[i]));
-                FolderSizeOperation operation(paths);
-                const auto title =
-                    QCoreApplication::translate("ArchiveDirectory", "Calculating folder size…");
-                {
-                    CDisableNotify notify(*this);
-                    operation.Create(ToUString(title), GetParent());
-                }
-                if (owner.Interface() != GetFolder() || !operation.ApplyResults(*folder, folders))
-                    return;
-                if (!_isRawSortProp && (_sortID == kpidSize || _sortID == kpidNumSubFiles ||
-                                        _sortID == kpidNumSubDirs)) {
-                    const int previousRow = _selectionList.GetFocusedItem();
-                    _selectionList.SortItems(_sortID, _ascending, _isRawSortProp);
-                    const int currentRow = _selectionList.GetFocusedItem();
-                    if (currentRow != previousRow)
-                        _selectionList.EnsureVisible(currentRow, true);
-                }
-                InvalidateList();
-                return;
-            }
+void CPanel::ViewItem() {
+    CMyComPtr<IFolderFolder> owner = _folder;
+    CRecordVector<UInt32> indices;
+    Get_ItemIndices_Operated(indices);
+    if (auto *folder = dynamic_cast<NFsFolder::CFSFolder *>(owner.Interface())) {
+        CRecordVector<UInt32> folders;
+        FOR_VECTOR(i, indices) {
+            if (CanCalculateFilesystemItemSize(indices[i]))
+                folders.Add(indices[i]);
         }
-        if (!indices.IsEmpty()) {
-            FOR_VECTOR(i, indices) {
-                if (owner.Interface() != GetFolder())
-                    break;
-                if (indices[i] != kParentIndex && !IsItem_Folder(indices[i]) &&
-                    PreviewItem(indices[i]) == E_ABORT)
-                    break;
+        if (!folders.IsEmpty()) {
+            CDisableTimerProcessing timer(*this);
+            FStringVector paths;
+            FOR_VECTOR(i, folders)
+            paths.Add(folder->ItemFullSizePath(folders[i]));
+            FolderSizeOperation operation(paths);
+            const auto title =
+                QCoreApplication::translate("ArchiveDirectory", "Calculating folder size…");
+            {
+                CDisableNotify notify(*this);
+                operation.Create(ToUString(title), GetParent());
             }
+            if (owner.Interface() != GetFolder() || !operation.ApplyResults(*folder, folders))
+                return;
+            if (!_isRawSortProp && (_sortID == kpidSize || _sortID == kpidNumSubFiles ||
+                                    _sortID == kpidNumSubDirs)) {
+                const int previousRow = _selectionList.GetFocusedItem();
+                _selectionList.SortItems(_sortID, _ascending, _isRawSortProp);
+                const int currentRow = _selectionList.GetFocusedItem();
+                if (currentRow != previousRow)
+                    _selectionList.EnsureVisible(currentRow, true);
+            }
+            InvalidateList();
             return;
         }
+    }
+    if (!indices.IsEmpty()) {
+        FOR_VECTOR(i, indices) {
+            if (owner.Interface() != GetFolder())
+                break;
+            if (indices[i] != kParentIndex && !IsItem_Folder(indices[i]) &&
+                PreviewItem(indices[i]) == E_ABORT)
+                break;
+        }
+        return;
     }
     const UInt32 index = GetFocusedFileIndex();
     if (index == kParentIndex)
         return;
-    if (useEditor)
-        OpenItem(index, false, true);
-    else
-        PreviewItem(index);
+    PreviewItem(index);
 }
 
 unsigned CPanel::GetRealItemIndex(int indexInListView) const {

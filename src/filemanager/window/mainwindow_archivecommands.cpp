@@ -103,8 +103,8 @@ void MainWindow::runArchiveBatchCommand(bool test) {
     QtShellArchiveServices::Routes routes;
     if (canLaunchGuiFilesystemOperation()) {
         if (test)
-            routes.Test = [this](const UStringVector &paths, bool hashMode) {
-                return launchGuiArchiveTest(paths, hashMode);
+            routes.Test = [this](const UStringVector &paths) {
+                return launchGuiArchiveTest(paths);
             };
         else
             routes.Extract = [this](const UStringVector &paths, const UString &folder,

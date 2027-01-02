@@ -12,7 +12,7 @@ class IQtFileManagerCommandServices {
     virtual void OpenItem() = 0;
     virtual void OpenItemInside(const wchar_t *type) = 0;
     virtual void OpenItemOutside() = 0;
-    virtual void EditItem(bool useEditor) = 0;
+    virtual void ViewItem() = 0;
     virtual void Rename() = 0;
     virtual void MoveToTrash() = 0;
     virtual void CalculateCrc(const char *methodName) = 0;

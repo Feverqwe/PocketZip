@@ -1,11 +1,9 @@
 #include "archive/backend/archivebackend.h"
 #include "operations/qtoperationlauncher.h"
 
-QtOperationLauncher *ArchiveBackend::startGuiTest(const QStringList &archives, QString &error,
-                                                  bool hashMode) {
+QtOperationLauncher *ArchiveBackend::startGuiTest(const QStringList &archives, QString &error) {
     QtOperationJob job;
     job.Paths = archives;
-    job.HashMode = hashMode;
     return QtOperationLauncher::Launch(QtOperationLauncher::GuiProgram(), job, error);
 }
 

@@ -74,18 +74,12 @@ class CZipContextMenu
 
   public:
     CZipContextMenu(const QString &settingsPath, IQtContextMenuServices *services);
-    static bool IsArchiveCandidate(const UString &name);
 #ifdef _WIN32
     CZipContextMenu();
     ~CZipContextMenu();
     void LoadItems(IShellItemArray *items);
 #endif
     void InitForFileManager() { _isMenuForFM = true; }
-    void Init_For_Shell() { _isMenuForFM = false; }
-    void SetDropPath(const UString &path) {
-        _dropPath = path;
-        _dropMode = !path.IsEmpty();
-    }
     HRESULT QueryContextMenu(NQtShellMenu::CMenuHandle *menu, unsigned indexMenu, unsigned first,
                              unsigned last, unsigned flags);
     int FindVerb(const UString &verb) const;

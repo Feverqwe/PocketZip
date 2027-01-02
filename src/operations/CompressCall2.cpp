@@ -88,8 +88,7 @@ HRESULT CompressFiles(const UString &arcPathPrefix, const UString &arcName, cons
 }
 
 static HRESULT ExtractGroupCommand(const UStringVector &arcPaths, bool showDialog,
-                                   CExtractOptions &eo, IQtCompressCallServices &services,
-                                   const char *kType = NULL) {
+                                   CExtractOptions &eo, IQtCompressCallServices &services) {
     MY_TRY_BEGIN
 
     CCodecs *codecs = &services.Codecs();
@@ -114,13 +113,6 @@ static HRESULT ExtractGroupCommand(const UStringVector &arcPaths, bool showDialo
     }
 
     CObjectVector<COpenType> formatIndices;
-    if (kType) {
-        if (!ParseOpenTypes(*codecs, UString(kType), formatIndices)) {
-            throw CSystemException(E_INVALIDARG);
-            // ErrorLangMessage(IDS_UNSUPPORTED_ARCHIVE_TYPE);
-            // return E_INVALIDARG;
-        }
-    }
 
     NWildcard::CCensor censor;
     {
@@ -160,11 +152,10 @@ HRESULT ExtractArchives(const UStringVector &arcPaths, const UString &outFolder,
     return ExtractGroupCommand(arcPaths, showDialog, eo, services);
 }
 
-HRESULT TestArchives(const UStringVector &arcPaths, bool hashMode,
-                     IQtCompressCallServices &services) {
+HRESULT TestArchives(const UStringVector &arcPaths, IQtCompressCallServices &services) {
     CExtractOptions eo;
     eo.TestMode = true;
     return ExtractGroupCommand(arcPaths,
                                true, // showDialog
-                               eo, services, hashMode ? "hash" : NULL);
+                               eo, services);
 }

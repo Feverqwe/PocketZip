@@ -312,10 +312,6 @@ qt_add_resources(pocketzip_panel upstream_progress_icons
           ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/UI/FileManager/Delete2.bmp
           ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/UI/FileManager/Info.bmp
           ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/UI/FileManager/Info2.bmp)
-qt_add_resources(pocketzip_panel upstream_shell_icons
-    PREFIX "/upstream/7zip/UI/Explorer"
-    BASE "${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/UI/Explorer"
-    FILES ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/UI/Explorer/MenuLogo.bmp)
 target_include_directories(pocketzip_panel PUBLIC src)
 target_include_directories(pocketzip_panel PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(pocketzip_panel PUBLIC Qt6::Widgets pocketzip_common pocketzip_system_icons

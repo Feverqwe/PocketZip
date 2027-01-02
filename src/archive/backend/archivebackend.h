@@ -199,8 +199,7 @@ class ArchiveBackend : public QObject {
     virtual void test(const QString &archive, const QString &password = {});
     // Independent filesystem operations. The observer belongs to the app;
     // releasing this backend/window does not cancel an accepted GUI operation.
-    virtual QtOperationLauncher *startGuiTest(const QStringList &archives, QString &error,
-                                              bool hashMode = false);
+    virtual QtOperationLauncher *startGuiTest(const QStringList &archives, QString &error);
     // A nonempty basePrefix retains literal relative panel paths and its
     // recursion mode. An empty prefix selects the source shell hash workflow.
     virtual QtOperationLauncher *startGuiHash(const QStringList &paths, const QString &method,

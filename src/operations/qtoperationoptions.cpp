@@ -15,8 +15,6 @@ void ConfigureOperationOptions(const QtOperationJob &job, CArcCmdLineOptions &op
     const bool hash = job.Operation == QtOperationJob::Command::Hash;
     defaults.Add(hash ? L"h" : compress ? L"a" : extract ? L"x" : L"t");
     defaults.Add(L"-an");
-    if (job.HashMode)
-        defaults.Add(L"-thash");
     if (hash && !job.HashMethod.isEmpty())
         defaults.Add(UString(L"-scrc") + UString(job.HashMethod.toStdWString().c_str()));
     if (compress) {

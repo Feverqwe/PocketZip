@@ -82,19 +82,19 @@ void QtFileManagerCommands::RunNativeOpen(const std::function<void(CPanel &)> &o
 void QtFileManagerCommands::OpenItem() { OpenNative(true, true, nullptr); }
 void QtFileManagerCommands::OpenItemInside(const wchar_t *type) { OpenNative(true, false, type); }
 void QtFileManagerCommands::OpenItemOutside() { OpenNative(false, true, nullptr); }
-void QtFileManagerCommands::EditItem(bool editor) {
+void QtFileManagerCommands::ViewItem() {
     auto &panel = window_.app_.GetFocusedPanel();
-    if (!editor && panel.IsFSFolder() && CanCalculateDirectorySize(panel)) {
+    if (panel.IsFSFolder() && CanCalculateDirectorySize(panel)) {
         const QPointer<QWidget> focus = window_.focusWidget();
         {
             const QScopedValueRollback<bool> progress(window_.sourceArchiveProgress_, true);
-            panel.EditItem(false);
+            panel.ViewItem();
         }
         window_.refreshActions();
         window_.appPresentation_->RestoreWidgetFocus(focus);
         return;
     }
-    panel.EditItem(editor);
+    panel.ViewItem();
 }
 void QtFileManagerCommands::Rename() { window_.app_.GetFocusedPanel().RenameFile(); }
 void QtFileManagerCommands::MoveToTrash() {

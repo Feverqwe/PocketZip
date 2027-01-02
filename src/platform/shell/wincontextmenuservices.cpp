@@ -17,8 +17,8 @@ class NativeContextMenuServices final : public IQtContextMenuServices {
                          bool elimDup, UInt32 writeZone) override {
         ::ExtractArchives(paths, folder, showDialog, elimDup, writeZone);
     }
-    void TestArchives(const UStringVector &paths, bool hashMode) override {
-        ::TestArchives(paths, hashMode);
+    void TestArchives(const UStringVector &paths) override {
+        ::TestArchives(paths);
     }
     HRESULT CompressFiles(const UString &folder, const UString &name, const UString &type,
                        bool addExtension, const UStringVector &paths, bool showDialog,

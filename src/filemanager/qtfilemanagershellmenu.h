@@ -7,7 +7,6 @@
 
 class MainWindow;
 class QMenu;
-class QIcon;
 #ifdef _WIN32
 class QtNativeShellMenu;
 #endif
@@ -27,7 +26,6 @@ class QtFileManagerShellMenu final : public IQtPanelPluginServices,
     QObject _commandLifetime;
     std::function<void(unsigned)> _dispatch;
     void Render(QMenu &menu, const NQtShellMenu::CMenuHandle &tree);
-    void RenderItems(QMenu &menu, const NQtShellMenu::CMenuHandle &tree, const QIcon &icon);
     static bool Exposed(const CZipContextMenu::CCommandMapItem &command);
     bool Available(const CZipContextMenu::CCommandMapItem &command) const;
     void Dispatch(unsigned id, quint64 generation);

@@ -289,7 +289,7 @@ class MainWindow : public QMainWindow {
     void extractArchives();
     void runArchiveBatchCommand(bool test);
     bool ensureArchiveCodecs();
-    HRESULT launchGuiArchiveTest(const UStringVector &paths, bool hashMode);
+    HRESULT launchGuiArchiveTest(const UStringVector &paths);
     bool canLaunchGuiFilesystemOperation();
     HRESULT launchGuiHash(const UStringVector &paths, const UString &method,
                           const UString &basePrefix = UString(), bool enterToDirs = true);

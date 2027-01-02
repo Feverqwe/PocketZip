@@ -417,155 +417,6 @@
         </message>
     </context>
     <context>
-        <name>BenchmarkReport</name>
-        <message>
-            <location filename="../src/benchmark/Bench.cpp" line="+2682" />
-            <source>Processor groups: %1 : </source>
-            <translation>Группы процессоров: %1 : </translation>
-        </message>
-        <message>
-            <location line="+6" />
-            <source> c : </source>
-            <translation> лог. ЦП : </translation>
-        </message>
-        <message>
-            <location line="+6" />
-            <source> c/g</source>
-            <translation> лог. ЦП/гр.</translation>
-        </message>
-        <message>
-            <location line="+46" />
-            <source>RAM </source>
-            <translation>ОЗУ </translation>
-        </message>
-        <message>
-            <location line="+6" />
-            <source> MB</source>
-            <translation> МБ</translation>
-        </message>
-        <message>
-            <location line="+535" />
-            <source>usage:</source>
-            <translation>занято:</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Benchmark threads:   </source>
-            <translation>Потоки бенчмарка:   </translation>
-        </message>
-        <message>
-            <location line="+117" />
-            <source>file size =</source>
-            <translation>размер файла =</translation>
-        </message>
-        <message>
-            <location line="+90" />
-            <source>freq=</source>
-            <translation>частота=</translation>
-        </message>
-        <message>
-            <location line="+29" />
-            <source>Compiler: </source>
-            <translation>Компилятор: </translation>
-        </message>
-        <message>
-            <location line="+14" />
-            <source>1T CPU Freq (MHz):</source>
-            <translation>1 поток: частота ЦП (МГц):</translation>
-        </message>
-        <message>
-            <location line="+54" />
-            <source> (Cmplx)</source>
-            <translation> (расч.)</translation>
-        </message>
-        <message>
-            <location line="+48" />
-            <source>T CPU Freq (MHz):</source>
-            <translation> пот.: частота ЦП (МГц):</translation>
-        </message>
-        <message>
-            <location line="+87" />
-            <source>size: </source>
-            <translation>размер: </translation>
-        </message>
-        <message>
-            <location line="+2" />
-            <source>CPU hardware threads:</source>
-            <translation>Аппаратные потоки ЦП:</translation>
-        </message>
-        <message>
-            <location line="+201" />
-            <source>THRD</source>
-            <translation>ПОТ.</translation>
-        </message>
-        <message>
-            <location line="+3" />
-            <source>Size</source>
-            <translation>Объ.</translation>
-        </message>
-        <message>
-            <location line="+12" />
-            <location line="+269" />
-            <source>Usage</source>
-            <translation>Исп.</translation>
-        </message>
-        <message>
-            <location line="-138" />
-            <source>Avg:</source>
-            <translation>Сред.:</translation>
-        </message>
-        <message>
-            <location line="+79" />
-            <source>Dictionary reduced to: </source>
-            <translation>Размер словаря уменьшен до: </translation>
-        </message>
-        <message>
-            <location line="+40" />
-            <source>Compressing</source>
-            <translation>Сжатие</translation>
-        </message>
-        <message>
-            <location line="+4" />
-            <source>Decompressing</source>
-            <translation>Распаковка</translation>
-        </message>
-        <message>
-            <location line="+6" />
-            <source>Method</source>
-            <translation>Метод</translation>
-        </message>
-        <message>
-            <location line="+1" />
-            <source>Dict</source>
-            <translation>Сл.</translation>
-        </message>
-        <message>
-            <location line="+6" />
-            <source>Speed</source>
-            <translation>Скорость</translation>
-        </message>
-        <message>
-            <location line="+5" />
-            <source>Rating</source>
-            <translation>Рейт.</translation>
-        </message>
-        <message>
-            <location line="+4" />
-            <source>Effec</source>
-            <translation>Эфф.</translation>
-        </message>
-        <message>
-            <location line="+235" />
-            <source>Avr:</source>
-            <translation>Сред.:</translation>
-        </message>
-        <message>
-            <location line="+8" />
-            <source>Tot:</source>
-            <translation>Итого:</translation>
-        </message>
-    </context>
-    <context>
         <name>CommandMenus</name>
         <message><source>Preview</source><translation>Предпросмотр</translation></message>
         <message><source>Paste into folder</source><translation>Вставить в папку</translation></message>
@@ -2247,11 +2098,6 @@ Check charset encoding and -scs switch.</source>
             <translation>Неподдерживаемое значение ключа -slp</translation>
         </message>
         <message>
-            <location line="+58" />
-            <source>Set process affinity mask: </source>
-            <translation>Маска привязки процесса: </translation>
-        </message>
-        <message>
             <location line="+19" />
             <source>unsupported value -stm</source>
             <translation>Неподдерживаемое значение -stm</translation>
@@ -2493,7 +2339,6 @@ Check charset encoding and -scs switch.</source>
             <location filename="../src/filemanager/ExtractCallback.cpp" line="+282" />
             <location filename="../src/dialogs/link/LinkDialog.cpp" line="+108" />
             <location line="+31" />
-            <location filename="../src/benchmark/BenchmarkDialog.cpp" line="-972" />
             <source>ERROR: </source>
             <translation>ОШИБКА: </translation>
         </message>

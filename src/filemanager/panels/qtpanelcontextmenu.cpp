@@ -202,7 +202,6 @@ static void CollectShellRows(QMenu &source, QHash<QString, QAction *> &rows) {
             CollectShellRows(*child, rows);
             continue;
         }
-        action->setIcon({});
         rows.insert(action->property("shellVerb").toString(), action);
     }
 }

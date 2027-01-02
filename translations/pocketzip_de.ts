@@ -49,125 +49,6 @@
         </message>
     </context>
     <context>
-        <name>BenchmarkReport</name>
-        <message>
-            <source>Decompressing</source>
-            <translation>Dekomprimierung</translation>
-        </message>
-        <message>
-            <source>Method</source>
-            <translation>Verfahren</translation>
-        </message>
-        <message>
-            <source> (Cmplx)</source>
-            <translation> (Kompl.)</translation>
-        </message>
-        <message>
-            <source> MB</source>
-            <translation> MB</translation>
-        </message>
-        <message>
-            <source> c : </source>
-            <translation> c : </translation>
-        </message>
-        <message>
-            <source> c/g</source>
-            <translation> c/g</translation>
-        </message>
-        <message>
-            <source>1T CPU Freq (MHz):</source>
-            <translation>CPU-Takt, 1 Thread (MHz):</translation>
-        </message>
-        <message>
-            <source>Avg:</source>
-            <translation>Ø:</translation>
-        </message>
-        <message>
-            <source>Avr:</source>
-            <translation>Ø:</translation>
-        </message>
-        <message>
-            <source>Benchmark threads:   </source>
-            <translation>Benchmark-Threads:   </translation>
-        </message>
-        <message>
-            <source>CPU hardware threads:</source>
-            <translation>CPU-Hardware-Threads:</translation>
-        </message>
-        <message>
-            <source>Compiler: </source>
-            <translation>Compiler: </translation>
-        </message>
-        <message>
-            <source>Compressing</source>
-            <translation>Komprimieren</translation>
-        </message>
-        <message>
-            <source>Dict</source>
-            <translation>Wb.</translation>
-        </message>
-        <message>
-            <source>Dictionary reduced to: </source>
-            <translation>Wörterbuch reduziert auf: </translation>
-        </message>
-        <message>
-            <source>Effec</source>
-            <translation>Eff.</translation>
-        </message>
-        <message>
-            <source>Processor groups: %1 : </source>
-            <translation>Prozessorgruppen: %1 : </translation>
-        </message>
-        <message>
-            <source>RAM </source>
-            <translation>RAM </translation>
-        </message>
-        <message>
-            <source>Rating</source>
-            <translation>Wert</translation>
-        </message>
-        <message>
-            <source>Size</source>
-            <translation>Größe</translation>
-        </message>
-        <message>
-            <source>Speed</source>
-            <translation>Tempo</translation>
-        </message>
-        <message>
-            <source>T CPU Freq (MHz):</source>
-            <translation>CPU-Takt, alle Threads (MHz):</translation>
-        </message>
-        <message>
-            <source>THRD</source>
-            <translation>THRD</translation>
-        </message>
-        <message>
-            <source>Tot:</source>
-            <translation>Sum.</translation>
-        </message>
-        <message>
-            <source>Usage</source>
-            <translation>CPU %</translation>
-        </message>
-        <message>
-            <source>file size =</source>
-            <translation>Dateigröße =</translation>
-        </message>
-        <message>
-            <source>freq=</source>
-            <translation>Frequenz=</translation>
-        </message>
-        <message>
-            <source>size: </source>
-            <translation>Größe: </translation>
-        </message>
-        <message>
-            <source>usage:</source>
-            <translation>Verwendung:</translation>
-        </message>
-    </context>
-    <context>
         <name>CommandMenus</name>
         <message>
             <source>Computer</source>
@@ -1147,10 +1028,6 @@ Prüfen Sie die Zeichenkodierung und die Option -scs.</translation>
         <message>
             <source>Scanning error</source>
             <translation>Scan-Fehler</translation>
-        </message>
-        <message>
-            <source>Set process affinity mask: </source>
-            <translation>Prozessoraffinität festlegen: </translation>
         </message>
         <message>
             <source>Some FAT directories could not be read completely. Files or names may be missing. Readable files remain accessible.</source>

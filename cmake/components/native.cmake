@@ -51,8 +51,6 @@ add_library(pocketzip_common STATIC ${POCKETZIP_7ZIP_SOURCE_DIR}/C/Sort.c ${POCK
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Common/CreateCoder.cpp
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/7zip/Common/FilterCoder.cpp
     src/archive/hashing/HashCalc.cpp
-    src/benchmark/Bench.cpp src/benchmark/Bench.h
-    ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/Windows/SystemInfo.cpp
     ${POCKETZIP_7ZIP_SOURCE_DIR}/CPP/Common/DynLimBuf.cpp
     src/archive/operations/EnumDirItems.cpp src/archive/operations/EnumDirItems.h
     src/archive/operations/SortUtils.cpp

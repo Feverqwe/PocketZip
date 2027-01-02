@@ -268,13 +268,9 @@ void ExtractArchives(const UStringVector &arcPaths, const UString &outFolder, bo
     MY_TRY_FINISH_VOID
 }
 
-void TestArchives(const UStringVector &arcPaths, bool hashMode) {
+void TestArchives(const UStringVector &arcPaths) {
     MY_TRY_BEGIN
     UString params('t');
-    if (hashMode) {
-        params += kArchiveTypeSwitch;
-        params += "hash";
-    }
     ExtractGroupCommand(arcPaths, params);
     MY_TRY_FINISH_VOID
 }

@@ -179,8 +179,8 @@ void QtShellArchiveServices::ExtractArchives(const UStringVector &paths, const U
     _result = _routes.Extract ? _routes.Extract(paths, folder, showDialog, elimDup, zone)
                               : ::ExtractArchives(paths, folder, showDialog, elimDup, zone, *this);
 }
-void QtShellArchiveServices::TestArchives(const UStringVector &paths, bool hashMode) {
-    _result = _routes.Test ? _routes.Test(paths, hashMode) : ::TestArchives(paths, hashMode, *this);
+void QtShellArchiveServices::TestArchives(const UStringVector &paths) {
+    _result = _routes.Test ? _routes.Test(paths) : ::TestArchives(paths, *this);
 }
 HRESULT QtShellArchiveServices::CompressFiles(const UString &folder, const UString &name,
                                            const UString &type, bool addExtension,

@@ -262,11 +262,6 @@ static bool DoNeedExtract(const UString &name, CStringFinder &finder) {
     return !FindExt(kExtractExcludeExtensions, name, finder);
 }
 
-bool CZipContextMenu::IsArchiveCandidate(const UString &name) {
-    CStringFinder finder;
-    return DoNeedExtract(name, finder);
-}
-
 static HRESULT RETURN_WIN32_LastError_AS_HRESULT() { return E_FAIL; }
 
 /*

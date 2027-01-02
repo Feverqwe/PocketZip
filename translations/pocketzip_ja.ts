@@ -49,125 +49,6 @@
         </message>
     </context>
     <context>
-        <name>BenchmarkReport</name>
-        <message>
-            <source>Decompressing</source>
-            <translation>展開</translation>
-        </message>
-        <message>
-            <source>Method</source>
-            <translation>圧縮方式</translation>
-        </message>
-        <message>
-            <source> (Cmplx)</source>
-            <translation>（複雑度）</translation>
-        </message>
-        <message>
-            <source> MB</source>
-            <translation> MB</translation>
-        </message>
-        <message>
-            <source> c : </source>
-            <translation> c : </translation>
-        </message>
-        <message>
-            <source> c/g</source>
-            <translation> c/g</translation>
-        </message>
-        <message>
-            <source>1T CPU Freq (MHz):</source>
-            <translation>1 スレッド時の CPU 周波数 (MHz):</translation>
-        </message>
-        <message>
-            <source>Avg:</source>
-            <translation>平均:</translation>
-        </message>
-        <message>
-            <source>Avr:</source>
-            <translation>平均:</translation>
-        </message>
-        <message>
-            <source>Benchmark threads:   </source>
-            <translation>ベンチマークスレッド：   </translation>
-        </message>
-        <message>
-            <source>CPU hardware threads:</source>
-            <translation>CPUハードウェアスレッド：</translation>
-        </message>
-        <message>
-            <source>Compiler: </source>
-            <translation>コンパイラー: </translation>
-        </message>
-        <message>
-            <source>Compressing</source>
-            <translation>圧縮中</translation>
-        </message>
-        <message>
-            <source>Dict</source>
-            <translation>辞書</translation>
-        </message>
-        <message>
-            <source>Dictionary reduced to: </source>
-            <translation>辞書サイズを縮小: </translation>
-        </message>
-        <message>
-            <source>Effec</source>
-            <translation>効率</translation>
-        </message>
-        <message>
-            <source>Processor groups: %1 : </source>
-            <translation>プロセッサグループ: %1 : </translation>
-        </message>
-        <message>
-            <source>RAM </source>
-            <translation>RAM </translation>
-        </message>
-        <message>
-            <source>Rating</source>
-            <translation>評価</translation>
-        </message>
-        <message>
-            <source>Size</source>
-            <translation>サイズ</translation>
-        </message>
-        <message>
-            <source>Speed</source>
-            <translation>速度</translation>
-        </message>
-        <message>
-            <source>T CPU Freq (MHz):</source>
-            <translation>複数スレッド時の CPU 周波数 (MHz):</translation>
-        </message>
-        <message>
-            <source>THRD</source>
-            <translation>THRD</translation>
-        </message>
-        <message>
-            <source>Tot:</source>
-            <translation>合計:</translation>
-        </message>
-        <message>
-            <source>Usage</source>
-            <translation>CPU %</translation>
-        </message>
-        <message>
-            <source>file size =</source>
-            <translation>ファイルサイズ=</translation>
-        </message>
-        <message>
-            <source>freq=</source>
-            <translation>周波数=</translation>
-        </message>
-        <message>
-            <source>size: </source>
-            <translation>サイズ： </translation>
-        </message>
-        <message>
-            <source>usage:</source>
-            <translation>使用法：</translation>
-        </message>
-    </context>
-    <context>
         <name>CommandMenus</name>
         <message>
             <source>Computer</source>
@@ -1146,10 +1027,6 @@ Check charset encoding and -scs switch.</source>
         <message>
             <source>Scanning error</source>
             <translation>スキャンエラー</translation>
-        </message>
-        <message>
-            <source>Set process affinity mask: </source>
-            <translation>プロセスのアフィニティを設定: </translation>
         </message>
         <message>
             <source>Some FAT directories could not be read completely. Files or names may be missing. Readable files remain accessible.</source>

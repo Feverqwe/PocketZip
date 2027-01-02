@@ -71,7 +71,7 @@ bool CApp::ExecuteCommand(unsigned id) {
         commands.OpenItemOutside();
         break;
     case IDM_FILE_VIEW:
-        commands.EditItem(false);
+        commands.ViewItem();
         break;
     case IDM_RENAME:
         commands.Rename();

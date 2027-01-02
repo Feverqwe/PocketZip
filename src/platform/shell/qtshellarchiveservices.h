@@ -18,7 +18,7 @@ class QtShellArchiveServices final : public IQtCompressCallServices, public IQtU
                                                bool, const UStringVector &, bool, bool)>;
     using ModalSink = std::function<HRESULT(
         CCompressDialog &, const CObjectVector<NWildcard::CCensorPath> &, QWidget *)>;
-    using TestSink = std::function<HRESULT(const UStringVector &, bool)>;
+    using TestSink = std::function<HRESULT(const UStringVector &)>;
     using ExtractSink =
         std::function<HRESULT(const UStringVector &, const UString &, bool, bool, UInt32)>;
     using OutputSink = QtGUIOutputSink;
@@ -69,7 +69,7 @@ class QtShellArchiveServices final : public IQtCompressCallServices, public IQtU
     void Open(const UString &path) override;
     void ExtractArchives(const UStringVector &paths, const UString &folder, bool showDialog,
                          bool elimDup, UInt32 writeZone) override;
-    void TestArchives(const UStringVector &paths, bool hashMode) override;
+    void TestArchives(const UStringVector &paths) override;
     HRESULT CompressFiles(const UString &folder, const UString &name, const UString &type,
                        bool addExtension, const UStringVector &paths, bool showDialog,
                        bool waitFinish) override;

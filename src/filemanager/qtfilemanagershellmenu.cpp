@@ -32,10 +32,10 @@ QtFileManagerShellMenu::QtFileManagerShellMenu(MainWindow &window, QMenu &menu,
                                                              parent);
                },
            .Test =
-               [this](const UStringVector &paths, bool hashMode) {
+               [this](const UStringVector &paths) {
                    if (_window.canLaunchGuiFilesystemOperation())
-                       return _window.launchGuiArchiveTest(paths, hashMode);
-                   return ::TestArchives(paths, hashMode, _services);
+                       return _window.launchGuiArchiveTest(paths);
+                   return ::TestArchives(paths, _services);
                },
            .Extract =
                [this](const UStringVector &paths, const UString &folder, bool showDialog,
@@ -47,13 +47,7 @@ QtFileManagerShellMenu::QtFileManagerShellMenu(MainWindow &window, QMenu &menu,
                                             _services);
                }},
           MainWindow::toolbarSettingsPath()),
-      _dispatch(std::move(dispatch)) {
-    static const bool initialized = [] {
-        Q_INIT_RESOURCE(upstream_shell_icons);
-        return true;
-    }();
-    (void)initialized;
-}
+      _dispatch(std::move(dispatch)) {}
 
 QtFileManagerShellMenu::~QtFileManagerShellMenu() = default;
 

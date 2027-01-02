@@ -49,125 +49,6 @@
         </message>
     </context>
     <context>
-        <name>BenchmarkReport</name>
-        <message>
-            <source>Decompressing</source>
-            <translation>解压缩</translation>
-        </message>
-        <message>
-            <source>Method</source>
-            <translation>算法</translation>
-        </message>
-        <message>
-            <source> (Cmplx)</source>
-            <translation>（复杂度）</translation>
-        </message>
-        <message>
-            <source> MB</source>
-            <translation> MB</translation>
-        </message>
-        <message>
-            <source> c : </source>
-            <translation> c : </translation>
-        </message>
-        <message>
-            <source> c/g</source>
-            <translation> c/g</translation>
-        </message>
-        <message>
-            <source>1T CPU Freq (MHz):</source>
-            <translation>单线程 CPU 频率（MHz）：</translation>
-        </message>
-        <message>
-            <source>Avg:</source>
-            <translation>平均</translation>
-        </message>
-        <message>
-            <source>Avr:</source>
-            <translation>平均</translation>
-        </message>
-        <message>
-            <source>Benchmark threads:   </source>
-            <translation>基准线程：   </translation>
-        </message>
-        <message>
-            <source>CPU hardware threads:</source>
-            <translation>CPU硬件线程：</translation>
-        </message>
-        <message>
-            <source>Compiler: </source>
-            <translation>编译器：</translation>
-        </message>
-        <message>
-            <source>Compressing</source>
-            <translation>正在压缩</translation>
-        </message>
-        <message>
-            <source>Dict</source>
-            <translation>字典</translation>
-        </message>
-        <message>
-            <source>Dictionary reduced to: </source>
-            <translation>字典已缩小到：</translation>
-        </message>
-        <message>
-            <source>Effec</source>
-            <translation>效率</translation>
-        </message>
-        <message>
-            <source>Processor groups: %1 : </source>
-            <translation>处理器组：%1：</translation>
-        </message>
-        <message>
-            <source>RAM </source>
-            <translation>RAM</translation>
-        </message>
-        <message>
-            <source>Rating</source>
-            <translation>评分</translation>
-        </message>
-        <message>
-            <source>Size</source>
-            <translation>大小</translation>
-        </message>
-        <message>
-            <source>Speed</source>
-            <translation>速度</translation>
-        </message>
-        <message>
-            <source>T CPU Freq (MHz):</source>
-            <translation>多线程 CPU 频率（MHz）：</translation>
-        </message>
-        <message>
-            <source>THRD</source>
-            <translation>THRD</translation>
-        </message>
-        <message>
-            <source>Tot:</source>
-            <translation>总计</translation>
-        </message>
-        <message>
-            <source>Usage</source>
-            <translation>CPU %</translation>
-        </message>
-        <message>
-            <source>file size =</source>
-            <translation>文件大小 =</translation>
-        </message>
-        <message>
-            <source>freq=</source>
-            <translation>频率=</translation>
-        </message>
-        <message>
-            <source>size: </source>
-            <translation>尺寸： </translation>
-        </message>
-        <message>
-            <source>usage:</source>
-            <translation>使用：</translation>
-        </message>
-    </context>
-    <context>
         <name>CommandMenus</name>
         <message>
             <source>Computer</source>
@@ -1146,10 +1027,6 @@ Check charset encoding and -scs switch.</source>
         <message>
             <source>Scanning error</source>
             <translation>扫描错误</translation>
-        </message>
-        <message>
-            <source>Set process affinity mask: </source>
-            <translation>设置进程关联掩码：</translation>
         </message>
         <message>
             <source>Some FAT directories could not be read completely. Files or names may be missing. Readable files remain accessible.</source>
