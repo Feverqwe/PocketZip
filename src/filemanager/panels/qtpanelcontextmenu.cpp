@@ -193,30 +193,17 @@ static QAction *CopyCommand(QMenu &menu, const QAction &source) {
     return action;
 }
 
-static void MoveShellRows(QMenu &source, QList<QAction *> &operations, bool writable,
-                          bool archiveFile, QAction *&extractTo) {
+static void CollectShellRows(QMenu &source, QHash<QString, QAction *> &rows) {
     for (auto *action : source.actions()) {
         source.removeAction(action);
         if (action->isSeparator() || !action->isEnabled() || !action->isVisible())
             continue;
-        action->setIcon({});
-        const auto verb = action->property("shellVerb").toString();
-        if (verb == "PocketZip") {
-            MoveShellRows(*action->menu(), operations, writable, archiveFile, extractTo);
-        } else if (verb == "PocketZipExtractTo" && writable && archiveFile) {
-            extractTo = action;
-        } else if (verb.startsWith("PocketZipCompress") && writable && !archiveFile) {
-            if (verb == "PocketZipCompress")
-                action->setText(QCoreApplication::translate("CommandMenus", "Add to archive…"));
-            operations.append(action);
-        } else if (archiveFile && (verb == "PocketZipExtract" || verb == "PocketZipTest" ||
-                                   (writable && verb == "PocketZipExtractHere"))) {
-            if (verb == "PocketZipExtract")
-                action->setText(QCoreApplication::translate("CommandMenus", "Extract…"));
-            if (verb == "PocketZipTest")
-                action->setText(QCoreApplication::translate("CommandMenus", "Test archive"));
-            operations.append(action);
+        if (auto *child = action->menu()) {
+            CollectShellRows(*child, rows);
+            continue;
         }
+        action->setIcon({});
+        rows.insert(action->property("shellVerb").toString(), action);
     }
 }
 
@@ -292,9 +279,10 @@ void QtPanelContextMenu::Populate(unsigned owner) {
     // Native TrackPopupMenu owns separate rows and returns only a command ID.
     // Use availability for this panel independently of the program menu.
     QMenu &root = state.popup;
-    auto *more = new QMenu(&root);
-    more->setObjectName("moreCommandsMenu");
-    QtBindLocalText(more->menuAction(), "CommandMenus", QT_TRANSLATE_NOOP("CommandMenus", "More"));
+    auto *archiveMenu = new QMenu(&root);
+    archiveMenu->setObjectName("archiveCommandsMenu");
+    QtBindLocalText(archiveMenu->menuAction(), "QtWindowWorkspace",
+                    QT_TRANSLATE_NOOP("QtWindowWorkspace", "Archive"));
     QAction *system = nullptr;
     QMenu shellRows;
     for (auto *action : root.actions()) {
@@ -305,9 +293,10 @@ void QtPanelContextMenu::Populate(unsigned owner) {
             shellRows.addAction(action);
     }
     const bool writable = filesystem && availability.value(IDM_CREATE_FOLDER);
-    QList<QAction *> archiveRows;
-    QAction *extractTo = nullptr;
-    MoveShellRows(shellRows, archiveRows, writable, archiveCandidates, extractTo);
+    QHash<QString, QAction *> shellCommands;
+    CollectShellRows(shellRows, shellCommands);
+    auto *extractTo = writable && archiveCandidates ? shellCommands.value("PocketZipExtractTo")
+                                                     : nullptr;
 
     QList<QAction *> details;
     QAction *open = nullptr;
@@ -336,7 +325,7 @@ void QtPanelContextMenu::Populate(unsigned owner) {
             break;
         case IDM_OPEN_INSIDE:
             if (indices.Size() == 1 && !archiveCandidates && !panel.IsItem_Folder(indices[0]))
-                details.append(CopyCommand(*more, *source));
+                details.append(CopyCommand(*archiveMenu, *source));
             break;
         case IDM_RENAME:
             if (indices.Size() == 1)
@@ -374,54 +363,46 @@ void QtPanelContextMenu::Populate(unsigned owner) {
             break;
         }
     }
-    if (folderSize && onItem) {
-        if (const auto *source = window.findChild<QAction *>("calculateDirectorySizeAction"))
-            details.append(CopyCommand(*more, *source));
+
+    // Keep application commands available even if their Explorer entries are disabled.
+    const auto archiveCommand = [&](const QString &verb, QAction *fallback,
+                                    const QString &caption) -> QAction * {
+        auto *action = shellCommands.value(verb);
+        if (!action) {
+            if (!availability.value(fallback->property("nativeCommandID").toUInt()))
+                return nullptr;
+            action = CopyCommand(*archiveMenu, *fallback);
+        }
+        action->setText(caption);
+        return action;
+    };
+    if (writable && items && !archiveCandidates) {
+        for (const auto *verb : {"PocketZipCompressToZip", "PocketZipCompressTo7z"})
+            if (auto *quick = shellCommands.value(verb))
+                archiveMenu->addAction(quick);
+        if (auto *add = archiveCommand("PocketZipCompress", window.toolbarAdd_,
+                                       QCoreApplication::translate("CommandMenus", "Add to archive…")))
+            archiveMenu->addAction(add);
     }
-
-    const auto appendArchive = [&](QAction *source, const QString &caption = {}) {
-        if (!source || !availability.value(source->property("nativeCommandID").toUInt()))
-            return;
-        auto *action = CopyCommand(*more, *source);
-        if (!caption.isEmpty())
-            action->setText(caption);
-        archiveRows.append(action);
-    };
-    const auto shellArchiveRows = archiveRows;
-    const auto hasShellVerb = [&shellArchiveRows](QLatin1String verb) {
-        return std::any_of(
-            shellArchiveRows.cbegin(), shellArchiveRows.cend(),
-            [verb](QAction *row) { return row->property("shellVerb").toString() == verb; });
-    };
-    if (writable && items && !archiveCandidates && !hasShellVerb(QLatin1String("PocketZipCompress")))
-        appendArchive(window.toolbarAdd_,
-                      QCoreApplication::translate("CommandMenus", "Add to archive…"));
-    // The application actions remain available for archive candidates even
-    // when the corresponding Explorer verbs were disabled in settings.
-    if (items && (archive || archiveCandidates) && !hasShellVerb(QLatin1String("PocketZipExtract")))
-        appendArchive(window.extract_, QCoreApplication::translate("CommandMenus", "Extract…"));
-    if ((archive || archiveCandidates) && !hasShellVerb(QLatin1String("PocketZipTest")))
-        appendArchive(window.test_, QCoreApplication::translate("CommandMenus", "Test archive"));
-    if (archive)
-        appendArchive(window.findChild<QAction *>("mountReadOnlyAction"));
-
-    const auto priority = [](QAction *row) {
-        const auto verb = row->property("shellVerb").toString();
-        if (verb == "PocketZipCompressToZip" || verb == "PocketZipCompressTo7z" ||
-            verb == "PocketZipExtract")
-            return 0;
-        if (verb == "PocketZipCompress" || verb == "PocketZipExtractHere")
-            return 1;
-        if (verb == "PocketZipTest")
-            return 2;
-        return 3;
-    };
-    std::stable_sort(archiveRows.begin(), archiveRows.end(), [&](QAction *left, QAction *right) {
-        return priority(left) < priority(right);
-    });
-    more->addActions(archiveRows);
-    AppendSection(*more, details);
-    QtClarifyOpenCommands(*more);
+    if (archive || archiveCandidates) {
+        if (items) {
+            if (auto *extract = archiveCommand("PocketZipExtract", window.extract_,
+                                               QCoreApplication::translate("CommandMenus", "Extract…")))
+                archiveMenu->addAction(extract);
+            if (auto *here = shellCommands.value("PocketZipExtractHere"); writable && here)
+                archiveMenu->addAction(here);
+        }
+        if (auto *test = archiveCommand("PocketZipTest", window.test_,
+                                        QCoreApplication::translate("CommandMenus", "Test archive")))
+            AppendSection(*archiveMenu, {test});
+    }
+    if (archive) {
+        auto *mount = window.findChild<QAction *>("mountReadOnlyAction");
+        if (mount && availability.value(mount->property("nativeCommandID").toUInt()))
+            archiveMenu->addAction(CopyCommand(*archiveMenu, *mount));
+    }
+    AppendSection(*archiveMenu, details);
+    QtClarifyOpenCommands(*archiveMenu);
 
     QList<QAction *> transfer = ClipboardRows(root, *window.clipboard_, owner, onItem, pasteFolder);
     if (copyTo) {
@@ -438,12 +419,22 @@ void QtPanelContextMenu::Populate(unsigned owner) {
     QtClarifyOpenCommands(root);
     if (open && availability.value(QtFileManagerCommands::OpenFolderInNewWindow))
         state.popup.EnableAlternateOpen(*open);
-    AppendSection(root, transfer);
-    if (createFolder)
-        root.addAction(createFolder);
+    if (folderSize && onItem) {
+        if (const auto *source = window.findChild<QAction *>("calculateDirectorySizeAction"))
+            root.addAction(CopyCommand(root, *source));
+    }
+    if (onItem) {
+        AppendSection(root, transfer);
+    } else {
+        if (createFolder)
+            root.addAction(createFolder);
+        root.addActions(transfer);
+        if (availability.value(IDM_VIEW_REFRESH))
+            AppendSection(root, {CopyCommand(root, *window.refresh_)});
+    }
     QList<QAction *> groups;
-    if (!more->actions().isEmpty())
-        groups.append(more->menuAction());
+    if (!archiveMenu->actions().isEmpty())
+        groups.append(archiveMenu->menuAction());
     if (system) {
         system->setIcon({});
         groups.append(system);

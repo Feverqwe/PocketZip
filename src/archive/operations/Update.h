@@ -71,9 +71,6 @@ struct CUpdateOptions {
     bool StdInMode;
     bool StdOutMode;
 
-    bool EMailMode;
-    bool EMailRemoveAfter;
-
     bool DeleteAfterCompressing;
     bool SetArcMTime;
     bool RenameMode;
@@ -95,7 +92,6 @@ struct CUpdateOptions {
     CArchivePath ArchivePath;
 
     UString StdInFileName;
-    UString EMailAddress;
     FString WorkingDir;
     // UString AddPathPrefix;
 
@@ -112,8 +108,6 @@ struct CUpdateOptions {
           PreserveATime(false), OpenShareForWrite(false), StopAfterOpenError(false),
 
           StdInMode(false), StdOutMode(false),
-
-          EMailMode(false), EMailRemoveAfter(false),
 
           DeleteAfterCompressing(false), SetArcMTime(false), RenameMode(false),
 

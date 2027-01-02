@@ -23,14 +23,13 @@ QtOperationLauncher *ArchiveBackend::startGuiHash(const QStringList &paths, cons
 
 QtOperationLauncher *ArchiveBackend::startGuiCompress(const QString &archive, const QString &type,
                                                       bool addExtension, const QStringList &paths,
-                                                      bool email, bool showDialog, QString &error) {
+                                                      bool showDialog, QString &error) {
     QtOperationJob job;
     job.Operation = QtOperationJob::Command::Compress;
     job.Paths = paths;
     job.ArchivePath = archive;
     job.ArchiveType = type;
     job.AddExtension = addExtension;
-    job.EMail = email;
     job.ShowDialog = showDialog;
     return QtOperationLauncher::Launch(QtOperationLauncher::GuiProgram(), job, error);
 }

@@ -86,7 +86,7 @@ HRESULT MainWindow::launchGuiHash(const UStringVector &paths, const UString &met
 
 HRESULT MainWindow::launchGuiArchiveCompress(const UString &folder, const UString &name,
                                              const UString &type, bool addExtension,
-                                             const UStringVector &paths, bool email,
+                                             const UStringVector &paths,
                                              bool showDialog) {
     QString error;
     const QStringList sources = ArchivePaths(paths);
@@ -97,7 +97,7 @@ HRESULT MainWindow::launchGuiArchiveCompress(const UString &folder, const UStrin
         }
     auto *operation = backend_->startGuiCompress(
         QFileInfo(QString::fromWCharArray(folder + name)).absoluteFilePath(),
-        QString::fromWCharArray(type), addExtension, sources, email, showDialog, error);
+        QString::fromWCharArray(type), addExtension, sources, showDialog, error);
     if (operation)
         clearStatusMessage();
     return observeGuiArchiveOperation(operation, error);

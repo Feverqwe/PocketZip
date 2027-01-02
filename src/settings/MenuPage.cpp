@@ -27,19 +27,15 @@ struct CContextMenuItem {
     UInt32 Flag;
 };
 static const CContextMenuItem kMenuItems[] = {
+    {QT_TRANSLATE_NOOP("ShellMenu", "Opening and extraction"), 0},
     {QtShellMenuText::Open, kOpen},
-    {QtShellMenuText::Open, kOpenAs},
-    {QtShellMenuText::Extract, kExtract},
+    {QT_TRANSLATE_NOOP("ShellMenu", "Extract to subfolder"), kExtractTo},
     {QtShellMenuText::ExtractHere, kExtractHere},
-    {QtShellMenuText::ExtractTo, kExtractTo},
+    {QtShellMenuText::Extract, kExtract},
     {QtShellMenuText::Test, kTest},
-    {QtShellMenuText::Add, kCompress},
+    {QT_TRANSLATE_NOOP("ShellMenu", "Compression"), 0},
     {nullptr, kCompressTo7z | kCompressToZip},
-    {QtShellMenuText::CompressEmail, kCompressEmail},
-    {QtShellMenuText::CompressToEmail, kCompressTo7zEmail},
-    {QtShellMenuText::CompressToEmail, kCompressToZipEmail},
-    {nullptr, kCRC},
-    {nullptr, kCRC_Cascaded},
+    {QtShellMenuText::Add, kCompress},
 };
 
 bool IsZonePropagationSupported() {
@@ -98,26 +94,9 @@ static QString GetZoneItemText(unsigned val) {
 }
 
 static QString GetMenuItemText(const CContextMenuItem &menuItem) {
-    switch (menuItem.Flag) {
-    case kCompressTo7z | kCompressToZip:
+    if (menuItem.Flag == (kCompressTo7z | kCompressToZip))
         return QCoreApplication::translate("SettingsRedesign", "Compress in default format");
-    case kCRC:
-        return QStringLiteral("CRC SHA >");
-    case kCRC_Cascaded:
-        return QStringLiteral("PocketZip > CRC SHA >");
-    case kOpenAs:
-        return QtShellMenuText::Translate(menuItem.Caption) + " >";
-    case kExtractTo:
-        return QtShellMenuText::Translate(menuItem.Caption)
-            .arg(QtShellMenuText::Translate(QtShellMenuText::Folder));
-    case kCompressTo7zEmail:
-    case kCompressToZipEmail:
-        return QtShellMenuText::Translate(menuItem.Caption)
-            .arg(QtShellMenuText::Translate(QtShellMenuText::Archive) +
-                 (menuItem.Flag == kCompressTo7zEmail ? ".7z" : ".zip"));
-    default:
-        return QtShellMenuText::Translate(menuItem.Caption);
-    }
+    return QtShellMenuText::Translate(menuItem.Caption);
 }
 
 void CMenuPage::ReloadLangItems() {
@@ -193,6 +172,13 @@ void CMenuPage::LoadSettings() {
     for (unsigned i = 0; i < Z7_ARRAY_SIZE(kMenuItems); i++) {
         const CContextMenuItem &menuItem = kMenuItems[i];
         auto *item = new QListWidgetItem(GetMenuItemText(menuItem), _listView);
+        if (!menuItem.Flag) {
+            item->setFlags(Qt::ItemIsEnabled);
+            auto font = item->font();
+            font.setBold(true);
+            item->setFont(font);
+            continue;
+        }
         item->setData(Qt::UserRole, menuItem.Flag);
         item->setCheckState((ci.Flags & menuItem.Flag) != 0 ? Qt::Checked : Qt::Unchecked);
         item->setData(Qt::UserRole + 1, item->checkState());

@@ -33,11 +33,7 @@ static const unsigned kCmfNormal = 0;
 static const unsigned kCmfVerbsOnly = 2;
 static const unsigned kCmfExplore = 4;
 #define Z7_WIN_CMF_EXTENDEDVERBS 0x00000100
-// Email dispatch stays in the typed service; platforms may refuse it explicitly.
-#define EMAIL_SUPPORT 1
 static LPCSTR const kMainVerb = "PocketZip";
-static LPCSTR const kOpenCascadedVerb = "PocketZip.OpenWithType.";
-static LPCSTR const kCheckSumCascadedVerb = "PocketZip.Checksum";
 
 #ifdef _WIN32
 // Original DLL count, shared by the source context and class factory in this
@@ -62,14 +58,13 @@ CZipContextMenu::~CZipContextMenu() { InterlockedDecrement(&g_DllRefCount); }
 #endif
 
 struct CContextMenuCommand {
-    UInt32 flag;
     CZipContextMenu::enum_CommandInternalID CommandInternalID;
     LPCSTR Verb;
     const char *Caption;
 };
 
 #define CMD_REC(cns, verb, caption)                                                                \
-    {NContextMenuFlags::cns, CZipContextMenu::cns, verb, QtShellMenuText::caption}
+    {CZipContextMenu::cns, verb, QtShellMenuText::caption}
 
 static const CContextMenuCommand g_Commands[] = {
     CMD_REC(kOpen, "Open", Open),
@@ -78,29 +73,8 @@ static const CContextMenuCommand g_Commands[] = {
     CMD_REC(kExtractTo, "ExtractTo", ExtractTo),
     CMD_REC(kTest, "Test", Test),
     CMD_REC(kCompress, "Compress", Add),
-    CMD_REC(kCompressEmail, "CompressEmail", CompressEmail),
     CMD_REC(kCompressTo7z, "CompressTo7z", AddTo),
-    CMD_REC(kCompressTo7zEmail, "CompressTo7zEmail", CompressToEmail),
-    CMD_REC(kCompressToZip, "CompressToZip", AddTo),
-    CMD_REC(kCompressToZipEmail, "CompressToZipEmail", CompressToEmail)};
-
-struct CHashCommand {
-    CZipContextMenu::enum_CommandInternalID CommandInternalID;
-    LPCSTR UserName;
-    LPCSTR MethodName;
-};
-
-static const CHashCommand g_HashCommands[] = {
-    {CZipContextMenu::kHash_CRC32, "CRC-32", "CRC32"},
-    {CZipContextMenu::kHash_CRC64, "CRC-64", "CRC64"},
-    {CZipContextMenu::kHash_XXH64, "XXH64", "XXH64"},
-    {CZipContextMenu::kHash_MD5, "MD5", "MD5"},
-    {CZipContextMenu::kHash_SHA1, "SHA-1", "SHA1"},
-    {CZipContextMenu::kHash_SHA256, "SHA-256", "SHA256"},
-    {CZipContextMenu::kHash_SHA384, "SHA-384", "SHA384"},
-    {CZipContextMenu::kHash_SHA512, "SHA-512", "SHA512"},
-    {CZipContextMenu::kHash_SHA3_256, "SHA3-256", "SHA3-256"},
-    {CZipContextMenu::kHash_BLAKE2SP, "BLAKE2sp", "BLAKE2sp"}};
+    CMD_REC(kCompressToZip, "CompressToZip", AddTo)};
 
 static int FindCommand(CZipContextMenu::enum_CommandInternalID &id) {
     for (unsigned i = 0; i < Z7_ARRAY_SIZE(g_Commands); i++)
@@ -109,8 +83,8 @@ static int FindCommand(CZipContextMenu::enum_CommandInternalID &id) {
     return -1;
 }
 
-void CZipContextMenu::FillCommand(enum_CommandInternalID id, UString &mainString,
-                                  CCommandMapItem &cmi) const {
+void CZipContextMenu::AddCommand(enum_CommandInternalID id, UString &mainString,
+                                 CCommandMapItem &cmi) {
     mainString.Empty();
     const int i = FindCommand(id);
     if (i < 0)
@@ -122,11 +96,6 @@ void CZipContextMenu::FillCommand(enum_CommandInternalID id, UString &mainString
     // cmi.HelpString = cmi.Verb;
     mainString = QtShellMenuText::Translate(command.Caption).toStdWString().c_str();
     cmi.UserString = mainString;
-}
-
-void CZipContextMenu::AddCommand(enum_CommandInternalID id, UString &mainString,
-                                 CCommandMapItem &cmi) {
-    FillCommand(id, mainString, cmi);
     _commandMap.Add(cmi);
 }
 
@@ -278,22 +247,6 @@ static const char *const kExtractExcludeExtensions =
     " xml xsd xsl xslt"
     " ";
 
-/*
-static const char * const kNoOpenAsExtensions =
-  " 7z arj bz2 cab chm cpio flv gz lha lzh lzma rar swm tar tbz2 tgz wim xar xz z zip ";
-*/
-
-static const char *const kOpenTypes[] = {"",
-                                         "*",
-                                         "#",
-                                         "#:e"
-                                         // , "#:a"
-                                         ,
-                                         "7z",
-                                         "zip",
-                                         "cab",
-                                         "rar"};
-
 bool FindExt(const char *p, const UString &name, CStringFinder &finder);
 bool FindExt(const char *p, const UString &name, CStringFinder &finder) {
     const int dotPos = name.ReverseFind_Dot();
@@ -312,15 +265,6 @@ static bool DoNeedExtract(const UString &name, CStringFinder &finder) {
 bool CZipContextMenu::IsArchiveCandidate(const UString &name) {
     CStringFinder finder;
     return DoNeedExtract(name, finder);
-}
-
-// we must use diferent Verbs for Popup subMenu.
-void CZipContextMenu::AddMapItem_ForSubMenu(const char *verb) {
-    CCommandMapItem cmi;
-    cmi.CommandInternalID = kCommandNULL;
-    cmi.Verb = verb;
-    // cmi.HelpString = verb;
-    _commandMap.Add(cmi);
 }
 
 static HRESULT RETURN_WIN32_LastError_AS_HRESULT() { return E_FAIL; }
@@ -354,10 +298,8 @@ HRESULT CZipContextMenu::QueryContextMenu(CMenuHandle *hMenu, UINT indexMenu, UI
 
 #define MAKE_HRESULT_SUCCESS_FAC0(code) (HRESULT)(code)
 
-            if (_fileNames.Size() == 0) {
-            return MAKE_HRESULT_SUCCESS_FAC0(0);
-            // return E_INVALIDARG;
-        }
+        if (_fileNames.IsEmpty())
+            return S_OK;
 
         if (commandIDFirst > commandIDLast)
             return E_INVALIDARG;
@@ -402,26 +344,15 @@ HRESULT CZipContextMenu::QueryContextMenu(CMenuHandle *hMenu, UINT indexMenu, UI
                     return RETURN_WIN32_LastError_AS_HRESULT();
             menuDestroyer.Attach(popupMenu);
 
-            /* 9.31: we commented the following code. Probably we don't need.
-            Check more systems. Maybe it was for old Windows? */
-            /*
-            AddMapItem_ForSubMenu();
-            currentCommandID++;
-            */
             subIndex = 0;
         } else {
             popupMenu.Attach(hMenu);
-            CMenuItem mi;
-            mi.fType = kSeparator;
-            mi.fMask = kType;
-            if (hMenu)
-                popupMenu.InsertItem(subIndex++, true, mi);
         }
 
         const UInt32 quickCompressionFlags =
             NContextMenuFlags::kCompressToZip | NContextMenuFlags::kCompressTo7z;
         const bool quickCompression = (ci.Flags & quickCompressionFlags) != 0;
-        const bool quickPocketZip = NCompression::ReadDefaultFormat(_settingsPath) == "7z";
+        const bool quick7z = NCompression::ReadDefaultFormat(_settingsPath) == "7z";
         const UInt32 contextMenuFlags = ci.Flags;
 
         NFind::CFileInfo fi0;
@@ -468,75 +399,16 @@ HRESULT CZipContextMenu::QueryContextMenu(CMenuHandle *hMenu, UINT indexMenu, UI
             fileNames = &fileNames_Reduced;
         }
 
-        /*
-        if (_fileNames.Size() == k_Explorer_NumReducedItems) // for debug
-        {
-          for (int i = 0; i < 10; i++)
-          {
+        if (_fileNames.Size() == 1 && (contextMenuFlags & NContextMenuFlags::kOpen) &&
+            !fi0.IsDir() && DoNeedExtract(fs2us(fi0.Name), finder) &&
+            currentCommandID < commandIDLast) {
             CCommandMapItem cmi;
-            AddCommand(kCompressToZipEmail, mainString, cmi);
+            AddCommand(kOpen, mainString, cmi);
             MyInsertMenu(popupMenu, subIndex++, currentCommandID++, mainString, bitmap);
-          }
-        }
-        */
-
-        if (_fileNames.Size() == 1 && currentCommandID + 14 <= commandIDLast) {
-            if (!fi0.IsDir() && DoNeedExtract(fs2us(fi0.Name), finder)) {
-                // Open
-                const bool thereIsMainOpenItem =
-                    ((contextMenuFlags & NContextMenuFlags::kOpen) != 0);
-                if (thereIsMainOpenItem) {
-                    CCommandMapItem cmi;
-                    AddCommand(kOpen, mainString, cmi);
-                    MyInsertMenu(popupMenu, subIndex++, currentCommandID++, mainString, bitmap);
-                }
-                if ((contextMenuFlags & NContextMenuFlags::kOpenAs) != 0
-                    // && (!thereIsMainOpenItem || !FindExt(kNoOpenAsExtensions, fi0.Name))
-                    && hMenu // we want to reduce number of menu items below 16
-                ) {
-                    CMenu subMenu;
-                    if (!hMenu || subMenu.CreatePopup()) {
-                        CMenuDestroyer subMenuDestroyer;
-                        subMenuDestroyer.Attach(subMenu);
-                        const UString title(QtShellMenuText::Translate(QtShellMenuText::Open)
-                                                .toStdWString()
-                                                .c_str());
-                        MyAddSubMenu(_commandMap, kOpenCascadedVerb, popupMenu, subIndex++,
-                                     currentCommandID++, title, subMenu, bitmap);
-                        subMenuDestroyer.Disable();
-                        _commandMap.Back().CtxCommandType = CtxCommandType_OpenRoot;
-
-                        UINT subIndex2 = 0;
-                        for (unsigned i = (thereIsMainOpenItem ? 1 : 0);
-                             i < Z7_ARRAY_SIZE(kOpenTypes); i++) {
-                            CCommandMapItem cmi;
-                            if (i == 0)
-                                FillCommand(kOpen, mainString, cmi);
-                            else {
-                                mainString = kOpenTypes[i];
-                                cmi.CommandInternalID = kOpen;
-                                cmi.Verb = kMainVerb;
-                                cmi.Verb += ".Open.";
-                                cmi.Verb += mainString;
-                                // cmi.HelpString = cmi.Verb;
-                                cmi.ArcType = mainString;
-                                cmi.CtxCommandType = CtxCommandType_OpenChild;
-                            }
-                            _commandMap.Add(cmi);
-                            Set_UserString_in_LastCommand(mainString);
-                            MyInsertMenu(subMenu, subIndex2++, currentCommandID++, mainString,
-                                         bitmap);
-                        }
-
-                        subMenu.Detach();
-                    }
-                }
-            }
         }
 
-        ODS("### 150")
-
-        if (_fileNames.Size() > 0 && currentCommandID + 10 <= commandIDLast) {
+        // Reserve IDs for extraction, testing, compression and the optional parent.
+        if (commandIDLast - currentCommandID >= 5u + unsigned(ci.Cascaded.Val)) {
             ODS("### needExtract list START")
             const bool needExtendedVerbs = ((flags & Z7_WIN_CMF_EXTENDEDVERBS) != 0);
             // || _isMenuForFM;
@@ -575,12 +447,15 @@ HRESULT CZipContextMenu::QueryContextMenu(CMenuHandle *hMenu, UINT indexMenu, UI
                     UString specFolder = GetSubFolderNameForExtract(fs2us(fi0.Name));
                     specFolder.Add_PathSepar();
 
-                    if ((contextMenuFlags & NContextMenuFlags::kExtract) != 0) {
-                        // Extract
+                    if ((contextMenuFlags & NContextMenuFlags::kExtractTo) != 0) {
+                        // Extract To
                         CCommandMapItem cmi;
+                        UString s;
                         cmi.Folder = baseFolder + specFolder;
-                        AddCommand(kExtract, mainString, cmi);
-                        MyInsertMenu(popupMenu, subIndex++, currentCommandID++, mainString, bitmap);
+                        AddCommand(kExtractTo, s, cmi);
+                        MyFormatNew_ReducedName(s, specFolder);
+                        Set_UserString_in_LastCommand(s);
+                        MyInsertMenu(popupMenu, subIndex++, currentCommandID++, s, bitmap);
                     }
 
                     if ((contextMenuFlags & NContextMenuFlags::kExtractHere) != 0) {
@@ -591,15 +466,12 @@ HRESULT CZipContextMenu::QueryContextMenu(CMenuHandle *hMenu, UINT indexMenu, UI
                         MyInsertMenu(popupMenu, subIndex++, currentCommandID++, mainString, bitmap);
                     }
 
-                    if ((contextMenuFlags & NContextMenuFlags::kExtractTo) != 0) {
-                        // Extract To
+                    if ((contextMenuFlags & NContextMenuFlags::kExtract) != 0) {
+                        // Extract
                         CCommandMapItem cmi;
-                        UString s;
                         cmi.Folder = baseFolder + specFolder;
-                        AddCommand(kExtractTo, s, cmi);
-                        MyFormatNew_ReducedName(s, specFolder);
-                        Set_UserString_in_LastCommand(s);
-                        MyInsertMenu(popupMenu, subIndex++, currentCommandID++, s, bitmap);
+                        AddCommand(kExtract, mainString, cmi);
+                        MyInsertMenu(popupMenu, subIndex++, currentCommandID++, mainString, bitmap);
                     }
                 }
 
@@ -636,98 +508,30 @@ HRESULT CZipContextMenu::QueryContextMenu(CMenuHandle *hMenu, UINT indexMenu, UI
                 arcName_Show += "_";
             }
 
-            UString arcName_7z = arcName;
-            arcName_7z += ".7z";
-            UString arcName_7z_Show = arcName_Show;
-            arcName_7z_Show += ".7z";
-            UString arcName_zip = arcName;
-            arcName_zip += ".zip";
-            UString arcName_zip_Show = arcName_Show;
-            arcName_zip_Show += ".zip";
-
-            // Compress
-            if ((contextMenuFlags & NContextMenuFlags::kCompress) != 0) {
+            const UString destination = _dropMode ? _dropPath : fs2us(folderPrefix);
+            if (quickCompression) {
+                const char *suffix = quick7z ? ".7z" : ".zip";
                 CCommandMapItem cmi;
-                if (_dropMode)
-                    cmi.Folder = _dropPath;
-                else
-                    cmi.Folder = fs2us(folderPrefix);
+                cmi.ArcName = arcName;
+                cmi.ArcName += suffix;
+                if (!cmi.ArcName.IsEqualTo_NoCase(fs2us(fi0.Name))) {
+                    cmi.Folder = destination;
+                    cmi.ArcType = quick7z ? "7z" : "zip";
+                    AddCommand(quick7z ? kCompressTo7z : kCompressToZip, mainString, cmi);
+                    arcName_Show += suffix;
+                    MyFormatNew_ReducedName(mainString, arcName_Show);
+                    Set_UserString_in_LastCommand(mainString);
+                    MyInsertMenu(popupMenu, subIndex++, currentCommandID++, mainString, bitmap);
+                }
+            }
+
+            if (contextMenuFlags & NContextMenuFlags::kCompress) {
+                CCommandMapItem cmi;
+                cmi.Folder = destination;
                 cmi.ArcName = arcName;
                 AddCommand(kCompress, mainString, cmi);
                 MyInsertMenu(popupMenu, subIndex++, currentCommandID++, mainString, bitmap);
             }
-
-#ifdef EMAIL_SUPPORT
-            // CompressEmail
-            if ((contextMenuFlags & NContextMenuFlags::kCompressEmail) != 0 && !_dropMode) {
-                CCommandMapItem cmi;
-                cmi.ArcName = arcName;
-                AddCommand(kCompressEmail, mainString, cmi);
-                MyInsertMenu(popupMenu, subIndex++, currentCommandID++, mainString, bitmap);
-            }
-#endif
-
-            // CompressTo7z
-            if (quickCompression && quickPocketZip &&
-                !arcName_7z.IsEqualTo_NoCase(fs2us(fi0.Name))) {
-                CCommandMapItem cmi;
-                UString s;
-                if (_dropMode)
-                    cmi.Folder = _dropPath;
-                else
-                    cmi.Folder = fs2us(folderPrefix);
-                cmi.ArcName = arcName_7z;
-                cmi.ArcType = "7z";
-                AddCommand(kCompressTo7z, s, cmi);
-                MyFormatNew_ReducedName(s, arcName_7z_Show);
-                Set_UserString_in_LastCommand(s);
-                MyInsertMenu(popupMenu, subIndex++, currentCommandID++, s, bitmap);
-            }
-
-#ifdef EMAIL_SUPPORT
-            // CompressTo7zEmail
-            if ((contextMenuFlags & NContextMenuFlags::kCompressTo7zEmail) != 0 && !_dropMode) {
-                CCommandMapItem cmi;
-                UString s;
-                cmi.ArcName = arcName_7z;
-                cmi.ArcType = "7z";
-                AddCommand(kCompressTo7zEmail, s, cmi);
-                MyFormatNew_ReducedName(s, arcName_7z_Show);
-                Set_UserString_in_LastCommand(s);
-                MyInsertMenu(popupMenu, subIndex++, currentCommandID++, s, bitmap);
-            }
-#endif
-
-            // CompressToZip
-            if (quickCompression && !quickPocketZip &&
-                !arcName_zip.IsEqualTo_NoCase(fs2us(fi0.Name))) {
-                CCommandMapItem cmi;
-                UString s;
-                if (_dropMode)
-                    cmi.Folder = _dropPath;
-                else
-                    cmi.Folder = fs2us(folderPrefix);
-                cmi.ArcName = arcName_zip;
-                cmi.ArcType = "zip";
-                AddCommand(kCompressToZip, s, cmi);
-                MyFormatNew_ReducedName(s, arcName_zip_Show);
-                Set_UserString_in_LastCommand(s);
-                MyInsertMenu(popupMenu, subIndex++, currentCommandID++, s, bitmap);
-            }
-
-#ifdef EMAIL_SUPPORT
-            // CompressToZipEmail
-            if ((contextMenuFlags & NContextMenuFlags::kCompressToZipEmail) != 0 && !_dropMode) {
-                CCommandMapItem cmi;
-                UString s;
-                cmi.ArcName = arcName_zip;
-                cmi.ArcType = "zip";
-                AddCommand(kCompressToZipEmail, s, cmi);
-                MyFormatNew_ReducedName(s, arcName_zip_Show);
-                Set_UserString_in_LastCommand(s);
-                MyInsertMenu(popupMenu, subIndex++, currentCommandID++, s, bitmap);
-            }
-#endif
         }
 
         ODS("### 300")
@@ -736,6 +540,8 @@ HRESULT CZipContextMenu::QueryContextMenu(CMenuHandle *hMenu, UINT indexMenu, UI
         // PRB: Duplicate Menu Items In the File Menu For a Shell Context Menu Extension
         // ID: Q214477
 
+        if (_commandMap.IsEmpty())
+            return S_OK;
         if (ci.Cascaded.Val) {
             CMenu menu;
             menu.Attach(hMenu);
@@ -744,83 +550,13 @@ HRESULT CZipContextMenu::QueryContextMenu(CMenuHandle *hMenu, UINT indexMenu, UI
                          popupMenu, // popupMenu.Detach(),
                          bitmap);
             menuDestroyer.Disable();
-        } else {
-            // popupMenu.Detach();
-            indexMenu = subIndex;
+        } else if (hMenu) {
+            CMenuItem separator;
+            separator.fType = kSeparator;
+            separator.fMask = kType;
+            popupMenu.InsertItem(indexMenu, true, separator);
         }
-
-        ODS("### 350")
-
-        const bool needCrc = ((contextMenuFlags &
-                               (NContextMenuFlags::kCRC | NContextMenuFlags::kCRC_Cascaded)) != 0);
-
-        if (
-            // !_isMenuForFM && // 21.04: we don't hide CRC SHA menu in 7-Zip FM
-            needCrc && currentCommandID + 1 < commandIDLast) {
-            CMenu subMenu;
-            CMenuDestroyer menuDestroyer_CRC;
-
-            UINT subIndex_CRC = 0;
-
-            if (!hMenu || subMenu.CreatePopup()) {
-                menuDestroyer_CRC.Attach(subMenu);
-                const bool insertHashMenuTo7zipMenu =
-                    (ci.Cascaded.Val && (contextMenuFlags & NContextMenuFlags::kCRC_Cascaded) != 0);
-
-                CMenu menu;
-                {
-                    unsigned indexInParent;
-                    if (insertHashMenuTo7zipMenu) {
-                        indexInParent = subIndex;
-                        menu.Attach(popupMenu);
-                    } else {
-                        indexInParent = indexMenu;
-                        menu.Attach(hMenu);
-                        // menuDestroyer_CRC.Disable();
-                    }
-                    MyAddSubMenu(_commandMap, kCheckSumCascadedVerb, menu, indexInParent++,
-                                 currentCommandID++, (UString) "CRC SHA", subMenu,
-                                 /* insertHashMenuTo7zipMenu ? NULL : */ bitmap);
-                    menuDestroyer_CRC.Disable();
-                    _commandMap.Back().CtxCommandType = CtxCommandType_CrcRoot;
-                    if (!insertHashMenuTo7zipMenu)
-                        indexMenu = indexInParent;
-                }
-
-                ODS("### HashCommands")
-
-                for (unsigned i = 0; i < Z7_ARRAY_SIZE(g_HashCommands); i++) {
-                    if (currentCommandID >= commandIDLast)
-                        break;
-                    const CHashCommand &hc = g_HashCommands[i];
-                    CCommandMapItem cmi;
-                    cmi.CommandInternalID = hc.CommandInternalID;
-                    cmi.Verb = kCheckSumCascadedVerb;
-                    cmi.Verb.Add_Dot();
-                    UString s;
-                    s += hc.UserName;
-
-                    cmi.Verb += "Calc";
-                    cmi.Verb.Add_Dot();
-                    cmi.Verb += hc.MethodName;
-
-                    // cmi.HelpString = cmi.Verb;
-                    cmi.UserString = s;
-                    cmi.CtxCommandType = CtxCommandType_CrcChild;
-                    _commandMap.Add(cmi);
-                    MyInsertMenu(subMenu, subIndex_CRC++, currentCommandID++, s, bitmap);
-                    ODS("### 380")
-                }
-
-                subMenu.Detach();
-            }
-        }
-
         popupMenu.Detach();
-        /*
-        if (!ci.Cascaded.Val)
-          indexMenu = subIndex;
-        */
         const unsigned numCommands = currentCommandID - commandIDFirst;
         ODS("+ QueryContextMenu() END")
         ODS_SPRF_s(sprintf(s, "Commands=%u currentCommandID - commandIDFirst = %u",
@@ -899,7 +635,7 @@ HRESULT CZipContextMenu::InvokeCommandCommon(const CCommandMapItem &cmi) {
     try {
         switch (cmdID) {
         case kOpen: {
-            _services->Open(_fileNames[0], cmi.ArcType);
+            _services->Open(_fileNames[0]);
             break;
         }
         case kExtract:
@@ -923,11 +659,8 @@ HRESULT CZipContextMenu::InvokeCommandCommon(const CCommandMapItem &cmi) {
             break;
         }
         case kCompress:
-        case kCompressEmail:
         case kCompressTo7z:
-        case kCompressTo7zEmail:
-        case kCompressToZip:
-        case kCompressToZipEmail: {
+        case kCompressToZip: {
             UString arcName = cmi.ArcName;
             if (_fileNames_WereReduced) {
                 UString arcName_base;
@@ -936,40 +669,18 @@ HRESULT CZipContextMenu::InvokeCommandCommon(const CCommandMapItem &cmi) {
                                             NULL,  // fi0
                                             arcName_base);
                 const char *postfix = NULL;
-                if (cmdID == kCompressTo7z || cmdID == kCompressTo7zEmail)
+                if (cmdID == kCompressTo7z)
                     postfix = ".7z";
-                else if (cmdID == kCompressToZip || cmdID == kCompressToZipEmail)
+                else if (cmdID == kCompressToZip)
                     postfix = ".zip";
                 if (postfix)
                     arcName += postfix;
             }
 
-            const bool email = cmdID == kCompressEmail || cmdID == kCompressTo7zEmail ||
-                               cmdID == kCompressToZipEmail;
-            const bool showDialog = cmdID == kCompress || cmdID == kCompressEmail;
+            const bool showDialog = cmdID == kCompress;
             const bool addExtension = showDialog;
             return _services->CompressFiles(cmi.Folder, arcName, cmi.ArcType, addExtension,
-                                            _fileNames, email, showDialog, false);
-        }
-
-        case kHash_CRC32:
-        case kHash_CRC64:
-        case kHash_XXH64:
-        case kHash_MD5:
-        case kHash_SHA1:
-        case kHash_SHA256:
-        case kHash_SHA384:
-        case kHash_SHA512:
-        case kHash_SHA3_256:
-        case kHash_BLAKE2SP: {
-            for (unsigned i = 0; i < Z7_ARRAY_SIZE(g_HashCommands); i++) {
-                const CHashCommand &hc = g_HashCommands[i];
-                if (hc.CommandInternalID == cmdID) {
-                    _services->CalcChecksum(_fileNames, UString(hc.MethodName));
-                    break;
-                }
-            }
-            break;
+                                            _fileNames, showDialog, false);
         }
         case kCommandNULL:
             break;
@@ -1199,7 +910,6 @@ class CCoTaskWSTR {
       return *this;
     }
 
-
     void Empty()
     {
       ::CoTaskMemFree(m_str);
@@ -1247,59 +957,22 @@ void CZipExplorerCommand::LoadItems(IShellItemArray *psiItemArray) {
                                          CMF_NORMAL);
 
     if (FAILED(res))
-        return /* res */;
+        return;
 
-    CZipExplorerCommand *crcHandler = NULL;
-    CZipExplorerCommand *openHandler = NULL;
-
-    bool useCascadedCrc = true;  // false;
-    bool useCascadedOpen = true; // false;
-
-    for (unsigned i = 0; i < _commandMap.Size(); i++) {
-        const CCommandMapItem &cmi = _commandMap[i];
-
-        if (cmi.IsPopup)
-            if (!cmi.IsSubMenu())
-                continue;
-
-        // if (cmi.IsSubMenu()) continue // for debug
-
-        CZipContextMenu *shellExt = new CZipContextMenu();
-        shellExt->IsRoot = false;
-
-        if (cmi.CtxCommandType == CtxCommandType_CrcRoot && !useCascadedCrc)
-            shellExt->IsSeparator = true;
-
-        {
-            CZipExplorerCommand *handler = this;
-            if (cmi.CtxCommandType == CtxCommandType_CrcChild && crcHandler)
-                handler = crcHandler;
-            else if (cmi.CtxCommandType == CtxCommandType_OpenChild && openHandler)
-                handler = openHandler;
-            handler->SubCommands.AddNew() = shellExt;
-        }
-
-        shellExt->_commandMap_Cur.Add(cmi);
-
-        ODS_U(cmi.UserString)
-
-        if (cmi.CtxCommandType == CtxCommandType_CrcRoot && useCascadedCrc)
-            crcHandler = shellExt;
-        if (cmi.CtxCommandType == CtxCommandType_OpenRoot && useCascadedOpen) {
-            // ODS("cmi.CtxCommandType == CtxCommandType_OpenRoot");
-            openHandler = shellExt;
-        }
+    for (unsigned i = 0; i < _commandMap.Size(); ++i) {
+        const auto &item = _commandMap[i];
+        if (item.IsPopup)
+            continue;
+        auto *child = new CZipContextMenu();
+        child->IsRoot = false;
+        SubCommands.AddNew() = child;
+        child->_commandMap_Cur.Add(item);
     }
 }
 
 Z7_COMWF_B CZipExplorerCommand::GetTitle(IShellItemArray *psiItemArray, LPWSTR *ppszName) {
     ODS("- GetTitle()")
     // COM_TRY_BEGIN
-    if (IsSeparator) {
-        *ppszName = NULL;
-        return S_FALSE;
-    }
-
     UString name;
     if (IsRoot) {
         LoadItems(psiItemArray);
@@ -1375,25 +1048,8 @@ Z7_COMWF_B CZipExplorerCommand::Invoke(IShellItemArray *psiItemArray, IBindCtx *
 }
 
 Z7_COMWF_B CZipExplorerCommand::GetFlags(EXPCMDFLAGS *pFlags) {
-    ODS("- GetFlags()")
-    // COM_TRY_BEGIN
-    EXPCMDFLAGS f = ECF_DEFAULT;
-    if (IsSeparator)
-        f = ECF_ISSEPARATOR;
-    else if (IsRoot)
-        f = ECF_HASSUBCOMMANDS;
-    else {
-        if (!_commandMap_Cur.IsEmpty()) {
-            // const CCommandMapItem &cmi = ;
-            if (_commandMap_Cur[0].IsSubMenu()) {
-                // ODS("ECF_HASSUBCOMMANDS")
-                f = ECF_HASSUBCOMMANDS;
-            }
-        }
-    }
-    *pFlags = f;
+    *pFlags = IsRoot ? ECF_HASSUBCOMMANDS : ECF_DEFAULT;
     return S_OK;
-    // COM_TRY_END
 }
 
 Z7_COMWF_B CZipExplorerCommand::EnumSubCommands(IEnumExplorerCommand **ppEnum) {
@@ -1401,16 +1057,8 @@ Z7_COMWF_B CZipExplorerCommand::EnumSubCommands(IEnumExplorerCommand **ppEnum) {
     // COM_TRY_BEGIN
     *ppEnum = NULL;
 
-    if (!_commandMap_Cur.IsEmpty() && _commandMap_Cur[0].IsSubMenu()) {
-    } else {
-        if (!IsRoot)
-            return E_NOTIMPL;
-        if (SubCommands.IsEmpty()) {
-            return E_NOTIMPL;
-        }
-    }
-
-    // shellExt->
+    if (!IsRoot || SubCommands.IsEmpty())
+        return E_NOTIMPL;
     return QueryInterface(IID_IEnumExplorerCommand, (void **)ppEnum);
 
     // return S_OK;

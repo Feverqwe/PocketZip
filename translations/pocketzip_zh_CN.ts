@@ -210,10 +210,6 @@
             <translation>解压…</translation>
         </message>
         <message>
-            <source>More</source>
-            <translation>更多</translation>
-        </message>
-        <message>
             <source>Open as</source>
             <translation>打开为</translation>
         </message>
@@ -1132,10 +1128,6 @@ Check charset encoding and -scs switch.</source>
             <translation>打开警告：</translation>
         </message>
         <message>
-            <source>PocketZip cannot find MAPISendMail function</source>
-            <translation>PocketZip 找不到 MAPISendMail 函数</translation>
-        </message>
-        <message>
             <source>PocketZip cannot find the code that works with archives.</source>
             <translation>PocketZip 找不到压缩包处理模块。</translation>
         </message>
@@ -1584,10 +1576,6 @@ Check charset encoding and -scs switch.</source>
             <translation>找不到存档</translation>
         </message>
         <message>
-            <source>cannot load Mapi32.dll</source>
-            <translation>无法加载 Mapi32.dll</translation>
-        </message>
-        <message>
             <source>cannot load file as datafile library</source>
             <translation>无法将文件加载为数据文件库</translation>
         </message>
@@ -1610,10 +1598,6 @@ Check charset encoding and -scs switch.</source>
         <message>
             <source>not implemented</source>
             <translation>未实施</translation>
-        </message>
-        <message>
-            <source>stdout mode and email mode cannot be combined</source>
-            <translation>stdout 模式和电子邮件模式不能同时使用。</translation>
         </message>
         <message>
             <source>the module is not compatible with program</source>
@@ -2209,10 +2193,9 @@ Check charset encoding and -scs switch.</source>
     </context>
     <context>
         <name>ShellMenu</name>
-        <message>
-            <source>&lt;Folder&gt;</source>
-            <translation>&lt;文件夹&gt;</translation>
-        </message>
+        <message><source>Opening and extraction</source><translation>打开和解压</translation></message>
+        <message><source>Extract to subfolder</source><translation>解压到子文件夹</translation></message>
+        <message><source>Compression</source><translation>压缩</translation></message>
         <message>
             <source>&lt;Archive&gt;</source>
             <translation>&lt;压缩包&gt;</translation>
@@ -2222,36 +2205,28 @@ Check charset encoding and -scs switch.</source>
             <translation>打开压缩包</translation>
         </message>
         <message>
-            <source>Extract files...</source>
-            <translation>解压文件...</translation>
+            <source>Extract…</source>
+            <translation>解压…</translation>
         </message>
         <message>
-            <source>Add to archive...</source>
-            <translation>添加到压缩包...</translation>
+            <source>Add to archive…</source>
+            <translation>添加到压缩包…</translation>
         </message>
         <message>
             <source>Test archive</source>
             <translation>测试压缩包</translation>
         </message>
         <message>
-            <source>Extract Here</source>
-            <translation>解压到当前位置</translation>
+            <source>Extract here</source>
+            <translation>解压到此处</translation>
         </message>
         <message>
             <source>Extract to %1</source>
             <translation>解压到 %1</translation>
         </message>
         <message>
-            <source>Add to %1</source>
-            <translation>添加到 %1</translation>
-        </message>
-        <message>
-            <source>Compress and email...</source>
-            <translation>压缩并发送邮件...</translation>
-        </message>
-        <message>
-            <source>Compress to %1 and email</source>
-            <translation>压缩 %1 并发送邮件</translation>
+            <source>Compress to %1</source>
+            <translation>压缩到 %1</translation>
         </message>
     </context>
     <context>

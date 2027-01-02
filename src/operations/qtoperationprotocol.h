@@ -46,7 +46,6 @@ struct QtOperationJob {
     QString ArchivePath;
     QString ArchiveType;
     bool AddExtension = true;
-    bool EMail = false;
     bool HashMode = false;
     QString HashMethod;
     QString HashBasePrefix;

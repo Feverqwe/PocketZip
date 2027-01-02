@@ -1,5 +1,5 @@
 // Adapted from 7-Zip CPP/7zip/UI/Common/CompressCall2.cpp.
-// Baseline 0766b733fe3e06dd2a7f9a3cfbf2108ac73abd17, Archive grouping and checksum
+// Baseline 0766b733fe3e06dd2a7f9a3cfbf2108ac73abd17, Archive grouping
 // entries. Igor Pavlov, LGPL-2.1-or-later; see third_party/7zip/License.txt.
 #include "Common/MyException.h"
 #include "archive/operations/EnumDirItems.h"
@@ -8,12 +8,6 @@
 #include "operations/CompressCall.h"
 #include "ui/diagnostics/qtdiagnostictext.h"
 
-// Original in-process archive grouping and checksum workflows. The catalog,
-// GUI/open transport and error presentation are injected instead of globals.
-static void ThrowException_if_Error(HRESULT res) {
-    if (res != S_OK)
-        throw CSystemException(res);
-}
 #define MY_TRY_BEGIN                                                                               \
     HRESULT result;                                                                                \
     try {
@@ -33,14 +27,14 @@ static void ThrowException_if_Error(HRESULT res) {
         services.ErrorMessageHRESULT(result);
 HRESULT IQtCompressCallServices::CompressSelection(const UString &folder, const UString &name,
                                                    const UString &type, bool addExtension,
-                                                   const UStringVector &paths, bool email,
+                                                   const UStringVector &paths,
                                                    bool showDialog, bool waitFinish) {
-    return ::CompressFiles(folder, name, type, addExtension, paths, email, showDialog, waitFinish,
+    return ::CompressFiles(folder, name, type, addExtension, paths, showDialog, waitFinish,
                            *this);
 }
 
 HRESULT CompressFiles(const UString &arcPathPrefix, const UString &arcName, const UString &arcType,
-                      bool addExtension, const UStringVector &names, bool email, bool showDialog,
+                      bool addExtension, const UStringVector &names, bool showDialog,
                       bool /* waitFinish */, IQtCompressCallServices &services) {
     MY_TRY_BEGIN
 
@@ -51,7 +45,6 @@ HRESULT CompressFiles(const UString &arcPathPrefix, const UString &arcName, cons
     callback.Init();
 
     CUpdateOptions uo;
-    uo.EMailMode = email;
     uo.SetActionCommand_Add();
 
     uo.ArcNameMode = (addExtension ? k_ArcNameMode_Add : k_ArcNameMode_Exact);
@@ -174,31 +167,4 @@ HRESULT TestArchives(const UStringVector &arcPaths, bool hashMode,
     return ExtractGroupCommand(arcPaths,
                                true, // showDialog
                                eo, services, hashMode ? "hash" : NULL);
-}
-
-HRESULT CalcChecksum(const UStringVector &paths, const UString &methodName,
-                     IQtCompressCallServices &services) {
-    MY_TRY_BEGIN
-
-    CExternalCodecs _externalCodecs;
-    ThrowException_if_Error(services.LoadHashProviders(_externalCodecs));
-
-    NWildcard::CCensor censor;
-    FOR_VECTOR(i, paths) { censor.AddPreItem_NoWildcard(paths[i]); }
-
-    censor.AddPathsToCensor(NWildcard::k_RelatPath);
-    bool messageWasDisplayed = false;
-
-    CHashOptions options;
-    options.Methods.Add(methodName);
-
-    result = services.HashCalcGUI(&_externalCodecs, censor, options, messageWasDisplayed);
-    if (result != S_OK) {
-        if (result != E_ABORT && messageWasDisplayed)
-            return E_FAIL;
-        throw CSystemException(result);
-    }
-
-    MY_TRY_FINISH
-    return result;
 }

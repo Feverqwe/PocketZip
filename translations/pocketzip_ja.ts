@@ -210,10 +210,6 @@
             <translation>展開…</translation>
         </message>
         <message>
-            <source>More</source>
-            <translation>その他</translation>
-        </message>
-        <message>
             <source>Open as</source>
             <translation>形式を指定して開く</translation>
         </message>
@@ -1132,10 +1128,6 @@ Check charset encoding and -scs switch.</source>
             <translation>開くときの警告:</translation>
         </message>
         <message>
-            <source>PocketZip cannot find MAPISendMail function</source>
-            <translation>PocketZip が MAPISendMail 関数を見つけられません</translation>
-        </message>
-        <message>
             <source>PocketZip cannot find the code that works with archives.</source>
             <translation>PocketZip がアーカイブ処理モジュールを見つけられません。</translation>
         </message>
@@ -1584,10 +1576,6 @@ Check charset encoding and -scs switch.</source>
             <translation>アーカイブが見つかりません</translation>
         </message>
         <message>
-            <source>cannot load Mapi32.dll</source>
-            <translation>Mapi32.dllをロードできません。</translation>
-        </message>
-        <message>
             <source>cannot load file as datafile library</source>
             <translation>ファイルをデータファイルライブラリとしてロードできません。</translation>
         </message>
@@ -1610,10 +1598,6 @@ Check charset encoding and -scs switch.</source>
         <message>
             <source>not implemented</source>
             <translation>実装されていない</translation>
-        </message>
-        <message>
-            <source>stdout mode and email mode cannot be combined</source>
-            <translation>stdout モードとメールモードは同時に使用できません。</translation>
         </message>
         <message>
             <source>the module is not compatible with program</source>
@@ -2209,10 +2193,9 @@ Check charset encoding and -scs switch.</source>
     </context>
     <context>
         <name>ShellMenu</name>
-        <message>
-            <source>&lt;Folder&gt;</source>
-            <translation>&lt;フォルダー&gt;</translation>
-        </message>
+        <message><source>Opening and extraction</source><translation>開く・展開</translation></message>
+        <message><source>Extract to subfolder</source><translation>サブフォルダーに展開</translation></message>
+        <message><source>Compression</source><translation>圧縮</translation></message>
         <message>
             <source>&lt;Archive&gt;</source>
             <translation>&lt;アーカイブ&gt;</translation>
@@ -2222,19 +2205,19 @@ Check charset encoding and -scs switch.</source>
             <translation>開く</translation>
         </message>
         <message>
-            <source>Extract files...</source>
-            <translation>展開...</translation>
+            <source>Extract…</source>
+            <translation>展開…</translation>
         </message>
         <message>
-            <source>Add to archive...</source>
-            <translation>圧縮...</translation>
+            <source>Add to archive…</source>
+            <translation>アーカイブに追加…</translation>
         </message>
         <message>
             <source>Test archive</source>
-            <translation>アーカイブをテスト</translation>
+            <translation>アーカイブを検査</translation>
         </message>
         <message>
-            <source>Extract Here</source>
+            <source>Extract here</source>
             <translation>ここに展開</translation>
         </message>
         <message>
@@ -2242,16 +2225,8 @@ Check charset encoding and -scs switch.</source>
             <translation>%1 に展開</translation>
         </message>
         <message>
-            <source>Add to %1</source>
+            <source>Compress to %1</source>
             <translation>%1 に圧縮</translation>
-        </message>
-        <message>
-            <source>Compress and email...</source>
-            <translation>圧縮してメール送信...</translation>
-        </message>
-        <message>
-            <source>Compress to %1 and email</source>
-            <translation>%1 に圧縮してメール送信</translation>
         </message>
     </context>
     <context>

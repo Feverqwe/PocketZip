@@ -172,9 +172,9 @@ void MainWindow::createDialog() {
     QtShellArchiveServices::CompressSink independent;
     if (canLaunchGuiFilesystemOperation())
         independent = [this](const UString &folder, const UString &name, const UString &type,
-                             bool addExtension, const UStringVector &paths, bool email,
+                             bool addExtension, const UStringVector &paths,
                              bool showDialog, bool /* waitFinish */) {
-            return launchGuiArchiveCompress(folder, name, type, addExtension, paths, email,
+            return launchGuiArchiveCompress(folder, name, type, addExtension, paths,
                                             showDialog);
         };
     QtShellArchiveServices services(

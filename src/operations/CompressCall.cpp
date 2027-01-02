@@ -62,11 +62,9 @@ static constexpr char kOperationProgram[] = "pocketzip-gui.exe";
 #define ISWITCH_NO_WILDCARD_POSTFIX
 
 #define kShowDialogSwitch " -ad"
-#define kEmailSwitch " -seml."
 #define kArchiveTypeSwitch " -t"
 #define kIncludeSwitch " -i" ISWITCH_NO_WILDCARD_POSTFIX
 #define kArcIncludeSwitches " -an -ai" ISWITCH_NO_WILDCARD_POSTFIX
-#define kHashIncludeSwitches kIncludeSwitch
 #define kStopSwitchParsing " --"
 
 // The original shell DLL uses a null message owner. In-app callers retain
@@ -193,7 +191,7 @@ static HRESULT CreateMap(const UStringVector &names, CFileMapping &fileMapping,
 }
 
 HRESULT CompressFiles(const UString &arcPathPrefix, const UString &arcName, const UString &arcType,
-                      bool addExtension, const UStringVector &names, bool email, bool showDialog,
+                      bool addExtension, const UStringVector &names, bool showDialog,
                       bool waitFinish) {
     MY_TRY_BEGIN
     UString params('a');
@@ -207,9 +205,6 @@ HRESULT CompressFiles(const UString &arcPathPrefix, const UString &arcName, cons
         params += kArchiveTypeSwitch;
         params += arcType;
     }
-
-    if (email)
-        params += kEmailSwitch;
 
     if (showDialog)
         params += kShowDialogSwitch;
@@ -241,9 +236,9 @@ HRESULT CompressFiles(const UString &arcPathPrefix, const UString &arcName, cons
     MY_TRY_FINISH
 }
 
-static void ExtractGroupCommand(const UStringVector &arcPaths, UString &params, bool isHash) {
+static void ExtractGroupCommand(const UStringVector &arcPaths, UString &params) {
     AddLagePagesSwitch(params);
-    params += (isHash ? kHashIncludeSwitches : kArcIncludeSwitches);
+    params += kArcIncludeSwitches;
     CFileMapping fileMapping;
     NSynchronization::CManualResetEvent event;
     HRESULT result = CreateMap(arcPaths, fileMapping, event, params);
@@ -269,7 +264,7 @@ void ExtractArchives(const UStringVector &arcPaths, const UString &outFolder, bo
     }
     if (showDialog)
         params += kShowDialogSwitch;
-    ExtractGroupCommand(arcPaths, params, false);
+    ExtractGroupCommand(arcPaths, params);
     MY_TRY_FINISH_VOID
 }
 
@@ -280,18 +275,7 @@ void TestArchives(const UStringVector &arcPaths, bool hashMode) {
         params += kArchiveTypeSwitch;
         params += "hash";
     }
-    ExtractGroupCommand(arcPaths, params, false);
-    MY_TRY_FINISH_VOID
-}
-
-void CalcChecksum(const UStringVector &paths, const UString &methodName) {
-    MY_TRY_BEGIN
-    UString params('h');
-    if (!methodName.IsEmpty()) {
-        params += " -scrc";
-        params += methodName;
-    }
-    ExtractGroupCommand(paths, params, true);
+    ExtractGroupCommand(arcPaths, params);
     MY_TRY_FINISH_VOID
 }
 

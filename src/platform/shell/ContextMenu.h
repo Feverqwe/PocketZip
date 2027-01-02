@@ -11,13 +11,6 @@
 #include "7zip/UI/Explorer/MyExplorerCommand.h"
 #include "7zip/UI/FileManager/MyCom2.h"
 #endif
-enum enum_CtxCommandType {
-    CtxCommandType_Normal,
-    CtxCommandType_OpenRoot,
-    CtxCommandType_OpenChild,
-    CtxCommandType_CrcRoot,
-    CtxCommandType_CrcChild
-};
 class CZipContextMenu
 #ifdef _WIN32
     final : public IContextMenu,
@@ -39,21 +32,8 @@ class CZipContextMenu
         kExtractTo,
         kTest,
         kCompress,
-        kCompressEmail,
         kCompressTo7z,
-        kCompressTo7zEmail,
-        kCompressToZip,
-        kCompressToZipEmail,
-        kHash_CRC32,
-        kHash_CRC64,
-        kHash_XXH64,
-        kHash_MD5,
-        kHash_SHA1,
-        kHash_SHA256,
-        kHash_SHA384,
-        kHash_SHA512,
-        kHash_SHA3_256,
-        kHash_BLAKE2SP
+        kCompressToZip
     };
 
     struct CCommandMapItem {
@@ -64,15 +44,7 @@ class CZipContextMenu
         UString Folder;
         UString ArcName;
         UString ArcType;
-        bool IsPopup;
-        enum_CtxCommandType CtxCommandType;
-
-        CCommandMapItem() : IsPopup(false), CtxCommandType(CtxCommandType_Normal) {}
-
-        bool IsSubMenu() const {
-            return CtxCommandType == CtxCommandType_CrcRoot ||
-                   CtxCommandType == CtxCommandType_OpenRoot;
-        }
+        bool IsPopup = false;
     };
 
     UStringVector _fileNames;
@@ -93,15 +65,12 @@ class CZipContextMenu
     std::shared_ptr<void> _nativeBitmap;
     std::unique_ptr<IQtContextMenuServices> _ownedServices;
     CObjectVector<CCommandMapItem> _commandMap_Cur;
-    bool IsSeparator = false;
     bool IsRoot = true;
     CObjectVector<CMyComPtr<IExplorerCommand>> SubCommands;
     unsigned CurrentSubCommand = 0;
 #endif
     void Set_UserString_in_LastCommand(const UString &s) { _commandMap.Back().UserString = s; }
-    void FillCommand(enum_CommandInternalID id, UString &mainString, CCommandMapItem &cmi) const;
     void AddCommand(enum_CommandInternalID id, UString &mainString, CCommandMapItem &cmi);
-    void AddMapItem_ForSubMenu(const char *verb);
 
   public:
     CZipContextMenu(const QString &settingsPath, IQtContextMenuServices *services);

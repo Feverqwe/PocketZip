@@ -295,7 +295,7 @@ class MainWindow : public QMainWindow {
                           const UString &basePrefix = UString(), bool enterToDirs = true);
     HRESULT launchGuiArchiveCompress(const UString &folder, const UString &name,
                                      const UString &type, bool addExtension,
-                                     const UStringVector &paths, bool email, bool showDialog);
+                                     const UStringVector &paths, bool showDialog);
     HRESULT launchGuiArchiveExtract(const UStringVector &paths, const UString &folder,
                                     bool showDialog, bool elimDup, UInt32 writeZone);
     HRESULT observeGuiArchiveOperation(QtOperationLauncher *operation, const QString &error);

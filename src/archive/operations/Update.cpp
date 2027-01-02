@@ -20,7 +20,6 @@
 #include "Windows/PropVariantConv.h"
 #include "Windows/TimeUtils.h"
 #include "fileops/native/FileDir.h"
-#include "platform/loader/DLL.h"
 
 #include "7zip/Common/FileStreams.h"
 #include "7zip/Common/LimitedStreams.h"
@@ -158,10 +157,6 @@ using namespace NCOM;
 using namespace NFile;
 using namespace NDir;
 using namespace NName;
-
-#ifdef _WIN32
-static CFSTR const kTempFolderPrefix = FTEXT("7zE");
-#endif
 
 void CUpdateErrorInfo::SetFromLastError(const char *message) {
     SystemError = ::GetLastError();
@@ -890,75 +885,11 @@ static HRESULT EnumerateInArchiveItems(
     return S_OK;
 }
 
-#if defined(_WIN32) && !defined(UNDER_CE)
-
-#if defined(__MINGW32__) || defined(__MINGW64__)
-#include <mapi.h>
-#else
-#include <MAPI.h>
-#endif
-
-extern "C" {
-
-#ifdef MAPI_FORCE_UNICODE
-
-#define Z7_WIN_LPMAPISENDMAILW LPMAPISENDMAILW
-#define Z7_WIN_MapiFileDescW MapiFileDescW
-#define Z7_WIN_MapiMessageW MapiMessageW
-#define Z7_WIN_MapiRecipDescW MapiRecipDescW
-
-#else
-
-typedef struct {
-    ULONG ulReserved;
-    ULONG ulRecipClass;
-    PWSTR lpszName;
-    PWSTR lpszAddress;
-    ULONG ulEIDSize;
-    PVOID lpEntryID;
-} Z7_WIN_MapiRecipDescW, *Z7_WIN_lpMapiRecipDescW;
-
-typedef struct {
-    ULONG ulReserved;
-    ULONG flFlags;
-    ULONG nPosition;
-    PWSTR lpszPathName;
-    PWSTR lpszFileName;
-    PVOID lpFileType;
-} Z7_WIN_MapiFileDescW, *Z7_WIN_lpMapiFileDescW;
-
-typedef struct {
-    ULONG ulReserved;
-    PWSTR lpszSubject;
-    PWSTR lpszNoteText;
-    PWSTR lpszMessageType;
-    PWSTR lpszDateReceived;
-    PWSTR lpszConversationID;
-    FLAGS flFlags;
-    Z7_WIN_lpMapiRecipDescW lpOriginator;
-    ULONG nRecipCount;
-    Z7_WIN_lpMapiRecipDescW lpRecips;
-    ULONG nFileCount;
-    Z7_WIN_lpMapiFileDescW lpFiles;
-} Z7_WIN_MapiMessageW, *Z7_WIN_lpMapiMessageW;
-
-typedef ULONG(FAR PASCAL Z7_WIN_MAPISENDMAILW)(LHANDLE lhSession, ULONG_PTR ulUIParam,
-                                               Z7_WIN_lpMapiMessageW lpMessage, FLAGS flFlags,
-                                               ULONG ulReserved);
-typedef Z7_WIN_MAPISENDMAILW FAR *Z7_WIN_LPMAPISENDMAILW;
-
-#endif // MAPI_FORCE_UNICODE
-}
-#endif // _WIN32
-
 HRESULT UpdateArchive(CCodecs *codecs, const CObjectVector<COpenType> &types,
                       const UString &cmdArcPath2, NWildcard::CCensor &censor,
                       CUpdateOptions &options, CUpdateErrorInfo &errorInfo,
                       IOpenCallbackUI *openCallback, IUpdateCallbackUI2 *callback,
                       bool needSetPath) {
-    if (options.StdOutMode && options.EMailMode)
-        return E_FAIL;
-
     if (types.Size() > 1)
         return E_NOTIMPL;
 
@@ -979,9 +910,6 @@ HRESULT UpdateArchive(CCodecs *codecs, const CObjectVector<COpenType> &types,
     ConvertToLongNames(censor);
 #endif
     censor.ExtendExclude();
-
-    if (options.VolumesSizes.Size() > 0 && options.EMailMode)
-        return E_NOTIMPL;
 
     CArchiveLink arcLink;
 
@@ -1234,19 +1162,6 @@ HRESULT UpdateArchive(CCodecs *codecs, const CObjectVector<COpenType> &types,
         }
     }
 
-    FString tempDirPrefix;
-    bool usesTempDir = false;
-
-#ifdef _WIN32
-    CTempDir tempDirectory;
-    if (options.EMailMode && options.EMailRemoveAfter) {
-        tempDirectory.Create(kTempFolderPrefix);
-        tempDirPrefix = tempDirectory.GetPath();
-        NormalizeDirPathPrefix(tempDirPrefix);
-        usesTempDir = true;
-    }
-#endif
-
     CTempFiles tempFiles;
 
     bool createTempFile = false;
@@ -1256,7 +1171,7 @@ HRESULT UpdateArchive(CCodecs *codecs, const CObjectVector<COpenType> &types,
         ap = options.ArchivePath;
         // New single-file archives use the source temporary-file writer too:
         // publish only its completed output, preserving a racing destination.
-        if (!usesTempDir && options.VolumesSizes.Size() == 0) {
+        if (options.VolumesSizes.Size() == 0) {
             createTempFile = true;
             ap.Temp = true;
             if (!options.WorkingDir.IsEmpty())
@@ -1291,12 +1206,6 @@ HRESULT UpdateArchive(CCodecs *codecs, const CObjectVector<COpenType> &types,
 
     for (ci = 0; ci < options.Commands.Size(); ci++) {
         CArchivePath &ap = options.Commands[ci].ArchivePath;
-        if (usesTempDir) {
-            // Check it
-            ap.Prefix = fs2us(tempDirPrefix);
-            // ap.Temp = true;
-            // ap.TempPrefix = tempDirPrefix;
-        }
         if (!options.StdOutMode && (ci > 0 || !createTempFile)) {
             const FString path = us2fs(ap.GetFinalPath());
             if (NFind::DoesFileOrDirExist(path)) {
@@ -1446,145 +1355,6 @@ HRESULT UpdateArchive(CCodecs *codecs, const CObjectVector<COpenType> &types,
             throw;
         }
     }
-
-#if defined(_WIN32) && !defined(UNDER_CE)
-
-    Z7_DIAGNOSTIC_IGNORE_CAST_FUNCTION
-
-    if (options.EMailMode) {
-        NDLL::CLibrary mapiLib;
-        if (!mapiLib.Load(FTEXT("Mapi32.dll"))) {
-            errorInfo.SetFromLastError(
-                QT_TRANSLATE_NOOP("PocketZipDiagnostics", "cannot load Mapi32.dll"));
-            return errorInfo.Get_HRESULT_Error();
-        }
-
-        FStringVector fullPaths;
-        unsigned i;
-
-        for (i = 0; i < options.Commands.Size(); i++) {
-            CArchivePath &ap = options.Commands[i].ArchivePath;
-            const FString finalPath = us2fs(ap.GetFinalPath());
-            FString arcPath2;
-            if (!MyGetFullPathName(finalPath, arcPath2))
-                return errorInfo.SetFromLastError(
-                    QT_TRANSLATE_NOOP("PocketZipDiagnostics", "GetFullPathName error"), finalPath);
-            fullPaths.Add(arcPath2);
-        }
-
-        /*
-        LPMAPISENDDOCUMENTS fnSend = (LPMAPISENDDOCUMENTS)mapiLib.GetProc("MAPISendDocuments");
-        if (fnSend == 0)
-        {
-          errorInfo.SetFromLastError)("7-Zip cannot find MAPISendDocuments function");
-          return errorInfo.Get_HRESULT_Error();
-        }
-        */
-        const Z7_WIN_LPMAPISENDMAILW sendMailW =
-            Z7_GET_PROC_ADDRESS(Z7_WIN_LPMAPISENDMAILW, mapiLib.Get_HMODULE(), "MAPISendMailW");
-        if (sendMailW) {
-
-            CCurrentDirRestorer curDirRestorer;
-
-            UStringVector paths;
-            UStringVector names;
-
-            for (i = 0; i < fullPaths.Size(); i++) {
-                const UString arcPath2 = fs2us(fullPaths[i]);
-                const UString fileName = ExtractFileNameFromPath(arcPath2);
-                paths.Add(arcPath2);
-                names.Add(fileName);
-                // Warning!!! MAPISendDocuments function changes Current directory
-                // fnSend(0, ";", (LPSTR)(LPCSTR)path, (LPSTR)(LPCSTR)name, 0);
-            }
-
-            CRecordVector<Z7_WIN_MapiFileDescW> files;
-            files.ClearAndSetSize(paths.Size());
-
-            for (i = 0; i < paths.Size(); i++) {
-                Z7_WIN_MapiFileDescW &f = files[i];
-                memset(&f, 0, sizeof(f));
-                f.nPosition = 0xFFFFFFFF;
-                f.lpszPathName = paths[i].Ptr_non_const();
-                f.lpszFileName = names[i].Ptr_non_const();
-            }
-
-            {
-                Z7_WIN_MapiMessageW m;
-                memset(&m, 0, sizeof(m));
-                m.nFileCount = files.Size();
-                m.lpFiles = files.NonConstData();
-
-                const UString addr(options.EMailAddress);
-                Z7_WIN_MapiRecipDescW rec;
-                if (!addr.IsEmpty()) {
-                    memset(&rec, 0, sizeof(rec));
-                    rec.ulRecipClass = MAPI_TO;
-                    rec.lpszAddress = addr.Ptr_non_const();
-                    m.nRecipCount = 1;
-                    m.lpRecips = &rec;
-                }
-
-                sendMailW((LHANDLE)0, 0, &m, MAPI_DIALOG, 0);
-            }
-        } else {
-            const LPMAPISENDMAIL sendMail =
-                Z7_GET_PROC_ADDRESS(LPMAPISENDMAIL, mapiLib.Get_HMODULE(), "MAPISendMail");
-            if (!sendMail) {
-                errorInfo.SetFromLastError(QT_TRANSLATE_NOOP(
-                    "PocketZipDiagnostics", "PocketZip cannot find MAPISendMail function"));
-                return errorInfo.Get_HRESULT_Error();
-            }
-
-            CCurrentDirRestorer curDirRestorer;
-
-            AStringVector paths;
-            AStringVector names;
-
-            for (i = 0; i < fullPaths.Size(); i++) {
-                const UString arcPath2 = fs2us(fullPaths[i]);
-                const UString fileName = ExtractFileNameFromPath(arcPath2);
-                paths.Add(GetAnsiString(arcPath2));
-                names.Add(GetAnsiString(fileName));
-                // const AString path (GetAnsiString(arcPath2));
-                // const AString name (GetAnsiString(fileName));
-                // Warning!!! MAPISendDocuments function changes Current directory
-                // fnSend(0, ";", (LPSTR)(LPCSTR)path, (LPSTR)(LPCSTR)name, 0);
-            }
-
-            CRecordVector<MapiFileDesc> files;
-            files.ClearAndSetSize(paths.Size());
-
-            for (i = 0; i < paths.Size(); i++) {
-                MapiFileDesc &f = files[i];
-                memset(&f, 0, sizeof(f));
-                f.nPosition = 0xFFFFFFFF;
-                f.lpszPathName = paths[i].Ptr_non_const();
-                f.lpszFileName = names[i].Ptr_non_const();
-            }
-
-            {
-                MapiMessage m;
-                memset(&m, 0, sizeof(m));
-                m.nFileCount = files.Size();
-                m.lpFiles = files.NonConstData();
-
-                const AString addr(GetAnsiString(options.EMailAddress));
-                MapiRecipDesc rec;
-                if (!addr.IsEmpty()) {
-                    memset(&rec, 0, sizeof(rec));
-                    rec.ulRecipClass = MAPI_TO;
-                    rec.lpszAddress = addr.Ptr_non_const();
-                    m.nRecipCount = 1;
-                    m.lpRecips = &rec;
-                }
-
-                sendMail((LHANDLE)0, 0, &m, MAPI_DIALOG, 0);
-            }
-        }
-    }
-
-#endif
 
     if (options.DeleteAfterCompressing) {
         struct CDeletionCallback Z7_final : public IUpdateDeletionCallback {

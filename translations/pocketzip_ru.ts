@@ -567,7 +567,7 @@
     </context>
     <context>
         <name>CommandMenus</name>
-        <message><source>Preview</source><translation>Посмотреть</translation></message>
+        <message><source>Preview</source><translation>Предпросмотр</translation></message>
         <message><source>Paste into folder</source><translation>Вставить в папку</translation></message>
         <message><source>Copy to other panel</source><translation>Копировать в другую панель</translation></message>
         <message><source>Extract to “%1”</source><translation>Распаковать в «%1»</translation></message>
@@ -621,11 +621,6 @@
             <location filename="../src/filemanager/qtprogramfilemenu.cpp" line="+106" />
             <source>Open as</source>
             <translation>Открыть как</translation>
-        </message>
-        <message>
-            <location line="+19" />
-            <source>More</source>
-            <translation>Ещё</translation>
         </message>
         <message>
             <location line="+4" />
@@ -1951,19 +1946,9 @@ Split the archive into volumes of this size?</source>
             <translation>Размер файла архива превышает 4 ГБ</translation>
         </message>
         <message>
-            <location line="+41" />
-            <source>cannot load Mapi32.dll</source>
-            <translation>Не удалось загрузить Mapi32.dll</translation>
-        </message>
-        <message>
             <location line="+13" />
             <source>GetFullPathName error</source>
             <translation>Ошибка GetFullPathName</translation>
-        </message>
-        <message>
-            <location line="+63" />
-            <source>PocketZip cannot find MAPISendMail function</source>
-            <translation>PocketZip не удалось найти функцию MAPISendMail</translation>
         </message>
         <message>
             <location filename="../src/archive/operations/UpdatePair.cpp" line="+94" />
@@ -2335,11 +2320,6 @@ Check charset encoding and -scs switch.</source>
             <location line="+87" />
             <source>-ai switch is not supported for this command</source>
             <translation>Ключ -ai не поддерживается для этой команды</translation>
-        </message>
-        <message>
-            <location line="+43" />
-            <source>stdout mode and email mode cannot be combined</source>
-            <translation>Нельзя одновременно использовать стандартный вывод и отправку по почте</translation>
         </message>
         <message>
             <location line="+18" />
@@ -4547,10 +4527,9 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
     </context>
     <context>
         <name>ShellMenu</name>
-        <message>
-            <source>&lt;Folder&gt;</source>
-            <translation>&lt;Папка&gt;</translation>
-        </message>
+        <message><source>Opening and extraction</source><translation>Открытие и распаковка</translation></message>
+        <message><source>Extract to subfolder</source><translation>Распаковать в подпапку</translation></message>
+        <message><source>Compression</source><translation>Сжатие</translation></message>
         <message>
             <source>&lt;Archive&gt;</source>
             <translation>&lt;Архив&gt;</translation>
@@ -4560,19 +4539,19 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
             <translation>Открыть архив</translation>
         </message>
         <message>
-            <source>Extract files...</source>
-            <translation>Распаковать</translation>
+            <source>Extract…</source>
+            <translation>Распаковать…</translation>
         </message>
         <message>
-            <source>Add to archive...</source>
-            <translation>Добавить к архиву...</translation>
+            <source>Add to archive…</source>
+            <translation>Добавить в архив…</translation>
         </message>
         <message>
             <source>Test archive</source>
-            <translation>Тестировать</translation>
+            <translation>Проверить архив</translation>
         </message>
         <message>
-            <source>Extract Here</source>
+            <source>Extract here</source>
             <translation>Распаковать здесь</translation>
         </message>
         <message>
@@ -4580,16 +4559,8 @@ Check that your distribution's CIFS support and cifs-utils are installed.</sourc
             <translation>Распаковать в %1</translation>
         </message>
         <message>
-            <source>Add to %1</source>
-            <translation>Добавить к %1</translation>
-        </message>
-        <message>
-            <source>Compress and email...</source>
-            <translation>Сжать и отправить по email...</translation>
-        </message>
-        <message>
-            <source>Compress to %1 and email</source>
-            <translation>Сжать в %1 и отправить по email</translation>
+            <source>Compress to %1</source>
+            <translation>Сжать в %1</translation>
         </message>
     </context>
     <context>

@@ -15,7 +15,7 @@ class QtShellArchiveServices final : public IQtCompressCallServices, public IQtU
   public:
     using ErrorSink = std::function<void(HRESULT, const UString &)>;
     using CompressSink = std::function<HRESULT(const UString &, const UString &, const UString &,
-                                               bool, const UStringVector &, bool, bool, bool)>;
+                                               bool, const UStringVector &, bool, bool)>;
     using ModalSink = std::function<HRESULT(
         CCompressDialog &, const CObjectVector<NWildcard::CCensorPath> &, QWidget *)>;
     using TestSink = std::function<HRESULT(const UStringVector &, bool)>;
@@ -66,17 +66,16 @@ class QtShellArchiveServices final : public IQtCompressCallServices, public IQtU
                           const UString &path, NWildcard::CCensor &censor, CUpdateOptions &options,
                           CUpdateErrorInfo &error, IOpenCallbackUI *openCallback,
                           IUpdateCallbackUI2 *callback, bool needSetPath) override;
-    void Open(const UString &path, const UString &type) override;
+    void Open(const UString &path) override;
     void ExtractArchives(const UStringVector &paths, const UString &folder, bool showDialog,
                          bool elimDup, UInt32 writeZone) override;
     void TestArchives(const UStringVector &paths, bool hashMode) override;
     HRESULT CompressFiles(const UString &folder, const UString &name, const UString &type,
-                       bool addExtension, const UStringVector &paths, bool email, bool showDialog,
+                       bool addExtension, const UStringVector &paths, bool showDialog,
                        bool waitFinish) override;
     HRESULT CompressSelection(const UString &folder, const UString &name, const UString &type,
-                              bool addExtension, const UStringVector &paths, bool email,
+                              bool addExtension, const UStringVector &paths,
                               bool showDialog, bool waitFinish) override;
-    void CalcChecksum(const UStringVector &paths, const UString &method) override;
     void ShowErrorMessage(const UString &message) override;
     void ErrorMessageHRESULT(HRESULT result) override;
 

@@ -10,13 +10,7 @@
 #include <QMenu>
 
 bool QtFileManagerShellMenu::Exposed(const CZipContextMenu::CCommandMapItem &command) {
-    using C = CZipContextMenu;
-    switch (command.CommandInternalID) {
-    case C::kOpen:
-        return false;
-    default:
-        return !command.IsSubMenu() && command.CommandInternalID < C::kHash_CRC32;
-    }
+    return command.CommandInternalID != CZipContextMenu::kOpen;
 }
 
 bool QtFileManagerShellMenu::Available(const CZipContextMenu::CCommandMapItem &command) const {
@@ -29,9 +23,6 @@ bool QtFileManagerShellMenu::Available(const CZipContextMenu::CCommandMapItem &c
         return false;
     using C = CZipContextMenu;
     switch (command.CommandInternalID) {
-#ifdef _WIN32
-    case C::kCompressEmail:
-#endif
     case C::kCompress:
         if (deferred)
             return true;
@@ -41,14 +32,8 @@ bool QtFileManagerShellMenu::Available(const CZipContextMenu::CCommandMapItem &c
                 return true;
         }
         return false;
-#ifdef _WIN32
-    case C::kCompressTo7zEmail:
-#endif
     case C::kCompressTo7z:
         return deferred || catalog->canUpdate("7z");
-#ifdef _WIN32
-    case C::kCompressToZipEmail:
-#endif
     case C::kCompressToZip:
         return deferred || catalog->canUpdate("zip");
     case C::kExtract:

@@ -35,6 +35,22 @@
       {
         "pattern": "^  options\\.SfxMode = parser\\[NKey::kSfx\\]\\.ThereIs;\\r?\\n  if \\(options\\.SfxMode\\)\\r?\\n    options\\.SfxModule = [^\\r\\n]+;\\r?\\n",
         "replacement": ""
+      },
+      {
+        "pattern": "^  kEmail,\\r?\\n",
+        "replacement": ""
+      },
+      {
+        "pattern": "^  \\{ \"seml\", SWFRM_STRING_SINGL\\(0\\) \\},\\r?\\n",
+        "replacement": ""
+      },
+      {
+        "pattern": "^    updateOptions\\.EMailMode = [^\\n]+\\n[\\s\\S]*?^    \\}\\r?\\n",
+        "replacement": ""
+      },
+      {
+        "pattern": "^    if \\(updateOptions\\.StdOutMode && updateOptions\\.EMailMode\\)\\r?\\n      throw CArcCmdLineException\\([^\\n]+\\n",
+        "replacement": ""
       }
     ],
     "CPP/7zip/UI/Console/Main.cpp": [
@@ -61,12 +77,68 @@
       {
         "pattern": "^    if \\(uo\\.SfxMode && uo\\.SfxModule\\.IsEmpty\\(\\)\\)\\r?\\n      uo\\.SfxModule = kDefaultSfxModule;\\r?\\n",
         "replacement": ""
+      },
+      {
+        "pattern": "^    \"  -seml\\[\\.\\] : send archive by email\\\\n\"\\r?\\n",
+        "replacement": ""
       }
     ],
     "CPP/7zip/UI/Console/resource.rc": [
       {
         "pattern": "MY_VERSION_INFO_APP\\(\"7-Zip Console\" , \"7z\"\\)",
         "replacement": "MY_VERSION_INFO_APP(\"PocketZip CLI\", \"pocketzip-cli\")"
+      }
+    ],
+    "CPP/7zip/UI/Common/Update.h": [
+      {
+        "pattern": "^  bool EMailMode;\\r?\\n  bool EMailRemoveAfter;\\r?\\n",
+        "replacement": ""
+      },
+      {
+        "pattern": "^  UString EMailAddress;\\r?\\n",
+        "replacement": ""
+      },
+      {
+        "pattern": "^    EMailMode\\(false\\),\\r?\\n    EMailRemoveAfter\\(false\\),\\r?\\n",
+        "replacement": ""
+      }
+    ],
+    "CPP/7zip/UI/Common/Update.cpp": [
+      {
+        "pattern": "^#ifdef _WIN32\\r?\\nstatic CFSTR const kTempFolderPrefix = [^\\n]+\\n#endif\\r?\\n",
+        "replacement": ""
+      },
+      {
+        "pattern": "^#if defined\\(_WIN32\\) && !defined\\(UNDER_CE\\)\\s+#if defined\\(__MINGW32__\\) \\|\\| defined\\(__MINGW64__\\)\\r?\\n#include <mapi\\.h>[\\s\\S]*?^#endif // MAPI_FORCE_UNICODE\\r?\\n\\}\\r?\\n#endif // _WIN32\\r?\\n",
+        "replacement": ""
+      },
+      {
+        "pattern": "^  if \\(options\\.StdOutMode && options\\.EMailMode\\)\\r?\\n    return E_FAIL;\\r?\\n",
+        "replacement": ""
+      },
+      {
+        "pattern": "^  if \\(options\\.VolumesSizes\\.Size\\(\\) > 0 && \\(options\\.EMailMode[^\\n]+\\n    return E_NOTIMPL;\\r?\\n",
+        "replacement": ""
+      },
+      {
+        "pattern": "^  FString tempDirPrefix;\\r?\\n  bool usesTempDir = false;[\\s\\S]*?^  #endif\\r?\\n",
+        "replacement": ""
+      },
+      {
+        "pattern": "^    // if \\(\\(archive != 0 && !usesTempDir\\)[^\\n]+\\n",
+        "replacement": ""
+      },
+      {
+        "pattern": "!usesTempDir && ",
+        "replacement": ""
+      },
+      {
+        "pattern": "^    if \\(usesTempDir\\)\\r?\\n    \\{[\\s\\S]*?^    \\}\\r?\\n",
+        "replacement": ""
+      },
+      {
+        "pattern": "^  #if defined\\(_WIN32\\) && !defined\\(UNDER_CE\\)\\s+Z7_DIAGNOSTIC_IGNORE_CAST_FUNCTION\\s+if \\(options\\.EMailMode\\)[\\s\\S]*?^  #endif\\s+(?=  if \\(options\\.DeleteAfterCompressing\\))",
+        "replacement": ""
       }
     ]
   },

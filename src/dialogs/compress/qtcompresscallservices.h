@@ -14,7 +14,7 @@ class IQtCompressCallServices : public virtual IQtContextMenuServices {
     virtual HRESULT LoadHashProviders(CExternalCodecs &providers) = 0;
     virtual HRESULT CompressSelection(const UString &folder, const UString &name,
                                       const UString &type, bool addExtension,
-                                      const UStringVector &paths, bool email, bool showDialog,
+                                      const UStringVector &paths, bool showDialog,
                                       bool waitFinish);
     virtual HRESULT ExtractGUI(CCodecs &codecs, const CObjectVector<COpenType> &types,
                                UStringVector &paths, UStringVector &fullPaths,

@@ -159,7 +159,6 @@ enum Enum {
     kRecursed,
 
     kAffinity,
-    kEmail,
     kHash,
     // kHashGenFile,
     kHashDir,
@@ -299,7 +298,6 @@ static const CSwitchForm kSwitchForms[] = {
     {"r", NSwitchType::kChar, false, 0, kRecursedPostCharSet},
 
     {"stm", SWFRM_STRING},
-    {"seml", SWFRM_STRING_SINGL(0)},
     {"scrc", SWFRM_STRING_MULT(0)},
     // { "scrf", SWFRM_STRING_SINGL(1) },
     {"shd", SWFRM_STRING_SINGL(1)},
@@ -1642,25 +1640,11 @@ void CArcCmdLineParser::Parse2(CArcCmdLineOptions &options) {
         updateOptions.StoreOwnerId = options.StoreOwnerId;
         updateOptions.StoreOwnerName = options.StoreOwnerName;
 
-        updateOptions.EMailMode = parser[NKey::kEmail].ThereIs;
-        if (updateOptions.EMailMode) {
-            updateOptions.EMailAddress = parser[NKey::kEmail].PostStrings.Front();
-            if (updateOptions.EMailAddress.Len() > 0)
-                if (updateOptions.EMailAddress[0] == L'.') {
-                    updateOptions.EMailRemoveAfter = true;
-                    updateOptions.EMailAddress.Delete(0);
-                }
-        }
-
         updateOptions.StdOutMode = options.StdOutMode;
         updateOptions.StdInMode = options.StdInMode;
 
         updateOptions.DeleteAfterCompressing = parser[NKey::kDeleteAfterCompressing].ThereIs;
         updateOptions.SetArcMTime = parser[NKey::kSetArcMTime].ThereIs;
-
-        if (updateOptions.StdOutMode && updateOptions.EMailMode)
-            throw CArcCmdLineException(QT_TRANSLATE_NOOP(
-                "PocketZipDiagnostics", "stdout mode and email mode cannot be combined"));
 
         if (updateOptions.StdOutMode) {
             if (options.IsStdOutTerminal)

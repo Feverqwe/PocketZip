@@ -100,7 +100,7 @@ HRESULT QtFileManagerDrag::CompressFiles(CPanel &, const UString &folder, const 
     QString error;
     auto *operation =
         window_.backend_->startGuiCompress(QFileInfo(ToQString(folder + name)).absoluteFilePath(),
-                                           {}, true, inputs, false, true, error);
+                                           {}, true, inputs, true, error);
     const HRESULT launched = window_.observeGuiArchiveOperation(operation, error);
     if (!operation || !waitFinish)
         return launched;

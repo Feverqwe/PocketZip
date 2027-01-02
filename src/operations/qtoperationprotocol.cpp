@@ -74,7 +74,7 @@ std::expected<void, QString> ValidateOperationJob(const QtOperationJob &job) {
 OperationRequest OperationRequestFromJob(const QtOperationJob &job) {
     return OperationRequest(int(job.Operation), job.Paths, job.YesToAll, job.Destination,
                             job.ShowDialog, job.ElimDup, job.WriteZone, job.ArchivePath,
-                            job.ArchiveType, job.AddExtension, job.EMail, job.HashMode,
+                            job.ArchiveType, job.AddExtension, job.HashMode,
                             job.HashMethod, job.HashBasePrefix, job.HashEnterToDirs);
 }
 
@@ -90,7 +90,6 @@ QtOperationJob OperationJobFromRequest(const OperationRequest &request) {
     job.ArchivePath = request.archivePath();
     job.ArchiveType = request.archiveType();
     job.AddExtension = request.addExtension();
-    job.EMail = request.email();
     job.HashMode = request.hashMode();
     job.HashMethod = request.hashMethod();
     job.HashBasePrefix = request.hashBasePrefix();

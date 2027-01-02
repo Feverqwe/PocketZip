@@ -210,10 +210,6 @@
             <translation>Entpacken…</translation>
         </message>
         <message>
-            <source>More</source>
-            <translation>Mehr</translation>
-        </message>
-        <message>
             <source>Open as</source>
             <translation>Öffnen als</translation>
         </message>
@@ -1133,10 +1129,6 @@ Prüfen Sie die Zeichenkodierung und die Option -scs.</translation>
             <translation>WARNUNG beim Öffnen:</translation>
         </message>
         <message>
-            <source>PocketZip cannot find MAPISendMail function</source>
-            <translation>PocketZip findet die Funktion MAPISendMail nicht</translation>
-        </message>
-        <message>
             <source>PocketZip cannot find the code that works with archives.</source>
             <translation>PocketZip findet das Modul zur Archivverarbeitung nicht.</translation>
         </message>
@@ -1585,10 +1577,6 @@ Prüfen Sie die Zeichenkodierung und die Option -scs.</translation>
             <translation>Archiv nicht finden</translation>
         </message>
         <message>
-            <source>cannot load Mapi32.dll</source>
-            <translation>Mapi32.dll kann nicht geladen werden.</translation>
-        </message>
-        <message>
             <source>cannot load file as datafile library</source>
             <translation>Datei kann nicht als Dateialibrary geladen werden</translation>
         </message>
@@ -1611,10 +1599,6 @@ Prüfen Sie die Zeichenkodierung und die Option -scs.</translation>
         <message>
             <source>not implemented</source>
             <translation>nicht implementiert</translation>
-        </message>
-        <message>
-            <source>stdout mode and email mode cannot be combined</source>
-            <translation>Standard- und E-Mail-Ausgabe können nicht kombiniert werden.</translation>
         </message>
         <message>
             <source>the module is not compatible with program</source>
@@ -2211,10 +2195,9 @@ Prüfen Sie die Zeichenkodierung und die Option -scs.</translation>
     </context>
     <context>
         <name>ShellMenu</name>
-        <message>
-            <source>&lt;Folder&gt;</source>
-            <translation>&lt;Verzeichnis&gt;</translation>
-        </message>
+        <message><source>Opening and extraction</source><translation>Öffnen und Entpacken</translation></message>
+        <message><source>Extract to subfolder</source><translation>In Unterordner entpacken</translation></message>
+        <message><source>Compression</source><translation>Komprimierung</translation></message>
         <message>
             <source>&lt;Archive&gt;</source>
             <translation>&lt;Archiv&gt;</translation>
@@ -2224,19 +2207,19 @@ Prüfen Sie die Zeichenkodierung und die Option -scs.</translation>
             <translation>Öffnen</translation>
         </message>
         <message>
-            <source>Extract files...</source>
-            <translation>Dateien entpacken...</translation>
+            <source>Extract…</source>
+            <translation>Entpacken…</translation>
         </message>
         <message>
-            <source>Add to archive...</source>
-            <translation>Zu einem Archiv hinzufügen...</translation>
+            <source>Add to archive…</source>
+            <translation>Zum Archiv hinzufügen…</translation>
         </message>
         <message>
             <source>Test archive</source>
-            <translation>Archiv überprüfen</translation>
+            <translation>Archiv testen</translation>
         </message>
         <message>
-            <source>Extract Here</source>
+            <source>Extract here</source>
             <translation>Hier entpacken</translation>
         </message>
         <message>
@@ -2244,16 +2227,8 @@ Prüfen Sie die Zeichenkodierung und die Option -scs.</translation>
             <translation>Entpacken nach %1</translation>
         </message>
         <message>
-            <source>Add to %1</source>
-            <translation>Hinzufügen zu %1</translation>
-        </message>
-        <message>
-            <source>Compress and email...</source>
-            <translation>Archivieren und versenden...</translation>
-        </message>
-        <message>
-            <source>Compress to %1 and email</source>
-            <translation>Archivieren in %1 und versenden</translation>
+            <source>Compress to %1</source>
+            <translation>Komprimieren zu %1</translation>
         </message>
     </context>
     <context>

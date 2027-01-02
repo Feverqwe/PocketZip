@@ -17,12 +17,12 @@ QtFileManagerShellMenu::QtFileManagerShellMenu(MainWindow &window, QMenu &menu,
           *window.backend_, &window,
           {.Compress =
                [this](const UString &folder, const UString &name, const UString &type,
-                      bool addExtension, const UStringVector &paths, bool email, bool showDialog,
+                      bool addExtension, const UStringVector &paths, bool showDialog,
                       bool waitFinish) {
                    if (!waitFinish && _window.canLaunchGuiFilesystemOperation())
                        return _window.launchGuiArchiveCompress(folder, name, type, addExtension,
-                                                               paths, email, showDialog);
-                   return ::CompressFiles(folder, name, type, addExtension, paths, email,
+                                                               paths, showDialog);
+                   return ::CompressFiles(folder, name, type, addExtension, paths,
                                           showDialog, waitFinish, _services);
                },
            .Modal =

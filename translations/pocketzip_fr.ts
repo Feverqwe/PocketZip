@@ -210,10 +210,6 @@
             <translation>Extraire…</translation>
         </message>
         <message>
-            <source>More</source>
-            <translation>Plus</translation>
-        </message>
-        <message>
             <source>Open as</source>
             <translation>Ouvrir en tant que</translation>
         </message>
@@ -1133,10 +1129,6 @@ Vérifiez l’encodage et l’option -scs.</translation>
             <translation>AVERTISSEMENT à l’ouverture :</translation>
         </message>
         <message>
-            <source>PocketZip cannot find MAPISendMail function</source>
-            <translation>PocketZip ne trouve pas la fonction MAPISendMail</translation>
-        </message>
-        <message>
             <source>PocketZip cannot find the code that works with archives.</source>
             <translation>PocketZip ne trouve pas le module de traitement des archives.</translation>
         </message>
@@ -1585,10 +1577,6 @@ Vérifiez l’encodage et l’option -scs.</translation>
             <translation>ne trouve pas l'archive</translation>
         </message>
         <message>
-            <source>cannot load Mapi32.dll</source>
-            <translation>impossible de charger Mapi32.dll</translation>
-        </message>
-        <message>
             <source>cannot load file as datafile library</source>
             <translation>impossible de charger le fichier en tant que bibliothèque de données</translation>
         </message>
@@ -1611,10 +1599,6 @@ Vérifiez l’encodage et l’option -scs.</translation>
         <message>
             <source>not implemented</source>
             <translation>pas mis en œuvre</translation>
-        </message>
-        <message>
-            <source>stdout mode and email mode cannot be combined</source>
-            <translation>Les modes stdout et e-mail ne sont pas compatibles.</translation>
         </message>
         <message>
             <source>the module is not compatible with program</source>
@@ -2211,10 +2195,9 @@ Vérifiez l’encodage et l’option -scs.</translation>
     </context>
     <context>
         <name>ShellMenu</name>
-        <message>
-            <source>&lt;Folder&gt;</source>
-            <translation>&lt;Dossier&gt;</translation>
-        </message>
+        <message><source>Opening and extraction</source><translation>Ouverture et extraction</translation></message>
+        <message><source>Extract to subfolder</source><translation>Extraire dans un sous-dossier</translation></message>
+        <message><source>Compression</source><translation>Compression</translation></message>
         <message>
             <source>&lt;Archive&gt;</source>
             <translation>&lt;Archive&gt;</translation>
@@ -2224,36 +2207,28 @@ Vérifiez l’encodage et l’option -scs.</translation>
             <translation>Ouvrir archive</translation>
         </message>
         <message>
-            <source>Extract files...</source>
-            <translation>Extraire les fichiers...</translation>
+            <source>Extract…</source>
+            <translation>Extraire…</translation>
         </message>
         <message>
-            <source>Add to archive...</source>
-            <translation>Ajouter à l'archive...</translation>
+            <source>Add to archive…</source>
+            <translation>Ajouter à l’archive…</translation>
         </message>
         <message>
             <source>Test archive</source>
-            <translation>Contrôler l'archive</translation>
+            <translation>Tester l’archive</translation>
         </message>
         <message>
-            <source>Extract Here</source>
-            <translation>Extraire Ici</translation>
+            <source>Extract here</source>
+            <translation>Extraire ici</translation>
         </message>
         <message>
             <source>Extract to %1</source>
             <translation>Extraire vers %1</translation>
         </message>
         <message>
-            <source>Add to %1</source>
-            <translation>Ajouter à %1</translation>
-        </message>
-        <message>
-            <source>Compress and email...</source>
-            <translation>Compresser et envoyer par courriel...</translation>
-        </message>
-        <message>
-            <source>Compress to %1 and email</source>
-            <translation>Compresser vers %1 et envoyer par courriel</translation>
+            <source>Compress to %1</source>
+            <translation>Compresser dans %1</translation>
         </message>
     </context>
     <context>

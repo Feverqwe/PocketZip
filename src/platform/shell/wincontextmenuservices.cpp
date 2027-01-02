@@ -7,13 +7,9 @@
 namespace {
 class NativeContextMenuServices final : public IQtContextMenuServices {
   public:
-    void Open(const UString &path, const UString &type) override {
+    void Open(const UString &path) override {
         // Original ContextMenu::InvokeCommandCommon kOpen body.
         UString params = GetQuotedString(path);
-        if (!type.IsEmpty()) {
-            params += " -t";
-            params += type;
-        }
         const UString image = fs2us(NWindows::NDLL::GetModuleDirPrefix()) + L"pocketzip.exe";
         NWindows::MyCreateProcess(image, params);
     }
@@ -25,13 +21,10 @@ class NativeContextMenuServices final : public IQtContextMenuServices {
         ::TestArchives(paths, hashMode);
     }
     HRESULT CompressFiles(const UString &folder, const UString &name, const UString &type,
-                       bool addExtension, const UStringVector &paths, bool email, bool showDialog,
+                       bool addExtension, const UStringVector &paths, bool showDialog,
                        bool waitFinish) override {
-        return ::CompressFiles(folder, name, type, addExtension, paths, email, showDialog,
+        return ::CompressFiles(folder, name, type, addExtension, paths, showDialog,
                                waitFinish);
-    }
-    void CalcChecksum(const UStringVector &paths, const UString &method) override {
-        ::CalcChecksum(paths, method);
     }
     void ShowErrorMessage(const UString &message) override { ::ShowErrorMessage(nullptr, message); }
 };

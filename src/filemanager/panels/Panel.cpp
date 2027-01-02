@@ -254,7 +254,6 @@ void CPanel::AddToArchive(IQtCompressCallServices &services) {
     services.CompressSelection(destCurDirPrefix, arcName, L"",
                                true, // addExtension
                                names,
-                               false,  // email
                                true,   // showDialog
                                false); // waitFinish
     // KillSelection();

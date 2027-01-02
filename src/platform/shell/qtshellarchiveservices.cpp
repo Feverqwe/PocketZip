@@ -171,7 +171,7 @@ HRESULT QtShellArchiveServices::HashCalcGUI(const CExternalCodecs *providers,
                                             bool &messageWasDisplayed) {
     return ::HashCalcGUI(providers, censor, options, messageWasDisplayed);
 }
-void QtShellArchiveServices::Open(const UString &, const UString &) {
+void QtShellArchiveServices::Open(const UString &) {
     ErrorMessageHRESULT(E_NOTIMPL);
 }
 void QtShellArchiveServices::ExtractArchives(const UStringVector &paths, const UString &folder,
@@ -184,21 +184,21 @@ void QtShellArchiveServices::TestArchives(const UStringVector &paths, bool hashM
 }
 HRESULT QtShellArchiveServices::CompressFiles(const UString &folder, const UString &name,
                                            const UString &type, bool addExtension,
-                                           const UStringVector &paths, bool email, bool showDialog,
+                                           const UStringVector &paths, bool showDialog,
                                            bool waitFinish) {
-    return CompressSelection(folder, name, type, addExtension, paths, email, showDialog,
+    return CompressSelection(folder, name, type, addExtension, paths, showDialog,
                               waitFinish);
 }
 HRESULT QtShellArchiveServices::CompressSelection(const UString &folder, const UString &name,
                                                   const UString &type, bool addExtension,
-                                                  const UStringVector &paths, bool email,
+                                                  const UStringVector &paths,
                                                   bool showDialog, bool waitFinish) {
     const HRESULT result =
         _routes.Compress
-            ? _routes.Compress(folder, name, type, addExtension, paths, email, showDialog,
+            ? _routes.Compress(folder, name, type, addExtension, paths, showDialog,
                                waitFinish)
             : IQtCompressCallServices::CompressSelection(folder, name, type, addExtension, paths,
-                                                         email, showDialog, waitFinish);
+                                                         showDialog, waitFinish);
     return _result = result;
 }
 
@@ -214,11 +214,6 @@ HRESULT QtShellArchiveServices::UpdateGUI(CCodecs &codecs, const CObjectVector<C
             codecs.Formats[unsigned(index)].Flags_HashHandler())
             return _result = E_NOTIMPL;
     }
-    // Unix has no upstream MAPI consumer; do not silently report email success.
-#ifndef _WIN32
-    if (options.EMailMode)
-        return _result = E_NOTIMPL;
-#endif
     _result = ::UpdateGUI(
         &codecs, types, path, censor, options, showDialog, messageWasDisplayed, &callback, _parent,
         *this, [&] {
@@ -249,11 +244,6 @@ HRESULT QtShellArchiveServices::UpdateArchive(CCodecs *codecs,
         return E_INVALIDARG;
     return _backend.updateSourceArchive(path, types, censor, options, error, openCallback, callback,
                                         needSetPath, _catalog);
-}
-void QtShellArchiveServices::CalcChecksum(const UStringVector &paths, const UString &method) {
-    const HRESULT result = ::CalcChecksum(paths, method, *this);
-    if (result != S_OK)
-        _result = result;
 }
 void QtShellArchiveServices::ShowErrorMessage(const UString &message) {
     _result = E_FAIL;

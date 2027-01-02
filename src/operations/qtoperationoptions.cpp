@@ -23,8 +23,6 @@ void ConfigureOperationOptions(const QtOperationJob &job, CArcCmdLineOptions &op
         defaults.Add(job.AddExtension ? L"-saa" : L"-sae");
         if (!job.ArchiveType.isEmpty())
             defaults.Add(UString(L"-t") + UString(job.ArchiveType.toStdWString().c_str()));
-        if (job.EMail)
-            defaults.Add(L"-seml.");
     }
     UString memorySwitch;
     AddLagePagesSwitch(memorySwitch, FmSettingsPath());

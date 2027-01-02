@@ -8,13 +8,12 @@
 class IQtContextMenuServices {
   public:
     virtual ~IQtContextMenuServices() = default;
-    virtual void Open(const UString &path, const UString &type) = 0;
+    virtual void Open(const UString &path) = 0;
     virtual void ExtractArchives(const UStringVector &paths, const UString &folder, bool showDialog,
                                  bool elimDup, UInt32 writeZone) = 0;
     virtual void TestArchives(const UStringVector &paths, bool hashMode = false) = 0;
     virtual HRESULT CompressFiles(const UString &folder, const UString &name, const UString &type,
-                               bool addExtension, const UStringVector &paths, bool email,
+                               bool addExtension, const UStringVector &paths,
                                bool showDialog, bool waitFinish) = 0;
-    virtual void CalcChecksum(const UStringVector &paths, const UString &method) = 0;
     virtual void ShowErrorMessage(const UString &message) = 0;
 };
